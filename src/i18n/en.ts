@@ -793,7 +793,6 @@ export const en = [
 	"Show as bars",
 	"Show suggestions",
 	"Shown only once",
-	"Sign-in settings",
 	"Signed in",
 	"Signed in from the local socket",
 	"Signed in with {method}",

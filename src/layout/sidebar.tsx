@@ -146,7 +146,7 @@ const groups: { label?: string; items: NavigationItem[] }[] = [
 						icon: CertificateIcon,
 					},
 					{
-						title: "Sign-in settings",
+						title: "Settings",
 						route: "/access/settings",
 						icon: SignInIcon,
 					},

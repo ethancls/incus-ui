@@ -535,7 +535,7 @@ export function SignInSettings() {
 	);
 	return (
 		<>
-			<PageHeader title={t("Sign-in settings")}>
+			<PageHeader title={t("Settings")}>
 				{swapButton && <div className="max-sm:hidden">{swapButton}</div>}
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>

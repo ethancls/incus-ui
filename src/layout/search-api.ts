@@ -118,7 +118,7 @@ export const PAGES: SearchEntry[] = [
 	page("Server", "/settings", "server", "settings", "configuration"),
 	page("Access", "/access", "access", "certificates", "tokens"),
 	page(
-		"Sign-in settings",
+		"Settings",
 		"/access/settings",
 		"access",
 		"access",

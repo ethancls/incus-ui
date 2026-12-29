@@ -879,7 +879,6 @@ export const fr: Record<MessageKey, string> = {
 	"Show as bars": "Afficher en barres",
 	"Show suggestions": "Afficher les suggestions",
 	"Shown only once": "Affiché une seule fois",
-	"Sign-in settings": "Paramètres de connexion",
 	"Signed in": "Connecté",
 	"Signed in from the local socket": "Connecté via le socket local",
 	"Signed in with {method}": "Connecté avec {method}",

@@ -8,5 +8,5 @@ export const Route = createFileRoute("/_ui/activity")({
 	validateSearch: (search): { tab?: ActivityTab } => ({
 		tab: activityTabs.find((name) => name === search.tab),
 	}),
-	component: () => <Activity tab={Route.useSearch().tab ?? "operations"} />,
+	component: () => <Activity tab={Route.useSearch().tab} />,
 });

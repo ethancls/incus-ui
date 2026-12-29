@@ -1226,3 +1226,98 @@
       }
     }
 }
+
+/* Activity: a timeline of dots on one line, newest at the top. */
+@layer components {
+  .timeline-day {
+    @apply pt-4 pb-1 text-[13px] font-medium text-muted-foreground first-letter:uppercase;
+    }
+  .timeline-entry {
+    @apply relative flex gap-3 rounded-lg px-2 py-2.5 text-sm;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 3.75rem;
+    }
+  .timeline-entry:hover {
+    background-color: var(--hover);
+    }
+  .timeline-entry[data-selected] {
+    background-color: var(--muted);
+    }
+  .timeline-entry:has(.timeline-select:focus-visible) {
+    @apply ring-2 ring-ring/60 ring-inset;
+    }
+  .timeline-entry::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(1.125rem - 0.5px);
+    width: 1px;
+    background: var(--border);
+    }
+  .timeline-entry:first-child::before {
+    top: 1.25rem;
+    }
+  .timeline-entry:last-child::before {
+    bottom: calc(100% - 1.25rem);
+    }
+  .timeline-dot {
+    @apply relative z-10 grid size-5 shrink-0 place-items-center rounded-full border bg-background text-muted-foreground;
+    }
+  .timeline-dot[data-tone="quiet"]::after,
+  .timeline-dot[data-tone="info"]::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    }
+  .timeline-dot .glyph {
+    font-size: 0.75rem;
+    }
+  :is(.timeline-dot, .timeline-state)[data-tone="done"] {
+    color: var(--positive-text);
+    }
+  :is(.timeline-dot, .timeline-state)[data-tone="failed"] {
+    color: var(--destructive);
+    }
+  :is(.timeline-dot, .timeline-state):is([data-tone="running"], [data-tone="warning"]) {
+    color: var(--primary);
+    }
+  .timeline-dot:not([data-tone="quiet"], [data-tone="info"], [data-tone="cancelled"]) {
+    border-color: currentColor;
+    }
+  .timeline-select {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    outline: none;
+    }
+  .timeline-sentence {
+    @apply leading-5 break-words;
+    }
+  .timeline-sentence :is(a, .item-link), .timeline-link {
+    @apply relative z-10 rounded-sm font-medium underline decoration-(--border) underline-offset-4 outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/60;
+    }
+  .timeline-meta {
+    @apply mt-0.5 flex flex-wrap items-center gap-x-2.5 text-[13px] leading-5 text-muted-foreground;
+    }
+  .timeline-state {
+    @apply text-[13px] font-medium;
+    }
+  .timeline-error {
+    @apply mt-1 text-[13px] leading-5 break-words text-destructive;
+    }
+  .timeline-rows {
+    @apply space-y-3;
+    }
+  .timeline-rows dt {
+    @apply text-[13px] text-muted-foreground;
+    }
+  .timeline-rows dd {
+    @apply mt-0.5 break-words;
+    }
+  .timeline-technical summary {
+    @apply flex min-h-9 items-center rounded-sm text-[13px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
+    }
+}

@@ -15,14 +15,15 @@ const pages: Record<string, { page: string; search?: string }> = {
 };
 
 /** Turns an API path such as /1.0/instances/web into a link to what it names. */
-export function EntityLink({ path }: { path: string }) {
+export function EntityLink({ path, short }: { path: string; short?: string }) {
 	const url = new URL(path, "http://incus");
 	const [, , kind = "", name, ...rest] = url.pathname.split("/");
 	if (!name) return <span>{kind || translate("None")}</span>;
 	const label = decodeURIComponent([name, ...rest].join("/"));
+	const shown = short ?? label;
 	const content = (
 		<>
-			<span className="max-w-64 truncate">{label}</span>
+			<span className="max-w-64 truncate">{shown}</span>
 			<Glyph name="open" />
 		</>
 	);
@@ -42,7 +43,7 @@ export function EntityLink({ path }: { path: string }) {
 		);
 	const target = rest.length ? undefined : pages[kind];
 	if (!target)
-		return <span className="inline-block max-w-64 truncate">{label}</span>;
+		return <span className="inline-block max-w-64 truncate">{shown}</span>;
 	return (
 		<Link
 			to={`/${target.page}` as never}

@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useSyncExternalStore } from "react";
-import { translate } from "@/i18n";
 import { type Operation, type Requestor, readOperations } from "./api.ts";
 import { HISTORY_NAME } from "./history-api.ts";
 
-export type EventType = "lifecycle" | "logging" | "operation";
+export type EventType = "lifecycle" | "logging";
 
 export interface LiveEvent {
 	/** Order of arrival in this tab. */
@@ -23,6 +22,8 @@ export interface LiveEvent {
 
 export interface StreamSnapshot {
 	connected: boolean;
+	/** When this tab first heard from Incus; nothing older was received. */
+	since?: number;
 	/** Newest first. */
 	events: LiveEvent[];
 	/** Newest first; finished ones stay after Incus has forgotten them. */
@@ -41,13 +42,13 @@ export const hasFailed = (operation: Operation) =>
 	operation.status_code === 400;
 
 type Wire = {
-	type: EventType;
+	type: EventType | "operation";
 	timestamp?: string;
 	project?: string;
 	metadata: Record<string, unknown>;
 };
 
-function toEvent(wire: Wire, id: number): LiveEvent {
+function toEvent(wire: Wire & { type: EventType }, id: number): LiveEvent {
 	const { type, metadata, project } = wire;
 	const text = (key: string) => String(metadata[key] ?? "");
 	const context = (metadata.context ?? {}) as Record<string, unknown>;
@@ -56,28 +57,14 @@ function toEvent(wire: Wire, id: number): LiveEvent {
 		type,
 		project: project || (context.project as string | undefined),
 		time: Date.parse(wire.timestamp ?? "") || Date.now(),
-		message:
-			type === "lifecycle"
-				? text("action")
-				: type === "logging"
-					? text("message")
-					: translate("{text}: {text2}", {
-							text: text("description"),
-							text2: text("status"),
-						}),
+		message: type === "lifecycle" ? text("action") : text("message"),
 		level: type === "logging" ? text("level") : undefined,
 		source:
 			type === "lifecycle"
 				? text("source")
-				: type === "operation"
-					? Object.values(
-							(metadata.resources ?? {}) as Record<string, string[]>,
-						)
-							.flat()
-							.join(" ")
-					: Object.entries(context)
-							.map(([key, value]) => `${key}=${String(value)}`)
-							.join(" "),
+				: Object.entries(context)
+						.map(([key, value]) => `${key}=${String(value)}`)
+						.join(" "),
 		requestor: metadata.requestor as Requestor | undefined,
 		raw: wire,
 	};
@@ -199,7 +186,10 @@ class Feed {
 		socket.onopen = () => {
 			if (this.#socket !== socket) return;
 			this.#attempt = 0;
-			this.#publish({ connected: true });
+			this.#publish({
+				connected: true,
+				since: this.#snapshot.since ?? Date.now(),
+			});
 			if (this.#types.includes("operation")) void this.refresh();
 		};
 		socket.onmessage = ({ data }) => {
@@ -214,15 +204,19 @@ class Feed {
 				context?.path?.startsWith("/prometheus/ui/")
 			)
 				return;
-			if (wire.type === "operation")
+			if (wire.type === "operation") {
+				// Kept as operations only, so progress updates push no change out.
 				this.#record({
 					...(wire.metadata as unknown as Operation),
 					project: wire.project,
 				});
-			this.#events = [toEvent(wire, this.#next++), ...this.#events].slice(
-				0,
-				EVENT_LIMIT,
-			);
+				this.#flush ??= setTimeout(() => this.#publish(), PUBLISH_MS);
+				return;
+			}
+			this.#events = [
+				toEvent({ ...wire, type: wire.type }, this.#next++),
+				...this.#events,
+			].slice(0, EVENT_LIMIT);
 			this.#flush ??= setTimeout(() => this.#publish(), PUBLISH_MS);
 		};
 		socket.onclose = () => {
@@ -258,5 +252,7 @@ export function useActivity() {
 export const useUnseenFailures = () =>
 	useSyncExternalStore(activity.subscribe, () => activity.getSnapshot().unseen);
 
-export const useLogs = () =>
-	useSyncExternalStore(logs.subscribe, logs.getSnapshot);
+const idle = () => () => {};
+
+export const useLogs = (enabled: boolean) =>
+	useSyncExternalStore(enabled ? logs.subscribe : idle, logs.getSnapshot);

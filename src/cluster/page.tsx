@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { formatDate } from "@/instance/api";
-import { Failure, IconAction } from "@/instance/ui";
+import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { AddButton, Hint, RemoveButton } from "@/layout/controls";
 import { type Column, DataTable, Ring } from "@/layout/data-table";
@@ -19,12 +19,14 @@ import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import { AddMember } from "./add-member.tsx";
 import {
 	type MemberUsage,
+	readClustering,
 	readGroups,
 	readInvitations,
 	readUsage,
 	revokeInvitation,
 } from "./api.ts";
 import { CertificateDialog } from "./certificate.tsx";
+import { EnableClustering } from "./enable.tsx";
 import { GroupDialog, Groups, type GroupTarget } from "./groups.tsx";
 import {
 	EditMember,
@@ -48,6 +50,45 @@ const memory = ({ memory }: MemberUsage) =>
 	memory?.total ? (memory.used / memory.total) * 100 : undefined;
 
 export function ClusterPage() {
+	const clustering = useLoad("clustering", readClustering);
+	if (clustering.error)
+		return (
+			<>
+				<PageHeader title="Cluster">
+					<RefreshButton onRefresh={clustering.refresh} />
+				</PageHeader>
+				<LoadError
+					message={clustering.error}
+					stale={false}
+					onRetry={clustering.refresh}
+				/>
+			</>
+		);
+	if (!clustering.data)
+		return (
+			<>
+				<PageHeader title="Cluster" />
+				<Lines />
+			</>
+		);
+	if (!clustering.data.clustered)
+		return (
+			<>
+				<PageHeader title="Cluster">
+					<RefreshButton onRefresh={clustering.refresh} />
+				</PageHeader>
+				<div className="grid min-h-[calc(100svh-6.5rem)] place-items-center">
+					<EnableClustering
+						server={clustering.data}
+						onEnabled={clustering.refresh}
+					/>
+				</div>
+			</>
+		);
+	return <ClusteredPage />;
+}
+
+function ClusteredPage() {
 	const members = useLoad("members", readUsage, 10000);
 	const groups = useLoad("groups", readGroups, 30000);
 	const invitations = useLoad("invitations", readInvitations, 10000);

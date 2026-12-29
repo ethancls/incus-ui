@@ -3,25 +3,53 @@
 
 import { useState } from "react";
 import { Field } from "@/instance/ui";
-import { useLoad } from "@/instance/use-load";
+import { ClusterIcon } from "@/layout/icons";
 import {
 	clusterAddress,
 	enableClustering,
 	forgetClustering,
-	readClustering,
+	type Standalone,
 } from "./api.ts";
 import { DrawerForm } from "./form.tsx";
 
-/** Offered only on a single server that already listens on one address, so the API stays reachable. */
-export function EnableClustering() {
-	const { data, refresh } = useLoad("clustering", readClustering);
+/** Standalone state of the Cluster page: offered only when this server listens on one concrete address. */
+export function EnableClustering({
+	server,
+	onEnabled,
+}: {
+	server: Standalone;
+	onEnabled(): void;
+}) {
 	const [open, setOpen] = useState(false);
-	if (!data || data.clustered || !clusterAddress(data.address)) return null;
+	const ready = clusterAddress(server.address);
+	const reason = !server.address
+		? "core.https_address is not set on this server."
+		: `core.https_address (${server.address}) must name one reachable address, not a wildcard.`;
 	return (
 		<>
-			<button type="button" className="control" onClick={() => setOpen(true)}>
-				Enable clustering
-			</button>
+			<section className="mx-auto flex max-w-md flex-col items-center text-center">
+				<ClusterIcon className="size-9 text-(--faint)" />
+				<h2 className="mt-4 text-[15px] font-medium text-foreground">
+					This server is not part of a cluster
+				</h2>
+				<p className="mt-1.5 text-sm text-balance text-muted-foreground">
+					A cluster ties several servers together so they share instances,
+					storage pools and networks.
+				</p>
+				{ready ? (
+					<button
+						type="button"
+						className="primary mt-5"
+						onClick={() => setOpen(true)}
+					>
+						Enable clustering
+					</button>
+				) : (
+					<p className="mt-4 text-[13px] text-muted-foreground">
+						Clustering cannot be enabled yet: {reason}
+					</p>
+				)}
+			</section>
 			{open && (
 				<DrawerForm
 					title="Enable clustering"
@@ -30,20 +58,20 @@ export function EnableClustering() {
 					onSubmit={async (form) => {
 						await enableClustering(String(form.get("name")));
 						forgetClustering();
-						refresh();
+						onEnabled();
 					}}
 				>
 					<Field label="Member name">
 						<input
 							name="name"
 							required
-							defaultValue={data.name}
+							defaultValue={server.name}
 							className="input"
 						/>
 					</Field>
 					<p className="text-muted-foreground">
-						Members reach this server at {data.address}. Leaving a cluster later
-						resets the server.
+						Members reach this server at {server.address}. Leaving a cluster
+						later resets the server.
 					</p>
 				</DrawerForm>
 			)}

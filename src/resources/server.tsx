@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Skeleton } from "@hyecompany/vem-ui";
-import { EnableClustering } from "@/cluster/enable";
 import { type Column, DataTable, Ring } from "@/layout/data-table";
 import { PageHeader } from "@/layout/page-header";
 import { type HostResources, readResources } from "@/monitoring/api";
@@ -111,7 +110,6 @@ export function ServerPage() {
 		<>
 			<PageHeader title="Server">
 				<RefreshButton onRefresh={refresh} />
-				<EnableClustering />
 			</PageHeader>
 			<div className="space-y-6">
 				{error && (

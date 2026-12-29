@@ -228,6 +228,9 @@
   .app-sidebar [data-slot="sidebar-menu-button"] svg {
     transition: color 150ms;
     }
+  .app-sidebar [data-slot="sidebar-menu-sub-button"] svg {
+    @apply size-[18px];
+    }
   .app-sidebar :is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active] svg {
     color: var(--primary);
     }

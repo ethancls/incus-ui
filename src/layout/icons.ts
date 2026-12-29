@@ -35,7 +35,8 @@ export {
 	InboxIcon as EmptyIcon,
 } from "@solar-icons/react/bold-duotone/inbox";
 export { InfoCircleIcon as InfoIcon } from "@solar-icons/react/bold-duotone/info-circle";
-export { KeyMinimalisticSquare2Icon as AccessIcon } from "@solar-icons/react/bold-duotone/key-minimalistic-square-2";
+export { KeyMinimalisticIcon as AccessIcon } from "@solar-icons/react/bold-duotone/key-minimalistic";
+export { LaptopIcon as MachineIcon } from "@solar-icons/react/bold-duotone/laptop";
 export { LaptopMinimalisticIcon as SystemIcon } from "@solar-icons/react/bold-duotone/laptop-minimalistic";
 export { LayersIcon as ImagesIcon } from "@solar-icons/react/bold-duotone/layers";
 export { LinkMinimalisticIcon as SymlinkIcon } from "@solar-icons/react/bold-duotone/link-minimalistic";
@@ -45,7 +46,6 @@ export { MagnifierIcon as SearchIcon } from "@solar-icons/react/bold-duotone/mag
 export { MapPointIcon as AllocationsIcon } from "@solar-icons/react/bold-duotone/map-point";
 export { MenuDotsIcon as MoreIcon } from "@solar-icons/react/bold-duotone/menu-dots";
 export { MinusIcon } from "@solar-icons/react/bold-duotone/minus";
-export { MonitorIcon as MachineIcon } from "@solar-icons/react/bold-duotone/monitor";
 export { MoonIcon } from "@solar-icons/react/bold-duotone/moon";
 export { PauseIcon as FreezeIcon } from "@solar-icons/react/bold-duotone/pause";
 export { PenIcon as RenameIcon } from "@solar-icons/react/bold-duotone/pen";
@@ -55,8 +55,8 @@ export { PlugCircleIcon as IntegrationsIcon } from "@solar-icons/react/bold-duot
 export { PulseIcon as ActivityIcon } from "@solar-icons/react/bold-duotone/pulse";
 export { RefreshIcon } from "@solar-icons/react/bold-duotone/refresh";
 export { RestartIcon } from "@solar-icons/react/bold-duotone/restart";
-export { ServerPathIcon as ClusterIcon } from "@solar-icons/react/bold-duotone/server-path";
-export { ServerSquareIcon as ServerIcon } from "@solar-icons/react/bold-duotone/server-square";
+export { ServerMinimalisticIcon as ServerIcon } from "@solar-icons/react/bold-duotone/server-minimalistic";
+export { ShareCircleIcon as ClusterIcon } from "@solar-icons/react/bold-duotone/share-circle";
 export { ShieldIcon as AclIcon } from "@solar-icons/react/bold-duotone/shield";
 export { SidebarMinimalisticIcon as SidebarIcon } from "@solar-icons/react/bold-duotone/sidebar-minimalistic";
 export { SignpostIcon as ZonesIcon } from "@solar-icons/react/bold-duotone/signpost";

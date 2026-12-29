@@ -456,7 +456,7 @@
     @apply mt-0 w-52;
     }
   .auth-screen .auth-lifetime .segmented-item {
-    @apply h-6 text-xs whitespace-nowrap pointer-coarse:h-10;
+    @apply whitespace-nowrap;
     }
   .auth-screen .auth-lifetime::before {
     height: auto;

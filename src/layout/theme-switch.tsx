@@ -71,27 +71,17 @@ function PreferenceMenu<T extends string>({
 					className="z-70 outline-none"
 				>
 					<BaseSelect.Popup
-						className={
-							picker
-								? "flex max-h-[min(20rem,var(--available-height))] min-w-(--anchor-width) flex-col gap-1 overflow-y-auto outline-none"
-								: "floating max-h-[min(20rem,var(--available-height))] min-w-40 overflow-y-auto"
-						}
+						className={`floating max-h-[min(20rem,var(--available-height))] overflow-y-auto ${picker ? "min-w-(--anchor-width)" : "min-w-40"}`}
 					>
 						<BaseSelect.List>
 							{choices.map((choice) => (
 								<BaseSelect.Item
 									key={choice.value}
 									value={choice.value}
-									className={
-										picker
-											? `flex h-8 cursor-pointer items-center gap-2 whitespace-nowrap text-[13px] outline-none transition-colors duration-150 focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring/60 data-[highlighted]:text-primary ${choice.value === value ? "text-foreground" : "text-muted-foreground"}`
-											: "floating-item"
-									}
+									className="floating-item"
 								>
 									{choice.icon && (
-										<choice.icon
-											className={`size-[18px] ${picker ? "opacity-70" : "text-muted-foreground"}`}
-										/>
+										<choice.icon className="size-[18px] text-muted-foreground" />
 									)}
 									<BaseSelect.ItemText>{choice.label}</BaseSelect.ItemText>
 									<BaseSelect.ItemIndicator className="ml-auto pl-4">

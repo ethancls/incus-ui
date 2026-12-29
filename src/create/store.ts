@@ -90,6 +90,21 @@ export function CreatePresetProvider({
 	return createElement(PresetContext, { value: presets }, children);
 }
 
+const MarkCleanContext = createContext<() => void>(() => {});
+
+/** Clears the unsaved state once a form has been sent. */
+export const useMarkClean = () => useContext(MarkCleanContext);
+
+export function MarkCleanProvider({
+	onClean,
+	children,
+}: {
+	onClean(): void;
+	children: ReactNode;
+}) {
+	return createElement(MarkCleanContext, { value: onClean }, children);
+}
+
 const created = new Set<() => void>();
 
 /** Tells mounted lists that Incus has something new. */

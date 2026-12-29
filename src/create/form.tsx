@@ -14,12 +14,13 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { Glyph, Select } from "@/layout/controls";
 import { UploadIcon } from "@/layout/icons";
 import { formatBytes } from "@/monitoring/format";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { type Progress, path, type Report, useList } from "./api.ts";
-import { cancelCreate, useCreatePresets } from "./store.ts";
+import { cancelCreate, useCreatePresets, useMarkClean } from "./store.ts";
 
 /** Ties a control to the label shown above it. */
 const FieldId = createContext<string | undefined>(undefined);
@@ -258,6 +259,7 @@ export function Form({
 	const [progress, setProgress] = useState<Progress>();
 	const [error, setError] = useState<string>();
 	const abort = useRef<AbortController>(null);
+	const markClean = useMarkClean();
 	useEffect(() => () => abort.current?.abort(), []);
 
 	const send = async (event: FormEvent) => {
@@ -269,7 +271,10 @@ export function Form({
 		setProgress({ label: "Sending" });
 		try {
 			const done = await submit(setProgress, controller.signal);
-			if (!controller.signal.aborted) done();
+			if (controller.signal.aborted) return;
+			// The blocker must know before the navigation to the new item starts.
+			flushSync(markClean);
+			done();
 		} catch (cause) {
 			if (controller.signal.aborted) return;
 			setError(cause instanceof Error ? cause.message : String(cause));
@@ -349,7 +354,7 @@ export function Form({
 				<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
 					{fields}
 					<div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
-						<div className="max-lg:hidden">{aside}</div>
+						<div>{aside}</div>
 						{actions}
 					</div>
 				</div>

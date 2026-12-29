@@ -68,7 +68,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 	const [memory, setMemory] = useState("");
 	const [size, setSize] = useState("");
 	const [pool, setPool] = useState("");
-	const [network, setNetwork] = useState("");
+	const [network, setNetwork] = useState("profile");
 	const [start, setStart] = useState(true);
 	const [userData, setUserData] = useState("");
 	const [description, setDescription] = useState("");

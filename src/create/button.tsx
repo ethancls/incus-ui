@@ -32,9 +32,7 @@ export function NewButton({ onPick }: { onPick(): void }) {
 		onPick();
 		openCreate(here ?? { kind: "instance" });
 	};
-	useShortcut("n", () => {
-		if (!pathname.startsWith("/new")) onNew();
-	});
+	useShortcut("n", onNew);
 	return (
 		<Tooltip>
 			<TooltipTrigger

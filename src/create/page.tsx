@@ -18,6 +18,7 @@ import {
 	type CreateKind,
 	CreatePresetProvider,
 	kindSlug,
+	MarkCleanProvider,
 	setCreateCancel,
 } from "./store.ts";
 import { VolumeForm } from "./volume.tsx";
@@ -284,6 +285,14 @@ export function CreatePage({
 		}
 	}, [kind, markDirty]);
 
+	const markClean = useCallback(() => {
+		const element = frame.current?.querySelector<HTMLElement>(
+			`[data-kind-form="${kind}"]`,
+		);
+		if (element) baselines.current[kind] = serialize(element);
+		markDirty(false);
+	}, [kind, markDirty]);
+
 	const active = kinds.find(({ kind: item }) => item === kind) ?? kinds[0];
 	return (
 		<>
@@ -312,13 +321,15 @@ export function CreatePage({
 				</nav>
 				<div ref={frame} className="min-w-0">
 					<CreatePresetProvider presets={presets}>
-						{kinds.map(({ kind: item }) =>
-							discarded.has(item) && item !== kind ? null : (
-								<div key={item} data-kind-form={item} hidden={item !== kind}>
-									<CreateForm kind={item} initialType={presets.type} />
-								</div>
-							),
-						)}
+						<MarkCleanProvider onClean={markClean}>
+							{kinds.map(({ kind: item }) =>
+								discarded.has(item) && item !== kind ? null : (
+									<div key={item} data-kind-form={item} hidden={item !== kind}>
+										<CreateForm kind={item} initialType={presets.type} />
+									</div>
+								),
+							)}
+						</MarkCleanProvider>
 					</CreatePresetProvider>
 				</div>
 			</div>

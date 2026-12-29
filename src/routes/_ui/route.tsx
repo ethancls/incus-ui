@@ -22,10 +22,11 @@ function RouteComponent() {
 				<ActivityToasts label={activityLabel} />
 				<SidebarProvider
 					className="min-h-svh"
-					defaultOpen={false}
+					defaultOpen
 					style={
 						{
-							"--header-height": "calc(var(--spacing) * 12)",
+							"--header-height": "calc(var(--spacing) * 13)",
+							"--sidebar-width": "15rem",
 						} as React.CSSProperties
 					}
 				>
@@ -37,7 +38,11 @@ function RouteComponent() {
 						Skip to main content
 					</a>
 					<UiSidebar />
-					<SidebarInset id="main-content" tabIndex={-1}>
+					<SidebarInset
+						id="main-content"
+						tabIndex={-1}
+						className="min-w-0 bg-transparent p-2 md:p-0 md:shadow-none!"
+					>
 						<View>
 							<ConnectionStatus />
 							<Outlet />

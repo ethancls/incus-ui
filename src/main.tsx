@@ -7,7 +7,10 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
+import { applyTheme } from "./layout/theme";
 import { getRouter } from "./router";
+
+applyTheme();
 
 // Create a new router instance
 const router = getRouter();

@@ -31,8 +31,12 @@ export function distributionLicenses(): Plugin {
 						"node_modules/@hyecompany/vem-ui/dist/LICENSES/MIT.txt",
 					],
 					[
-						"Inter font — OFL-1.1",
-						"node_modules/@fontsource-variable/inter/LICENSE",
+						"Geist font — OFL-1.1",
+						"node_modules/@fontsource-variable/geist/LICENSE",
+					],
+					[
+						"Solar icons by 480 Design — CC-BY-4.0",
+						"node_modules/@solar-icons/react/LICENSE-THIRD-PARTY",
 					],
 					["Dexie — NOTICE", "node_modules/dexie/NOTICE"],
 				].map(async ([title, file]) => {

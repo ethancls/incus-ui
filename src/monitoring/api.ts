@@ -1,0 +1,139 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import type { ResourceScope } from "../../shared/data/src/index.ts";
+
+export interface InstanceState {
+	status: string;
+	cpu?: { usage: number; allocated_time?: number } | null;
+	memory?: { usage: number; total: number } | null;
+	network?: Record<
+		string,
+		{
+			type: string;
+			addresses: { family: string; address: string; scope: string }[];
+			counters: { bytes_received: number; bytes_sent: number };
+		}
+	> | null;
+}
+
+export interface Instance {
+	name: string;
+	project: string;
+	type: "container" | "virtual-machine";
+	status: string;
+	created_at: string;
+	config: Record<string, string>;
+	expanded_devices?: Record<string, Record<string, string>>;
+	state?: InstanceState | null;
+}
+
+export interface HostResources {
+	cpu: { total: number };
+	memory: { used: number; total: number };
+}
+
+export interface StoragePool {
+	name: string;
+	driver: string;
+	used?: number;
+	total?: number;
+}
+
+export interface ServerInfo {
+	name: string;
+	version: string;
+	os: string;
+}
+
+export async function request<T>(
+	path: string,
+	init: RequestInit = {},
+): Promise<{ metadata: T; operation?: string }> {
+	const response = await fetch(path, {
+		credentials: "include",
+		cache: "no-store",
+		...init,
+	});
+	const body = await response.json().catch(() => undefined);
+	if (!response.ok || !body || body.type === "error")
+		throw new Error(body?.error || `Incus answered ${response.status}.`);
+	return body;
+}
+
+export async function readInstances(
+	scope: ResourceScope,
+	signal: AbortSignal,
+): Promise<Instance[]> {
+	const query = new URLSearchParams({ recursion: "2" });
+	if (scope.allProjects) query.set("all-projects", "true");
+	else if (scope.project) query.set("project", scope.project);
+	const { metadata } = await request<Instance[] | null>(
+		`/1.0/instances?${query}`,
+		{ signal },
+	);
+	return Array.isArray(metadata)
+		? metadata.filter((item) => typeof item === "object" && item !== null)
+		: [];
+}
+
+export async function readServer(signal: AbortSignal): Promise<ServerInfo> {
+	const { metadata } = await request<{
+		environment?: Record<string, string>;
+	}>("/1.0", { signal });
+	const environment = metadata.environment ?? {};
+	return {
+		name: environment.server_name ?? "",
+		version: environment.server_version ?? "",
+		os: [environment.os_name, environment.os_version].filter(Boolean).join(" "),
+	};
+}
+
+export async function readResources(
+	signal: AbortSignal,
+): Promise<HostResources> {
+	return (await request<HostResources>("/1.0/resources", { signal })).metadata;
+}
+
+export async function readPools(signal: AbortSignal): Promise<StoragePool[]> {
+	const { metadata } = await request<{ name: string; driver: string }[] | null>(
+		"/1.0/storage-pools?recursion=1",
+		{ signal },
+	);
+	return Promise.all(
+		(metadata ?? []).map(async ({ name, driver }) => {
+			try {
+				const { metadata: usage } = await request<{
+					space: { used: number; total: number };
+				}>(`/1.0/storage-pools/${encodeURIComponent(name)}/resources`, {
+					signal,
+				});
+				return { name, driver, ...usage.space };
+			} catch {
+				return { name, driver };
+			}
+		}),
+	);
+}
+
+export type InstanceAction = "start" | "stop" | "restart";
+
+export async function changeInstanceState(
+	{ name, project }: Pick<Instance, "name" | "project">,
+	action: InstanceAction,
+): Promise<void> {
+	const { operation } = await request<unknown>(
+		`/1.0/instances/${encodeURIComponent(name)}/state?project=${encodeURIComponent(project)}`,
+		{
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ action, timeout: 30 }),
+		},
+	);
+	if (!operation) return;
+	const { metadata } = await request<{ status_code: number; err?: string }>(
+		`${operation}/wait?timeout=60`,
+	);
+	if (metadata.status_code !== 200)
+		throw new Error(metadata.err || `The ${action} request did not finish.`);
+}

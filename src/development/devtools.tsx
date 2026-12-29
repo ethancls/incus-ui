@@ -15,7 +15,7 @@ export default function Devtools() {
 				</output>
 			)}
 			<TanStackDevtools
-				config={{ position: "bottom-right" }}
+				config={{ position: "middle-right", hideUntilHover: true }}
 				plugins={[
 					{ id: "vem-data", name: "Vem Data", render: <DataDevtools /> },
 					{ name: "Tanstack Router", render: <TanStackRouterDevtoolsPanel /> },

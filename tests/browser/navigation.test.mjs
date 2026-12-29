@@ -15,7 +15,7 @@ test("keyboard navigation reaches main content and project selection", async (t)
 		.getByRole("link", { name: "Instances", exact: true })
 		.boundingBox();
 	const nextRow = await page
-		.getByRole("link", { name: "Networks", exact: true })
+		.getByRole("link", { name: "Images", exact: true })
 		.boundingBox();
 	assert.equal(Math.round(nextRow.y - firstRow.y), 40);
 	await page.keyboard.press("Tab");
@@ -37,6 +37,7 @@ test("keyboard navigation reaches main content and project selection", async (t)
 	await expect(project).toBeFocused();
 	await page.getByRole("link", { name: "Instances", exact: true }).click();
 	await expect(page).toHaveURL(/\/ui\/instances$/);
+	await page.getByRole("button", { name: "Toggle navigation" }).click();
 	const parent = page.getByRole("link", {
 		name: "Storage Pools",
 		exact: true,

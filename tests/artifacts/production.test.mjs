@@ -41,7 +41,7 @@ test("the production worker retains its entry and production assets contain no d
 	for (const file of [
 		"LICENSE",
 		"node_modules/@hyecompany/vem-ui/dist/LICENSES/MIT.txt",
-		"node_modules/@fontsource-variable/inter/LICENSE",
+		"node_modules/@fontsource-variable/geist/LICENSE",
 		"node_modules/dexie/NOTICE",
 	]) {
 		assert.ok(

@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import "./view.css";
-import { Separator, SidebarTrigger } from "@hyecompany/vem-ui";
+import { useSidebar } from "@hyecompany/vem-ui";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { createPortal } from "react-dom";
 import { ProjectSelector } from "../../shared/components/src/index.ts";
 import { useProjectScope } from "../../shared/state/src/index.ts";
+import { SidebarIcon } from "./icons";
+import { ShortcutButton } from "./shortcut";
 
 const HeaderContext = createContext<HTMLDivElement | null | undefined>(
 	undefined,
@@ -14,17 +16,21 @@ const HeaderContext = createContext<HTMLDivElement | null | undefined>(
 
 export function View({ children }: { children: ReactNode }) {
 	const [headerTarget, setHeaderTarget] = useState<HTMLDivElement | null>(null);
+	const { toggleSidebar } = useSidebar();
 	const { scope, projectIncarnation, selectedProject, setScope } =
 		useProjectScope();
 	return (
 		<HeaderContext.Provider value={headerTarget}>
-			<header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b">
-				<div className="flex min-w-0 w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
-					<SidebarTrigger
-						aria-label="Toggle navigation"
-						className="-ml-1 shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-					/>
-					<Separator orientation="vertical" className="mx-2" />
+			<header className="flex h-(--header-height) shrink-0 items-center gap-2">
+				<div className="flex min-w-0 w-full items-center gap-1 px-2">
+					<ShortcutButton
+						label="Toggle navigation"
+						shortcut="mod+b"
+						onPress={toggleSidebar}
+						className="pointer-coarse:size-11"
+					>
+						<SidebarIcon className="size-[18px]" />
+					</ShortcutButton>
 					<div
 						ref={setHeaderTarget}
 						className="flex min-w-0 flex-1 items-center gap-2"
@@ -39,7 +45,9 @@ export function View({ children }: { children: ReactNode }) {
 					/>
 				</div>
 			</header>
-			<div className="min-w-0">{children}</div>
+			<div className="min-w-0 flex-1 rounded-2xl border bg-background p-3 sm:p-6">
+				{children}
+			</div>
 		</HeaderContext.Provider>
 	);
 }
@@ -50,6 +58,6 @@ export function ViewHeader({ children }: { children: ReactNode }) {
 	if (target === undefined)
 		throw new Error("ViewHeader must be rendered within View");
 	return target
-		? createPortal(<div className="min-w-0">{children}</div>, target)
+		? createPortal(<div className="min-w-0 flex-1">{children}</div>, target)
 		: null;
 }

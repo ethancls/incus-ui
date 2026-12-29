@@ -1,0 +1,265 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import { Skeleton } from "@hyecompany/vem-ui";
+import { type ReactNode, useRef, useState } from "react";
+import { Checkbox } from "./controls";
+import { SearchIcon, SortDownIcon, SortUpIcon } from "./icons";
+import { useShortcut } from "./shortcut";
+
+export interface Column<T> {
+	key: string;
+	label: string;
+	/** Value used for sorting; a column without one cannot be sorted. */
+	value?(row: T): string | number | undefined;
+	/** Defaults to the value. */
+	cell?(row: T): ReactNode;
+	align?: "right";
+}
+
+type Sort = { key: string; descending: boolean };
+
+function compare(
+	a: string | number | undefined,
+	b: string | number | undefined,
+	descending: boolean,
+): number {
+	// Missing values stay last in both directions.
+	if (a === undefined || b === undefined)
+		return Number(a === undefined) - Number(b === undefined);
+	const order =
+		typeof a === "number" && typeof b === "number"
+			? a - b
+			: String(a).localeCompare(String(b), undefined, { numeric: true });
+	return descending ? -order : order;
+}
+
+/** Load is shown only once it is worth noticing, and is strongest at 100. */
+const strain = (load: number | undefined) =>
+	Math.min(1, Math.max(0, ((load ?? 0) - 60) / 40));
+
+export function DataTable<T>({
+	label,
+	rows,
+	columns,
+	rowKey,
+	rowLabel,
+	selected,
+	onSelect,
+	actions,
+	load,
+	loading = false,
+}: {
+	label: string;
+	rows: T[];
+	columns: Column<T>[];
+	rowKey(row: T): string;
+	rowLabel(row: T): string;
+	selected?: ReadonlySet<string>;
+	onSelect?(next: Set<string>): void;
+	actions?(row: T): ReactNode;
+	/** From 0 to 100; a loaded row turns orange towards the right. */
+	load?(row: T): number | undefined;
+	/** Shows placeholder rows until the first answer. */
+	loading?: boolean;
+}) {
+	const [sort, setSort] = useState<Sort>();
+	const sorted = columns.find(({ key }) => key === sort?.key)?.value;
+	const ordered =
+		sort && sorted
+			? [...rows].sort((a, b) => compare(sorted(a), sorted(b), sort.descending))
+			: rows;
+	const keys = rows.map(rowKey);
+	const count = keys.filter((key) => selected?.has(key)).length;
+	const all = count > 0 && count === keys.length;
+	const press = (key: string) =>
+		setSort((current) =>
+			current?.key !== key
+				? { key, descending: false }
+				: current.descending
+					? undefined
+					: { key, descending: true },
+		);
+	return (
+		<div className="overflow-x-auto">
+			<table aria-label={label} aria-busy={loading} className="data-table">
+				<thead>
+					<tr>
+						{selected && onSelect && (
+							<th scope="col" className="w-8">
+								<Checkbox
+									hideLabel
+									label="Select all"
+									checked={all}
+									mixed={count > 0 && !all}
+									onChange={() => {
+										const next = new Set(selected);
+										for (const key of keys)
+											if (all) next.delete(key);
+											else next.add(key);
+										onSelect(next);
+									}}
+								/>
+							</th>
+						)}
+						{columns.map(({ key, label: name, value, align }) => {
+							const active = sort?.key === key ? sort : undefined;
+							const Chevron = active?.descending ? SortDownIcon : SortUpIcon;
+							return (
+								<th
+									key={key}
+									scope="col"
+									data-align={align}
+									aria-sort={
+										active
+											? active.descending
+												? "descending"
+												: "ascending"
+											: undefined
+									}
+								>
+									{value ? (
+										<button
+											type="button"
+											onClick={() => press(key)}
+											data-active={active ? "" : undefined}
+											className="sort-button"
+										>
+											{name}
+											<Chevron className="size-3.5" />
+										</button>
+									) : (
+										name
+									)}
+								</th>
+							);
+						})}
+						{actions && (
+							<th scope="col">
+								<span className="sr-only">Actions</span>
+							</th>
+						)}
+					</tr>
+				</thead>
+				<tbody>
+					{loading &&
+						["w-28", "w-36", "w-24", "w-32", "w-20"].map((width) => (
+							<tr key={width}>
+								{selected && onSelect && (
+									<td>
+										<Skeleton className="size-4 rounded" />
+									</td>
+								)}
+								{columns.map(({ key, align }, index) => (
+									<td key={key} data-align={align}>
+										<Skeleton
+											className={`inline-block h-3.5 align-middle ${index ? "w-16" : width}`}
+										/>
+									</td>
+								))}
+								{actions && <td />}
+							</tr>
+						))}
+					{ordered.map((row) => {
+						const key = rowKey(row);
+						const checked = !!selected?.has(key);
+						return (
+							<tr
+								key={key}
+								data-selected={checked ? "" : undefined}
+								style={
+									{ "--strain": strain(load?.(row)) } as React.CSSProperties
+								}
+							>
+								{selected && onSelect && (
+									<td>
+										<Checkbox
+											hideLabel
+											label={`Select ${rowLabel(row)}`}
+											checked={checked}
+											onChange={() => {
+												const next = new Set(selected);
+												if (!next.delete(key)) next.add(key);
+												onSelect(next);
+											}}
+										/>
+									</td>
+								)}
+								{columns.map(({ key: column, value, cell, align }) => (
+									<td key={column} data-align={align}>
+										{cell ? cell(row) : (value?.(row) ?? "–")}
+									</td>
+								))}
+								{actions && <td data-align="right">{actions(row)}</td>}
+							</tr>
+						);
+					})}
+				</tbody>
+			</table>
+		</div>
+	);
+}
+
+/** A percentage from 0 to 100 as a disc that fills clockwise. */
+export function Ring({
+	value,
+	label,
+	color = "var(--primary)",
+}: {
+	value: number | undefined;
+	label: string;
+	color?: string;
+}) {
+	if (value === undefined) return "–";
+	const share = Math.min(100, Math.max(0, value));
+	return (
+		<span
+			role="img"
+			aria-label={`${label} ${Math.round(share)}%`}
+			className="inline-flex items-center gap-2 tabular-nums"
+		>
+			<span
+				className="ring-gauge"
+				style={
+					{ "--share": `${share}%`, "--series": color } as React.CSSProperties
+				}
+			/>
+			{share < 9.95 ? Number(share.toFixed(1)) : Math.round(share)}%
+		</span>
+	);
+}
+
+export function SearchField({
+	label,
+	value,
+	onChange,
+}: {
+	label: string;
+	value: string;
+	onChange(value: string): void;
+}) {
+	const input = useRef<HTMLInputElement>(null);
+	useShortcut("/", () => input.current?.focus());
+	return (
+		<label className="control w-full cursor-text! sm:w-56">
+			<SearchIcon className="size-4 shrink-0 text-muted-foreground" />
+			<input
+				ref={input}
+				type="search"
+				aria-label={label}
+				value={value}
+				onChange={(event) => onChange(event.target.value)}
+				onKeyDown={(event) => {
+					if (event.key !== "Escape") return;
+					if (value) onChange("");
+					else event.currentTarget.blur();
+				}}
+				placeholder="Search"
+				className="peer min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+			/>
+			<kbd className="hidden rounded border px-1.5 font-sans text-[11px] text-muted-foreground peer-focus:hidden sm:block">
+				/
+			</kbd>
+		</label>
+	);
+}

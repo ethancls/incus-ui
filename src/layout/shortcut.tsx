@@ -1,0 +1,70 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import { Tooltip, TooltipContent, TooltipTrigger } from "@hyecompany/vem-ui";
+import { type ComponentProps, useEffect, useRef } from "react";
+
+const mac = () => /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** A key such as "r", or "mod+b" for Command on a Mac and Control elsewhere. */
+export function useShortcut(shortcut: string, action: () => void) {
+	const latest = useRef(action);
+	useEffect(() => {
+		latest.current = action;
+	});
+	useEffect(() => {
+		const modified = shortcut.startsWith("mod+");
+		const key = shortcut.replace("mod+", "");
+		const listen = (event: KeyboardEvent) => {
+			const { target } = event;
+			if (
+				event.key.toLowerCase() !== key ||
+				event.repeat ||
+				event.altKey ||
+				(event.metaKey || event.ctrlKey) !== modified ||
+				(!modified &&
+					target instanceof HTMLElement &&
+					target.closest("input, textarea, select, [contenteditable]"))
+			)
+				return;
+			event.preventDefault();
+			latest.current();
+		};
+		window.addEventListener("keydown", listen);
+		return () => window.removeEventListener("keydown", listen);
+	}, [shortcut]);
+}
+
+/** An icon button that shows its name and shortcut on hover. */
+export function ShortcutButton({
+	label,
+	shortcut,
+	onPress,
+	className = "",
+	...props
+}: Omit<ComponentProps<"button">, "onClick"> & {
+	label: string;
+	shortcut: string;
+	onPress(): void;
+}) {
+	useShortcut(shortcut, onPress);
+	return (
+		<Tooltip>
+			<TooltipTrigger
+				type="button"
+				aria-label={label}
+				className={`icon-button ${className}`}
+				onClick={onPress}
+				{...props}
+			/>
+			<TooltipContent side="bottom">
+				{label}
+				<kbd className="font-sans opacity-60">
+					{shortcut
+						.replace("mod+", mac() ? "⌘" : "Ctrl ")
+						.replace(/\w$/, (key) => key.toUpperCase())}
+				</kbd>
+			</TooltipContent>
+		</Tooltip>
+	);
+}

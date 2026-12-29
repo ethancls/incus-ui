@@ -5,13 +5,13 @@
 @layer theme, base, vem, components, utilities;
 @import "tailwindcss";
 @import "@hyecompany/vem-ui/styles.css";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Inter Variable', sans-serif;
+    --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -53,72 +53,89 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.488 0.243 264.376);
-    --primary-foreground: oklch(0.97 0.014 254.604);
-    --secondary: oklch(0.967 0.001 286.375);
-    --secondary-foreground: oklch(0.21 0.006 285.885);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    color-scheme: light;
+    --background: #ffffff;
+    --foreground: #202020;
+    --card: #ffffff;
+    --card-foreground: #202020;
+    --popover: #ffffff;
+    --popover-foreground: #202020;
+    --primary: #fd4b23;
+    --primary-foreground: #ffffff;
+    --secondary: #ececed;
+    --secondary-foreground: #202020;
+    --muted: #ececed;
+    --muted-foreground: #6b6b6b;
+    --accent: #f6f6f6;
+    --accent-foreground: #202020;
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --border: #ececec;
+    --input: #ececec;
+    --ring: #fd4b23;
     --chart-1: oklch(0.809 0.105 251.813);
     --chart-2: oklch(0.623 0.214 259.815);
     --chart-3: oklch(0.546 0.245 262.881);
     --chart-4: oklch(0.488 0.243 264.376);
     --chart-5: oklch(0.424 0.199 265.638);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.546 0.245 262.881);
+    --radius: 0.75rem;
+    --sidebar: #f5f5f5;
+    --sidebar-foreground: #6b6b6b;
+    --sidebar-primary: #fd4b23;
     --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar-accent: #ececed;
+    --sidebar-accent-foreground: #202020;
+    --sidebar-border: #ececec;
+    --sidebar-ring: #fd4b23;
+    --faint: #a6a6a6;
+    --hover: #efeff0;
+    --stripe: #f8f8f8;
+    --series-2: #4d98fe;
+    --positive: #18b170;
+    --track: #ececee;
+    --grid: #f0f0f1;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.424 0.199 265.638);
-    --primary-foreground: oklch(0.97 0.014 254.604);
-    --secondary: oklch(0.274 0.006 286.033);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    color-scheme: dark;
+    --background: #161616;
+    --foreground: #ededed;
+    --card: #161616;
+    --card-foreground: #ededed;
+    --popover: #161616;
+    --popover-foreground: #ededed;
+    --primary: #f0562f;
+    --primary-foreground: #ffffff;
+    --secondary: #262626;
+    --secondary-foreground: #ededed;
+    --muted: #262626;
+    --muted-foreground: #999999;
+    --accent: #1f1f1f;
+    --accent-foreground: #ededed;
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --border: #262626;
+    --input: #262626;
+    --ring: #f0562f;
     --chart-1: oklch(0.809 0.105 251.813);
     --chart-2: oklch(0.623 0.214 259.815);
     --chart-3: oklch(0.546 0.245 262.881);
     --chart-4: oklch(0.488 0.243 264.376);
     --chart-5: oklch(0.424 0.199 265.638);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.623 0.214 259.815);
+    --sidebar: #101010;
+    --sidebar-foreground: #999999;
+    --sidebar-primary: #f0562f;
     --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --sidebar-accent: #262626;
+    --sidebar-accent-foreground: #ededed;
+    --sidebar-border: #262626;
+    --sidebar-ring: #f0562f;
+    --faint: #707070;
+    --hover: #252525;
+    --stripe: #1c1c1c;
+    --series-2: #69a7fb;
+    --positive: #1ec47e;
+    --track: #2a2a2a;
+    --grid: #212121;
 }
 
 @layer base {
@@ -130,5 +147,376 @@
     }
   html {
     @apply font-sans;
+    }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--foreground) 18%, transparent) transparent;
+    }
+  ::selection {
+    background-color: color-mix(in srgb, var(--primary) 25%, transparent);
+    }
+  input[type="number"] {
+    appearance: textfield;
+    }
+  input[type="number"]::-webkit-inner-spin-button {
+    display: none;
+    }
+}
+
+@layer components {
+  :is(a[href], button, select, summary, [role="button"], [role="option"], [role="menuitem"], [role="tab"], [role="switch"]):not(:disabled, [aria-disabled="true"]) {
+    cursor: pointer;
+    }
+  .card {
+    @apply rounded-2xl border bg-card;
+    }
+  .row {
+    @apply rounded-lg outline-none transition-colors duration-150;
+    }
+  .row:hover {
+    background-color: var(--hover);
+    }
+  .primary {
+    @apply inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium whitespace-nowrap text-primary-foreground outline-none transition-[filter,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50;
+    }
+  .primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    }
+  .primary:active:not(:disabled) {
+    transform: scale(0.98);
+    }
+  .input {
+    @apply h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none transition-colors duration-150 placeholder:text-(--faint) focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50 pointer-coarse:h-11 pointer-coarse:text-base;
+    }
+  .input[type="file"] {
+    @apply cursor-pointer py-1.5 file:mr-3 file:cursor-pointer file:border-0 file:bg-transparent file:text-primary;
+    }
+  .progress {
+    @apply block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0;
+    background: var(--track);
+    }
+  .progress::-webkit-progress-bar {
+    background: var(--track);
+    }
+  .progress::-webkit-progress-value {
+    background: var(--primary);
+    transition: width 300ms var(--ease);
+    }
+  .progress::-moz-progress-bar {
+    background: var(--primary);
+    }
+  .control {
+    @apply inline-flex h-8 items-center gap-2 rounded-lg border bg-card px-3 text-sm whitespace-nowrap outline-none transition-[background-color,border-color,transform] duration-150;
+    }
+  .icon-button {
+    @apply inline-grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-[background-color,color,transform] duration-150;
+    }
+  .icon-button:hover:not(:disabled), :is(a, button).control:hover {
+    background-color: var(--hover);
+    color: var(--foreground);
+    }
+  :is(a, button).control:active, .icon-button:active:not(:disabled) {
+    transform: scale(0.96);
+    }
+  .icon-button:disabled {
+    @apply opacity-40;
+    }
+  :is(.row, .control, .icon-button):focus-visible, label.control:focus-within {
+    @apply ring-2 ring-ring/60;
+    }
+  input[type="search"]::-webkit-search-cancel-button {
+    display: none;
+    }
+  .app-sidebar [data-slot="sidebar-menu-button"] {
+    @apply text-sm font-normal transition-colors;
+    }
+  [data-state="expanded"] .app-sidebar :is([data-slot="sidebar-menu-button"], .vem-sidebar-branch-row, .vem-sidebar-branch-disclosure) {
+    height: 2.25rem;
+    }
+  .app-sidebar [data-slot="sidebar-menu-button"] svg {
+    @apply size-[18px];
+    }
+  .app-sidebar [data-slot="sidebar-menu-button"] svg {
+    transition: color 150ms;
+    }
+  .app-sidebar :is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active] svg {
+    color: var(--primary);
+    }
+  [data-state="expanded"] .app-sidebar [data-slot="sidebar-menu-button"] {
+    gap: 0;
+    }
+  .app-sidebar [data-slot="sidebar-menu-button"]:is(:hover, [data-active]) {
+    color: var(--foreground);
+    }
+  .incus-project-selector:not([data-open]) :is(input, [data-slot="input-group-addon"]) {
+    cursor: pointer;
+    }
+  .data-table {
+    @apply w-full border-separate border-spacing-0 text-sm whitespace-nowrap;
+    }
+  .data-table :is(th, td) {
+    @apply px-3 text-left font-normal;
+    }
+  .data-table [data-align="right"] {
+    @apply text-right;
+    }
+  .data-table th {
+    @apply h-9 text-[13px] text-muted-foreground;
+    }
+  .data-table td {
+    @apply h-12;
+    }
+  .data-table tbody tr {
+    @apply transition-[background-color] duration-150;
+    background-image: linear-gradient(to right, transparent 35%, color-mix(in srgb, var(--primary) calc(var(--strain) * 38%), transparent));
+    clip-path: inset(0 round 0.5rem);
+    }
+  .data-table tbody tr:nth-child(even), .striped > :nth-child(even) {
+    background-color: var(--stripe);
+    }
+  .data-table tbody tr:hover, .striped > :hover {
+    background-color: var(--hover);
+    }
+  .data-table tbody tr[data-selected] {
+    background-color: color-mix(in srgb, var(--primary) 7%, transparent);
+    }
+  .sort-button {
+    @apply -mx-2 inline-flex h-7 items-center gap-1 rounded-md px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
+    }
+  .sort-button svg {
+    @apply opacity-0 transition-opacity duration-150;
+    }
+  .sort-button:hover {
+    color: var(--foreground);
+    }
+  .sort-button:is(:hover, :focus-visible) svg {
+    @apply opacity-50;
+    }
+  .sort-button[data-active] {
+    color: var(--foreground);
+    }
+  .sort-button[data-active] svg {
+    color: var(--primary);
+    opacity: 1;
+    }
+  .ring-gauge {
+    @apply size-4 shrink-0 rounded-full;
+    background: conic-gradient(var(--series, var(--primary)) var(--share), var(--track) 0);
+    mask: radial-gradient(closest-side, transparent 58%, #000 62%);
+    }
+  .item-link {
+    @apply inline-flex items-center gap-1 rounded-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
+    }
+  .item-link:hover {
+    color: var(--primary);
+    }
+  .item-link svg {
+    @apply size-3.5 -translate-x-0.5 opacity-0 transition-[opacity,translate] duration-150;
+    }
+  .item-link:is(:hover, :focus-visible) svg {
+    @apply translate-x-0 opacity-100;
+    }
+  .metric-tab {
+    @apply relative rounded-sm text-left text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
+    }
+  .metric-tab::after {
+    @apply absolute inset-x-0 -bottom-2 h-0.5 origin-left rounded-full;
+    background: var(--series);
+    transform: scaleX(0);
+    content: "";
+    transition: transform 250ms var(--ease);
+    }
+  .metric-tab:is(:hover, [aria-pressed="true"]) {
+    color: var(--foreground);
+    }
+  .metric-tab[aria-pressed="true"]::after {
+    transform: scaleX(1);
+    }
+  .usage-bars {
+    @apply relative mb-6 flex h-56 2xl:h-72;
+    }
+  .usage-slot {
+    @apply relative flex h-full min-w-0 flex-1 flex-col-reverse gap-0.5 px-px transition-opacity duration-150 sm:px-[2px];
+    }
+  .usage-slot::before {
+    @apply absolute inset-x-px inset-y-0 rounded-[4px] sm:inset-x-[2px];
+    content: "";
+    background: color-mix(in srgb, var(--track) 50%, transparent);
+    }
+  .usage-slot span {
+    @apply relative min-h-1 w-full shrink-0 rounded-[4px];
+    background: linear-gradient(to top, color-mix(in srgb, var(--series) 25%, transparent), var(--series));
+    transition: height 500ms var(--ease);
+    }
+  .usage-slot span[data-part="1"] {
+    background: color-mix(in srgb, var(--series) 35%, transparent);
+    }
+  .usage-bars[data-inspecting] .usage-slot:not([data-active]) {
+    @apply opacity-35;
+    }
+  .usage-level {
+    @apply pointer-events-none absolute inset-x-0 border-t border-dashed;
+    border-color: var(--series);
+    transition: bottom 150ms var(--ease);
+    }
+  .usage-level span {
+    @apply absolute bottom-1.5 rounded-md bg-foreground px-2 py-0.5 text-xs font-medium whitespace-nowrap text-background tabular-nums;
+    }
+  .usage-level span[data-side="left"] {
+    left: 0;
+    }
+  .usage-level span[data-side="right"] {
+    right: 0;
+    }
+  .usage-time {
+    @apply pointer-events-none absolute top-full mt-1.5 -translate-x-1/2 text-xs whitespace-nowrap font-medium tabular-nums;
+    }
+  .tick-gauge {
+    @apply h-6;
+    background: linear-gradient(to right, var(--primary) var(--share), var(--track) 0);
+    mask: repeating-linear-gradient(to right, #000 0 3px, transparent 3px 7px);
+    }
+  @media (prefers-reduced-motion: reduce) {
+    .usage-slot span, .metric-tab::after {
+      transition: none;
+      }
+    }
+  .floating {
+    @apply rounded-xl border bg-popover p-1 text-sm text-popover-foreground shadow-lg outline-none;
+    transform-origin: var(--transform-origin);
+    transition: opacity 140ms var(--ease), scale 140ms var(--ease);
+    }
+  .floating:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    scale: 0.97;
+    }
+  .floating-item {
+    @apply flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 whitespace-nowrap outline-none select-none pointer-coarse:h-11;
+    }
+  .floating-item > svg:first-child {
+    color: var(--muted-foreground);
+    }
+  .floating-item[data-highlighted] {
+    background-color: var(--hover);
+    }
+  .floating-item[data-danger], .floating-item[data-danger] > svg:first-child {
+    color: var(--destructive);
+    }
+  .floating-item[data-disabled] {
+    @apply cursor-default opacity-40;
+    }
+  .checkbox {
+    @apply grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] border bg-card outline-none transition-[background-color,border-color,scale] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-90;
+    border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
+    }
+  .checkbox:hover {
+    border-color: var(--primary);
+    }
+  .checkbox:is([data-checked], [data-indeterminate]) {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    }
+  .checkbox-mark {
+    @apply grid place-items-center text-white transition-[opacity,scale] duration-150;
+    }
+  .checkbox-mark svg {
+    @apply size-3.5;
+    }
+  .checkbox-mark[data-unchecked] {
+    opacity: 0;
+    scale: 0.5;
+    }
+  .dialog-backdrop {
+    @apply fixed inset-0 z-60 bg-black/30 transition-opacity duration-200;
+    }
+  .dialog-window {
+    @apply fixed top-1/2 left-1/2 z-60 flex max-h-[calc(100svh-2rem)] w-[calc(100vw-2rem)] -translate-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-sm text-popover-foreground shadow-xl outline-none;
+    transition: opacity 200ms var(--ease), scale 200ms var(--ease);
+    }
+  .dialog-window[data-size="small"] {
+    max-width: 26rem;
+    }
+  .dialog-window[data-size="medium"] {
+    max-width: 36rem;
+    }
+  .dialog-window[data-size="large"] {
+    max-width: 52rem;
+    }
+  .dialog-backdrop:is([data-starting-style], [data-ending-style]), .dialog-window:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    }
+  .dialog-window:is([data-starting-style], [data-ending-style]) {
+    scale: 0.97;
+    }
+  .theme-switch {
+    @apply relative mt-3 grid grid-cols-3 rounded-lg p-0.5;
+    background-color: var(--sidebar-accent);
+    }
+  .theme-switch::before {
+    @apply absolute inset-y-0.5 left-0.5 rounded-md bg-card shadow-xs;
+    content: "";
+    width: calc((100% - 0.25rem) / 3);
+    transform: translateX(calc(var(--active) * 100%));
+    transition: transform 200ms var(--ease);
+    }
+  .theme-switch label {
+    @apply relative grid h-7 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors;
+    }
+  .theme-switch label:is(:hover, :has(:checked)) {
+    color: var(--foreground);
+    }
+  .theme-switch label:has(:focus-visible) {
+    @apply ring-2 ring-ring/60;
+    }
+  [data-collapsible="icon"] .theme-switch {
+    @apply grid-cols-1;
+    }
+  [data-collapsible="icon"] .theme-switch::before {
+    @apply inset-x-0.5 top-0.5 bottom-auto h-7 w-auto;
+    transform: translateY(calc(var(--active) * 100%));
+    }
+  @media (prefers-reduced-motion: reduce) {
+    .theme-switch::before {
+      transition: none;
+      }
+    }
+}
+
+@layer components {
+  .tabs {
+    @apply flex gap-5 overflow-x-auto border-b;
+    scrollbar-width: none;
+    }
+  .tab {
+    @apply relative shrink-0 rounded-sm px-0.5 pb-2.5 text-sm text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset;
+    }
+  .tab:hover, .tab.active {
+    color: var(--foreground);
+    }
+  .tab.active::after {
+    @apply absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary;
+    content: "";
+    }
+  .input {
+    @apply h-8 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60;
+    }
+  textarea.input {
+    @apply h-auto py-2;
+    }
+  :is(a, button).control.primary {
+    @apply border-primary bg-primary text-primary-foreground;
+    }
+  .drop-area {
+    @apply flex h-16 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-4 text-sm text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 disabled:cursor-default;
+    }
+  .drop-area:hover:not(:disabled), .drop-area[data-over] {
+    background-color: var(--hover);
+    color: var(--foreground);
+    }
+}
+
+@layer components {
+  .log {
+    @apply max-h-[calc(100svh-19rem)] min-h-40 overflow-auto rounded-xl border p-3 font-mono text-xs whitespace-pre-wrap break-all;
     }
 }

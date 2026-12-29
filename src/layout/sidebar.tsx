@@ -6,129 +6,246 @@ import {
 	SidebarContent,
 	SidebarFooter,
 	SidebarGroup,
+	SidebarGroupLabel,
 	SidebarHeader,
+	SidebarMenu,
+	SidebarMenuBranch,
+	SidebarMenuButton,
+	SidebarMenuItem,
+	SidebarMenuSub,
+	SidebarMenuSubButton,
+	SidebarMenuSubItem,
 	SidebarNavigation,
+	useSidebar,
 } from "@hyecompany/vem-ui";
-import {
-	IconArrowsHorizontal,
-	IconBucket,
-	IconCube3dSphere,
-	IconDatabase,
-	IconDisc,
-	IconRectangularPrism,
-	IconSelectAll,
-	IconServer,
-	IconSquaresSelected,
-} from "@tabler/icons-react";
 import { Link, useMatchRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { FailureDot } from "@/activity/parts";
 import logo from "@/assets/logo.svg";
+import { NewMenu } from "@/create/button";
+import { CreatePanel } from "@/create/panel";
+import { useMonitor } from "@/monitoring/monitor";
+import {
+	ActivityIcon,
+	BucketsIcon,
+	ContainersIcon,
+	DiscIcon,
+	DocsIcon,
+	GithubIcon,
+	ImagesIcon,
+	InstancesIcon,
+	MachineIcon,
+	NetworksIcon,
+	OverviewIcon,
+	ProfilesIcon,
+	ServerIcon,
+	StorageIcon,
+	VolumesIcon,
+} from "./icons";
+import { ThemeSwitch } from "./theme-switch";
 
-const navItems = {
-	primary: [
-		{
-			title: "Instances",
-			route: "/instances",
-			icon: IconSelectAll,
-		},
-		{
-			title: "Networks",
-			route: "/networks",
-			icon: IconArrowsHorizontal,
-		},
-		{
-			title: "Storage Pools",
-			route: "/storage-pools",
-			icon: IconDatabase,
-			subItems: [
-				{
-					title: "Volumes",
-					route: "/storage/volumes",
-					icon: IconRectangularPrism,
-				},
-				{ title: "Buckets", route: "/storage/buckets", icon: IconBucket },
-				{ title: "ISOs", route: "/storage/isos", icon: IconDisc },
-			],
-		},
-		{
-			title: "Images",
-			route: "/images",
-			icon: IconCube3dSphere,
-		},
-		{
-			title: "Profiles",
-			route: "/profiles",
-			icon: IconSquaresSelected,
-		},
-		// TODO: Display when clustered (#5)
-		/*
-		{
-			title: "Servers",
-			route: "/servers",
-			icon: IconServer,
-		},
-        */
-	],
-	// TODO: Change to "Cluster" with IconHexagons when clustered (#5)
-	secondary: [{ title: "Server", route: "/settings", icon: IconServer }],
+type NavigationItem = {
+	title: string;
+	route: string;
+	icon: typeof ServerIcon;
+	subItems?: NavigationItem[];
 };
 
-function SidebarLinks({
-	items,
-	label,
-}: {
-	items: typeof navItems.primary;
-	label: string;
-}) {
+// TODO: Display servers and rename Server to Cluster when clustered (#5)
+const groups: { label?: string; items: NavigationItem[] }[] = [
+	{
+		items: [
+			{ title: "Overview", route: "/", icon: OverviewIcon },
+			{ title: "Activity", route: "/activity", icon: ActivityIcon },
+		],
+	},
+	{
+		label: "Compute",
+		items: [
+			{
+				title: "Instances",
+				route: "/instances",
+				icon: InstancesIcon,
+				subItems: [
+					{
+						title: "Containers",
+						route: "/instances/containers",
+						icon: ContainersIcon,
+					},
+					{
+						title: "Virtual machines",
+						route: "/instances/virtual-machines",
+						icon: MachineIcon,
+					},
+				],
+			},
+			{ title: "Images", route: "/images", icon: ImagesIcon },
+			{ title: "Profiles", route: "/profiles", icon: ProfilesIcon },
+		],
+	},
+	{
+		label: "Infrastructure",
+		items: [
+			{ title: "Networks", route: "/networks", icon: NetworksIcon },
+			{
+				title: "Storage Pools",
+				route: "/storage-pools",
+				icon: StorageIcon,
+				subItems: [
+					{ title: "Volumes", route: "/storage/volumes", icon: VolumesIcon },
+					{ title: "Buckets", route: "/storage/buckets", icon: BucketsIcon },
+					{ title: "ISOs", route: "/storage/isos", icon: DiscIcon },
+				],
+			},
+			{ title: "Server", route: "/settings", icon: ServerIcon },
+		],
+	},
+];
+
+const links = [
+	{
+		title: "Documentation",
+		href: "https://linuxcontainers.org/incus/docs/main/",
+		icon: DocsIcon,
+	},
+	{
+		title: "GitHub",
+		href: "https://github.com/ethancls/incus-ui",
+		icon: GithubIcon,
+	},
+];
+
+function NavigationEntry({ item }: { item: NavigationItem }) {
 	const matchRoute = useMatchRoute();
+	const { isMobile, setOpenMobile, state } = useSidebar();
+	const isCurrent = ({ route }: NavigationItem) =>
+		!!matchRoute({ to: route, fuzzy: false });
+	const current = isCurrent(item);
+	const childCurrent = !!item.subItems?.some(isCurrent);
+	const inside = current || childCurrent;
+	const [open, setOpen] = useState(inside);
+	const [wasInside, setWasInside] = useState(inside);
+	if (inside !== wasInside) {
+		setWasInside(inside);
+		if (inside) setOpen(true);
+	}
+	const closeMobile = () => {
+		if (isMobile) setOpenMobile(false);
+	};
+	// The collapsed sidebar hides children, so their parent stands in for them.
+	const active =
+		current || (childCurrent && !isMobile && state === "collapsed");
+	const trigger = (
+		<SidebarMenuButton
+			role="link"
+			isActive={active}
+			aria-current={current ? "page" : undefined}
+			tooltip={item.subItems ? undefined : item.title}
+			render={<Link to={item.route} />}
+			onClick={closeMobile}
+		>
+			<item.icon />
+			<span>{item.title}</span>
+			{item.route === "/activity" && <FailureDot />}
+		</SidebarMenuButton>
+	);
 	return (
-		<SidebarNavigation
-			aria-label={label}
-			items={items.map((item) => ({
-				key: item.route,
-				label: item.title,
-				icon: <item.icon aria-hidden="true" />,
-				render: <Link to={item.route} />,
-				isActive: !!matchRoute({ to: item.route, fuzzy: false }),
-				children: item.subItems?.map((child) => ({
-					key: child.route,
-					label: child.title,
-					icon: <child.icon aria-hidden="true" />,
-					render: <Link to={child.route} />,
-					isActive: !!matchRoute({ to: child.route, fuzzy: false }),
-				})),
-			}))}
-		/>
+		<SidebarMenuItem>
+			{item.subItems ? (
+				<SidebarMenuBranch
+					label={item.title}
+					trigger={trigger}
+					open={open}
+					onOpenChange={setOpen}
+				>
+					<SidebarMenuSub>
+						{item.subItems.map((child) => (
+							<SidebarMenuSubItem key={child.route}>
+								<SidebarMenuSubButton
+									isActive={isCurrent(child)}
+									aria-current={isCurrent(child) ? "page" : undefined}
+									render={<Link to={child.route} />}
+									onClick={closeMobile}
+								>
+									<child.icon />
+									<span>{child.title}</span>
+								</SidebarMenuSubButton>
+							</SidebarMenuSubItem>
+						))}
+					</SidebarMenuSub>
+				</SidebarMenuBranch>
+			) : (
+				trigger
+			)}
+		</SidebarMenuItem>
 	);
 }
 
 export function UiSidebar() {
+	const { server } = useMonitor();
+	const { isMobile, setOpenMobile } = useSidebar();
 	return (
-		<Sidebar collapsible="icon" variant="inset">
-			<SidebarHeader>
-				<div className="flex w-full">
-					<img
-						src={logo}
-						alt="Linux Containers logo"
-						className="group-data-[collapsible=icon]:w-8 w-10 shrink-0 transition-all duration-220 ease-[cubic-bezier(0.22,1,0.36,1)]"
-					/>
-					<p className="group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:max-w-0 group-data-[collapsible=icon]:ml-0 max-w-40 overflow-hidden opacity-100 transition-all duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] my-auto ml-3 text-xl font-semibold whitespace-nowrap">
-						Incus UI
-					</p>
-				</div>
-			</SidebarHeader>
-			<SidebarContent>
-				<SidebarGroup>
-					<SidebarLinks label="Main navigation" items={navItems.primary} />
-				</SidebarGroup>
-			</SidebarContent>
-			<SidebarFooter className="p-0">
-				<SidebarGroup>
-					<SidebarLinks
-						label="Settings navigation"
-						items={navItems.secondary}
-					/>
-				</SidebarGroup>
-			</SidebarFooter>
-		</Sidebar>
+		<>
+			{/* Outside the sidebar, which unmounts when closed on a phone. */}
+			<CreatePanel />
+			<Sidebar collapsible="icon" variant="inset" className="app-sidebar">
+				<SidebarHeader className="px-4 pt-5 pb-6 group-data-[collapsible=icon]:px-0">
+					<div className="flex w-full group-data-[collapsible=icon]:justify-center">
+						<img
+							src={logo}
+							alt="Linux Containers logo"
+							className="w-10 shrink-0 transition-[width] duration-200 group-data-[collapsible=icon]:w-8"
+						/>
+						{server && (
+							<Link
+								to="/settings"
+								className="my-auto ml-3 min-w-0 rounded-sm leading-tight outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 group-data-[collapsible=icon]:hidden"
+							>
+								<span className="block truncate text-sm font-medium text-foreground">
+									{server.name}
+								</span>
+								<span className="block text-xs">Incus {server.version}</span>
+							</Link>
+						)}
+					</div>
+					<div className="mt-5 flex justify-center">
+						<NewMenu onPick={() => isMobile && setOpenMobile(false)} />
+					</div>
+				</SidebarHeader>
+				<SidebarContent>
+					{groups.map(({ label, items }) => (
+						<SidebarGroup key={label ?? "main"} className="not-first:pt-4">
+							{label && (
+								<SidebarGroupLabel className="font-normal">
+									{label}
+								</SidebarGroupLabel>
+							)}
+							<nav aria-label={label ?? "Main navigation"}>
+								<SidebarMenu>
+									{items.map((item) => (
+										<NavigationEntry key={item.route} item={item} />
+									))}
+								</SidebarMenu>
+							</nav>
+						</SidebarGroup>
+					))}
+				</SidebarContent>
+				<SidebarFooter className="p-0">
+					<SidebarGroup>
+						<SidebarNavigation
+							aria-label="Resources"
+							items={links.map((link) => ({
+								key: link.href,
+								label: link.title,
+								icon: <link.icon />,
+								// biome-ignore lint/a11y/useAnchorContent: SidebarNavigation supplies the label.
+								render: <a href={link.href} target="_blank" rel="noreferrer" />,
+							}))}
+						/>
+						<ThemeSwitch />
+					</SidebarGroup>
+				</SidebarFooter>
+			</Sidebar>
+		</>
 	);
 }

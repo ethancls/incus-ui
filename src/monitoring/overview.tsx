@@ -1,0 +1,347 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import { Skeleton } from "@hyecompany/vem-ui";
+import { Link } from "@tanstack/react-router";
+import { type ReactNode, useCallback, useState } from "react";
+import { Hint } from "@/layout/controls";
+import { Ring } from "@/layout/data-table";
+import { ContainersIcon, MachineIcon, OpenIcon } from "@/layout/icons";
+import { PageHeader } from "@/layout/page-header";
+import { formatBytes, formatPercent, formatRate } from "./format.ts";
+import {
+	progress,
+	QuickActions,
+	useInstanceActions,
+} from "./instance-actions.tsx";
+import {
+	instanceKey,
+	isRunning,
+	type MinuteAverage,
+	useMonitor,
+} from "./monitor.ts";
+import { Empty, LoadError, RefreshButton } from "./panels.tsx";
+import { timeRanges, toBars, UsageBars } from "./usage-bars.tsx";
+
+type Measured = Pick<MinuteAverage, "cpu" | "memory" | "received" | "sent">;
+
+const metrics = [
+	{
+		key: "cpu",
+		color: "var(--primary)",
+		title: "CPU",
+		read: ({ cpu }: Measured) => [cpu],
+		format: formatPercent,
+		minimumTop: 1,
+	},
+	{
+		key: "memory",
+		color: "var(--series-2)",
+		title: "Memory",
+		read: ({ memory }: Measured) => [memory],
+		format: formatBytes,
+		minimumTop: 1,
+	},
+	{
+		key: "network",
+		color: "var(--positive)",
+		title: "Network",
+		read: ({ received, sent }: Measured) => [received, sent],
+		format: formatRate,
+		minimumTop: 1024,
+	},
+] as const;
+
+const add = (values: readonly (number | undefined)[]) =>
+	values.some((value) => value === undefined)
+		? undefined
+		: values.reduce<number>((total, value) => total + (value ?? 0), 0);
+
+function Section({
+	title,
+	to,
+	note,
+	className = "",
+	children,
+}: {
+	title: string;
+	to: string;
+	note?: ReactNode;
+	className?: string;
+	children: ReactNode;
+}) {
+	return (
+		<section aria-label={title} className={`min-w-0 ${className}`}>
+			<div className="mb-2 flex items-baseline justify-between text-sm">
+				<h2 className="font-medium">
+					<Link to={to} className="item-link">
+						{title}
+						<OpenIcon />
+					</Link>
+				</h2>
+				<span className="text-[13px] text-muted-foreground tabular-nums">
+					{note}
+				</span>
+			</div>
+			{children}
+		</section>
+	);
+}
+
+const Lines = () => (
+	<div aria-hidden="true" className="space-y-5 py-4">
+		<Skeleton className="h-4 w-full" />
+		<Skeleton className="h-4 w-4/5" />
+		<Skeleton className="h-4 w-3/5" />
+	</div>
+);
+
+/** Below this width the three charts share one place. */
+const WIDE_PX = 960;
+
+export function Overview() {
+	const { instances, host, pools, history, minutes, error, refresh } =
+		useMonitor();
+	const [range, setRange] = useState<(typeof timeRanges)[number]>(
+		timeRanges[0],
+	);
+	const [selected, setSelected] =
+		useState<(typeof metrics)[number]["key"]>("cpu");
+	const [active, setActive] = useState<number>();
+	const [wide, setWide] = useState(false);
+	const measured = useCallback((element: HTMLElement) => {
+		const observer = new ResizeObserver(([entry]) => {
+			if (!entry) return;
+			setWide(entry.contentRect.width >= WIDE_PX);
+			setActive(undefined);
+		});
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, []);
+	const { pending, failures, act } = useInstanceActions(refresh);
+	const latest = history.at(-1);
+	const notes = {
+		cpu: host && `${host.cpu.total} threads`,
+		memory: host && `of ${formatBytes(host.memory.total)}`,
+		network: latest && "in and out",
+	};
+	const charts = metrics.map((metric) => {
+		const bars = toBars(
+			(range === timeRanges[0] ? history : minutes).map((sample) => ({
+				time: sample.time,
+				values: metric.read(sample),
+			})),
+			range,
+		);
+		return {
+			...metric,
+			bars,
+			value: latest && add(metric.read(latest)),
+		};
+	});
+	const load = (key: string) => {
+		const usage = latest?.usage[key];
+		return Math.max(usage?.cpuLoad ?? -1, usage?.memoryLoad ?? -1);
+	};
+	const busiest = [...(instances ?? [])].sort(
+		(a, b) => load(instanceKey(b)) - load(instanceKey(a)),
+	);
+	return (
+		<>
+			<PageHeader title="Overview">
+				<RefreshButton onRefresh={refresh} />
+			</PageHeader>
+			<div className="space-y-10 sm:p-2">
+				{error && (
+					<LoadError message={error} stale={!!latest} onRetry={refresh} />
+				)}
+				{failures.length > 0 && (
+					<div role="alert" className="rounded-xl border px-4 py-3 text-sm">
+						{failures.map((failure) => (
+							<p key={failure}>{failure}</p>
+						))}
+					</div>
+				)}
+				<div className="relative">
+					<section
+						ref={measured}
+						aria-label="Usage"
+						className={`grid grid-cols-3 gap-y-6 ${wide ? "gap-x-10" : "gap-x-4"}`}
+					>
+						{charts.map(({ key, title, format, value, color }) => {
+							const Heading = wide ? "div" : "button";
+							return (
+								<Heading
+									key={key}
+									{...(!wide && {
+										type: "button",
+										"aria-pressed": key === selected,
+										onClick: () => setSelected(key),
+									})}
+									className={wide ? "min-w-0" : "metric-tab min-w-0"}
+									style={{ "--series": color } as React.CSSProperties}
+								>
+									<span className="block text-[13px]">{title}</span>
+									<span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+										<span className="text-xl leading-9 font-medium tracking-tight whitespace-nowrap sm:text-[28px]">
+											{latest ? (
+												format(value)
+											) : (
+												<Skeleton className="inline-block h-6 w-20" />
+											)}
+										</span>
+										<span className="text-[13px] text-(--faint)">
+											{notes[key]}
+										</span>
+									</span>
+								</Heading>
+							);
+						})}
+						{charts
+							.filter(({ key }) => wide || key === selected)
+							.map(({ key, title, format, ...chart }) => (
+								<div
+									key={key}
+									className={
+										wide ? "row-start-2 min-w-0" : "col-span-3 min-w-0"
+									}
+								>
+									<UsageBars
+										label={`${title} history`}
+										bars={chart.bars}
+										color={chart.color}
+										minimumTop={chart.minimumTop}
+										range={range}
+										format={(values) =>
+											values.length > 1
+												? `${format(values[0])} in, ${format(values[1])} out`
+												: format(values[0])
+										}
+										active={active}
+										onActive={setActive}
+									/>
+								</div>
+							))}
+					</section>
+					<fieldset
+						className={`flex justify-end gap-1 ${wide ? "absolute -top-1 right-0 z-1" : "mt-4"}`}
+					>
+						<legend className="sr-only">Time range</legend>
+						{timeRanges.map((option) => (
+							<button
+								key={option.label}
+								type="button"
+								aria-label={option.title}
+								aria-pressed={option === range}
+								onClick={() => {
+									setRange(option);
+									setActive(undefined);
+								}}
+								className="row h-8 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground pointer-coarse:h-11"
+							>
+								{option.label}
+							</button>
+						))}
+					</fieldset>
+				</div>
+				<div className="grid gap-10 lg:grid-cols-3">
+					<Section
+						title="Instances"
+						className="lg:col-span-2"
+						to="/instances"
+						note={
+							instances &&
+							`${instances.filter(isRunning).length} of ${instances.length} running`
+						}
+					>
+						{!instances && !error && <Lines />}
+						{instances?.length === 0 && <Empty>No instances yet</Empty>}
+						<ul className="striped -mx-3">
+							{busiest.slice(0, 6).map((instance) => {
+								const key = instanceKey(instance);
+								const usage = latest?.usage[key];
+								const Icon =
+									instance.type === "container" ? ContainersIcon : MachineIcon;
+								return (
+									<li
+										key={key}
+										className="grid h-12 rounded-lg px-3 transition-colors duration-150 grid-cols-[1rem_minmax(0,1fr)_4rem_4rem_2rem] items-center gap-3 text-sm"
+									>
+										<Icon className="size-4 text-muted-foreground" />
+										<span className="flex min-w-0 items-center gap-2">
+											<Link
+												to="/instances/$project/$name"
+												params={{
+													project: instance.project,
+													name: instance.name,
+												}}
+												className="item-link min-w-0"
+											>
+												<span className="truncate">{instance.name}</span>
+											</Link>
+											{(pending[key] || !isRunning(instance)) && (
+												<span
+													aria-live="polite"
+													className="text-muted-foreground"
+												>
+													{pending[key]
+														? progress[pending[key]]
+														: instance.status}
+												</span>
+											)}
+										</span>
+										<Hint text="CPU">
+											<span>
+												<Ring label="CPU" value={usage?.cpuLoad} />
+											</span>
+										</Hint>
+										<Hint text={`Memory, ${formatBytes(usage?.memory)}`}>
+											<span>
+												<Ring
+													label="Memory"
+													color="var(--series-2)"
+													value={usage?.memoryLoad}
+												/>
+											</span>
+										</Hint>
+										<QuickActions
+											instance={instance}
+											pending={pending[key]}
+											onAction={(action) => void act(instance, action)}
+										/>
+									</li>
+								);
+							})}
+						</ul>
+					</Section>
+					<Section title="Storage" to="/storage-pools">
+						{!pools && !latest && !error && <Lines />}
+						<ul className="space-y-6 pt-2">
+							{pools?.map(({ name, used, total }) => (
+								<li key={name}>
+									<div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
+										<span className="truncate">{name}</span>
+										<span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
+											{used === undefined
+												? "–"
+												: `${formatBytes(used)} of ${formatBytes(total)}`}
+										</span>
+									</div>
+									<div
+										aria-hidden="true"
+										className="tick-gauge"
+										style={
+											{
+												"--share": `${used !== undefined && total ? (used / total) * 100 : 0}%`,
+											} as React.CSSProperties
+										}
+									/>
+								</li>
+							))}
+						</ul>
+					</Section>
+				</div>
+			</div>
+		</>
+	);
+}

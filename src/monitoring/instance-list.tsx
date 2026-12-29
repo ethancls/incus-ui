@@ -1,0 +1,459 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import { Link } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useState } from "react";
+import { CreateButton } from "@/create/button";
+import { type Column, DataTable, Ring, SearchField } from "@/layout/data-table";
+import {
+	CheckIcon,
+	ContainersIcon,
+	CopyIcon,
+	MachineIcon,
+	OpenIcon,
+	RestartIcon,
+	StartIcon,
+	StopIcon,
+} from "@/layout/icons";
+import { PageHeader } from "@/layout/page-header";
+import {
+	changeInstanceState,
+	type Instance,
+	type InstanceAction,
+} from "./api.ts";
+import { formatBytes } from "./format.ts";
+import { instanceKey, isRunning, useMonitor } from "./monitor.ts";
+import { Empty, LoadError, RefreshButton, StatusDot } from "./panels.tsx";
+
+type Filter = "all" | "running" | "stopped";
+const filters: { key: Filter; label: string }[] = [
+	{ key: "all", label: "All" },
+	{ key: "running", label: "Running" },
+	{ key: "stopped", label: "Stopped" },
+];
+const progress: Record<InstanceAction, string> = {
+	start: "Starting",
+	stop: "Stopping",
+	restart: "Restarting",
+};
+
+function address(instance: Instance): string | undefined {
+	for (const device of Object.values(instance.state?.network ?? {})) {
+		if (device.type === "loopback") continue;
+		const match = device.addresses.find(
+			(item) => item.family === "inet" && item.scope === "global",
+		);
+		if (match) return match.address;
+	}
+}
+
+const image = ({ config }: Instance) =>
+	[config?.["image.os"], config?.["image.release"]].filter(Boolean).join(" ") ||
+	undefined;
+
+/** Values of one device option, such as the pool of every disk. */
+const deviceValues = (instance: Instance, type: string, options: string[]) => [
+	...new Set(
+		Object.values(instance.expanded_devices ?? {})
+			.filter((device) => device.type === type)
+			.flatMap((device) => {
+				const option = options.find((name) => device[name]);
+				return option ? (device[option] ?? []) : [];
+			}),
+	),
+];
+const networks = (instance: Instance) =>
+	deviceValues(instance, "nic", ["network", "parent"]);
+const pools = (instance: Instance) => deviceValues(instance, "disk", ["pool"]);
+
+/** Opens one item on another page, for example an image by its fingerprint. */
+function ItemLink({
+	page,
+	search,
+	children,
+}: {
+	page: string;
+	search: Record<string, string>;
+	children: ReactNode;
+}) {
+	return (
+		<Link
+			to="/$"
+			params={{ _splat: page }}
+			search={search as never}
+			className="item-link"
+		>
+			{children}
+			<OpenIcon />
+		</Link>
+	);
+}
+
+function DeviceLinks({
+	page,
+	option,
+	names,
+}: {
+	page: string;
+	option: string;
+	names: string[];
+}) {
+	if (!names.length) return "–";
+	return (
+		<span className="flex gap-2">
+			{names.map((name) => (
+				<ItemLink key={name} page={page} search={{ [option]: name }}>
+					{name}
+				</ItemLink>
+			))}
+		</span>
+	);
+}
+
+function CopyAddress({ value }: { value: string }) {
+	const [copied, setCopied] = useState(false);
+	useEffect(() => {
+		if (!copied) return;
+		const timer = setTimeout(() => setCopied(false), 1500);
+		return () => clearTimeout(timer);
+	}, [copied]);
+	const Icon = copied ? CheckIcon : CopyIcon;
+	return (
+		<button
+			type="button"
+			title="Copy address"
+			aria-label={copied ? `${value} copied` : `Copy ${value}`}
+			className="group/copy row -mx-2 inline-flex h-8 items-center gap-2 px-2 tabular-nums"
+			onClick={() =>
+				navigator.clipboard.writeText(value).then(
+					() => setCopied(true),
+					() => setCopied(false),
+				)
+			}
+		>
+			{value}
+			<Icon
+				className={`size-3.5 text-muted-foreground transition-opacity group-hover/copy:opacity-100 group-focus-visible/copy:opacity-100 ${copied ? "" : "opacity-0"}`}
+			/>
+		</button>
+	);
+}
+
+function Actions({
+	instance,
+	pending,
+	onAction,
+}: {
+	instance: Instance;
+	pending?: InstanceAction;
+	onAction(action: InstanceAction): void;
+}) {
+	const actions = isRunning(instance)
+		? ([
+				["restart", "Restart", RestartIcon],
+				["stop", "Stop", StopIcon],
+			] as const)
+		: ([["start", "Start", StartIcon]] as const);
+	return (
+		<div className="flex justify-end">
+			{actions.map(([action, label, Icon]) => (
+				<button
+					key={action}
+					type="button"
+					className="icon-button pointer-coarse:size-11"
+					disabled={!!pending}
+					title={label}
+					aria-label={`${label} ${instance.name}`}
+					onClick={() => onAction(action)}
+				>
+					<Icon className="size-4" />
+				</button>
+			))}
+		</div>
+	);
+}
+
+const titles = {
+	all: "Instances",
+	container: "Containers",
+	"virtual-machine": "Virtual machines",
+};
+const bulkActions = [
+	["start", "Start", StartIcon],
+	["restart", "Restart", RestartIcon],
+	["stop", "Stop", StopIcon],
+] as const;
+
+export function InstanceList({ type }: { type?: Instance["type"] }) {
+	const { instances: loaded, history, error, refresh } = useMonitor();
+	const [filter, setFilter] = useState<Filter>("all");
+	const [search, setSearch] = useState("");
+	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+	const [pending, setPending] = useState<Record<string, InstanceAction>>({});
+	const [failures, setFailures] = useState<string[]>([]);
+	const instances = loaded?.filter((item) => !type || item.type === type);
+	const usage = history.at(-1)?.usage ?? {};
+	const usageOf = (instance: Instance) => usage[instanceKey(instance)];
+	const term = search.trim().toLowerCase();
+	const matches = (instance: Instance, key: Filter) =>
+		key === "all" || (key === "running") === isRunning(instance);
+	const rows =
+		instances?.filter(
+			(instance) =>
+				matches(instance, filter) &&
+				[
+					instance.name,
+					instance.project,
+					address(instance),
+					image(instance),
+					...networks(instance),
+					...pools(instance),
+				]
+					.join(" ")
+					.toLowerCase()
+					.includes(term),
+		) ?? [];
+	// Hidden rows are never part of a bulk action.
+	const chosen = rows.filter((row) => selected.has(instanceKey(row)));
+	const showProject = new Set(instances?.map((item) => item.project)).size > 1;
+
+	const act = async (targets: Instance[], action: InstanceAction) => {
+		setFailures([]);
+		await Promise.all(
+			targets.map(async (instance) => {
+				const key = instanceKey(instance);
+				setPending((current) => ({ ...current, [key]: action }));
+				try {
+					await changeInstanceState(instance, action);
+				} catch (cause) {
+					setFailures((current) => [
+						...current,
+						`${instance.name}: ${cause instanceof Error ? cause.message : String(cause)}`,
+					]);
+				}
+				setPending(({ [key]: _, ...rest }) => rest);
+			}),
+		);
+		refresh();
+	};
+	const eligible = (action: InstanceAction) =>
+		chosen.filter(
+			(row) =>
+				!pending[instanceKey(row)] && isRunning(row) === (action !== "start"),
+		);
+
+	const columns: Column<Instance>[] = [
+		{
+			key: "name",
+			label: "Name",
+			value: ({ name }) => name,
+			cell: (instance) => {
+				const container = instance.type === "container";
+				const Icon = container ? ContainersIcon : MachineIcon;
+				const kind = container ? "Container" : "Virtual machine";
+				return (
+					<span className="flex items-center gap-3" title={kind}>
+						<Icon className="size-4 shrink-0 text-muted-foreground" />
+						<span className="sr-only">{kind}</span>
+						<Link
+							to="/instances/$project/$name"
+							params={{ project: instance.project, name: instance.name }}
+							className="item-link"
+						>
+							{instance.name}
+						</Link>
+						{showProject && (
+							<span className="text-muted-foreground">{instance.project}</span>
+						)}
+					</span>
+				);
+			},
+		},
+		{
+			key: "state",
+			label: "State",
+			value: ({ status }) => status,
+			cell: (instance) => {
+				const working = pending[instanceKey(instance)];
+				return (
+					<span aria-live="polite" className="flex items-center gap-2">
+						<StatusDot status={working ? "" : instance.status} />
+						{working ? progress[working] : instance.status}
+					</span>
+				);
+			},
+		},
+		{
+			key: "address",
+			label: "Address",
+			value: address,
+			cell: (instance) => {
+				const ip = address(instance);
+				return ip ? <CopyAddress value={ip} /> : "–";
+			},
+		},
+		{
+			key: "image",
+			label: "Image",
+			value: image,
+			cell: (instance) => {
+				const name = image(instance);
+				const fingerprint = instance.config?.["volatile.base_image"];
+				return name && fingerprint ? (
+					<ItemLink page="images" search={{ image: fingerprint }}>
+						{name}
+					</ItemLink>
+				) : (
+					(name ?? "–")
+				);
+			},
+		},
+		{
+			key: "network",
+			label: "Network",
+			value: (instance) => networks(instance).join(" ") || undefined,
+			cell: (instance) => (
+				<DeviceLinks
+					page="networks"
+					option="network"
+					names={networks(instance)}
+				/>
+			),
+		},
+		{
+			key: "pool",
+			label: "Storage pool",
+			value: (instance) => pools(instance).join(" ") || undefined,
+			cell: (instance) => (
+				<DeviceLinks
+					page="storage-pools"
+					option="pool"
+					names={pools(instance)}
+				/>
+			),
+		},
+		{
+			key: "cpu",
+			label: "CPU",
+			value: (instance) => usageOf(instance)?.cpuLoad,
+			cell: (instance) => (
+				<Ring label="CPU" value={usageOf(instance)?.cpuLoad} />
+			),
+		},
+		{
+			key: "memory",
+			label: "Memory",
+			value: (instance) => usageOf(instance)?.memoryLoad,
+			cell: (instance) => (
+				<span title={formatBytes(usageOf(instance)?.memory)}>
+					<Ring
+						label="Memory"
+						color="var(--series-2)"
+						value={usageOf(instance)?.memoryLoad}
+					/>
+				</span>
+			),
+		},
+	];
+
+	return (
+		<>
+			<PageHeader title={titles[type ?? "all"]}>
+				<RefreshButton onRefresh={refresh} />
+				<CreateButton page={type ?? "instance"} onCreated={refresh} />
+			</PageHeader>
+			<div className="space-y-4">
+				{error && (
+					<LoadError message={error} stale={!!instances} onRetry={refresh} />
+				)}
+				{failures.length > 0 && (
+					<div role="alert" className="rounded-xl border px-4 py-3 text-sm">
+						{failures.map((failure) => (
+							<p key={failure}>{failure}</p>
+						))}
+					</div>
+				)}
+				<div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
+					{chosen.length ? (
+						<div className="flex items-center gap-1 text-sm">
+							<span className="mr-2 pl-3 tabular-nums">
+								{chosen.length} selected
+							</span>
+							{bulkActions.map(([action, label, Icon]) => (
+								<button
+									key={action}
+									type="button"
+									disabled={!eligible(action).length}
+									onClick={() => void act(eligible(action), action)}
+									className="row inline-flex h-8 items-center gap-2 px-3 disabled:opacity-40"
+								>
+									<Icon className="size-4 text-primary" />
+									{label}
+								</button>
+							))}
+							<button
+								type="button"
+								onClick={() => setSelected(new Set())}
+								className="row h-8 px-3 text-muted-foreground"
+							>
+								Clear
+							</button>
+						</div>
+					) : (
+						<fieldset className="flex gap-1">
+							<legend className="sr-only">Filter by state</legend>
+							{filters.map(({ key, label }) => (
+								<button
+									key={key}
+									type="button"
+									aria-pressed={filter === key}
+									onClick={() => setFilter(key)}
+									className="row h-8 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground pointer-coarse:h-11"
+								>
+									{label}
+									<span className="ml-1.5 text-(--faint) tabular-nums">
+										{instances?.filter((item) => matches(item, key)).length}
+									</span>
+								</button>
+							))}
+						</fieldset>
+					)}
+					<SearchField
+						label="Search instances"
+						value={search}
+						onChange={setSearch}
+					/>
+				</div>
+				{rows.length || (!instances && !error) ? (
+					<DataTable
+						label={titles[type ?? "all"]}
+						loading={!instances}
+						rows={rows}
+						columns={columns}
+						rowKey={(instance) => instanceKey(instance)}
+						rowLabel={({ name }) => name}
+						selected={selected}
+						onSelect={setSelected}
+						load={(instance) => {
+							const current = usageOf(instance);
+							return Math.max(current?.cpuLoad ?? 0, current?.memoryLoad ?? 0);
+						}}
+						actions={(instance) => (
+							<Actions
+								instance={instance}
+								pending={pending[instanceKey(instance)]}
+								onAction={(action) => void act([instance], action)}
+							/>
+						)}
+					/>
+				) : (
+					instances && (
+						<Empty>
+							{instances.length ? "Nothing matches" : "Nothing here yet"}
+						</Empty>
+					)
+				)}
+			</div>
+		</>
+	);
+}

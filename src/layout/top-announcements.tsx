@@ -4,6 +4,7 @@
 import { useEffect, useRef } from "react";
 import { ConnectionStatus } from "./connection-status";
 import { ReadErrorBanner } from "./read-error-banner";
+import { TestAnnouncement } from "./test-announcement";
 
 /** The announcement bar across the top of the app, above the sidebar and the page. */
 export function TopAnnouncements() {
@@ -31,6 +32,7 @@ export function TopAnnouncements() {
 		>
 			<ConnectionStatus />
 			<ReadErrorBanner />
+			{import.meta.env.DEV && <TestAnnouncement />}
 		</div>
 	);
 }

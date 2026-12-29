@@ -328,13 +328,13 @@
     @apply translate-x-0 opacity-100;
     }
   .metric-tab {
-    @apply relative rounded-sm text-left text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
+    @apply relative rounded-sm text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
     }
   .metric-tab:hover {
-    color: var(--foreground);
+    opacity: 0.75;
     }
   .metric-tab[aria-pressed="true"] {
-    color: var(--primary);
+    font-weight: 500;
     }
   /* Charts: a ruled scale, bars that stand on it and a tick for every slot. */
   .usage {

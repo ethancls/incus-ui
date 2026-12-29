@@ -188,7 +188,7 @@ export function Overview() {
 						aria-label={t("Usage")}
 						className={`grid grid-cols-3 gap-y-6 ${wide ? "gap-x-10" : "gap-x-4"}`}
 					>
-						{charts.map(({ key, title, format, value }) => {
+						{charts.map(({ key, title, format, value, color }) => {
 							const Heading = wide ? "div" : "button";
 							return (
 								<Heading
@@ -197,6 +197,7 @@ export function Overview() {
 										type: "button",
 										"aria-pressed": key === selected,
 										onClick: () => setSelected(key),
+										style: { color },
 									})}
 									className={wide ? "min-w-0" : "metric-tab min-w-0"}
 								>

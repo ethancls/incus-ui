@@ -6,6 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { useT } from "@/i18n";
 import { Announcement, readErrorHelp } from "./announcement";
 import { InfoIcon, RefreshIcon } from "./icons";
+import { BusyLabel } from "./spinner";
 
 export function ConnectionStatus() {
 	const t = useT();
@@ -103,17 +104,18 @@ export function ConnectionStatus() {
 				<button
 					type="button"
 					disabled={upgrading}
+					aria-busy={upgrading}
 					onClick={updateAvailable ? upgrade : () => location.reload()}
-					className="control disabled:opacity-50"
+					className="control"
 				>
-					<RefreshIcon
-						className={`size-4 ${upgrading ? "animate-spin motion-reduce:animate-none" : ""}`}
-					/>
-					{upgrading
-						? t("Updating…")
-						: updateAvailable
-							? t("Update and reload")
-							: t("Reconnect")}
+					<BusyLabel busy={upgrading}>
+						<span className="inline-flex items-center gap-1.5">
+							<RefreshIcon className="size-4" />
+							{upgrading || updateAvailable
+								? t("Update and reload")
+								: t("Reconnect")}
+						</span>
+					</BusyLabel>
 				</button>
 			}
 		/>

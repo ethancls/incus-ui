@@ -1107,13 +1107,18 @@
     outline: 2px solid var(--announce-fg);
     outline-offset: 1px;
     }
+  /* On touch the controls stay compact and only their hit area grows, mostly downwards past the bar. */
   @media (pointer: coarse) {
-    .announcement-strip .control {
-      height: 2.75rem;
+    .announcement-strip :is(.control, .announcement-toggle) {
+      position: relative;
       }
-    .announcement-toggle {
-      width: 2.75rem;
-      height: 2.75rem;
+    .announcement-strip :is(.control, .announcement-toggle)::after {
+      content: "";
+      position: absolute;
+      inset: -0.25rem 0 -0.75rem;
+      }
+    .announcement-strip .announcement-toggle::after {
+      inset-inline: -0.5rem;
       }
     }
 }

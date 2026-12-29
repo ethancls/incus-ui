@@ -916,7 +916,6 @@ export const en = [
 	"Updating",
 	"Updating description.",
 	"Updating Incus UI",
-	"Updating…",
 	"Uplink network",
 	"Upload",
 	"Upload certificate file",

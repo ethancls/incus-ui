@@ -1025,7 +1025,6 @@ export const fr: Record<MessageKey, string> = {
 	Updating: "Mise à jour",
 	"Updating description.": "Mise à jour de la description.",
 	"Updating Incus UI": "Mise à jour d'Incus UI",
-	"Updating…": "Mise à jour…",
 	"Uplink network": "Réseau de liaison montante",
 	Upload: "Téléverser",
 	"Upload certificate file": "Importer un fichier de certificat",

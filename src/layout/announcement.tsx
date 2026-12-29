@@ -49,12 +49,14 @@ function Strip({
 	return (
 		<div role="alert" data-tone={tone} className="announcement-strip">
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1">
-				<div className="flex min-h-7 min-w-0 flex-1 basis-64 items-center gap-2">
+				<div className="flex min-h-7 min-w-0 flex-1 items-center gap-2 sm:basis-64">
 					<Icon className="size-4 shrink-0" />
-					<p className="min-w-0 break-words sm:truncate">
+					<p className="min-w-0 break-words max-sm:line-clamp-2 sm:truncate">
 						<span className="font-semibold">{title}</span>
-						{(error || message) && (
-							<span className="ml-2">{error || message}</span>
+						{error ? (
+							<span className="ml-2">{error}</span>
+						) : (
+							message && <span className="ml-2 max-sm:hidden">{message}</span>
 						)}
 					</p>
 					{foldable && (
@@ -74,7 +76,7 @@ function Strip({
 					)}
 				</div>
 				{actions && (
-					<div className="flex shrink-0 flex-wrap items-center justify-end gap-2 max-sm:w-full">
+					<div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
 						{actions}
 					</div>
 				)}

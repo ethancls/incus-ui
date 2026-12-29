@@ -229,7 +229,7 @@ export function UiSidebar() {
 	const { isMobile, setOpenMobile } = useSidebar();
 	return (
 		<Sidebar collapsible="icon" variant="inset" className="app-sidebar">
-			<SidebarHeader className="px-4 pt-5 pb-6 group-data-[collapsible=icon]:px-0">
+			<SidebarHeader className="px-4 pt-5 pb-6 max-md:pr-20 group-data-[collapsible=icon]:px-0">
 				<div className="flex w-full items-center group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-4">
 					<img
 						src={logo}

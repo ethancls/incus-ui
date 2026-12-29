@@ -20,15 +20,15 @@ export function AuthScreen({
 }) {
 	const t = useT();
 	return (
-		<div className="min-h-svh lg:grid lg:grid-cols-2">
+		<div className="relative min-h-svh">
 			<div
 				aria-hidden="true"
-				className="relative h-40 overflow-hidden bg-(--stripe) lg:sticky lg:top-0 lg:order-last lg:h-svh"
+				className="pointer-events-none relative h-48 overflow-hidden lg:fixed lg:inset-0 lg:h-auto"
 			>
 				<DitherLogo />
 			</div>
-			<main className="flex min-h-[calc(100svh-10rem)] min-w-0 flex-col items-center gap-8 px-4 py-6 lg:min-h-svh">
-				<div className="my-auto flex w-full max-w-sm flex-col gap-6">
+			<main className="relative flex min-h-[calc(100svh-12rem)] min-w-0 flex-col gap-10 px-4 py-6 lg:min-h-svh lg:w-1/2 lg:px-14 lg:py-12">
+				<div className="mt-auto flex w-full max-w-sm flex-col gap-6 max-lg:mx-auto max-lg:my-auto">
 					<header className="min-w-0">
 						<div className="flex items-center gap-2">
 							<h1 className="font-heading text-2xl font-medium">
@@ -57,7 +57,7 @@ export function AuthScreen({
 					</header>
 					{children}
 				</div>
-				<div className="w-full max-w-64">
+				<div className="w-full max-w-64 max-lg:mx-auto lg:order-first">
 					<ThemeSwitch />
 				</div>
 			</main>

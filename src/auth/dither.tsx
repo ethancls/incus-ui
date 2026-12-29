@@ -4,207 +4,261 @@
 import { useEffect, useRef } from "react";
 import logo from "@/assets/logo.svg?raw";
 
-/** The 8×8 Bayer matrix, as thresholds between 0 and 1. */
-const bayer = [
-	0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36,
-	14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41,
-	51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23,
-	61, 29, 53, 21,
-].map((value) => (value + 0.5) / 64);
+/** Side of one dot, in CSS pixels. */
+const DOT = 3;
+const FRAME = 1000 / 24;
+/** From this width the logo stands beside the form instead of above it. */
+const WIDE = 1024;
 
-const FRAME = 1000 / 12;
-/** Wider lines between the faces, so a whole row of dots stays empty there. */
-const source = `data:image/svg+xml,${encodeURIComponent(
-	logo.replace('stroke-width="1"', 'stroke-width="2.4"'),
-)}`;
+const vertex = `
+attribute vec2 corner;
+void main() { gl_Position = vec4(corner, 0.0, 1.0); }`;
 
-/** The logo, large and drawn in rounded dots that a slow light passes over. Purely decorative. */
+/* One pixel of the canvas is one dot. Slow waves of noise give each a tone, which an
+   ordered 8x8 matrix turns into a few flat levels. */
+const fragment = `
+precision highp float;
+uniform vec2 size;
+uniform vec4 place;
+uniform vec2 pointer;
+uniform float time;
+uniform vec3 ink;
+uniform float veil;
+uniform sampler2D faces;
+
+float hash(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float noise(vec2 p) {
+	vec2 cell = floor(p), at = fract(p);
+	at = at * at * (3.0 - 2.0 * at);
+	return mix(
+		mix(hash(cell), hash(cell + vec2(1.0, 0.0)), at.x),
+		mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), at.x),
+		at.y);
+}
+float layers(vec2 p) {
+	float sum = 0.0, weight = 0.5;
+	for (int i = 0; i < 4; i++) {
+		sum += weight * noise(p);
+		p = p * 2.03 + 17.0;
+		weight *= 0.5;
+	}
+	return sum / 0.9375;
+}
+float bayer2(vec2 p) { p = floor(mod(p, 2.0)); return fract(p.x * 0.5 + p.y * 0.75); }
+float bayer(vec2 p) {
+	return bayer2(p * 0.25) * 0.0625 + bayer2(p * 0.5) * 0.25 + bayer2(p);
+}
+
+void main() {
+	vec2 dot_ = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y);
+	vec2 p = dot_ / 150.0;
+	float drift = time * 0.05;
+	vec2 bend = vec2(layers(p + drift), layers(p + vec2(5.2, 1.3) - drift));
+	float wave = layers(p * 1.3 + bend * 2.2 + vec2(-drift, drift * 0.6));
+	wave = smoothstep(0.28, 0.72, wave);
+	wave += 0.35 * exp(-dot(dot_ - pointer, dot_ - pointer) / 900.0);
+	float threshold = bayer(floor(dot_));
+
+	vec2 at = (dot_ - place.xy) / place.zw;
+	vec4 face = vec4(0.0);
+	if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) face = texture2D(faces, at);
+	if (face.a > 0.5) {
+		// The white lines between the faces stay empty.
+		if (min(face.r, min(face.g, face.b)) > 0.97) { gl_FragColor = vec4(0.0); return; }
+		float level = floor(wave * 3.0 + threshold) / 3.0;
+		float alpha = mix(0.56, 1.0, clamp(level, 0.0, 1.0));
+		gl_FragColor = vec4(face.rgb * alpha, alpha);
+		return;
+	}
+	// Around the logo the same waves go on, barely visible, and fade away from it.
+	float away = length((at - 0.5) * vec2(1.0, 0.95));
+	float tone = wave * (1.0 - smoothstep(0.35, 1.05, away)) * 0.8;
+	float alpha = tone > threshold ? veil : 0.0;
+	gl_FragColor = vec4(ink * alpha, alpha);
+}`;
+
+/** The logo, large and drawn in a fine moving dither that spreads faintly around it. Purely decorative. */
 export function DitherLogo() {
 	const ref = useRef<HTMLCanvasElement>(null);
 	useEffect(() => {
 		const canvas = ref.current;
 		return canvas ? animate(canvas) : undefined;
 	}, []);
-	return (
-		<canvas ref={ref} data-dither="" className="absolute inset-0 size-full" />
-	);
+	return <canvas ref={ref} data-dither="" className="dither" />;
 }
 
-/** The fills of the logo file, in the order of the colours that replace them. */
-const faces = [
-	[0xdd, 0x48, 0x14],
-	[0x33, 0x33, 0x33],
-	[0x88, 0x88, 0x88],
-	[0xcd, 0xcd, 0xcd],
-] as const;
+/** The logo file in the colours of the theme, without smoothing: a dot belongs to one face. */
+function coloured(dark: boolean, primary: string): string {
+	const fills: Record<string, string> = {
+		"#dd4814": primary,
+		"#333333": dark ? "#626262" : "#2b2b2b",
+		"#888888": dark ? "#a0a0a0" : "#858585",
+		"#cdcdcd": dark ? "#ececec" : "#bdbdbd",
+	};
+	const file = logo
+		.replace(/#(?:dd4814|333333|888888|cdcdcd)/g, (fill) => fills[fill] ?? fill)
+		.replace(
+			'stroke-width="1"',
+			'stroke-width="1.3" shape-rendering="crispEdges"',
+		)
+		.replace("<svg ", '<svg width="1752" height="1620" ');
+	return `data:image/svg+xml,${encodeURIComponent(file)}`;
+}
 
-interface Dot {
-	x: number;
-	y: number;
-	/** Place in the Bayer matrix. */
-	threshold: number;
-	/** Place along the light, from the top left. */
-	along: number;
-	color: string;
-	large?: boolean;
+function program(gl: WebGLRenderingContext): WebGLProgram | undefined {
+	const made = gl.createProgram();
+	for (const [type, source] of [
+		[gl.VERTEX_SHADER, vertex],
+		[gl.FRAGMENT_SHADER, fragment],
+	] as const) {
+		const shader = gl.createShader(type);
+		if (!shader) return;
+		gl.shaderSource(shader, source);
+		gl.compileShader(shader);
+		gl.attachShader(made, shader);
+	}
+	gl.linkProgram(made);
+	return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : undefined;
+}
+
+/** Any CSS colour as red, green and blue between 0 and 1. */
+function channels(css: string): [number, number, number] {
+	const probe = document.createElement("canvas").getContext("2d");
+	if (!probe) return [0, 0, 0];
+	probe.fillStyle = css;
+	probe.fillRect(0, 0, 1, 1);
+	const [red = 0, green = 0, blue = 0] = probe.getImageData(0, 0, 1, 1).data;
+	return [red / 255, green / 255, blue / 255];
 }
 
 function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 	const host = canvas.parentElement;
-	const context = canvas.getContext("2d");
-	if (!host || !context) return;
+	const gl = canvas.getContext("webgl", { antialias: false });
+	const shader = gl && program(gl);
+	if (!host || !gl || !shader) return;
+	// biome-ignore lint/correctness/useHookAtTopLevel: A WebGL call, not a hook.
+	gl.useProgram(shader);
+	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+	gl.bufferData(
+		gl.ARRAY_BUFFER,
+		new Float32Array([-1, -1, 3, -1, -1, 3]),
+		gl.STATIC_DRAW,
+	);
+	const corner = gl.getAttribLocation(shader, "corner");
+	gl.enableVertexAttribArray(corner);
+	gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+	gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+	for (const [name, value] of [
+		[gl.TEXTURE_MIN_FILTER, gl.NEAREST],
+		[gl.TEXTURE_MAG_FILTER, gl.NEAREST],
+		[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+		[gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+	] as const)
+		gl.texParameteri(gl.TEXTURE_2D, name, value);
+	const uniform = (name: string) => gl.getUniformLocation(shader, name);
+	const now = uniform("time");
+	const pointer = uniform("pointer");
+
 	const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 	const image = new Image();
-	image.src = source;
-	let dots: Dot[] = [];
-	let sprites = new Map<string, HTMLCanvasElement>();
-	let cell = 0;
+	let ready = false;
 	let request = 0;
 	let timer = 0;
-	let last = 0;
 
 	const paint = (time: number) => {
-		const phase = still.matches ? 0.9 : time / 1600;
-		for (const dot of dots) {
-			const tone = 0.62 + 0.42 * Math.sin(dot.along - phase);
-			const large = tone > dot.threshold;
-			// Only the dots that change are drawn again.
-			if (large === dot.large) continue;
-			dot.large = large;
-			const sprite = sprites.get(`${dot.color} ${large}`);
-			context.clearRect(dot.x, dot.y, cell, cell);
-			if (sprite) context.drawImage(sprite, dot.x, dot.y);
-		}
+		if (!ready) return;
+		gl.uniform1f(now, 40 + time / 1000);
+		gl.drawArrays(gl.TRIANGLES, 0, 3);
 	};
-
 	// Sleep between frames rather than wake at the screen's rate to skip most of them.
 	const tick = (time: number) => {
-		last = time;
 		paint(time);
 		timer = window.setTimeout(() => {
 			request = requestAnimationFrame(tick);
 		}, FRAME);
 	};
-
 	const stop = () => {
 		clearTimeout(timer);
 		cancelAnimationFrame(request);
 	};
-
 	const play = () => {
 		stop();
 		if (still.matches) paint(0);
 		else if (!document.hidden) request = requestAnimationFrame(tick);
 	};
 
-	const build = () => {
+	const fit = () => {
 		const { clientWidth, clientHeight } = host;
-		if (!clientWidth || !clientHeight || !image.complete) return;
-		const scale = Math.max(1, window.devicePixelRatio || 1);
-		canvas.width = Math.round(clientWidth * scale);
-		canvas.height = Math.round(clientHeight * scale);
-		const ratio = 175.2 / 162;
-		const width = Math.min(clientWidth * 0.76, clientHeight * 0.8 * ratio, 720);
-		cell = Math.max(2, Math.round((width < 300 ? 2.5 : 4) * scale));
-		dots = sample(image, canvas, width * scale, (width * scale) / ratio, cell);
-		sprites = new Map();
-		for (const color of new Set(dots.map((dot) => dot.color)))
-			for (const large of [true, false])
-				sprites.set(`${color} ${large}`, draw(color, cell, large ? 0.84 : 0.5));
-		paint(last);
+		if (!clientWidth || !clientHeight) return;
+		const columns = Math.ceil(clientWidth / DOT);
+		const rows = Math.ceil(clientHeight / DOT);
+		canvas.width = columns;
+		canvas.height = rows;
+		canvas.style.width = `${columns * DOT}px`;
+		canvas.style.height = `${rows * DOT}px`;
+		gl.viewport(0, 0, columns, rows);
+		// The logo runs off the right edge.
+		const wide = window.innerWidth >= WIDE;
+		const width = wide
+			? Math.max(columns * 0.62, rows * 0.95)
+			: Math.min(columns * 0.9, rows * 1.04);
+		const height = (width * 162) / 175.2;
+		const left = wide ? columns * 0.53 : columns - width * 0.72;
+		gl.uniform2f(uniform("size"), columns, rows);
+		gl.uniform4f(uniform("place"), left, (rows - height) / 2, width, height);
+		gl.uniform2f(pointer, -9999, -9999);
 		play();
 	};
+	const dress = () => {
+		const dark = document.documentElement.classList.contains("dark");
+		const root = getComputedStyle(document.documentElement);
+		gl.uniform3f(
+			uniform("ink"),
+			...channels(root.getPropertyValue("--foreground")),
+		);
+		gl.uniform1f(uniform("veil"), dark ? 0.07 : 0.06);
+		image.src = coloured(dark, root.getPropertyValue("--primary").trim());
+	};
+	const load = () => {
+		const { naturalWidth, naturalHeight } = image;
+		const flat = document.createElement("canvas");
+		flat.width = naturalWidth;
+		flat.height = naturalHeight;
+		flat.getContext("2d")?.drawImage(image, 0, 0);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, flat);
+		ready = true;
+		play();
+	};
+	const point = (event: PointerEvent) => {
+		const box = canvas.getBoundingClientRect();
+		gl.uniform2f(
+			pointer,
+			(event.clientX - box.left) / DOT,
+			(event.clientY - box.top) / DOT,
+		);
+	};
 
-	image.addEventListener("load", build);
-	const resize = new ResizeObserver(build);
+	image.addEventListener("load", load);
+	const resize = new ResizeObserver(fit);
 	resize.observe(host);
 	// The theme is a class on the document, and the colours follow it.
-	const theme = new MutationObserver(build);
+	const theme = new MutationObserver(dress);
 	theme.observe(document.documentElement, { attributeFilter: ["class"] });
 	document.addEventListener("visibilitychange", play);
+	window.addEventListener("pointermove", point, { passive: true });
 	still.addEventListener("change", play);
+	dress();
 	return () => {
 		stop();
-		image.removeEventListener("load", build);
+		image.removeEventListener("load", load);
 		resize.disconnect();
 		theme.disconnect();
 		document.removeEventListener("visibilitychange", play);
+		window.removeEventListener("pointermove", point);
 		still.removeEventListener("change", play);
 	};
-}
-
-/** One rounded dot, drawn once and then copied. */
-function draw(color: string, cell: number, share: number): HTMLCanvasElement {
-	const sprite = document.createElement("canvas");
-	sprite.width = cell;
-	sprite.height = cell;
-	const context = sprite.getContext("2d");
-	if (!context) return sprite;
-	const size = cell * share;
-	context.fillStyle = color;
-	context.beginPath();
-	context.roundRect((cell - size) / 2, (cell - size) / 2, size, size, size / 3);
-	context.fill();
-	return sprite;
-}
-
-/** One dot per cell of the grid that falls on a face of the logo, in the colour of that face. */
-function sample(
-	image: HTMLImageElement,
-	{ width: across, height: down }: HTMLCanvasElement,
-	width: number,
-	height: number,
-	cell: number,
-): Dot[] {
-	const columns = Math.round(width / cell);
-	const rows = Math.round(height / cell);
-	const probe = document.createElement("canvas");
-	// Three readings a side, of which the middle one counts, keep the edges sharp.
-	probe.width = columns * 3;
-	probe.height = rows * 3;
-	const context = probe.getContext("2d", { willReadFrequently: true });
-	if (!context) return [];
-	context.drawImage(image, 0, 0, probe.width, probe.height);
-	const { data } = context.getImageData(0, 0, probe.width, probe.height);
-	const root = getComputedStyle(document.documentElement);
-	const dark = document.documentElement.classList.contains("dark");
-	const colors = [
-		root.getPropertyValue("--primary").trim(),
-		...(dark
-			? ["#565656", "#929292", "#e2e2e2"]
-			: ["#333333", "#888888", "#c4c4c4"]),
-	];
-	const left = Math.round((across - columns * cell) / 2);
-	const top = Math.round((down - rows * cell) / 2);
-	const dots: Dot[] = [];
-	/** Which face a cell falls on; -1 between two faces, on a white line or outside. */
-	const faceAt = (x: number, y: number) => {
-		if (x < 0 || y < 0 || x >= columns || y >= rows) return -1;
-		const at = ((y * 3 + 1) * probe.width + x * 3 + 1) * 4;
-		const [red = 0, green = 0, blue = 0, alpha = 0] = data.subarray(at, at + 4);
-		if (alpha < 200) return -1;
-		return faces.findIndex(
-			([r, g, b]) =>
-				Math.abs(red - r) + Math.abs(green - g) + Math.abs(blue - b) < 40,
-		);
-	};
-	for (let y = 0; y < rows; y++) {
-		for (let x = 0; x < columns; x++) {
-			const face = faceAt(x, y);
-			const color = colors[face];
-			// The blend along an edge can look like another face: a real one has neighbours.
-			const real =
-				(faceAt(x - 1, y) === face || faceAt(x + 1, y) === face) &&
-				(faceAt(x, y - 1) === face || faceAt(x, y + 1) === face);
-			if (!color || !real) continue;
-			dots.push({
-				x: left + x * cell,
-				y: top + y * cell,
-				threshold: bayer[(y & 7) * 8 + (x & 7)] ?? 1,
-				along: ((x + y) / (columns + rows)) * 7,
-				color,
-			});
-		}
-	}
-	return dots;
 }

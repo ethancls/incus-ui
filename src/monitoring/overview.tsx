@@ -32,7 +32,7 @@ import {
 } from "./monitor.ts";
 import { Empty, LoadError, RefreshButton, statusTone } from "./panels.tsx";
 import { Tween, timeRanges, toBars, UsageBars } from "./usage-bars.tsx";
-import { TickRing, UsageClock } from "./usage-clock.tsx";
+import { TickRing, UsageClocks } from "./usage-clock.tsx";
 
 type Measured = Pick<MinuteAverage, "cpu" | "memory" | "received" | "sent">;
 
@@ -136,6 +136,8 @@ const Lines = () => (
 
 /** Below this width the three charts share one place. */
 const WIDE_PX = 960;
+/** Clocks hold their reading inside, so three fit sooner. */
+const CLOCKS_PX = 700;
 
 export function Overview() {
 	const t = useT();
@@ -165,11 +167,13 @@ export function Overview() {
 	);
 	const storageRings = storageView === "rings";
 	const [active, setActive] = useState<number>();
-	const [wide, setWide] = useState(false);
-	const measured = useCallback((element: HTMLElement) => {
+	const [room, setRoom] = useState(0);
+	const wide = room >= (clock ? CLOCKS_PX : WIDE_PX);
+	const measured = useCallback((element: HTMLElement | null) => {
+		if (!element) return;
 		const observer = new ResizeObserver(([entry]) => {
 			if (!entry) return;
-			setWide(entry.contentRect.width >= WIDE_PX);
+			setRoom(entry.contentRect.width);
 			setActive(undefined);
 		});
 		observer.observe(element);
@@ -225,12 +229,11 @@ export function Overview() {
 						))}
 					</div>
 				)}
-				<div className="relative">
+				<div ref={measured} className="relative">
 					<section
-						ref={measured}
 						aria-label={t("Usage")}
-						hidden={clock}
-						className={`${clock ? "hidden!" : ""} grid grid-cols-3 gap-y-6 ${wide ? "gap-x-10" : "gap-x-4"}`}
+						hidden={clock && wide}
+						className={`${clock && wide ? "hidden!" : ""} grid grid-cols-3 gap-y-6 ${wide ? "gap-x-10" : "gap-x-4"}`}
 					>
 						{charts.map(({ key, title, format, value, color }) => {
 							const Heading = wide ? "div" : "button";
@@ -262,7 +265,7 @@ export function Overview() {
 							);
 						})}
 						{charts
-							.filter(({ key }) => wide || key === selected)
+							.filter(({ key }) => !clock && (wide || key === selected))
 							.map(({ key, title, format, ...chart }) => (
 								<div
 									key={key}
@@ -293,12 +296,14 @@ export function Overview() {
 							))}
 					</section>
 					{clock && (
-						<section aria-label={t("Usage")}>
-							<UsageClock
-								series={charts.map((chart) => ({
-									...chart,
-									note: notes[chart.key],
-								}))}
+						<section
+							aria-label={t("Usage")}
+							className={wide ? undefined : "mt-6"}
+						>
+							<UsageClocks
+								series={charts
+									.filter(({ key }) => wide || key === selected)
+									.map((chart) => ({ ...chart, note: notes[chart.key] }))}
 								range={range}
 								active={active}
 								onActive={setActive}
@@ -306,7 +311,7 @@ export function Overview() {
 						</section>
 					)}
 					<fieldset
-						className={`flex justify-end gap-1 ${wide || clock ? "absolute -top-1 right-0 z-1" : "mt-3"}`}
+						className={`flex justify-end gap-1 ${wide ? "absolute -top-1 right-0 z-1" : "mt-3"}`}
 					>
 						<legend className="sr-only">{t("Time range")}</legend>
 						{timeRanges.map((option) => (

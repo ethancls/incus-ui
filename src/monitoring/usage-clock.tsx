@@ -26,9 +26,9 @@ export interface ClockSeries {
 }
 
 const MINUTE = 60_000;
-/** Inner radius and height of the bars of each ring, from the outside in. */
-const RINGS = [144, 100, 56];
-const HEIGHT = 36;
+/** Inner radius and height of the bars. */
+const INNER = 128;
+const HEIGHT = 44;
 const CENTER = 200;
 const CORNER = 2.5;
 
@@ -98,49 +98,55 @@ const point = (turn: number, radius: number) => {
 	] as const;
 };
 
-/** Usage over time around a clock face: one turn is the whole range, one ring a metric. */
-export function UsageClock({
-	series,
+/** One metric around a clock face: one turn is the whole range, its reading sits inside. */
+function Clock({
+	metric,
 	range,
 	active,
 	onActive,
+	named,
 }: {
-	series: ClockSeries[];
+	metric: ClockSeries;
 	range: TimeRange;
 	active?: number;
 	onActive(index: number | undefined): void;
+	/** Whether the face carries the name and current value itself. */
+	named: boolean;
 }) {
 	const t = useT();
+	const { title, color, bars, value, note, format, minimumTop, binary } =
+		metric;
 	const { width, count } = range;
 	const span = width * count;
-	const known = series.flatMap(({ bars }) => {
-		const index = bars.findIndex((bar) => bar);
-		return index < 0 ? [] : (bars[index]?.time ?? 0) - index * width;
-	})[0];
-	const first = known ?? Math.floor(Date.now() / width - count + 1) * width;
+	const known = bars.findIndex((bar) => bar);
+	const first =
+		known < 0
+			? Math.floor(Date.now() / width - count + 1) * width
+			: (bars[known]?.time ?? 0) - known * width;
 	const end = localTime(first + span);
 	const start = (((end % span) + span) % span) / span;
-	const inspected =
-		active !== undefined && series.some(({ bars }) => bars[active])
-			? active
-			: undefined;
+	const top = ceiling(Math.max(minimumTop, ...bars.map(sum)), binary);
+	const thickness = ((2 * Math.PI * INNER) / count) * 0.58;
+	const inspected = active === undefined ? undefined : bars[active];
+	const time = formatSlot(first + (active ?? count - 1) * width, width);
 
 	const inspect = (event: PointerEvent<SVGSVGElement>) => {
 		const box = event.currentTarget.getBoundingClientRect();
 		const x = event.clientX - box.left - box.width / 2;
 		const y = event.clientY - box.top - box.height / 2;
 		const radius = (Math.hypot(x, y) / box.width) * 2 * CENTER;
-		if (radius < 48 || radius > 184) return onActive(undefined);
+		if (radius < INNER - 8 || radius > INNER + HEIGHT + 8)
+			return onActive(undefined);
 		const turn = Math.atan2(y, x) / (2 * Math.PI) + 0.25 - start;
 		onActive(Math.floor((turn - Math.floor(turn)) * count));
 	};
 	return (
-		<div className="flex flex-col items-center gap-8 pt-12 md:flex-row md:justify-center md:gap-16 md:pt-2">
-			<div className="relative aspect-square w-full max-w-92 shrink-0">
+		<div className="mx-auto w-full max-w-80 min-w-0 text-center">
+			<div className="relative aspect-square w-full">
 				<svg
 					viewBox="0 0 400 400"
 					role="img"
-					aria-label={t("Usage")}
+					aria-label={t("{title} history", { title: t(title) })}
 					className="usage-clock size-full"
 					onPointerMove={inspect}
 					onPointerDown={inspect}
@@ -149,73 +155,57 @@ export function UsageClock({
 						if (event.pointerType !== "touch") onActive(undefined);
 					}}
 				>
-					{series.map(({ key, bars, color, minimumTop, binary }, ring) => {
-						const inner = RINGS[ring] ?? 0;
-						const top = ceiling(Math.max(minimumTop, ...bars.map(sum)), binary);
-						const thickness = ((2 * Math.PI * inner) / count) * 0.58;
+					{bars.map((bar, index) => {
+						const degrees = (start + (index + 0.5) / count) * 360;
+						let from = 0;
 						return (
-							<g key={key}>
-								{bars.map((bar, index) => {
-									const degrees = (start + (index + 0.5) / count) * 360;
-									let from = 0;
+							<g
+								// biome-ignore lint/suspicious/noArrayIndexKey: A slot is its position.
+								key={index}
+								transform={`rotate(${degrees} ${CENTER} ${CENTER})`}
+								className="usage-clock-slot"
+								data-dim={
+									active !== undefined && active !== index ? "" : undefined
+								}
+							>
+								<rect
+									x={CENTER - thickness / 2}
+									y={CENTER - INNER - HEIGHT}
+									width={thickness}
+									height={HEIGHT}
+									rx={CORNER}
+									// The slot of the current time stands out.
+									fill={
+										index === count - 1 ? "var(--clock-now)" : "var(--track)"
+									}
+								/>
+								{bar?.values.map((part, order) => {
+									if (!part) return null;
+									const height = Math.max(order ? 0 : 3, (part / top) * HEIGHT);
+									const y = CENTER - INNER - from;
+									from += height;
 									return (
-										<g
-											// biome-ignore lint/suspicious/noArrayIndexKey: A slot is its position.
-											key={index}
-											transform={`rotate(${degrees} ${CENTER} ${CENTER})`}
-											className="usage-clock-slot"
-											data-dim={
-												inspected !== undefined && inspected !== index
-													? ""
-													: undefined
+										<rect
+											// biome-ignore lint/suspicious/noArrayIndexKey: Parts keep their order.
+											key={order}
+											x={CENTER - thickness / 2}
+											y={y - height}
+											width={thickness}
+											height={height}
+											rx={Math.min(CORNER, height / 2)}
+											fill={
+												order
+													? `color-mix(in oklab, ${color} 40%, var(--background))`
+													: color
 											}
-										>
-											<rect
-												x={CENTER - thickness / 2}
-												y={CENTER - inner - HEIGHT}
-												width={thickness}
-												height={HEIGHT}
-												rx={CORNER}
-												// The slot of the current time stands out.
-												fill={
-													index === count - 1
-														? "var(--clock-now)"
-														: "var(--track)"
-												}
-											/>
-											{bar?.values.map((value, part) => {
-												if (!value) return null;
-												const height = Math.max(
-													part ? 0 : 3,
-													(value / top) * HEIGHT,
-												);
-												const y = CENTER - inner - from;
-												from += height;
-												return (
-													<rect
-														// biome-ignore lint/suspicious/noArrayIndexKey: Parts keep their order.
-														key={part}
-														x={CENTER - thickness / 2}
-														y={y - height}
-														width={thickness}
-														height={height}
-														rx={Math.min(CORNER, height / 2)}
-														fill={
-															part
-																? `color-mix(in oklab, ${color} 40%, var(--background))`
-																: color
-														}
-													/>
-												);
-											})}
-										</g>
+										/>
 									);
 								})}
 							</g>
 						);
 					})}
 					{dial(span, end).map(({ turn, label }) => {
-						const [x, y] = point(turn, 191);
+						const [x, y] = point(turn, 189);
 						return (
 							<text
 								key={turn}
@@ -223,57 +213,65 @@ export function UsageClock({
 								y={y}
 								textAnchor="middle"
 								dominantBaseline="central"
-								className="fill-muted-foreground text-[11px] tabular-nums"
+								className="fill-muted-foreground text-[14px] tabular-nums"
 							>
 								{label}
 							</text>
 						);
 					})}
 				</svg>
-				<span className="pointer-events-none absolute inset-0 grid place-items-center text-[13px] font-medium tabular-nums">
-					{known !== undefined &&
-						formatSlot(first + (inspected ?? count - 1) * width, width)}
-				</span>
+				<div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-[13px] leading-5 tabular-nums">
+					{named && <span style={{ color }}>{t(title)}</span>}
+					{(named || active !== undefined) && (
+						<span className="text-xl leading-8 font-medium tracking-tight whitespace-nowrap lg:text-[26px] lg:leading-9">
+							{active !== undefined ? (
+								inspected ? (
+									format(sum(inspected))
+								) : (
+									t("None")
+								)
+							) : value === undefined ? (
+								<Skeleton className="inline-block h-6 w-20" />
+							) : (
+								<Tween value={value} format={format} />
+							)}
+						</span>
+					)}
+					<span className="text-muted-foreground">
+						{/* The blank keeps the reading in place until the note arrives. */}
+						{named && active === undefined ? (note ?? "\u00a0") : time}
+					</span>
+				</div>
 			</div>
-			<dl className="grid w-full grid-cols-3 gap-x-4 gap-y-6 md:w-44 md:grid-cols-1">
-				{series.map(
-					({ key, title, color, bars, value, note, format, ...scale }) => {
-						const bar = inspected === undefined ? undefined : bars[inspected];
-						const top = ceiling(
-							Math.max(scale.minimumTop, ...bars.map(sum)),
-							scale.binary,
-						);
-						return (
-							<div key={key} className="min-w-0">
-								<dt className="text-[13px]" style={{ color }}>
-									{t(title)}
-								</dt>
-								<dd className="tabular-nums">
-									<span className="block text-xl leading-9 font-medium tracking-tight whitespace-nowrap md:text-[28px]">
-										{inspected !== undefined ? (
-											bar ? (
-												format(sum(bar))
-											) : (
-												t("None")
-											)
-										) : value === undefined ? (
-											<Skeleton className="inline-block h-6 w-20" />
-										) : (
-											<Tween value={value} format={format} />
-										)}
-									</span>
-									<span className="block text-[13px] text-muted-foreground">
-										{note}
-									</span>
-									<span className="block text-[13px] text-muted-foreground">
-										{t("Full bar: {value}", { value: format(top) })}
-									</span>
-								</dd>
-							</div>
-						);
-					},
-				)}
-			</dl>
+			<p className="mt-2 text-[13px] text-muted-foreground tabular-nums">
+				{t("Full bar: {value}", { value: format(top) })}
+			</p>
+		</div>
+	);
+}
+
+/** Usage over time as clocks read together: pointing at a time on one shows it on all. */
+export function UsageClocks({
+	series,
+	...shared
+}: {
+	series: ClockSeries[];
+	range: TimeRange;
+	active?: number;
+	onActive(index: number | undefined): void;
+}) {
+	return (
+		<div
+			className={`grid gap-6 ${series.length > 1 ? "grid-cols-3 pt-12" : ""}`}
+		>
+			{series.map((metric) => (
+				<Clock
+					key={metric.key}
+					metric={metric}
+					named={series.length > 1}
+					{...shared}
+				/>
+			))}
 		</div>
 	);
 }

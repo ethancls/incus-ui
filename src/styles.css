@@ -402,6 +402,15 @@
   .auth-screen .auth-method:is(:hover, :focus-visible) svg {
     color: var(--primary);
     }
+  .auth-screen .auth-last-used {
+    @apply absolute right-2 rounded-full px-2 py-0.5 text-[11px] leading-4 font-medium;
+    background-color: color-mix(in srgb, var(--primary) 16%, transparent);
+    color: var(--primary);
+    }
+  /* On the filled button the pill is inverted, or it would be orange on orange. */
+  .auth-screen .primary .auth-last-used {
+    background-color: var(--primary-foreground);
+    }
   .auth-screen .auth-method:active {
     transform: scale(0.98);
     }

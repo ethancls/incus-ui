@@ -53,6 +53,7 @@ export { LayersIcon as ImagesIcon } from "@solar-icons/react/bold-duotone/layers
 export { LinkMinimalisticIcon as SymlinkIcon } from "@solar-icons/react/bold-duotone/link-minimalistic";
 export { ListIcon as AddressSetsIcon } from "@solar-icons/react/bold-duotone/list";
 export { Logout2Icon as EvacuateIcon } from "@solar-icons/react/bold-duotone/logout-2";
+export { Logout3Icon as SignOutIcon } from "@solar-icons/react/bold-duotone/logout-3";
 export { MagnifierIcon as SearchIcon } from "@solar-icons/react/bold-duotone/magnifier";
 export { MapPointIcon as AllocationsIcon } from "@solar-icons/react/bold-duotone/map-point";
 export { MenuDotsIcon as MoreIcon } from "@solar-icons/react/bold-duotone/menu-dots";

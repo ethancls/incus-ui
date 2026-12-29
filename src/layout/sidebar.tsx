@@ -22,6 +22,7 @@ import { Link, useLocation, useMatchRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { FailureBell } from "@/activity/parts";
 import logo from "@/assets/logo.svg";
+import { SignOutEntry } from "@/auth/sign-out";
 import { useClustered } from "@/cluster/api";
 import { useNewCreate } from "@/create/button";
 import { useT } from "@/i18n";
@@ -348,6 +349,7 @@ export function UiSidebar() {
 							render: <a href={link.href} target="_blank" rel="noreferrer" />,
 						}))}
 					/>
+					<SignOutEntry />
 					<ThemeSwitch />
 				</SidebarGroup>
 			</SidebarFooter>

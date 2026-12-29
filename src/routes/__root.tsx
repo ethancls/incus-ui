@@ -8,6 +8,7 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
+import { guard } from "@/auth/session";
 
 import "../styles.css";
 
@@ -16,6 +17,7 @@ const Devtools = import.meta.env.DEV
 	: () => null;
 
 export const Route = createRootRoute({
+	beforeLoad: ({ location }) => guard(location),
 	head: () => ({
 		meta: [
 			{

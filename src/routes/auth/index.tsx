@@ -2,11 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createFileRoute } from "@tanstack/react-router";
+import { SignInMethods } from "@/auth/methods";
 
 export const Route = createFileRoute("/auth/")({
 	component: SelectAuthMethod,
 });
 
 function SelectAuthMethod() {
-	return <div>Hello "/auth/"!</div>;
+	const { session } = Route.useRouteContext();
+	const { return: returnTo, refused } = Route.useSearch();
+	return (
+		<SignInMethods session={session} returnTo={returnTo} refused={refused} />
+	);
 }

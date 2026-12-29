@@ -7,6 +7,7 @@ import {
 	type ActivityToastsProps,
 } from "@hyecompany/vem-ui/data";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { SessionWatch } from "@/auth/watch";
 import { I18nProvider, useT } from "@/i18n";
 import { usePreference } from "@/layout/preferences";
 import { UiSidebar } from "@/layout/sidebar";
@@ -35,6 +36,7 @@ function AppFrame() {
 		<ProjectScope>
 			<Toaster>
 				<ActivityToasts label={activityLabel} />
+				<SessionWatch />
 				<SidebarProvider
 					className="min-h-svh"
 					open={sidebar === "open"}

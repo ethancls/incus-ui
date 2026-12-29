@@ -2,11 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createFileRoute } from "@tanstack/react-router";
+import { CertificateSignIn } from "@/auth/certificate";
 
 export const Route = createFileRoute("/auth/tls/")({
-	component: RouteComponent,
+	component: TlsSignIn,
 });
 
-function RouteComponent() {
-	return <div>Hello "/auth/tls/"!</div>;
+function TlsSignIn() {
+	const { session } = Route.useRouteContext();
+	const { return: returnTo } = Route.useSearch();
+	return <CertificateSignIn session={session} returnTo={returnTo} />;
 }

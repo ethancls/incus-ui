@@ -2,18 +2,29 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useSyncExternalStore } from "react";
+import { getPreference, setPreference, watchPreferences } from "./preferences";
 
 export type ThemeChoice = "light" | "dark" | "system";
-const storageKey = "incus-ui:theme:v1";
+const legacyKey = "incus-ui:theme:v1";
 const system = () => window.matchMedia("(prefers-color-scheme: dark)");
 
-function currentTheme(): ThemeChoice {
-	try {
-		const saved = localStorage.getItem(storageKey);
-		return saved === "light" || saved === "dark" ? saved : "system";
-	} catch {
-		return "system";
+// Earlier versions kept the theme in localStorage.
+try {
+	const saved = localStorage.getItem(legacyKey);
+	if (
+		(saved === "light" || saved === "dark") &&
+		getPreference("theme") === undefined
+	) {
+		setPreference("theme", saved);
+		localStorage.removeItem(legacyKey);
 	}
+} catch {
+	// Without storage the system preference stays in charge.
+}
+
+export function currentTheme(): ThemeChoice {
+	const saved = getPreference("theme");
+	return saved === "light" || saved === "dark" ? saved : "system";
 }
 
 export function applyTheme(): void {
@@ -24,35 +35,23 @@ export function applyTheme(): void {
 	);
 }
 
-const listeners = new Set<() => void>();
-const update = () => {
-	applyTheme();
-	for (const listener of listeners) listener();
-};
-
 function subscribe(listener: () => void) {
 	const preference = system();
-	if (!listeners.size) {
-		preference.addEventListener("change", update);
-		window.addEventListener("storage", update);
-	}
-	listeners.add(listener);
+	const update = () => {
+		applyTheme();
+		listener();
+	};
+	preference.addEventListener("change", update);
+	const stop = watchPreferences(update);
 	return () => {
-		listeners.delete(listener);
-		if (listeners.size) return;
 		preference.removeEventListener("change", update);
-		window.removeEventListener("storage", update);
+		stop();
 	};
 }
 
 export function setTheme(theme: ThemeChoice): void {
-	try {
-		if (theme === "system") localStorage.removeItem(storageKey);
-		else localStorage.setItem(storageKey, theme);
-	} catch {
-		// Without storage the system preference stays in charge.
-	}
-	update();
+	setPreference("theme", theme === "system" ? undefined : theme);
+	applyTheme();
 }
 
 export const useTheme = () => useSyncExternalStore(subscribe, currentTheme);

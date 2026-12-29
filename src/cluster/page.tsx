@@ -14,6 +14,7 @@ import {
 	RestoreIcon,
 } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { usePreference } from "@/layout/preferences";
 import { formatBytes } from "@/monitoring/format";
 import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import { AddMember } from "./add-member.tsx";
@@ -92,7 +93,10 @@ function ClusteredPage() {
 	const members = useLoad("members", readUsage, 10000);
 	const groups = useLoad("groups", readGroups, 30000);
 	const invitations = useLoad("invitations", readInvitations, 10000);
-	const [tab, setTab] = useState<"members" | "groups">("members");
+	const [tab, setTab] = usePreference("cluster.tab", "members", [
+		"members",
+		"groups",
+	]);
 	const [open, setOpen] = useState<{
 		kind: keyof typeof dialogs;
 		member: MemberUsage;

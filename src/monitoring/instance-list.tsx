@@ -18,6 +18,7 @@ import {
 	StopIcon,
 } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { usePreference } from "@/layout/preferences";
 import {
 	changeInstanceState,
 	type Instance,
@@ -169,7 +170,11 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 	const { instances: loaded, history, error, refresh } = useMonitor();
 	const clustered = useClustered();
 	useOnCreated(refresh);
-	const [filter, setFilter] = useState<Filter>("all");
+	const [filter, setFilter] = usePreference<Filter>("instances.state", "all", [
+		"all",
+		"running",
+		"stopped",
+	]);
 	const [search, setSearch] = useState("");
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [pending, setPending] = useState<Record<string, InstanceAction>>({});

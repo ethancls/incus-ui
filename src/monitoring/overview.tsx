@@ -9,6 +9,7 @@ import { Glyph, Hint } from "@/layout/controls";
 import { Ring } from "@/layout/data-table";
 import { ContainersIcon, MachineIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { usePreference } from "@/layout/preferences";
 import { formatBytes, formatPercent, formatRate } from "./format.ts";
 import {
 	progress,
@@ -103,11 +104,18 @@ const WIDE_PX = 960;
 export function Overview() {
 	const { instances, host, pools, history, minutes, error, refresh } =
 		useMonitor();
-	const [range, setRange] = useState<(typeof timeRanges)[number]>(
-		timeRanges[0],
+	const [rangeLabel, setRange] = usePreference(
+		"overview.range",
+		timeRanges[0].label,
+		timeRanges.map(
+			(option) => option.label,
+		) as (typeof timeRanges)[number]["label"][],
 	);
-	const [selected, setSelected] =
-		useState<(typeof metrics)[number]["key"]>("cpu");
+	const range =
+		timeRanges.find((option) => option.label === rangeLabel) ?? timeRanges[0];
+	const [selected, setSelected] = usePreference<
+		(typeof metrics)[number]["key"]
+	>("overview.metric", "cpu");
 	const [active, setActive] = useState<number>();
 	const [wide, setWide] = useState(false);
 	const measured = useCallback((element: HTMLElement) => {
@@ -241,7 +249,7 @@ export function Overview() {
 								aria-label={option.title}
 								aria-pressed={option === range}
 								onClick={() => {
-									setRange(option);
+									setRange(option.label);
 									setActive(undefined);
 								}}
 								className="row h-8 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground pointer-coarse:h-11"

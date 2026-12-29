@@ -8,6 +8,7 @@ import {
 } from "@hyecompany/vem-ui/data";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { ConnectionStatus } from "@/layout/connection-status";
+import { usePreference } from "@/layout/preferences";
 import { UiSidebar } from "@/layout/sidebar";
 import { View } from "@/layout/view";
 import { ProjectScope } from "@/projects/scope";
@@ -16,13 +17,18 @@ export const Route = createFileRoute("/_ui")({ component: RouteComponent });
 const activityLabel: ActivityToastsProps["label"] = (action) =>
 	`${action.resource}: ${action.name}`;
 function RouteComponent() {
+	const [sidebar, setSidebar] = usePreference("sidebar", "open", [
+		"open",
+		"closed",
+	]);
 	return (
 		<ProjectScope>
 			<Toaster>
 				<ActivityToasts label={activityLabel} />
 				<SidebarProvider
 					className="min-h-svh"
-					defaultOpen
+					open={sidebar === "open"}
+					onOpenChange={(open) => setSidebar(open ? "open" : "closed")}
 					style={
 						{
 							"--header-height": "calc(var(--spacing) * 13)",

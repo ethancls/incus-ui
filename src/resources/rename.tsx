@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { UnsavedGuard } from "@/layout/unsaved";
@@ -12,10 +12,13 @@ import { Failure, Label } from "./editing/ui.tsx";
 export function Rename({
 	url,
 	name,
+	note,
 	done,
 }: {
 	url: string;
 	name: string;
+	/** Shown once the name was changed, before it is saved. */
+	note?: ReactNode;
 	done(next: string): void;
 }) {
 	const t = useT();
@@ -70,6 +73,7 @@ export function Rename({
 					</button>
 				)}
 			</div>
+			{changed && note}
 			{error && <Failure>{error}</Failure>}
 			<UnsavedGuard dirty={changed} onSave={() => save(false)} />
 		</form>

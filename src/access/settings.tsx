@@ -2,15 +2,30 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Skeleton } from "@hyecompany/vem-ui";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
-import { Info, Select, type SelectOption } from "@/layout/controls";
+import { Announcement } from "@/layout/announcement";
+import {
+	Info,
+	LeavePrompt,
+	Select,
+	type SelectOption,
+} from "@/layout/controls";
+import { SignInIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
 import { UnsavedGuard } from "@/layout/unsaved";
-import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
-import { readServerSettings, type ServerState, saveServerConfig } from "./api";
+import { Empty, LoadError, RefreshButton, Status } from "@/monitoring/panels";
+import {
+	readProjects,
+	readServerSettings,
+	type ServerState,
+	saveServerConfig,
+} from "./api";
+import { readScriptlet } from "./groups.ts";
+import { SignInSetup } from "./setup.tsx";
+import { isOpenToAll } from "./sign-in.ts";
 import { ConfirmDialog, Field, Input, TextArea } from "./ui";
 import { useLoaded } from "./use-loaded";
 
@@ -201,10 +216,12 @@ function InfoButton({ field }: { field: FieldInfo }) {
 function SettingsForm({
 	server,
 	etag,
+	onDirty,
 	onReload,
 }: {
 	server: ServerState;
 	etag: string;
+	onDirty(dirty: boolean): void;
 	onReload(): void;
 }) {
 	const t = useT();
@@ -225,6 +242,13 @@ function SettingsForm({
 	const changeSelect = (key: string, options: SelectOption[], next: string) =>
 		change(key, next === options[0].value ? "" : next);
 	const dirty = allKeys.some((key) => value(key) !== (saved[key] ?? ""));
+	const report = useRef(onDirty);
+	useEffect(() => {
+		report.current = onDirty;
+	});
+	useEffect(() => {
+		report.current(dirty);
+	}, [dirty]);
 	const oidcOn = Boolean(saved["oidc.issuer"] && saved["oidc.client.id"]);
 	const openfgaOn = Boolean(
 		saved["authorization.openfga.api.url"] &&
@@ -379,6 +403,13 @@ function SettingsForm({
 									change(scriptletField.key, event.target.value)
 								}
 							/>
+							{readScriptlet(saved[scriptletField.key]).state === "ours" && (
+								<p className="mt-1.5 text-[13px] text-muted-foreground">
+									{t(
+										"Written by the guided setup. A change here makes it hand-written.",
+									)}
+								</p>
+							)}
 						</Field>
 					</div>
 				</section>
@@ -435,6 +466,11 @@ function SettingsForm({
 							"A wrong setting can stop everyone from signing in, including you. Root access on the server's Unix socket remains available for recovery.",
 						)}
 					</p>
+					{isOpenToAll(draft) && (
+						<p className="text-destructive">
+							{t("Everyone the provider lets in will have full access.")}
+						</p>
+					)}
 				</ConfirmDialog>
 			)}
 		</>
@@ -461,12 +497,44 @@ function SettingsSkeleton() {
 	);
 }
 
+const readSignIn = async (signal: AbortSignal) => {
+	const [settings, projects] = await Promise.all([
+		readServerSettings(signal),
+		readProjects(signal),
+	]);
+	return {
+		...settings,
+		projects: projects.sort((a, b) => a.name.localeCompare(b.name)),
+	};
+};
+
 export function SignInSettings() {
 	const t = useT();
-	const { data, error, refresh } = useLoaded(readServerSettings);
+	const { data, error, refresh } = useLoaded(readSignIn);
+	const [chosen, setChosen] = useState<"setup" | "advanced">("setup");
+	const [dirty, setDirty] = useState(false);
+	const [leaving, setLeaving] = useState(false);
+	const config = data?.data.config;
+	const extensions = data?.data.api_extensions ?? [];
+	const guided =
+		extensions.includes("authorization_client_routing") &&
+		extensions.includes("authorization_scriptlet_claims");
+	const view = guided ? chosen : "advanced";
+	const swap = () => {
+		setLeaving(false);
+		setDirty(false);
+		setChosen(view === "setup" ? "advanced" : "setup");
+	};
+	const requestSwap = () => (dirty ? setLeaving(true) : swap());
+	const swapButton = config && guided && (
+		<button type="button" className="control" onClick={requestSwap}>
+			{view === "setup" ? t("Advanced settings") : t("Guided setup")}
+		</button>
+	);
 	return (
 		<>
 			<PageHeader title={t("Sign-in settings")}>
+				{swapButton && <div className="max-sm:hidden">{swapButton}</div>}
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
 			<div className="space-y-4">
@@ -474,15 +542,64 @@ export function SignInSettings() {
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
 				{!data && !error && <SettingsSkeleton />}
-				{data && (
+				{data && !config && (
+					<Empty icon={SignInIcon}>
+						{t("Only administrators can change how people sign in.")}
+					</Empty>
+				)}
+				{config && isOpenToAll(config) && (
+					<div className="px-3">
+						<Announcement
+							title={t("Everyone who signs in has full access")}
+							message={t(
+								"The provider is connected, but nothing limits what its people can do.",
+							)}
+							actions={
+								view === "advanced" &&
+								guided && (
+									<button
+										type="button"
+										className="control"
+										onClick={requestSwap}
+									>
+										{t("Guided setup")}
+									</button>
+								)
+							}
+						/>
+					</div>
+				)}
+				{data && config && view === "setup" && (
+					<SignInSetup
+						key={data.etag}
+						server={data.data}
+						etag={data.etag}
+						projects={data.projects}
+						onDirty={setDirty}
+						onAdvanced={requestSwap}
+						onReload={refresh}
+					/>
+				)}
+				{data && config && view === "advanced" && (
 					<SettingsForm
 						key={data.etag}
 						server={data.data}
 						etag={data.etag}
+						onDirty={setDirty}
 						onReload={refresh}
 					/>
 				)}
+				{swapButton && (
+					<div className="border-t px-3 pt-4 sm:hidden">{swapButton}</div>
+				)}
 			</div>
+			{leaving && (
+				<LeavePrompt
+					title="Discard your changes?"
+					onKeep={() => setLeaving(false)}
+					onDiscard={swap}
+				/>
+			)}
 		</>
 	);
 }

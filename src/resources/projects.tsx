@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { RenameNote } from "@/access/rename-note";
 import { formatNumber, translate, useT } from "@/i18n";
 import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
@@ -207,6 +208,7 @@ export function ProjectsPage() {
 							<Rename
 								url={url}
 								name={name}
+								note={<RenameNote project={name} />}
 								done={(next) => {
 									refresh();
 									open(next);

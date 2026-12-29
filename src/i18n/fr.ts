@@ -1064,4 +1064,180 @@ export const fr: Record<MessageKey, string> = {
 		"Vos modifications n'ont pas été enregistrées. Un mauvais réglage de connexion ou d'autorisation peut empêcher tout le monde de se connecter, vous compris.",
 	Zone: "Zone",
 	Zones: "Zones",
+	"Access refused": "Accès refusé",
+	"Access token": "Jeton d'accès",
+	"Adding…": "Ajout…",
+	"Browser certificate": "Certificat navigateur",
+	"This browser is not trusted yet.":
+		"Ce navigateur n'est pas encore approuvé.",
+	"Check again": "Vérifier à nouveau",
+	"Create a certificate on your computer.":
+		"Créez un certificat sur votre ordinateur.",
+	"Import incus-ui.pfx into the browser, then restart it. On macOS, add -legacy to the second command.":
+		"Importez incus-ui.pfx dans le navigateur, puis redémarrez-le. Sur macOS, ajoutez -legacy à la seconde commande.",
+	"No sign-in method": "Aucun moyen de connexion",
+	"On a computer that already has access, run:":
+		"Sur un ordinateur qui a déjà accès, lancez :",
+	"Only works when the browser connects straight to Incus, without a proxy that ends TLS.":
+		"Ne fonctionne que si le navigateur se connecte directement à Incus, sans proxy qui termine TLS.",
+	"Or paste a trust token. It works once, even if this fails.":
+		"Ou collez un jeton de confiance. Il ne sert qu'une fois, même en cas d'échec.",
+	"Server unreachable": "Serveur injoignable",
+	"Sign in": "Se connecter",
+	"Sign in with single sign-on": "Se connecter avec l'authentification unique",
+	"Sign out": "Se déconnecter",
+	"Sign-in failed": "Échec de la connexion",
+	"Sign-in method": "Moyen de connexion",
+	"Sign-in methods": "Moyens de connexion",
+	"Sign-out failed, try again": "Échec de la déconnexion, réessayez",
+	"Signing in did not give access to this server.":
+		"La connexion n'a pas donné accès à ce serveur.",
+	"Signing in…": "Connexion…",
+	"The browser did not keep the sign-in cookie.":
+		"Le navigateur n'a pas conservé le cookie de connexion.",
+	"The browser presented no certificate, and the trust token is now used up.":
+		"Le navigateur n'a présenté aucun certificat, et le jeton de confiance est désormais consommé.",
+	"The server refused this token. It has expired or its certificate is not trusted.":
+		"Le serveur a refusé ce jeton. Il a expiré ou son certificat n'est pas approuvé.",
+	"The server refused this trust token.":
+		"Le serveur a refusé ce jeton de confiance.",
+	"This browser stays signed in until the token expires.":
+		"Ce navigateur reste connecté jusqu'à l'expiration du jeton.",
+	"This is not an access token.": "Ce n'est pas un jeton d'accès.",
+	"This server offers no method this page can use.":
+		"Ce serveur ne propose aucun moyen que cette page sache utiliser.",
+	"Trust it from the server:": "Approuvez-le depuis le serveur :",
+	"Trust this browser": "Approuver ce navigateur",
+	"Trust token": "Jeton de confiance",
+	"Use a certificate": "Utiliser un certificat",
+	"You are signed in, but this server gives you no access.":
+		"Vous êtes connecté, mais ce serveur ne vous donne aucun accès.",
+	"Single sign-on is not set up.":
+		"L'authentification unique n'est pas configurée.",
+	"On the server, as an administrator, run:":
+		"Sur le serveur, en tant qu'administrateur, lancez :",
+	"This gives your command line full access. If its certificate is already trusted, the token still works.":
+		"Cela donne à votre ligne de commande un accès complet. Si son certificat est déjà approuvé, le jeton fonctionne quand même.",
+	"Paste the token it prints:": "Collez le jeton affiché :",
+	Review: "Vérification",
+	Administrator: "Administrateur",
+	Member: "Membre",
+	Viewer: "Lecteur",
+	"Callback address": "Adresse de rappel",
+	"The provider sends people back here after they sign in. Register one for each address you open this page with.":
+		"Le fournisseur renvoie les personnes ici après la connexion. Enregistrez-en une pour chaque adresse par laquelle vous ouvrez cette page.",
+	"Incus builds it from the host name it receives, so a reverse proxy must pass the Host header unchanged.":
+		"Incus la construit à partir du nom d'hôte reçu : un proxy inverse doit donc transmettre l'en-tête Host sans le modifier.",
+	"Groups in the access token": "Groupes dans le jeton d'accès",
+	"Incus reads the access token. Many providers put groups only in the ID token, and then nobody gets in.":
+		"Incus lit le jeton d'accès. Beaucoup de fournisseurs ne mettent les groupes que dans le jeton d'identité, et alors personne n'entre.",
+	"Add the email too, or people show up under an identifier instead of their address.":
+		"Ajoutez aussi l'e-mail, sinon les personnes apparaissent sous un identifiant au lieu de leur adresse.",
+	"Turn on Claim mappings, create a policy that includes email, email_verified and groups in the access token, and assign it to the Incus client.":
+		"Activez Claim mappings, créez une politique qui inclut email, email_verified et groups dans le jeton d'accès, puis attribuez-la au client Incus.",
+	"Register Incus at your provider as a public client, with this callback address:":
+		"Enregistrez Incus chez votre fournisseur comme client public, avec cette adresse de rappel :",
+	"The address of the provider, exactly as it names itself. Its discovery address works too.":
+		"L'adresse du fournisseur, exactement comme il se nomme. Son adresse de découverte convient aussi.",
+	"Enter a full address that starts with https://.":
+		"Saisissez une adresse complète qui commence par https://.",
+	"The provider calls itself {issuer}.": "Le fournisseur se nomme {issuer}.",
+	"Use this": "Utiliser",
+	"The provider gives it when you register Incus. Do not share it with another application. Incus uses no client secret.":
+		"Le fournisseur le donne quand vous enregistrez Incus. Ne le partagez pas avec une autre application. Incus n'utilise pas de secret client.",
+	"What Incus asks the provider for. Most providers send groups with the groups scope; remove it if yours refuses it.":
+		"Ce qu'Incus demande au fournisseur. La plupart envoient les groupes avec le scope groups ; retirez-le si le vôtre le refuse.",
+	"The openid scope is required.": "Le scope openid est obligatoire.",
+	"The provider does not list: {scopes}.":
+		"Le fournisseur n'annonce pas : {scopes}.",
+	"Add by hand": "À ajouter à la main",
+	"The standard name of this project could be taken for another group. Give it a group of your own below.":
+		"Le nom standard de ce projet pourrait être pris pour un autre groupe. Donnez-lui un groupe à vous ci-dessous.",
+	"Can change": "Peut modifier",
+	"Can read": "Peut lire",
+	"Not found": "Introuvable",
+	"Remove group": "Retirer le groupe",
+	"Standard names start with incus-. Use another name.":
+		"Les noms standards commencent par incus-. Utilisez un autre nom.",
+	"Choose a project.": "Choisissez un projet.",
+	"This name cannot be used.": "Ce nom ne peut pas être utilisé.",
+	"There is no project named {project}.":
+		"Aucun projet ne s'appelle {project}.",
+	"Add another group": "Ajouter un autre groupe",
+	"Add a group": "Ajouter un groupe",
+	"Members of {names} and {count} more could take control of the host.":
+		"Les membres de {names} et de {count} autres pourraient prendre le contrôle de l'hôte.",
+	"Members of {names} could take control of the host.":
+		"Les membres de {names} pourraient prendre le contrôle de l'hôte.",
+	"Unrestricted projects": "Projets sans restrictions",
+	"A project without restrictions lets its members attach host disks or create privileged containers.":
+		"Un projet sans restrictions laisse ses membres attacher des disques de l'hôte ou créer des conteneurs privilégiés.",
+	"Set restricted to true on the project, or give the member role only to people you trust with the server.":
+		"Mettez restricted à true sur le projet, ou ne donnez le rôle de membre qu'aux personnes à qui vous confieriez le serveur.",
+	"Group names": "Noms des groupes",
+	"Does everything, server settings included.":
+		"Fait tout, y compris les réglages du serveur.",
+	"Works inside one project. Cannot change the project itself, its limits or the server.":
+		"Travaille dans un projet. Ne peut modifier ni le projet lui-même, ni ses limites, ni le serveur.",
+	"Reads only, without activity, consoles, files or values that may hold secrets.":
+		"Lit seulement, sans l'activité, les consoles, les fichiers ni les valeurs qui peuvent contenir des secrets.",
+	"Anyone in none of these groups gets no access.":
+		"Une personne dans aucun de ces groupes n'a aucun accès.",
+	"Standard names": "Noms standards",
+	"My own names": "Mes propres noms",
+	"Create the groups you need at your provider.":
+		"Créez chez votre fournisseur les groupes dont vous avez besoin.",
+	"New projects follow the same names. Renaming a project changes the names it expects.":
+		"Les nouveaux projets suivent les mêmes noms. Renommer un projet change les noms attendus.",
+	"Groups claim": "Claim des groupes",
+	"It must be in the access token.": "Il doit être dans le jeton d'accès.",
+	"Check a person": "Tester une personne",
+	"Groups of this person, separated by commas":
+		"Groupes de cette personne, séparés par des virgules",
+	"Groups, separated by commas": "Groupes, séparés par des virgules",
+	"No access": "Aucun accès",
+	"Finish the setup before saving.":
+		"Terminez la configuration avant d'enregistrer.",
+	Setup: "Configuration guidée",
+	"Must hold {claims}": "Doit contenir {claims}",
+	Unchanged: "Inchangés",
+	"Certificates use the scriptlet too":
+		"Les certificats utilisent aussi le scriptlet",
+	"Replacing it would lock them out. Give certificates and the Unix socket another route first.":
+		"Le remplacer leur fermerait l'accès. Donnez d'abord une autre route aux certificats et au socket Unix.",
+	"Advanced settings": "Réglages avancés",
+	"A hand-written scriptlet is in place":
+		"Un scriptlet écrit à la main est en place",
+	"These settings replace it.": "Ces réglages le remplacent.",
+	View: "Voir",
+	"Replace it": "Le remplacer",
+	"You are signed in through the provider. Keep one of your own groups as administrator.":
+		"Vous êtes connecté via le fournisseur. Gardez un de vos groupes comme administrateur.",
+	"The provider is not complete.": "Le fournisseur n'est pas complet.",
+	"The groups are not complete.": "Les groupes ne sont pas complets.",
+	Complete: "Compléter",
+	"Incus refused the settings": "Incus a refusé les réglages",
+	Back: "Retour",
+	Next: "Suivant",
+	"Turn off single sign-on?": "Désactiver l'authentification unique ?",
+	"People from the provider lose access at once, including you. Certificates keep working.":
+		"Les personnes du fournisseur perdent l'accès immédiatement, vous compris. Les certificats continuent de fonctionner.",
+	"People from the provider lose access at once. Certificates keep working.":
+		"Les personnes du fournisseur perdent l'accès immédiatement. Les certificats continuent de fonctionner.",
+	"Written by the guided setup. A change here makes it hand-written.":
+		"Écrit par la configuration guidée. Une modification ici en fait un scriptlet écrit à la main.",
+	"Everyone the provider lets in will have full access.":
+		"Toutes les personnes admises par le fournisseur auront un accès complet.",
+	"Guided setup": "Configuration guidée",
+	"Only administrators can change how people sign in.":
+		"Seuls les administrateurs peuvent changer la façon de se connecter.",
+	"Everyone who signs in has full access":
+		"Toute personne connectée a un accès complet",
+	"The provider is connected, but nothing limits what its people can do.":
+		"Le fournisseur est connecté, mais rien ne limite ce que ses utilisateurs peuvent faire.",
+	"Discard your changes?": "Abandonner vos modifications ?",
+	"These groups lose this project until you rename or change them: {groups}.":
+		"Ces groupes perdent ce projet tant que vous ne les renommez ou modifiez pas : {groups}.",
+	"Your account may be in no group this server knows, or the provider leaves groups out of the access token.":
+		"Votre compte n'est peut-être dans aucun groupe connu de ce serveur, ou le fournisseur ne met pas les groupes dans le jeton d'accès.",
 };

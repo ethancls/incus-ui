@@ -16,6 +16,7 @@ export interface Certificate {
 }
 
 export interface ServerState {
+	api_extensions?: string[] | null;
 	auth?: string;
 	auth_methods?: string[] | null;
 	auth_user_method?: string;
@@ -24,9 +25,13 @@ export interface ServerState {
 	environment?: { addresses?: string[] };
 }
 
-interface Project {
+export interface Project {
 	name: string;
+	config?: Record<string, string>;
 }
+
+export const readProjects = (signal?: AbortSignal) =>
+	list<Project>("/1.0/projects?recursion=1", signal);
 
 export interface AccessData {
 	server: ServerState;
@@ -135,6 +140,20 @@ export async function saveServerConfig(
 ): Promise<void> {
 	await run("/1.0", {
 		...json("PUT", { config }),
+		headers: {
+			"Content-Type": "application/json",
+			...(etag && { "If-Match": etag }),
+		},
+	});
+}
+
+/** Changes these keys only; Incus applies them together or not at all. */
+export async function changeServerConfig(
+	config: Record<string, string>,
+	etag: string,
+): Promise<void> {
+	await run("/1.0", {
+		...json("PATCH", { config }),
 		headers: {
 			"Content-Type": "application/json",
 			...(etag && { "If-Match": etag }),

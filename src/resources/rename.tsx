@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { RenameIcon } from "@/layout/icons";
+import { message } from "@/instance/api";
 import { post } from "./editing/api.ts";
-import { Field, Modal } from "./editing/ui.tsx";
+import { Failure, Label } from "./editing/ui.tsx";
 
-/** Renaming is a POST of the new name; `done` moves the view to it. */
+/** The name, edited in place; renaming is a POST and `done` moves the view to it. */
 export function Rename({
 	url,
 	name,
@@ -16,30 +16,44 @@ export function Rename({
 	name: string;
 	done(next: string): void;
 }) {
-	const [open, setOpen] = useState(false);
+	const [next, setNext] = useState(name);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string>();
+	const changed = next.trim() !== "" && next.trim() !== name;
 	return (
-		<>
-			<button type="button" className="control" onClick={() => setOpen(true)}>
-				<RenameIcon className="size-4 text-primary" />
-				Rename
-			</button>
-			{open && (
-				<Modal
-					title={`Rename ${name}`}
-					submit="Rename"
-					onClose={() => setOpen(false)}
-					onSubmit={async (form) => {
-						const next = String(form.get("name")).trim();
-						if (next === name) return;
-						await post(url, { name: next });
-						done(next);
-					}}
-				>
-					<Field label="Name">
-						<input name="name" required defaultValue={name} className="input" />
-					</Field>
-				</Modal>
-			)}
-		</>
+		<form
+			className="space-y-3"
+			onSubmit={async (event) => {
+				event.preventDefault();
+				if (!changed) return;
+				setBusy(true);
+				setError(undefined);
+				try {
+					await post(url, { name: next.trim() });
+					done(next.trim());
+				} catch (cause) {
+					setError(message(cause));
+					setBusy(false);
+				}
+			}}
+		>
+			<div className="flex items-end gap-2">
+				<label className="block min-w-0 flex-1">
+					<Label>Name</Label>
+					<input
+						className="input"
+						spellCheck={false}
+						value={next}
+						onChange={(event) => setNext(event.target.value)}
+					/>
+				</label>
+				{changed && (
+					<button type="submit" disabled={busy} className="control primary">
+						{busy ? "Renaming" : "Rename"}
+					</button>
+				)}
+			</div>
+			{error && <Failure>{error}</Failure>}
+		</form>
 	);
 }

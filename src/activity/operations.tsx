@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { Glyph, Hint } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
+import { ActivityIcon } from "@/layout/icons";
 import { Empty, LoadError, Status } from "@/monitoring/panels";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { cancelOperation, type Operation } from "./api.ts";
@@ -192,34 +193,35 @@ export function Operations() {
 					onChange={setSearch}
 				/>
 			</div>
-			{rows.length || !operations ? (
-				<DataTable
-					label="Operations"
-					loading={!operations}
-					rows={rows}
-					columns={columns}
-					rowKey={({ id }) => id}
-					rowLabel={({ description }) => description ?? "operation"}
-					actions={(operation) =>
-						isRunning(operation) &&
-						operation.may_cancel && (
-							<Hint text="Cancel">
-								<button
-									type="button"
-									className="icon-button"
-									aria-label={`Cancel ${operation.description}`}
-									disabled={cancelling.has(operation.id)}
-									onClick={() => void cancel(operation)}
-								>
-									<Glyph name="remove" />
-								</button>
-							</Hint>
-						)
-					}
-				/>
-			) : (
-				<Empty>{term ? "Nothing matches" : "No recent operations"}</Empty>
-			)}
+			<DataTable
+				label="Operations"
+				loading={!operations}
+				empty={
+					<Empty icon={ActivityIcon}>
+						{term ? "Nothing matches" : "No recent operations"}
+					</Empty>
+				}
+				rows={rows}
+				columns={columns}
+				rowKey={({ id }) => id}
+				rowLabel={({ description }) => description ?? "operation"}
+				actions={(operation) =>
+					isRunning(operation) &&
+					operation.may_cancel && (
+						<Hint text="Cancel">
+							<button
+								type="button"
+								className="icon-button"
+								aria-label={`Cancel ${operation.description}`}
+								disabled={cancelling.has(operation.id)}
+								onClick={() => void cancel(operation)}
+							>
+								<Glyph name="remove" />
+							</button>
+						</Hint>
+					)
+				}
+			/>
 		</div>
 	);
 }

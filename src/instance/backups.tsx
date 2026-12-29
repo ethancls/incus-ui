@@ -62,6 +62,7 @@ export function InstanceBackups() {
 		<>
 			<ListTab
 				label="Backups"
+				emptyIcon={DownloadIcon}
 				rows={data}
 				error={error}
 				columns={columns}

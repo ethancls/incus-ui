@@ -433,3 +433,46 @@ export function Copy({
 		</button>
 	);
 }
+
+/** Slides over an edge: details on the right, output such as logs at the bottom. */
+export function Drawer({
+	title,
+	open,
+	side = "right",
+	actions,
+	onClose,
+	children,
+}: {
+	title: ReactNode;
+	open: boolean;
+	side?: "right" | "bottom";
+	/** Buttons shown beside the title. */
+	actions?: ReactNode;
+	onClose(): void;
+	children?: ReactNode;
+}) {
+	return (
+		<BaseDialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
+			<BaseDialog.Portal>
+				<BaseDialog.Backdrop className="drawer-backdrop" />
+				<BaseDialog.Popup className="drawer" data-side={side}>
+					<div className="flex min-h-9 shrink-0 items-center gap-2 px-6 pt-4 pb-2">
+						<BaseDialog.Title className="mr-auto min-w-0 truncate text-[15px] font-medium">
+							{title}
+						</BaseDialog.Title>
+						{actions}
+						<BaseDialog.Close
+							aria-label="Close"
+							className="remove-button -mr-1"
+						>
+							<Glyph name="remove" />
+						</BaseDialog.Close>
+					</div>
+					<div className="min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-6">
+						{children}
+					</div>
+				</BaseDialog.Popup>
+			</BaseDialog.Portal>
+		</BaseDialog.Root>
+	);
+}

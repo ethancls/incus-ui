@@ -20,7 +20,14 @@ import { instancePath, message } from "./api.ts";
 import { readText } from "./console.tsx";
 import { useInstance } from "./context.ts";
 import { ListTab } from "./table.tsx";
-import { Dialog, Failure, Field, IconAction, Lines } from "./ui.tsx";
+import {
+	Dialog,
+	Failure,
+	Field,
+	IconAction,
+	Lines,
+	StartButton,
+} from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 interface Entry {
@@ -227,6 +234,33 @@ export function InstanceFiles() {
 		</Hint>
 	);
 
+	const dropArea = (
+		<button
+			type="button"
+			className="drop-area"
+			data-over={over ? "" : undefined}
+			disabled={!!uploading}
+			onClick={() => input.current?.click()}
+			onDragOver={(event) => {
+				event.preventDefault();
+				setOver(true);
+			}}
+			onDragLeave={() => setOver(false)}
+			onDrop={(event) => {
+				event.preventDefault();
+				setOver(false);
+				if (!uploading) receive([...event.dataTransfer.files]);
+			}}
+		>
+			<UploadIcon className="size-4 text-primary" />
+			{uploading ? (
+				<span className="animate-pulse truncate">Uploading {uploading}</span>
+			) : (
+				"Drop files or browse"
+			)}
+		</button>
+	);
+
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
@@ -267,34 +301,7 @@ export function InstanceFiles() {
 					</div>
 				)}
 			</div>
-			{names && (
-				<button
-					type="button"
-					className="drop-area"
-					data-over={over ? "" : undefined}
-					disabled={!!uploading}
-					onClick={() => input.current?.click()}
-					onDragOver={(event) => {
-						event.preventDefault();
-						setOver(true);
-					}}
-					onDragLeave={() => setOver(false)}
-					onDrop={(event) => {
-						event.preventDefault();
-						setOver(false);
-						if (!uploading) receive([...event.dataTransfer.files]);
-					}}
-				>
-					<UploadIcon className="size-4 text-primary" />
-					{uploading ? (
-						<span className="animate-pulse truncate">
-							Uploading {uploading}
-						</span>
-					) : (
-						"Drop files or browse"
-					)}
-				</button>
-			)}
+			{!!names?.length && dropArea}
 			<input
 				ref={input}
 				type="file"
@@ -307,7 +314,14 @@ export function InstanceFiles() {
 				}}
 			/>
 			{failure && <Failure>{failure}</Failure>}
-			{node.error && <Failure>{node.error}</Failure>}
+			{node.error &&
+				(instance.status === "Stopped" ? (
+					<Empty icon={FolderIcon} action={<StartButton />}>
+						{node.error}
+					</Empty>
+				) : (
+					<Failure>{node.error}</Failure>
+				))}
 			{!node.data && !node.error && <Lines />}
 			{node.data && node.data.type !== "directory" && (
 				<div className="flex items-center gap-3 text-sm">
@@ -320,7 +334,9 @@ export function InstanceFiles() {
 				</div>
 			)}
 			{names?.length === 0 && (
-				<Empty icon={FolderIcon}>This folder is empty</Empty>
+				<Empty icon={FolderIcon} action={dropArea}>
+					This folder is empty
+				</Empty>
 			)}
 			{!!entries?.length && (
 				<ListTab

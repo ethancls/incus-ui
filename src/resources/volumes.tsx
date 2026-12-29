@@ -11,7 +11,7 @@ import {
 	scopedKey,
 	usedColumn,
 } from "./columns.tsx";
-import { configFields, type Field } from "./details.tsx";
+import type { Field } from "./details.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 import { VolumeEditor } from "./volume-editor.tsx";
 
@@ -54,12 +54,10 @@ const isoColumns: Column<Volume>[] = [
 ];
 
 const details = (volume: Volume): Field[] => [
-	["Description", volume.description],
 	["Type", volume.type],
 	["Content", volume.content_type],
 	["Pool", volume.pool],
 	["Project", volume.project],
-	...configFields(volume.config),
 ];
 
 /** Instance and image volumes follow their owner; snapshots are removed from their volume. */
@@ -80,6 +78,7 @@ export function VolumesPage() {
 			rowLabel={(volume) => volume.name}
 			details={details}
 			usedBy={usedBy}
+			creates="volume"
 			remove={deleteVolume}
 			editor={(volume, { refresh, open }) => (
 				<VolumeEditor volume={volume} refresh={refresh} open={open} />
@@ -99,6 +98,7 @@ export function IsosPage() {
 			rowLabel={(volume) => volume.name}
 			details={details}
 			usedBy={usedBy}
+			creates="iso"
 			remove={deleteVolume}
 			editor={(volume, { refresh, open }) => (
 				<VolumeEditor volume={volume} refresh={refresh} open={open} />

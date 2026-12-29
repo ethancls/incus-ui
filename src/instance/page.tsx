@@ -4,13 +4,19 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { ContainersIcon, MachineIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
-import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
+import {
+	LoadError,
+	RefreshButton,
+	Status,
+	statusTone,
+} from "@/monitoring/panels";
 import { Actions } from "./actions.tsx";
 import { type InstanceId, readInstance } from "./api.ts";
 import { InstanceContext } from "./context.ts";
 import { Lines } from "./ui.tsx";
-import { useLoad } from "./use-load.ts";
+import { RefreshSignal, useLoad } from "./use-load.ts";
 
 const tabs = [
 	["", "Overview"],
@@ -32,11 +38,19 @@ export function InstancePage({ project, name }: InstanceId) {
 		5000,
 	);
 	const [failure, setFailure] = useState<string>();
+	const [pending, setPending] = useState<string>();
+	const [turn, setTurn] = useState(0);
+	const Icon = data?.type === "virtual-machine" ? MachineIcon : ContainersIcon;
 	const navigate = useNavigate();
 	return (
 		<>
 			<PageHeader title={name}>
-				<RefreshButton onRefresh={refresh} />
+				<RefreshButton
+					onRefresh={() => {
+						setTurn(turn + 1);
+						refresh();
+					}}
+				/>
 			</PageHeader>
 			<div className="space-y-5 sm:px-2">
 				{error && (
@@ -45,7 +59,14 @@ export function InstancePage({ project, name }: InstanceId) {
 				<div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
 					{data ? (
 						<p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-							<Status status={data.status} />
+							<span className="flex items-center gap-2">
+								<Icon
+									className={`size-4 ${statusTone(pending ? "" : data.status)}`}
+								/>
+								<Status status={data.status} busy={!!pending}>
+									{pending ?? data.status}
+								</Status>
+							</span>
 							<span>
 								{data.type === "container" ? "Container" : "Virtual machine"}
 							</span>
@@ -57,6 +78,8 @@ export function InstancePage({ project, name }: InstanceId) {
 					{data && (
 						<Actions
 							instance={data}
+							pending={pending}
+							onPending={setPending}
 							refresh={refresh}
 							onFailure={setFailure}
 							onMoved={(target) =>
@@ -100,9 +123,11 @@ export function InstancePage({ project, name }: InstanceId) {
 				</nav>
 				{data ? (
 					<InstanceContext value={{ instance: data, refresh }}>
-						<div key={key}>
-							<Outlet />
-						</div>
+						<RefreshSignal value={turn}>
+							<div key={key}>
+								<Outlet />
+							</div>
+						</RefreshSignal>
 					</InstanceContext>
 				) : (
 					!error && <Lines />

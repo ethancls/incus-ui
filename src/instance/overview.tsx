@@ -136,7 +136,7 @@ function Chart({
 		<div className="min-w-0">
 			<p className="text-[13px]">{metric.title}</p>
 			<div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-				<span className="text-xl leading-9 font-medium tracking-tight whitespace-nowrap sm:text-[28px]">
+				<span className="text-xl leading-8 font-medium tracking-tight whitespace-nowrap">
 					{latest ? (
 						metric.format(total)
 					) : (
@@ -210,8 +210,8 @@ export function InstanceOverview() {
 		config["image.description"] ||
 		[config["image.os"], config["image.release"]].filter(Boolean).join(" ");
 	return (
-		<div className="space-y-10">
-			<div className="grid gap-x-10 gap-y-8 md:grid-cols-2 2xl:grid-cols-4">
+		<div className="space-y-8">
+			<div className="small-charts grid grid-cols-2 gap-x-4 gap-y-4 lg:grid-cols-4 lg:gap-x-8">
 				{metrics.map((metric) => (
 					<Chart
 						key={metric.key}
@@ -221,7 +221,21 @@ export function InstanceOverview() {
 					/>
 				))}
 			</div>
-			<div className="grid gap-10 lg:grid-cols-2 2xl:grid-cols-3">
+			<div className="grid gap-8 lg:grid-cols-2 2xl:grid-cols-4">
+				<Group title="Addresses">
+					{addresses.length ? (
+						addresses.map((address) => (
+							<Row
+								key={`${address.name}${address.address}`}
+								label={address.name}
+							>
+								<Copy value={address.address} />
+							</Row>
+						))
+					) : (
+						<Row label="Network">–</Row>
+					)}
+				</Group>
 				<Group title="Details">
 					{instance.description && (
 						<Row label="Description">{instance.description}</Row>
@@ -248,21 +262,7 @@ export function InstanceOverview() {
 						<Row label="Location">{instance.location}</Row>
 					)}
 				</Group>
-				<div className="min-w-0 space-y-10">
-					<Group title="Addresses">
-						{addresses.length ? (
-							addresses.map((address) => (
-								<Row
-									key={`${address.name}${address.address}`}
-									label={address.name}
-								>
-									<Copy value={address.address} />
-								</Row>
-							))
-						) : (
-							<Row label="Network">–</Row>
-						)}
-					</Group>
+				<div className="min-w-0 space-y-8">
 					<Group title="Limits">
 						{limits.length ? (
 							limits.map(([key, value]) => (

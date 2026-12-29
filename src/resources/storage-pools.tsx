@@ -5,7 +5,6 @@ import { type Column, Ring } from "@/layout/data-table";
 import { formatBytes } from "@/monitoring/format";
 import { deletePool, type Pool, readStoragePools } from "./api.ts";
 import { muted, nameColumn } from "./columns.tsx";
-import { configFields } from "./details.tsx";
 import { PoolEditor } from "./pool-editor.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 
@@ -54,13 +53,12 @@ export function StoragePoolsPage() {
 			load={share}
 			param="pool"
 			details={(pool) => [
-				["Description", pool.description],
 				["Driver", pool.driver],
 				["Used", pool.space && formatBytes(pool.space.used)],
 				["Total", pool.space && formatBytes(pool.space.total)],
-				...configFields(pool.config),
 			]}
 			usedBy={(pool) => pool.used_by}
+			creates="pool"
 			remove={deletePool}
 			editor={(pool, { refresh }) => (
 				<PoolEditor pool={pool} refresh={refresh} />

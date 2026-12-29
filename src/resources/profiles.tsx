@@ -10,7 +10,6 @@ import {
 	scopedKey,
 	usedColumn,
 } from "./columns.tsx";
-import { configFields } from "./details.tsx";
 import { ProfileEditor } from "./profile-editor.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 
@@ -38,21 +37,9 @@ export function ProfilesPage() {
 			columns={columns}
 			rowKey={scopedKey}
 			rowLabel={(profile) => profile.name}
-			details={(profile) => [
-				["Description", profile.description],
-				["Project", profile.project],
-				...Object.entries(profile.devices ?? {}).map(
-					([name, device]): [string, string] => [
-						`Device ${name}`,
-						Object.entries(device)
-							.filter(([key]) => key !== "name")
-							.map(([key, value]) => `${key}=${value}`)
-							.join(", "),
-					],
-				),
-				...configFields(profile.config),
-			]}
+			details={(profile) => [["Project", profile.project]]}
 			usedBy={(profile) => profile.used_by}
+			creates="profile"
 			remove={deleteProfile}
 			editor={(profile, { refresh, open }) => (
 				<ProfileEditor profile={profile} refresh={refresh} open={open} />

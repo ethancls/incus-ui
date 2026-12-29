@@ -90,21 +90,22 @@ function Form<T extends object>({
 				/>
 			)}
 			{error && <Failure>{error}</Failure>}
-			<div className="flex items-center justify-end gap-2">
-				<output className="mr-auto text-muted-foreground">
-					{saved && !dirty && "Saved"}
-				</output>
-				<button type="button" className="control" onClick={onReload}>
-					Reload
-				</button>
-				<button
-					type="submit"
-					className="control primary disabled:opacity-40"
-					disabled={!dirty || saving}
-				>
-					{saving ? "Saving" : "Save"}
-				</button>
-			</div>
+			{dirty ? (
+				<div className="sticky -bottom-6 flex justify-end gap-2 bg-popover py-3">
+					<button type="button" className="control" onClick={onReload}>
+						Discard
+					</button>
+					<button
+						type="submit"
+						className="control primary disabled:opacity-40"
+						disabled={saving}
+					>
+						{saving ? "Saving" : "Save"}
+					</button>
+				</div>
+			) : (
+				saved && <output className="block text-muted-foreground">Saved</output>
+			)}
 		</form>
 	);
 }

@@ -12,6 +12,7 @@ import {
 	RenameIcon,
 } from "@/layout/icons";
 import { request } from "@/monitoring/api";
+import { Empty } from "@/monitoring/panels";
 import type { Image } from "./api.ts";
 import { destroy, post, put } from "./editing/api.ts";
 import { Definition } from "./editing/definition.tsx";
@@ -62,6 +63,13 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 	if (!data) return <Lines />;
 	return (
 		<div className="space-y-3">
+			{!data.length && (
+				<Empty
+					action={<AddButton onClick={() => setOpen({})}>Alias</AddButton>}
+				>
+					No aliases yet
+				</Empty>
+			)}
 			<ul className="striped">
 				{data.map((alias) => (
 					<li
@@ -90,7 +98,9 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 					</li>
 				))}
 			</ul>
-			<AddButton onClick={() => setOpen({})}>Alias</AddButton>
+			{!!data.length && (
+				<AddButton onClick={() => setOpen({})}>Alias</AddButton>
+			)}
 			{open?.remove && open.alias && (
 				<Modal
 					title={`Delete ${open.alias.name}?`}

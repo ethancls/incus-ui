@@ -154,46 +154,49 @@ export function Warnings({
 					onChange={setSearch}
 				/>
 			</div>
-			{rows.length || (!data && !error) ? (
-				<DataTable
-					label="Warnings"
-					loading={!data}
-					rows={rows}
-					columns={columns}
-					rowKey={({ uuid }) => uuid}
-					rowLabel={({ type }) => type}
-					selected={selected}
-					onSelect={setSelected}
-					actions={(warning) => (
-						<div className="flex justify-end">
-							{warning.status === "new" && (
-								<Hint text="Acknowledge">
-									<button
-										type="button"
-										className="icon-button"
-										aria-label={`Acknowledge ${warning.type}`}
-										onClick={() => void apply([warning], acknowledgeWarning)}
-									>
-										<CheckIcon className="size-4" />
-									</button>
-								</Hint>
-							)}
-							<Hint text="Delete">
+			<DataTable
+				label="Warnings"
+				loading={!data && !error}
+				empty={
+					data && (
+						<Empty icon={CheckIcon}>
+							{data.length ? "Nothing matches" : "No warnings"}
+						</Empty>
+					)
+				}
+				rows={rows}
+				columns={columns}
+				rowKey={({ uuid }) => uuid}
+				rowLabel={({ type }) => type}
+				selected={selected}
+				onSelect={setSelected}
+				actions={(warning) => (
+					<div className="flex justify-end">
+						{warning.status === "new" && (
+							<Hint text="Acknowledge">
 								<button
 									type="button"
 									className="icon-button"
-									aria-label={`Delete ${warning.type}`}
-									onClick={() => setDoomed([warning])}
+									aria-label={`Acknowledge ${warning.type}`}
+									onClick={() => void apply([warning], acknowledgeWarning)}
 								>
-									<DeleteIcon className="size-4" />
+									<CheckIcon className="size-4" />
 								</button>
 							</Hint>
-						</div>
-					)}
-				/>
-			) : (
-				data && <Empty>{data.length ? "Nothing matches" : "No warnings"}</Empty>
-			)}
+						)}
+						<Hint text="Delete">
+							<button
+								type="button"
+								className="icon-button"
+								aria-label={`Delete ${warning.type}`}
+								onClick={() => setDoomed([warning])}
+							>
+								<DeleteIcon className="size-4" />
+							</button>
+						</Hint>
+					</div>
+				)}
+			/>
 			{doomed && (
 				<ConfirmDelete
 					names={doomed.map(({ type }) => type)}

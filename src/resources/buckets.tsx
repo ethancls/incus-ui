@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Copy } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { type Bucket, deleteBucket, readBuckets } from "./api.ts";
 import { BucketEditor } from "./bucket-editor.tsx";
 import { muted, nameColumn, projectColumn, scopedKey } from "./columns.tsx";
-import { configFields } from "./details.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 
 const columns: Column<Bucket>[] = [
@@ -30,12 +30,11 @@ export function BucketsPage() {
 			rowKey={scopedKey}
 			rowLabel={(bucket) => bucket.name}
 			details={(bucket) => [
-				["Description", bucket.description],
 				["Pool", bucket.pool],
 				["Project", bucket.project],
-				["S3 URL", bucket.s3_url],
-				...configFields(bucket.config),
+				["S3 URL", bucket.s3_url && <Copy key="url" value={bucket.s3_url} />],
 			]}
+			creates="bucket"
 			remove={deleteBucket}
 			editor={(bucket, { refresh }) => (
 				<BucketEditor bucket={bucket} refresh={refresh} />

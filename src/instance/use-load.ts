@@ -1,10 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { message } from "./api.ts";
 
 type State<T> = { key?: string; data?: T; error?: string };
+
+/** Counts presses of a page's refresh button, so every read below it runs again. */
+export const RefreshSignal = createContext(0);
 
 /** Reads when the key changes and on refresh, and again every `interval` while the tab is visible. */
 export function useLoad<T>(
@@ -14,11 +24,12 @@ export function useLoad<T>(
 ) {
 	const [state, setState] = useState<State<T>>({});
 	const [turn, setTurn] = useState(0);
+	const signalled = useContext(RefreshSignal);
 	const reader = useRef(read);
 	useEffect(() => {
 		reader.current = read;
 	});
-	// biome-ignore lint/correctness/useExhaustiveDependencies: turn asks for another read.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: turn and signalled ask for another read.
 	useEffect(() => {
 		const abort = new AbortController();
 		let timer: ReturnType<typeof setTimeout>;
@@ -42,7 +53,7 @@ export function useLoad<T>(
 			abort.abort();
 			clearTimeout(timer);
 		};
-	}, [key, interval, turn]);
+	}, [key, interval, turn, signalled]);
 	const refresh = useCallback(() => setTurn((value) => value + 1), []);
 	const current: State<T> = state.key === key ? state : {};
 	return { data: current.data, error: current.error, refresh };

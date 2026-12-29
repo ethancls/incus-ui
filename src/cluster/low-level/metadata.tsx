@@ -15,6 +15,7 @@ import { useLoad } from "@/instance/use-load";
 import { AddButton } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
+import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
 import { FormDialog, Labelled } from "../form.tsx";
 
@@ -160,6 +161,7 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 			)}
 			<div>
 				<h3 className="mb-1 text-[13px] text-muted-foreground">Templates</h3>
+				{templates.data?.length === 0 && <Empty>No template yet</Empty>}
 				<ul className="striped">
 					{templates.data?.map((name) => (
 						<li

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Column } from "@/layout/data-table";
+import { Status } from "@/monitoring/panels";
 import { deleteNetwork, type Network, readNetworks } from "./api.ts";
 import {
 	nameColumn,
@@ -9,7 +10,6 @@ import {
 	scopedKey,
 	usedColumn,
 } from "./columns.tsx";
-import { configFields } from "./details.tsx";
 import { NetworkEditor } from "./network-editor.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 
@@ -44,13 +44,18 @@ export function NetworksPage() {
 			param="network"
 			itemId={(network) => network.name}
 			details={(network) => [
-				["Description", network.description],
 				["Type", network.type],
 				["Managed", network.managed ? "Yes" : "No"],
 				["Project", network.project],
-				...configFields(network.config),
+				[
+					"State",
+					<Status key="state" status={network.status}>
+						{network.status}
+					</Status>,
+				],
 			]}
 			usedBy={(network) => network.used_by}
+			creates="network"
 			remove={deleteNetwork}
 			editor={(network, { refresh, open }) => (
 				<NetworkEditor network={network} refresh={refresh} open={open} />

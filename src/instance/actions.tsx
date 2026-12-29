@@ -35,18 +35,21 @@ const progress: Record<StateAction, string> = {
 
 export function Actions({
 	instance,
+	pending,
+	onPending: setPending,
 	refresh,
 	onFailure,
 	onMoved,
 	onDeleted,
 }: {
 	instance: InstanceDetail;
+	pending?: string;
+	onPending(progress: string | undefined): void;
 	refresh(): void;
 	onFailure(message: string | undefined): void;
 	onMoved(target: InstanceId): void;
 	onDeleted(): void;
 }) {
-	const [pending, setPending] = useState<string>();
 	const [dialog, setDialog] = useState<ManageKind>();
 	const act = async (action: StateAction, force = false) => {
 		onFailure(undefined);
@@ -66,21 +69,39 @@ export function Actions({
 		!running && !frozen && (["Start", StartIcon, () => act("start")] as const),
 		frozen && (["Resume", StartIcon, () => act("unfreeze")] as const),
 		running && (["Restart", RestartIcon, () => act("restart")] as const),
-		running && (["Freeze", FreezeIcon, () => act("freeze")] as const),
-		running && (["Stop", StopIcon, () => act("stop")] as const),
-		!stopped &&
-			(["Force stop", ForceStopIcon, () => act("stop", true)] as const),
+		!stopped && (["Stop", StopIcon, () => act("stop")] as const),
 	].filter((button) => !!button);
-	const entries = [
-		["rename", "Rename", RenameIcon],
-		["copy", "Copy", CopyIcon],
-		["move", "Move", MoveIcon],
-		["rebuild", "Rebuild", RebuildIcon],
-		["delete", "Delete", DeleteIcon],
-	] as const;
+	const power = [
+		running && {
+			label: "Freeze",
+			icon: FreezeIcon,
+			disabled: !!pending,
+			onSelect: () => void act("freeze"),
+		},
+		!stopped && {
+			label: "Force stop",
+			icon: ForceStopIcon,
+			disabled: !!pending,
+			onSelect: () => void act("stop", true),
+		},
+	].filter((entry) => !!entry);
+	const manage = (
+		[
+			["rename", "Rename", RenameIcon],
+			["copy", "Copy", CopyIcon],
+			["move", "Move", MoveIcon],
+			["rebuild", "Rebuild", RebuildIcon],
+			["delete", "Delete", DeleteIcon],
+		] as const
+	).map(([kind, label, icon]) => ({
+		label,
+		icon,
+		danger: kind === "delete",
+		separated: kind === "delete" || (kind === "rename" && power.length > 0),
+		onSelect: () => setDialog(kind),
+	}));
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			{pending && <output className="animate-pulse text-sm">{pending}</output>}
 			{buttons.map(([label, Icon, press]) => (
 				<Hint key={label} text={label}>
 					<button
@@ -102,13 +123,7 @@ export function Actions({
 						<MoreIcon className="size-4" />
 					</button>
 				}
-				entries={entries.map(([kind, label, icon]) => ({
-					label,
-					icon,
-					danger: kind === "delete",
-					separated: kind === "delete",
-					onSelect: () => setDialog(kind),
-				}))}
+				entries={[...power, ...manage]}
 			/>
 			{dialog && (
 				<ManageDialog

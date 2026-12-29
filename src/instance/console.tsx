@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { LogsIcon, TerminalIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
 import { instancePath, message } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { Session } from "./session.tsx";
-import { Lines } from "./ui.tsx";
+import { Failure, Lines, StartButton } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 export async function readText(path: string, signal: AbortSignal) {
@@ -29,21 +30,19 @@ export async function readText(path: string, signal: AbortSignal) {
 function ConsoleLog() {
 	const { instance } = useInstance();
 	const path = instancePath(instance, "/console");
-	const { data, error, refresh } = useLoad(path, (signal) =>
-		readText(path, signal),
-	);
+	const { data, error } = useLoad(path, (signal) => readText(path, signal));
 	return (
 		<div className="space-y-3">
-			<div className="flex min-h-8 items-center justify-between gap-3 text-sm">
-				<p className="min-w-0 break-words text-destructive">
-					{error && message(error)}
-				</p>
-				<button type="button" className="control" onClick={refresh}>
-					Reload
-				</button>
-			</div>
+			{error && <Failure>{message(error)}</Failure>}
 			{data === undefined && !error && <Lines />}
-			{data === "" && <Empty>The console log is empty</Empty>}
+			{data === "" && (
+				<Empty
+					icon={LogsIcon}
+					action={instance.status === "Stopped" && <StartButton />}
+				>
+					The console log is empty
+				</Empty>
+			)}
 			{data && <pre className="log">{data}</pre>}
 		</div>
 	);
@@ -69,7 +68,7 @@ export function InstanceConsole() {
 						type="button"
 						aria-pressed={view === key}
 						onClick={() => setView(key)}
-						className="row h-8 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
+						className="row h-9 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
 					>
 						{label}
 					</button>
@@ -78,7 +77,9 @@ export function InstanceConsole() {
 			{view === "log" ? (
 				<ConsoleLog />
 			) : stopped ? (
-				<Empty>The instance is stopped</Empty>
+				<Empty icon={TerminalIcon} action={<StartButton />}>
+					The instance is stopped
+				</Empty>
 			) : (
 				<Session
 					key={session.turn}

@@ -9,6 +9,7 @@ import { AddButton, Checkbox } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { DeleteIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
+import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
 import { FormDialog, Labelled } from "../form.tsx";
 
@@ -211,6 +212,7 @@ export function Nvram({ instance }: { instance: InstanceDetail }) {
 			{data && (
 				<DataTable
 					label="UEFI variables"
+					empty={<Empty>{data.length ? "No match" : "No variable yet"}</Empty>}
 					rows={data.filter((item) => item.name.toLowerCase().includes(term))}
 					columns={columns((variable) => setEditing({ variable }))}
 					rowKey={(item) => `${item.guid}/${item.name}`}

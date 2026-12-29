@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { Select } from "@/layout/controls";
-import { AddIcon, RemoveIcon } from "@/layout/icons";
+import { AddButton, RemoveButton, Select } from "@/layout/controls";
 import type { Devices } from "./editing/api.ts";
 import { useKeys } from "./editing/keys.ts";
 import { ConfigEditor } from "./editing/parts.tsx";
-import { IconAction, options } from "./editing/ui.tsx";
+import { options } from "./editing/ui.tsx";
 
 const sections: Record<string, string> = {
 	disk: "disk",
@@ -112,10 +111,8 @@ export function DevicesEditor({
 									edit({ options: { ...device.options, type: next } })
 								}
 							/>
-							<IconAction
+							<RemoveButton
 								label={`Remove ${label}`}
-								icon={RemoveIcon}
-								danger
 								onClick={() =>
 									change(devices.filter((item) => item.id !== device.id))
 								}
@@ -133,9 +130,7 @@ export function DevicesEditor({
 					</div>
 				);
 			})}
-			<button
-				type="button"
-				className="control"
+			<AddButton
 				onClick={() =>
 					change([
 						...devices,
@@ -143,9 +138,8 @@ export function DevicesEditor({
 					])
 				}
 			>
-				<AddIcon className="size-4 text-primary" />
 				Device
-			</button>
+			</AddButton>
 		</fieldset>
 	);
 }

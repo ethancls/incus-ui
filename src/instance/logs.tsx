@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { Select } from "@/layout/controls";
 import { DownloadIcon, LogsIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
 import { instancePath, lastSegment, list } from "./api.ts";
@@ -45,47 +46,32 @@ export function InstanceLogs() {
 	if (!logs.data) return <Lines />;
 	if (!selected) return <Empty icon={LogsIcon}>No logs yet</Empty>;
 	return (
-		<div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
-			<ul className="flex gap-1 overflow-x-auto text-sm md:flex-col">
-				{logs.data.map((log) => (
-					<li key={log} className="shrink-0">
-						<button
-							type="button"
-							aria-current={log === selected}
-							onClick={() => setChosen(log)}
-							className="row flex h-8 w-full items-center px-3 text-left text-muted-foreground aria-[current=true]:bg-muted aria-[current=true]:text-foreground"
-						>
-							<span className="max-w-64 truncate">{lastSegment(log)}</span>
-						</button>
-					</li>
-				))}
-			</ul>
-			<div className="min-w-0 space-y-3">
-				<div className="flex justify-end gap-2">
-					<button
-						type="button"
-						className="control"
-						onClick={() => {
-							logs.refresh();
-							content.refresh();
-						}}
-					>
-						Reload
-					</button>
-					<a className="control" href={path} download={lastSegment(selected)}>
-						<DownloadIcon className="size-4 text-primary" />
-						Download
-					</a>
+		<div className="space-y-3">
+			<div className="flex items-center gap-2">
+				<div className="min-w-0 max-w-md flex-1">
+					<Select
+						label="Log file"
+						value={selected}
+						onChange={setChosen}
+						options={logs.data.map((log) => ({
+							value: log,
+							label: lastSegment(log),
+						}))}
+					/>
 				</div>
-				{content.error && <Failure>{content.error}</Failure>}
-				{content.data === undefined && !content.error && <Lines />}
-				{content.data === "" && (
-					<Empty icon={LogsIcon}>This log is empty</Empty>
-				)}
-				{content.data && (
-					<pre className="log">{content.data.slice(-SHOWN)}</pre>
-				)}
+				<a
+					className="control ml-auto"
+					href={path}
+					download={lastSegment(selected)}
+				>
+					<DownloadIcon className="size-4 text-primary" />
+					Download
+				</a>
 			</div>
+			{content.error && <Failure>{content.error}</Failure>}
+			{content.data === undefined && !content.error && <Lines />}
+			{content.data === "" && <Empty icon={LogsIcon}>This log is empty</Empty>}
+			{content.data && <pre className="log">{content.data.slice(-SHOWN)}</pre>}
 		</div>
 	);
 }

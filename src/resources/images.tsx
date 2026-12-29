@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Copy } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { formatBytes } from "@/monitoring/format";
 import { deleteImage, type Image, readImages } from "./api.ts";
 import { dateColumn, projectColumn } from "./columns.tsx";
-import { configFields } from "./details.tsx";
 import { ImageEditor } from "./image-editor.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 
@@ -51,16 +51,19 @@ export function ImagesPage() {
 			missing="This image is no longer on the server"
 			itemId={(image) => image.fingerprint}
 			details={(image) => [
-				["Fingerprint", image.fingerprint],
+				[
+					"Fingerprint",
+					<Copy key="fingerprint" value={image.fingerprint}>
+						{image.fingerprint.slice(0, 12)}
+					</Copy>,
+				],
 				["Type", image.type],
 				["Architecture", image.architecture],
 				["Size", formatBytes(image.size)],
 				["Project", image.project],
-				["Aliases", aliases(image)],
-				["Public", image.public ? "Yes" : "No"],
-				["Auto update", image.auto_update ? "Yes" : "No"],
-				...configFields(image.properties),
+				["Cached", image.cached ? "Yes" : "No"],
 			]}
+			creates="image"
 			remove={deleteImage}
 			editor={(image, { refresh }) => (
 				<ImageEditor image={image} refresh={refresh} />

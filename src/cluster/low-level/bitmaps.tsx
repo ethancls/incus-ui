@@ -14,6 +14,7 @@ import { useLoad } from "@/instance/use-load";
 import { Checkbox, Select } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
 import { formatBytes } from "@/monitoring/format";
+import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
 
 interface Bitmap {
@@ -169,9 +170,7 @@ export function VolumeBitmaps({
 					))}
 				</ul>
 			)}
-			{data?.length === 0 && (
-				<p className="text-muted-foreground">No bitmap yet</p>
-			)}
+			{data?.length === 0 && <Empty>No bitmap yet</Empty>}
 			<NewBitmap
 				url={createUrl ?? url.replace("&recursion=1", "")}
 				onDone={refresh}

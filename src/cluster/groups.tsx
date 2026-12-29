@@ -6,6 +6,7 @@ import { Field, IconAction } from "@/instance/ui";
 import { Checkbox } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
 import { DeleteIcon } from "@/layout/icons";
+import { Empty } from "@/monitoring/panels";
 import {
 	createGroup,
 	deleteGroup,
@@ -57,6 +58,7 @@ export function Groups({
 	return (
 		<DataTable
 			label="Cluster groups"
+			empty={<Empty>No group yet</Empty>}
 			loading={loading}
 			rows={groups}
 			columns={columns(onOpen)}

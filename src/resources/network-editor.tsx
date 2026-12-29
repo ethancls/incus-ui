@@ -4,6 +4,7 @@
 import { path } from "@/create/api";
 import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
+import { Copy } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
@@ -24,8 +25,18 @@ interface Lease {
 
 const leaseColumns: Column<Lease>[] = [
 	{ key: "hostname", label: "Hostname", value: (l) => l.hostname || undefined },
-	{ key: "address", label: "Address", value: (l) => l.address },
-	{ key: "mac", label: "MAC", value: (l) => l.hwaddr || undefined },
+	{
+		key: "address",
+		label: "Address",
+		value: (l) => l.address,
+		cell: (l) => <Copy value={l.address} />,
+	},
+	{
+		key: "mac",
+		label: "MAC",
+		value: (l) => l.hwaddr || undefined,
+		cell: (l) => (l.hwaddr ? <Copy value={l.hwaddr} /> : "–"),
+	},
 	{ key: "type", label: "Type", value: (l) => l.type },
 ];
 
@@ -71,11 +82,15 @@ function State({ url }: { url: string }) {
 	const fields = [
 		["State", data.state],
 		["Type", data.type],
-		["MAC", data.hwaddr],
+		["MAC", data.hwaddr && <Copy key="mac" value={data.hwaddr} />],
 		["MTU", data.mtu],
 		[
 			"Addresses",
-			data.addresses?.map((a) => `${a.address}/${a.netmask}`).join(", "),
+			data.addresses?.map((a) => (
+				<span key={a.address} className="mr-3 inline-block">
+					<Copy value={`${a.address}/${a.netmask}`} />
+				</span>
+			)),
 		],
 		["Received", data.counters && formatBytes(data.counters.bytes_received)],
 		["Sent", data.counters && formatBytes(data.counters.bytes_sent)],

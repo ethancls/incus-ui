@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { TerminalIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
 import { useInstance } from "./context.ts";
 import { Session } from "./session.tsx";
+import { StartButton } from "./ui.tsx";
 
 export function InstanceTerminal() {
 	const { instance } = useInstance();
@@ -13,7 +15,11 @@ export function InstanceTerminal() {
 	// A session that was open stays on screen when the instance stops, with its last output.
 	if (!open && instance.status === "Running") setOpen(true);
 	if (!open)
-		return <Empty>The instance is {instance.status.toLowerCase()}</Empty>;
+		return (
+			<Empty icon={TerminalIcon} action={<StartButton />}>
+				The instance is {instance.status.toLowerCase()}
+			</Empty>
+		);
 	const agentless =
 		instance.type === "virtual-machine" &&
 		instance.status === "Running" &&

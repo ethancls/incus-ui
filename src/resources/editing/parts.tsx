@@ -4,7 +4,13 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { type ReactNode, useState } from "react";
 import { message } from "@/instance/api";
-import { AddButton, Checkbox, RemoveButton, Select } from "@/layout/controls";
+import {
+	AddButton,
+	Checkbox,
+	Info,
+	RemoveButton,
+	Select,
+} from "@/layout/controls";
 import type { AddIcon } from "@/layout/icons";
 import type { Config } from "./api.ts";
 import type { KeyInfo } from "./keys.ts";
@@ -192,22 +198,37 @@ export function ConfigEditor({
 							item.id === row.id ? { ...item, ...next } : item,
 						),
 					);
-				const hint = keys.find(({ name }) => name === row.key)?.hint;
+				const known = keys.find(({ name }) => name === row.key);
 				const twice = rows.some(
 					(other) => other.id !== row.id && other.key.trim() === row.key.trim(),
 				);
 				return (
 					<div key={row.id} className="group/pair flex items-start gap-2">
 						<div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
-							<KeyInput
-								value={row.key}
-								suggestions={keys.filter(
-									({ name }) => !rows.some(({ key }) => key === name),
+							<div className="flex min-w-0 items-center gap-1">
+								<KeyInput
+									value={row.key}
+									suggestions={keys.filter(
+										({ name }) => !rows.some(({ key }) => key === name),
+									)}
+									required={!!row.value}
+									invalid={twice && !!row.key}
+									onChange={(key) => edit({ key })}
+								/>
+								{known?.hint && (
+									<Info about={known.name} page={known.page}>
+										<p className="text-foreground">{known.hint}</p>
+										{known.more && (
+											<p className="mt-1">{known.more.replaceAll("`", "")}</p>
+										)}
+										{known.fallback && (
+											<p className="mt-1">
+												Default: {known.fallback.replaceAll("`", "")}
+											</p>
+										)}
+									</Info>
 								)}
-								required={!!row.value}
-								invalid={twice && !!row.key}
-								onChange={(key) => edit({ key })}
-							/>
+							</div>
 							<textarea
 								aria-label={`Value of ${row.key || "new key"}`}
 								placeholder="Value"
@@ -220,11 +241,6 @@ export function ConfigEditor({
 							{twice && row.key && (
 								<p role="alert" className="text-destructive sm:col-span-2">
 									This key is set twice
-								</p>
-							)}
-							{hint && (
-								<p className="hidden text-[13px] text-muted-foreground group-focus-within/pair:block sm:col-span-2">
-									{hint}
 								</p>
 							)}
 						</div>

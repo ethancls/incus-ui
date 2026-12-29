@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Dialog, Info } from "@/layout/controls";
+import { ActivityIcon } from "@/layout/icons";
 import { formatBytes } from "@/monitoring/format";
 import { Empty, LoadError, Status } from "@/monitoring/panels";
 import {
@@ -81,7 +82,7 @@ export function History() {
 						<dt className="flex items-center gap-1 text-muted-foreground">
 							History
 							<Info about="history" page="metrics/">
-								Runs Prometheus in a container on this server to keep CPU,
+								Runs Prometheus in a container on this server to keep processor,
 								memory and network usage.
 							</Info>
 						</dt>
@@ -150,7 +151,7 @@ export function History() {
 					)}
 				</>
 			)}
-			{!status && !loadError && <Empty>Reading</Empty>}
+			{!status && !loadError && <Empty icon={ActivityIcon}>Reading</Empty>}
 			{confirming && (
 				<Dialog
 					title="Turn off history?"

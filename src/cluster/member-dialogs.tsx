@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Field } from "@/instance/ui";
-import { Checkbox, Info, Select } from "@/layout/controls";
+import { Checkbox, Copy, Info, Select } from "@/layout/controls";
 import {
 	changeMemberState,
 	type Group,
@@ -54,6 +54,9 @@ export function EditMember({
 				onDone();
 			}}
 		>
+			<div className="font-mono text-[13px]">
+				<Copy value={member.url} />
+			</div>
 			<Field label="Description">
 				<input
 					name="description"

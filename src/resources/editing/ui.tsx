@@ -260,7 +260,7 @@ export function ListTab<T>({
 	columns,
 	rowKey,
 	actions,
-	toolbar,
+	create,
 }: {
 	label: string;
 	rows: T[] | undefined;
@@ -268,25 +268,65 @@ export function ListTab<T>({
 	columns: Column<T>[];
 	rowKey(row: T): string;
 	actions?(row: T): ReactNode;
-	toolbar?: ReactNode;
+	/** The button that adds an item, above the list or inside it while empty. */
+	create?: ReactNode;
 }) {
 	return (
 		<div className="space-y-4">
-			{toolbar && <div className="flex justify-end gap-2">{toolbar}</div>}
+			{create && !!rows?.length && (
+				<div className="flex justify-end">{create}</div>
+			)}
 			{error && <Failure>{error}</Failure>}
-			{rows?.length || (!rows && !error) ? (
+			{(rows || !error) && (
 				<DataTable
 					label={label}
 					loading={!rows}
+					empty={<Empty action={create}>No {label.toLowerCase()} yet</Empty>}
 					rows={rows ?? []}
 					columns={columns}
 					rowKey={rowKey}
 					rowLabel={rowKey}
 					actions={actions}
 				/>
-			) : (
-				rows && <Empty>No {label.toLowerCase()} yet</Empty>
 			)}
+		</div>
+	);
+}
+
+/** What can be read but not changed. */
+export function Facts({
+	fields,
+}: {
+	fields: readonly (readonly [string, ReactNode])[];
+}) {
+	return (
+		<dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+			{fields.map(([label, value]) => (
+				<div key={label} className="min-w-0">
+					<dt className="text-[13px] text-muted-foreground">{label}</dt>
+					<dd className="mt-1 break-words">{value || "–"}</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
+export function UsedBy({
+	paths,
+}: {
+	paths: readonly string[] | null | undefined;
+}) {
+	if (!paths?.length) return null;
+	return (
+		<div>
+			<h3 className="text-[13px] text-muted-foreground">Used by</h3>
+			<ul className="mt-1 space-y-1">
+				{paths.map((path) => (
+					<li key={path} className="break-all">
+						{path.replace("/1.0/", "")}
+					</li>
+				))}
+			</ul>
 		</div>
 	);
 }

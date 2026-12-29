@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from "react";
+import { Copy } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
-import { FreezeIcon, StartIcon } from "@/layout/icons";
+import { ActivityIcon, FreezeIcon, StartIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
 import { DetailsPanel } from "@/resources/details";
 import { useProjectScope } from "../../shared/state/src/index.ts";
@@ -172,23 +173,22 @@ export function Events() {
 					/>
 				</div>
 			</div>
-			{rows.length ? (
-				<DataTable
-					label="Events"
-					rows={rows}
-					columns={columns}
-					rowKey={(event) => `${event.type === "logging"}:${event.id}`}
-					rowLabel={({ message }) => message}
-				/>
-			) : (
-				<Empty>
-					{!connected
-						? "Connecting"
-						: term || type
-							? "Nothing matches"
-							: "Waiting for events"}
-				</Empty>
-			)}
+			<DataTable
+				label="Events"
+				rows={rows}
+				columns={columns}
+				rowKey={(event) => `${event.type === "logging"}:${event.id}`}
+				rowLabel={({ message }) => message}
+				empty={
+					<Empty icon={ActivityIcon}>
+						{!connected
+							? "Connecting"
+							: term || type
+								? "Nothing matches"
+								: "Waiting for events"}
+					</Empty>
+				}
+			/>
 			<DetailsPanel
 				open={!!open}
 				title={open?.message ?? ""}
@@ -197,7 +197,12 @@ export function Events() {
 					open && [
 						["Time", formatTime(open.time)],
 						["By", who(open)],
-						["From", open.requestor?.address],
+						[
+							"From",
+							open.requestor?.address && (
+								<Copy value={open.requestor.address} />
+							),
+						],
 						["Source", open.source],
 					]
 				}

@@ -4,7 +4,9 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { type ComponentType, type ReactNode, useId, useState } from "react";
 import { Checkbox, Hint, Dialog as Window } from "@/layout/controls";
-import { message } from "./api.ts";
+import { StartIcon } from "@/layout/icons";
+import { changeState, message } from "./api.ts";
+import { useInstance } from "./context.ts";
 
 /** A form in a window that stays open with Incus's own message when Incus refuses. */
 export function Dialog({
@@ -142,3 +144,37 @@ export const Check = (props: {
 	label: string;
 	defaultChecked?: boolean;
 }) => <Checkbox {...props} />;
+
+/** Starts or resumes the instance from an empty tab. */
+export function StartButton() {
+	const { instance, refresh } = useInstance();
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string>();
+	const frozen = instance.status === "Frozen";
+	return (
+		<>
+			<button
+				type="button"
+				className="control primary disabled:opacity-50"
+				disabled={busy}
+				onClick={async () => {
+					setBusy(true);
+					setError(undefined);
+					try {
+						await changeState(instance, frozen ? "unfreeze" : "start");
+					} catch (cause) {
+						setError(message(cause));
+					}
+					setBusy(false);
+					refresh();
+				}}
+			>
+				<StartIcon className="size-4" />
+				<span className={busy ? "animate-pulse" : ""}>
+					{frozen ? "Resume" : "Start"}
+				</span>
+			</button>
+			{error && <p role="alert">{error}</p>}
+		</>
+	);
+}

@@ -4,6 +4,7 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useState } from "react";
+import { usePast } from "@/activity/past";
 import { Glyph, Hint } from "@/layout/controls";
 import { Ring } from "@/layout/data-table";
 import { ContainersIcon, MachineIcon } from "@/layout/icons";
@@ -125,9 +126,15 @@ export function Overview() {
 		memory: host && `of ${formatBytes(host.memory.total)}`,
 		network: latest && "in and out",
 	};
+	// Prometheus answers when history is on; otherwise this browser's own averages do.
+	const past = usePast(
+		range === timeRanges[2] ? "24h" : "1h",
+		minutes,
+		host?.cpu.total,
+	);
 	const charts = metrics.map((metric) => {
 		const bars = toBars(
-			(range === timeRanges[0] ? history : minutes).map((sample) => ({
+			(range === timeRanges[0] ? history : past).map((sample) => ({
 				time: sample.time,
 				values: metric.read(sample),
 			})),

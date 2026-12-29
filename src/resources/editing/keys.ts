@@ -7,11 +7,41 @@ import { request } from "@/monitoring/api";
 export interface KeyInfo {
 	name: string;
 	hint: string;
+	more?: string;
+	fallback?: string;
+	/** Path of the page about it in the Incus documentation. */
+	page: string;
+}
+
+const howto: Record<string, string> = {
+	network_forward: "howto/network_forwards/",
+	network_load_balancer: "howto/network_load_balancers/",
+	network_zone: "howto/network_zones/",
+	network_integration: "howto/network_integrations/",
+	network_address_set: "howto/network_address_sets/",
+};
+
+function documentation(group: string) {
+	if (howto[group]) return howto[group];
+	if (group.startsWith("storage_bucket")) return "howto/storage_buckets/";
+	if (group.startsWith("storage_volume_"))
+		return `reference/storage_${group.slice(15)}/`;
+	if (group === "instance") return "reference/instance_options/";
+	if (group === "project") return "reference/projects/";
+	return group === "devices" ? "reference/devices/" : `reference/${group}/`;
 }
 
 type Configs = Record<
 	string,
-	Record<string, { keys: Record<string, { shortdesc?: string }>[] }>
+	Record<
+		string,
+		{
+			keys: Record<
+				string,
+				{ shortdesc?: string; longdesc?: string; default?: string }
+			>[];
+		}
+	>
 >;
 
 let cached: Promise<Configs> | undefined;
@@ -35,27 +65,32 @@ export function useKeys(...groups: string[]): KeyInfo[] {
 		metadata().then(
 			(configs) => {
 				if (!live) return;
-				const found = new Map<string, string>();
+				const found = new Map<string, KeyInfo>();
 				const match = (pattern: string, name: string) =>
 					pattern.endsWith("*")
 						? name.startsWith(pattern.slice(0, -1))
 						: name === pattern;
 				for (const wish of wanted.split(" ").filter(Boolean)) {
 					const [group, part = "*"] = wish.split(":");
-					const sections = Object.entries(configs)
-						.filter(([name]) => match(group, name))
-						.flatMap(([, value]) => Object.entries(value))
-						.filter(([name]) => match(part, name));
-					for (const [, section] of sections)
-						for (const entry of section.keys)
-							for (const [key, info] of Object.entries(entry))
-								if (!key.includes("*") && !key.startsWith("volatile."))
-									found.set(key, info.shortdesc ?? "");
+					for (const [name, value] of Object.entries(configs)) {
+						if (!match(group, name)) continue;
+						for (const [section, { keys }] of Object.entries(value)) {
+							if (!match(part, section)) continue;
+							for (const entry of keys)
+								for (const [key, info] of Object.entries(entry))
+									if (!key.includes("*") && !key.startsWith("volatile."))
+										found.set(key, {
+											name: key,
+											hint: info.shortdesc ?? "",
+											more: info.longdesc,
+											fallback: info.default,
+											page: documentation(name),
+										});
+						}
+					}
 				}
 				setKeys(
-					[...found]
-						.sort(([a], [b]) => a.localeCompare(b))
-						.map(([name, hint]) => ({ name, hint })),
+					[...found.values()].sort((a, b) => a.name.localeCompare(b.name)),
 				);
 			},
 			// Keys can still be typed by hand.

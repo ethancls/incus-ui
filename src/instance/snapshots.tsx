@@ -9,6 +9,7 @@ import {
 	ExpiryIcon,
 	RenameIcon,
 	RestoreIcon,
+	SnapshotsIcon,
 } from "@/layout/icons";
 import { formatDate, instancePath, json, list, run } from "./api.ts";
 import { useInstance } from "./context.ts";
@@ -122,6 +123,7 @@ export function InstanceSnapshots() {
 		<>
 			<ListTab
 				label="Snapshots"
+				emptyIcon={SnapshotsIcon}
 				rows={data}
 				error={error}
 				columns={columns}

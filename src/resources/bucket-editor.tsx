@@ -36,7 +36,7 @@ const keyColumns: Column<Key>[] = [
 ];
 
 /** Puts a credential on the clipboard without ever showing it. */
-function Copy({ label, value }: { label: string; value: string }) {
+function SecretCopy({ label, value }: { label: string; value: string }) {
 	const [done, setDone] = useState(false);
 	const [error, setError] = useState<string>();
 	return (
@@ -144,8 +144,14 @@ export function BucketEditor({
 								editor={(key, changed) => (
 									<div className="space-y-4">
 										<div className="flex flex-wrap gap-2">
-											<Copy label="Access key" value={key["access-key"]} />
-											<Copy label="Secret key" value={key["secret-key"]} />
+											<SecretCopy
+												label="Access key"
+												value={key["access-key"]}
+											/>
+											<SecretCopy
+												label="Secret key"
+												value={key["secret-key"]}
+											/>
 										</div>
 										<Definition<Key>
 											url={sub("keys", key.name)}

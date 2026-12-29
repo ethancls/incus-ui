@@ -4,8 +4,9 @@
 import { type ReactNode, useState } from "react";
 import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
+import { Glyph } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
-import { BackIcon, DeleteIcon } from "@/layout/icons";
+import { DeleteIcon } from "@/layout/icons";
 import { destroy, post } from "./api.ts";
 import { AddButton } from "./parts.tsx";
 import { IconAction, ListTab, Modal } from "./ui.tsx";
@@ -69,11 +70,14 @@ export function Collection<T>({
 		return (
 			<div className="space-y-4">
 				<div className="flex items-center gap-2">
-					<IconAction
-						label={`Back to ${label.toLowerCase()}`}
-						icon={BackIcon}
+					<button
+						type="button"
+						className="icon-button"
+						aria-label={`Back to ${label.toLowerCase()}`}
 						onClick={() => setOpenId(undefined)}
-					/>
+					>
+						<Glyph name="back" />
+					</button>
 					<h3 className="min-w-0 font-medium break-all">{title(opened)}</h3>
 				</div>
 				{editor(opened, changed)}
@@ -109,7 +113,7 @@ export function Collection<T>({
 						: columns
 				}
 				rowKey={id}
-				toolbar={
+				create={
 					create && (
 						<AddButton onClick={() => setCreating(true)}>{noun}</AddButton>
 					)

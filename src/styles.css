@@ -316,7 +316,12 @@
   .metric-tab:is(:hover, [aria-pressed="true"]) {
     color: var(--foreground);
     }
+  .metric-tab:hover::after {
+    opacity: 0.55;
+    transform: scaleX(1);
+    }
   .metric-tab[aria-pressed="true"]::after {
+    opacity: 1;
     transform: scaleX(1);
     }
   .usage-bars {
@@ -471,6 +476,33 @@
   .dialog-backdrop {
     @apply fixed inset-0 z-60 bg-black/30 transition-opacity duration-200;
     }
+  .drawer-backdrop {
+    @apply fixed inset-0 z-50 bg-black/15 transition-opacity duration-250;
+    }
+  .drawer {
+    @apply fixed z-50 flex flex-col overflow-hidden rounded-2xl border bg-popover text-sm text-popover-foreground shadow-xl outline-none;
+    transition: transform 250ms var(--ease), opacity 250ms var(--ease);
+    }
+  .drawer[data-side="right"] {
+    @apply inset-y-2 right-2 w-[min(32rem,calc(100vw-1rem))];
+    }
+  .drawer[data-side="bottom"] {
+    @apply inset-x-2 bottom-2 h-[min(28rem,70svh)];
+    }
+  .drawer-backdrop:is([data-starting-style], [data-ending-style]), .drawer:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    }
+  .drawer[data-side="right"]:is([data-starting-style], [data-ending-style]) {
+    transform: translateX(2rem);
+    }
+  .drawer[data-side="bottom"]:is([data-starting-style], [data-ending-style]) {
+    transform: translateY(2rem);
+    }
+  @media (prefers-reduced-motion: reduce) {
+    .drawer {
+      transition: none;
+      }
+    }
   .dialog-window {
     @apply fixed top-1/2 left-1/2 z-60 flex max-h-[calc(100svh-2rem)] w-[calc(100vw-2rem)] -translate-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-sm text-popover-foreground shadow-xl outline-none;
     transition: opacity 200ms var(--ease), scale 200ms var(--ease);
@@ -535,9 +567,25 @@
   .tab:hover, .tab.active {
     color: var(--foreground);
     }
-  .tab.active::after {
+  .tab::after {
     @apply absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary;
     content: "";
+    opacity: 0.55;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 260ms var(--ease), opacity 260ms var(--ease);
+    }
+  .tab:is(:hover, .active)::after {
+    transform: scaleX(1);
+    transform-origin: left;
+    }
+  .tab.active::after {
+    opacity: 1;
+    }
+  @media (prefers-reduced-motion: reduce) {
+    .tab::after {
+      transition: none;
+      }
     }
   .input {
     @apply block h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60;
@@ -564,5 +612,11 @@
 @layer components {
   .log {
     @apply max-h-[calc(100svh-19rem)] min-h-40 overflow-auto rounded-xl border p-3 font-mono text-xs whitespace-pre-wrap break-all;
+    }
+}
+
+@layer utilities {
+  .small-charts .usage-bars {
+    @apply mb-5 h-20 lg:h-28;
     }
 }

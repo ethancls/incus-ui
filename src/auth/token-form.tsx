@@ -7,7 +7,7 @@ import { Copy } from "@/layout/controls";
 /** A command to run elsewhere, copied by pressing it. */
 export function Command({ value }: { value: string }) {
 	return (
-		<div className="rounded-lg border px-3 py-2">
+		<div className="rounded-lg border px-3 py-2 [&_span]:break-normal! [&_span]:wrap-anywhere">
 			<Copy value={value} mono />
 		</div>
 	);

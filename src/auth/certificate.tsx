@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useT } from "@/i18n";
 import { Glyph, Segmented } from "@/layout/controls";
 import { AuthScreen, Unreachable } from "./screen";
@@ -21,6 +21,18 @@ const bundleKey =
 	"openssl pkcs12 -export -inkey incus-ui.key -in incus-ui.crt -out incus-ui.pfx";
 
 type Way = "token" | "certificate";
+
+/** One thing to do, with its commands and remarks each on a line of their own. */
+function Step({ title, children }: { title: string; children: ReactNode }) {
+	return (
+		<li>
+			<div className="flex flex-col gap-2">
+				<p>{title}</p>
+				{children}
+			</div>
+		</li>
+	);
+}
 
 export function CertificateSignIn({
 	session,
@@ -97,35 +109,39 @@ export function CertificateSignIn({
 							"Only works when the browser connects straight to Incus, without a proxy that ends TLS.",
 						)}
 					</p>
-					<ol className="flex list-decimal flex-col gap-4 pl-5 marker:text-muted-foreground">
-						<li>
-							<div className="flex flex-col gap-2">
-								{t("Create a certificate on your computer.")}
-								<Command value={createKey} />
-								<Command value={bundleKey} />
-							</div>
-						</li>
-						<li>
-							{t(
-								"Import incus-ui.pfx into the browser, then restart it. On macOS, add -legacy to the second command.",
-							)}
-						</li>
-						<li>
-							<div className="flex flex-col gap-2">
-								{t("Trust it from the server:")}
-								<Command value="incus config trust add-certificate incus-ui.crt" />
-								{t(
-									"Or paste a trust token. It works once, even if this fails.",
-								)}
-								<TokenForm
-									label={t("Trust token")}
-									action={t("Trust this browser")}
-									busy={t("Adding…")}
-									submit={trustBrowser}
-									done={enter}
-								/>
-							</div>
-						</li>
+					<ol className="flex list-decimal flex-col gap-6 pl-5 marker:text-muted-foreground">
+						<Step title={t("Create a certificate on your computer.")}>
+							<Command value={createKey} />
+						</Step>
+						<Step title={t("Bundle it for the browser.")}>
+							<Command value={bundleKey} />
+							<p className="text-muted-foreground">
+								{t("On macOS, run this instead:")}
+							</p>
+							<Command
+								value={bundleKey.replace("-export", "-export -legacy")}
+							/>
+						</Step>
+						<Step title={t("Import incus-ui.pfx into the browser.")}>
+							<p className="text-muted-foreground">
+								{t("Then restart the browser.")}
+							</p>
+						</Step>
+						<Step title={t("Trust it from the server:")}>
+							<Command value="incus config trust add-certificate incus-ui.crt" />
+							<p className="text-muted-foreground">
+								{t("Or paste a trust token.")}
+								<br />
+								{t("It works once, even if this fails.")}
+							</p>
+							<TokenForm
+								label={t("Trust token")}
+								action={t("Trust this browser")}
+								busy={t("Adding…")}
+								submit={trustBrowser}
+								done={enter}
+							/>
+						</Step>
 					</ol>
 					{untrusted && (
 						<p role="alert" className="text-destructive">

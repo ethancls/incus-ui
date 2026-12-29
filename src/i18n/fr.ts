@@ -843,6 +843,14 @@ export const fr: Record<MessageKey, string> = {
 		"Utilise votre compte habituel. Vos groupes décident de vos droits.",
 	"For administrators, and when single sign-on is not available.":
 		"Pour les administrateurs, ou quand l'authentification unique n'est pas disponible.",
+	"Bundle it for the browser.": "Préparez-le pour le navigateur.",
+	"On macOS, run this instead:": "Sur macOS, lancez plutôt :",
+	"Import incus-ui.pfx into the browser.":
+		"Importez incus-ui.pfx dans le navigateur.",
+	"Then restart the browser.": "Puis redémarrez le navigateur.",
+	"Or paste a trust token.": "Ou collez un jeton de confiance.",
+	"It works once, even if this fails.":
+		"Il ne sert qu'une fois, même en cas d'échec.",
 	"Show as charts": "Afficher en graphes",
 	"Show as a clock": "Afficher en horloge",
 	"Show as a ring": "Afficher en anneau",
@@ -1084,15 +1092,11 @@ export const fr: Record<MessageKey, string> = {
 	"Check again": "Vérifier à nouveau",
 	"Create a certificate on your computer.":
 		"Créez un certificat sur votre ordinateur.",
-	"Import incus-ui.pfx into the browser, then restart it. On macOS, add -legacy to the second command.":
-		"Importez incus-ui.pfx dans le navigateur, puis redémarrez-le. Sur macOS, ajoutez -legacy à la seconde commande.",
 	"No sign-in method": "Aucun moyen de connexion",
 	"On a computer that already has access, run:":
 		"Sur un ordinateur qui a déjà accès, lancez :",
 	"Only works when the browser connects straight to Incus, without a proxy that ends TLS.":
 		"Ne fonctionne que si le navigateur se connecte directement à Incus, sans proxy qui termine TLS.",
-	"Or paste a trust token. It works once, even if this fails.":
-		"Ou collez un jeton de confiance. Il ne sert qu'une fois, même en cas d'échec.",
 	"Server unreachable": "Serveur injoignable",
 	"Sign in": "Se connecter",
 	"Continue with SSO": "Continuer avec SSO",

@@ -16,6 +16,7 @@ export function ListTab<T>({
 	actions,
 	toolbar,
 	emptyIcon,
+	empty,
 }: {
 	label: string;
 	rows: T[] | undefined;
@@ -25,6 +26,8 @@ export function ListTab<T>({
 	actions(row: T): ReactNode;
 	toolbar?: ReactNode;
 	emptyIcon?: ComponentType<{ className?: string }>;
+	/** Overrides the empty state, for example when a search matches nothing. */
+	empty?: ReactNode;
 }) {
 	return (
 		<div className="space-y-4">
@@ -40,7 +43,11 @@ export function ListTab<T>({
 						rowKey={rowKey}
 						rowLabel={rowKey}
 						actions={actions}
-						empty={<Empty icon={emptyIcon}>No {label.toLowerCase()} yet</Empty>}
+						empty={
+							empty ?? (
+								<Empty icon={emptyIcon}>No {label.toLowerCase()} yet</Empty>
+							)
+						}
 					/>
 				</div>
 			)}

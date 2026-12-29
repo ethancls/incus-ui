@@ -4,6 +4,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AccessPage } from "@/access/certificates";
 
-export const Route = createFileRoute("/_ui/access")({
+export const Route = createFileRoute("/_ui/access/")({
 	component: AccessPage,
 });

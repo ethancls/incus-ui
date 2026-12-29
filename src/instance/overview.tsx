@@ -125,12 +125,15 @@ function Chart({
 	metric,
 	points,
 	note,
+	active,
+	onActive,
 }: {
 	metric: (typeof metrics)[number];
 	points: Point[];
 	note?: string;
+	active?: number;
+	onActive(index: number | undefined): void;
 }) {
-	const [active, setActive] = useState<number>();
 	const range = timeRanges[0];
 	const bars = toBars(
 		points.map((point) => ({ time: point.time, values: metric.read(point) })),
@@ -166,7 +169,7 @@ function Chart({
 						: metric.format(first)
 				}
 				active={active}
-				onActive={setActive}
+				onActive={onActive}
 			/>
 		</div>
 	);
@@ -301,6 +304,7 @@ function Devices({
 
 export function InstanceOverview() {
 	const { instance } = useInstance();
+	const [active, setActive] = useState<number>();
 	const points = useHistory(instance);
 	const config = instance.expanded_config ?? instance.config;
 	const disk = rootDisk(instance);
@@ -338,6 +342,8 @@ export function InstanceOverview() {
 						metric={metric}
 						points={points}
 						note={notes[metric.key]}
+						active={active}
+						onActive={setActive}
 					/>
 				))}
 			</div>

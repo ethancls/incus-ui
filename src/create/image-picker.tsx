@@ -14,6 +14,8 @@ export interface ImageOption {
 	id: string;
 	name: string;
 	note: string;
+	/** Other names the image answers to, such as debian/13. */
+	aliases?: string[];
 }
 
 export function useRemoteImages(architecture: string | undefined) {
@@ -43,6 +45,7 @@ export const remoteOptions = (
 		?.filter((image) => image.types.includes(type))
 		.map((image) => ({
 			id: image.alias,
+			aliases: image.aliases,
 			name: `${image.os} ${image.release}`,
 			note: image.variant === "default" ? "" : image.variant,
 		}));
@@ -61,10 +64,12 @@ export function ImagePicker({
 	const [search, setSearch] = useState("");
 	const terms = search.trim().toLowerCase().split(/\s+/);
 	const shown = options?.filter(
-		({ id, name, note }) =>
+		({ id, name, note, aliases = [] }) =>
 			id === value ||
 			terms.every((term) =>
-				`${id} ${name} ${note}`.toLowerCase().includes(term),
+				`${[id, ...aliases].join(" ")} ${name} ${note}`
+					.toLowerCase()
+					.includes(term),
 			),
 	);
 	return (

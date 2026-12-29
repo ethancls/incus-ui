@@ -3,7 +3,7 @@
 
 import "@xterm/xterm/css/xterm.css";
 import { FitAddon } from "@xterm/addon-fit";
-import { Terminal } from "@xterm/xterm";
+import { type ITheme, Terminal } from "@xterm/xterm";
 import { useEffect, useRef, useState } from "react";
 import { request } from "@/monitoring/api";
 import { Status } from "@/monitoring/panels";
@@ -22,9 +22,55 @@ type Phase =
 	| { state: "connected" }
 	| { state: "closed"; detail: string; error?: boolean };
 
-const SHELL = "command -v bash >/dev/null && exec bash -l; exec sh -l";
+const SH_PS1 =
+	'$(printf "\\033[38;5;208m%s@%s\\033[0m:\\033[34m%s\\033[0m%s " "$(id -un 2>/dev/null || echo "$USER")" "$(hostname -s 2>/dev/null || uname -n)" "$PWD" "$( [ "$(id -u)" = 0 ] && printf "#" || printf "$")")';
+const BASH_PROMPT_COMMAND =
+	'PS1="\\[\\e[38;5;208m\\]\\u@\\h\\[\\e[0m\\]:\\[\\e[34m\\]\\w\\[\\e[0m\\]\\$ "';
+const SHELL = `if command -v bash >/dev/null 2>&1; then
+	exec bash -l
+fi
+export PS1='${SH_PS1}'
+exec sh -i`;
 
-function theme() {
+const lightPalette = {
+	black: "#24292f",
+	red: "#cf222e",
+	green: "#116329",
+	yellow: "#9a6700",
+	blue: "#0969da",
+	magenta: "#8250df",
+	cyan: "#1b7c83",
+	white: "#6e7781",
+	brightBlack: "#57606a",
+	brightRed: "#a40e26",
+	brightGreen: "#1a7f37",
+	brightYellow: "#7d4e00",
+	brightBlue: "#0550ae",
+	brightMagenta: "#6639ba",
+	brightCyan: "#0a6c74",
+	brightWhite: "#8c959f",
+};
+
+const darkPalette = {
+	black: "#484f58",
+	red: "#ff7b72",
+	green: "#3fb950",
+	yellow: "#d29922",
+	blue: "#58a6ff",
+	magenta: "#bc8cff",
+	cyan: "#39c5cf",
+	white: "#b1bac4",
+	brightBlack: "#6e7681",
+	brightRed: "#ffa198",
+	brightGreen: "#56d364",
+	brightYellow: "#e3b341",
+	brightBlue: "#79c0ff",
+	brightMagenta: "#d2a8ff",
+	brightCyan: "#56d4dd",
+	brightWhite: "#ffffff",
+};
+
+function theme(): ITheme {
 	const style = getComputedStyle(document.documentElement);
 	const value = (name: string) => style.getPropertyValue(name).trim();
 	return {
@@ -33,6 +79,9 @@ function theme() {
 		cursor: value("--primary"),
 		cursorAccent: value("--background"),
 		selectionBackground: value("--track"),
+		...(document.documentElement.classList.contains("dark")
+			? darkPalette
+			: lightPalette),
 	};
 }
 
@@ -41,7 +90,10 @@ function body(kind: SessionKind, { cols, rows }: Terminal) {
 		? { type: "console", width: cols, height: rows }
 		: {
 				command: ["sh", "-c", SHELL],
-				environment: { TERM: "xterm-256color" },
+				environment: {
+					TERM: "xterm-256color",
+					PROMPT_COMMAND: BASH_PROMPT_COMMAND,
+				},
 				interactive: true,
 				"wait-for-websocket": true,
 				width: cols,
@@ -55,6 +107,7 @@ export function Session({
 	kind,
 	force = false,
 	compact = false,
+	fill = false,
 	onReconnect,
 	onTakeOver,
 }: {
@@ -63,6 +116,8 @@ export function Session({
 	force?: boolean;
 	/** Fits a bottom drawer rather than a page. */
 	compact?: boolean;
+	/** Fills the height of a window instead of a fixed share of the page. */
+	fill?: boolean;
 	onReconnect(): void;
 	onTakeOver?(): void;
 }) {
@@ -204,7 +259,7 @@ export function Session({
 	}, [name, project, kind, force]);
 
 	return (
-		<div className="space-y-3">
+		<div className={fill ? "flex h-full min-h-0 flex-col gap-3" : "space-y-3"}>
 			<div className="flex min-h-8 flex-wrap items-center justify-between gap-3 text-sm">
 				<output
 					className={`flex min-w-0 items-center gap-2 break-words ${phase.state === "closed" && phase.error ? "text-destructive" : "text-muted-foreground"}`}
@@ -233,7 +288,7 @@ export function Session({
 				)}
 			</div>
 			<div
-				className={`${compact ? "h-[min(20rem,50svh)]" : "h-[calc(100svh-19rem)] min-h-80"} overflow-hidden rounded-xl border bg-background p-2`}
+				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(20rem,50svh)]" : "h-[calc(100svh-19rem)] min-h-80"} overflow-hidden rounded-xl border bg-background p-2`}
 			>
 				<div ref={host} className="size-full" />
 			</div>

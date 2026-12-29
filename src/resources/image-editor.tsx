@@ -14,7 +14,7 @@ import {
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import type { Image } from "./api.ts";
-import { destroy, post, put } from "./editing/api.ts";
+import { destroy, post, put, readTagged } from "./editing/api.ts";
 import { Definition } from "./editing/definition.tsx";
 import {
 	ActionButton,
@@ -132,8 +132,10 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 								},
 							);
 						else {
-							if (description !== open.alias.description)
-								await put(one(open.alias.name), { description, target }, "");
+							if (description !== open.alias.description) {
+								const { etag } = await readTagged<Alias>(one(open.alias.name));
+								await put(one(open.alias.name), { description, target }, etag);
+							}
 							if (name !== open.alias.name)
 								await post(one(open.alias.name), { name });
 						}

@@ -63,6 +63,7 @@ export function ImagesPage() {
 				["Project", image.project],
 				["Cached", image.cached ? "Yes" : "No"],
 			]}
+			full
 			creates="image"
 			remove={deleteImage}
 			editor={(image, { refresh }) => (

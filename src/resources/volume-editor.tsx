@@ -14,7 +14,7 @@ import { formatBytes } from "@/monitoring/format";
 import type { Volume } from "./api.ts";
 import { Backups } from "./backup-list.tsx";
 import { scopedKey } from "./columns.tsx";
-import { post, put } from "./editing/api.ts";
+import { post, put, readTagged } from "./editing/api.ts";
 import { Collection } from "./editing/collection.tsx";
 import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
@@ -126,7 +126,10 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 					submit="Restore"
 					danger
 					onClose={() => setOpen(undefined)}
-					onSubmit={() => put(url, { restore: short(open.snapshot) }, "")}
+					onSubmit={async () => {
+						const { etag } = await readTagged(url);
+						await put(url, { restore: short(open.snapshot) }, etag);
+					}}
 				>
 					<p className="text-muted-foreground">
 						Changes made to {volume} since this snapshot are lost.

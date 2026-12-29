@@ -42,14 +42,15 @@ export function ProfileForm() {
 		<Form
 			submit={async (report) => {
 				const devices: Record<string, Record<string, string>> = {};
-				if (pool)
+				if (pool && pool !== "none")
 					devices.root = compact({
 						type: "disk",
 						path: "/",
 						pool,
 						size: gibibytes(size),
 					});
-				if (network) devices.eth0 = { type: "nic", name: "eth0", network };
+				if (network && network !== "none")
+					devices.eth0 = { type: "nic", name: "eth0", network };
 				await create(
 					path(["profiles"], { project }),
 					{
@@ -100,14 +101,14 @@ export function ProfileForm() {
 					value={pool}
 					onChange={setPool}
 					options={[
-						{ value: "", label: "None" },
+						{ value: "none", label: "None" },
 						...(pools ?? []).map(({ name }) => ({ value: name, label: name })),
 					]}
 				/>
 				<Field label="Root disk (GiB)">
 					<NumberInput
 						decimal
-						disabled={!pool}
+						disabled={!pool || pool === "none"}
 						placeholder="Default"
 						value={size}
 						onValue={setSize}
@@ -119,7 +120,7 @@ export function ProfileForm() {
 				value={network}
 				onChange={setNetwork}
 				options={[
-					{ value: "", label: "None" },
+					{ value: "none", label: "None" },
 					...(networks ?? []).map(({ name }) => ({ value: name, label: name })),
 				]}
 			/>

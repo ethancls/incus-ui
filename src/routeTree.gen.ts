@@ -13,7 +13,6 @@ import { Route as UiRouteRouteImport } from './routes/_ui/route'
 import { Route as AuthRouteRouteImport } from './routes/auth/route'
 import { Route as UiIndexRouteImport } from './routes/_ui/index'
 import { Route as UiSplatRouteImport } from './routes/_ui/$'
-import { Route as UiAccessRouteImport } from './routes/_ui/access'
 import { Route as UiActivityRouteImport } from './routes/_ui/activity'
 import { Route as UiClusterRouteImport } from './routes/_ui/cluster'
 import { Route as UiImagesRouteImport } from './routes/_ui/images'
@@ -22,7 +21,8 @@ import { Route as UiProjectsRouteImport } from './routes/_ui/projects'
 import { Route as UiSettingsRouteImport } from './routes/_ui/settings'
 import { Route as UiStoragePoolsRouteImport } from './routes/_ui/storage-pools'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
-import { Route as UiAccessSettingsRouteImport } from './routes/_ui/access.settings'
+import { Route as UiAccessIndexRouteImport } from './routes/_ui/access/index'
+import { Route as UiAccessSettingsRouteImport } from './routes/_ui/access/settings'
 import { Route as UiInstancesIndexRouteImport } from './routes/_ui/instances/index'
 import { Route as UiInstancesContainersRouteImport } from './routes/_ui/instances/containers'
 import { Route as UiInstancesVirtualMachinesRouteImport } from './routes/_ui/instances/virtual-machines'
@@ -39,6 +39,8 @@ import { Route as UiStorageIsosRouteImport } from './routes/_ui/storage.isos'
 import { Route as UiStorageVolumesRouteImport } from './routes/_ui/storage.volumes'
 import { Route as AuthTlsIndexRouteImport } from './routes/auth/tls/index'
 import { Route as UiInstancesProjectNameRouteImport } from './routes/_ui/instances/$project.$name'
+import { Route as SessionConsoleProjectNameRouteImport } from './routes/session/console.$project.$name'
+import { Route as SessionTerminalProjectNameRouteImport } from './routes/session/terminal.$project.$name'
 import { Route as UiInstancesProjectNameIndexRouteImport } from './routes/_ui/instances/$project.$name.index'
 import { Route as UiInstancesProjectNameAdvancedRouteImport } from './routes/_ui/instances/$project.$name.advanced'
 import { Route as UiInstancesProjectNameBackupsRouteImport } from './routes/_ui/instances/$project.$name.backups'
@@ -66,11 +68,6 @@ const UiIndexRoute = UiIndexRouteImport.update({
 const UiSplatRoute = UiSplatRouteImport.update({
   id: '/$',
   path: '/$',
-  getParentRoute: () => UiRouteRoute,
-} as any)
-const UiAccessRoute = UiAccessRouteImport.update({
-  id: '/access',
-  path: '/access',
   getParentRoute: () => UiRouteRoute,
 } as any)
 const UiActivityRoute = UiActivityRouteImport.update({
@@ -113,10 +110,15 @@ const AuthIndexRoute = AuthIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const UiAccessIndexRoute = UiAccessIndexRouteImport.update({
+  id: '/access/',
+  path: '/access/',
+  getParentRoute: () => UiRouteRoute,
+} as any)
 const UiAccessSettingsRoute = UiAccessSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => UiAccessRoute,
+  id: '/access/settings',
+  path: '/access/settings',
+  getParentRoute: () => UiRouteRoute,
 } as any)
 const UiInstancesIndexRoute = UiInstancesIndexRouteImport.update({
   id: '/instances/',
@@ -199,6 +201,18 @@ const UiInstancesProjectNameRoute = UiInstancesProjectNameRouteImport.update({
   path: '/instances/$project/$name',
   getParentRoute: () => UiRouteRoute,
 } as any)
+const SessionConsoleProjectNameRoute =
+  SessionConsoleProjectNameRouteImport.update({
+    id: '/session/console/$project/$name',
+    path: '/session/console/$project/$name',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SessionTerminalProjectNameRoute =
+  SessionTerminalProjectNameRouteImport.update({
+    id: '/session/terminal/$project/$name',
+    path: '/session/terminal/$project/$name',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const UiInstancesProjectNameIndexRoute =
   UiInstancesProjectNameIndexRouteImport.update({
     id: '/',
@@ -258,7 +272,6 @@ export interface FileRoutesByFullPath {
   '/': typeof UiIndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
   '/$': typeof UiSplatRoute
-  '/access': typeof UiAccessRouteWithChildren
   '/activity': typeof UiActivityRoute
   '/cluster': typeof UiClusterRoute
   '/images': typeof UiImagesRoute
@@ -279,11 +292,14 @@ export interface FileRoutesByFullPath {
   '/storage/buckets': typeof UiStorageBucketsRoute
   '/storage/isos': typeof UiStorageIsosRoute
   '/storage/volumes': typeof UiStorageVolumesRoute
+  '/access/': typeof UiAccessIndexRoute
   '/instances/': typeof UiInstancesIndexRoute
   '/networks/': typeof UiNetworksIndexRoute
   '/new/': typeof UiNewIndexRoute
   '/auth/tls/': typeof AuthTlsIndexRoute
   '/instances/$project/$name': typeof UiInstancesProjectNameRouteWithChildren
+  '/session/console/$project/$name': typeof SessionConsoleProjectNameRoute
+  '/session/terminal/$project/$name': typeof SessionTerminalProjectNameRoute
   '/instances/$project/$name/advanced': typeof UiInstancesProjectNameAdvancedRoute
   '/instances/$project/$name/backups': typeof UiInstancesProjectNameBackupsRoute
   '/instances/$project/$name/configuration': typeof UiInstancesProjectNameConfigurationRoute
@@ -296,7 +312,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/$': typeof UiSplatRoute
-  '/access': typeof UiAccessRouteWithChildren
   '/activity': typeof UiActivityRoute
   '/cluster': typeof UiClusterRoute
   '/images': typeof UiImagesRoute
@@ -318,10 +333,13 @@ export interface FileRoutesByTo {
   '/storage/buckets': typeof UiStorageBucketsRoute
   '/storage/isos': typeof UiStorageIsosRoute
   '/storage/volumes': typeof UiStorageVolumesRoute
+  '/access': typeof UiAccessIndexRoute
   '/instances': typeof UiInstancesIndexRoute
   '/networks': typeof UiNetworksIndexRoute
   '/new': typeof UiNewIndexRoute
   '/auth/tls': typeof AuthTlsIndexRoute
+  '/session/console/$project/$name': typeof SessionConsoleProjectNameRoute
+  '/session/terminal/$project/$name': typeof SessionTerminalProjectNameRoute
   '/instances/$project/$name/advanced': typeof UiInstancesProjectNameAdvancedRoute
   '/instances/$project/$name/backups': typeof UiInstancesProjectNameBackupsRoute
   '/instances/$project/$name/configuration': typeof UiInstancesProjectNameConfigurationRoute
@@ -337,7 +355,6 @@ export interface FileRoutesById {
   '/_ui': typeof UiRouteRouteWithChildren
   '/auth': typeof AuthRouteRouteWithChildren
   '/_ui/$': typeof UiSplatRoute
-  '/_ui/access': typeof UiAccessRouteWithChildren
   '/_ui/activity': typeof UiActivityRoute
   '/_ui/cluster': typeof UiClusterRoute
   '/_ui/images': typeof UiImagesRoute
@@ -359,11 +376,14 @@ export interface FileRoutesById {
   '/_ui/storage/buckets': typeof UiStorageBucketsRoute
   '/_ui/storage/isos': typeof UiStorageIsosRoute
   '/_ui/storage/volumes': typeof UiStorageVolumesRoute
+  '/_ui/access/': typeof UiAccessIndexRoute
   '/_ui/instances/': typeof UiInstancesIndexRoute
   '/_ui/networks/': typeof UiNetworksIndexRoute
   '/_ui/new/': typeof UiNewIndexRoute
   '/auth/tls/': typeof AuthTlsIndexRoute
   '/_ui/instances/$project/$name': typeof UiInstancesProjectNameRouteWithChildren
+  '/session/console/$project/$name': typeof SessionConsoleProjectNameRoute
+  '/session/terminal/$project/$name': typeof SessionTerminalProjectNameRoute
   '/_ui/instances/$project/$name/advanced': typeof UiInstancesProjectNameAdvancedRoute
   '/_ui/instances/$project/$name/backups': typeof UiInstancesProjectNameBackupsRoute
   '/_ui/instances/$project/$name/configuration': typeof UiInstancesProjectNameConfigurationRoute
@@ -380,7 +400,6 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/$'
-    | '/access'
     | '/activity'
     | '/cluster'
     | '/images'
@@ -401,11 +420,14 @@ export interface FileRouteTypes {
     | '/storage/buckets'
     | '/storage/isos'
     | '/storage/volumes'
+    | '/access/'
     | '/instances/'
     | '/networks/'
     | '/new/'
     | '/auth/tls/'
     | '/instances/$project/$name'
+    | '/session/console/$project/$name'
+    | '/session/terminal/$project/$name'
     | '/instances/$project/$name/advanced'
     | '/instances/$project/$name/backups'
     | '/instances/$project/$name/configuration'
@@ -418,7 +440,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/$'
-    | '/access'
     | '/activity'
     | '/cluster'
     | '/images'
@@ -440,10 +461,13 @@ export interface FileRouteTypes {
     | '/storage/buckets'
     | '/storage/isos'
     | '/storage/volumes'
+    | '/access'
     | '/instances'
     | '/networks'
     | '/new'
     | '/auth/tls'
+    | '/session/console/$project/$name'
+    | '/session/terminal/$project/$name'
     | '/instances/$project/$name/advanced'
     | '/instances/$project/$name/backups'
     | '/instances/$project/$name/configuration'
@@ -458,7 +482,6 @@ export interface FileRouteTypes {
     | '/_ui'
     | '/auth'
     | '/_ui/$'
-    | '/_ui/access'
     | '/_ui/activity'
     | '/_ui/cluster'
     | '/_ui/images'
@@ -480,11 +503,14 @@ export interface FileRouteTypes {
     | '/_ui/storage/buckets'
     | '/_ui/storage/isos'
     | '/_ui/storage/volumes'
+    | '/_ui/access/'
     | '/_ui/instances/'
     | '/_ui/networks/'
     | '/_ui/new/'
     | '/auth/tls/'
     | '/_ui/instances/$project/$name'
+    | '/session/console/$project/$name'
+    | '/session/terminal/$project/$name'
     | '/_ui/instances/$project/$name/advanced'
     | '/_ui/instances/$project/$name/backups'
     | '/_ui/instances/$project/$name/configuration'
@@ -499,6 +525,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   UiRouteRoute: typeof UiRouteRouteWithChildren
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
+  SessionConsoleProjectNameRoute: typeof SessionConsoleProjectNameRoute
+  SessionTerminalProjectNameRoute: typeof SessionTerminalProjectNameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -529,13 +557,6 @@ declare module '@tanstack/react-router' {
       path: '/$'
       fullPath: '/$'
       preLoaderRoute: typeof UiSplatRouteImport
-      parentRoute: typeof UiRouteRoute
-    }
-    '/_ui/access': {
-      id: '/_ui/access'
-      path: '/access'
-      fullPath: '/access'
-      preLoaderRoute: typeof UiAccessRouteImport
       parentRoute: typeof UiRouteRoute
     }
     '/_ui/activity': {
@@ -594,12 +615,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIndexRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    '/_ui/access/': {
+      id: '/_ui/access/'
+      path: '/access'
+      fullPath: '/access/'
+      preLoaderRoute: typeof UiAccessIndexRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
     '/_ui/access/settings': {
       id: '/_ui/access/settings'
-      path: '/settings'
+      path: '/access/settings'
       fullPath: '/access/settings'
       preLoaderRoute: typeof UiAccessSettingsRouteImport
-      parentRoute: typeof UiAccessRoute
+      parentRoute: typeof UiRouteRoute
     }
     '/_ui/instances/': {
       id: '/_ui/instances/'
@@ -713,6 +741,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiInstancesProjectNameRouteImport
       parentRoute: typeof UiRouteRoute
     }
+    '/session/console/$project/$name': {
+      id: '/session/console/$project/$name'
+      path: '/session/console/$project/$name'
+      fullPath: '/session/console/$project/$name'
+      preLoaderRoute: typeof SessionConsoleProjectNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/session/terminal/$project/$name': {
+      id: '/session/terminal/$project/$name'
+      path: '/session/terminal/$project/$name'
+      fullPath: '/session/terminal/$project/$name'
+      preLoaderRoute: typeof SessionTerminalProjectNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_ui/instances/$project/$name/': {
       id: '/_ui/instances/$project/$name/'
       path: '/'
@@ -779,18 +821,6 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface UiAccessRouteChildren {
-  UiAccessSettingsRoute: typeof UiAccessSettingsRoute
-}
-
-const UiAccessRouteChildren: UiAccessRouteChildren = {
-  UiAccessSettingsRoute: UiAccessSettingsRoute,
-}
-
-const UiAccessRouteWithChildren = UiAccessRoute._addFileChildren(
-  UiAccessRouteChildren,
-)
-
 interface UiInstancesProjectNameRouteChildren {
   UiInstancesProjectNameAdvancedRoute: typeof UiInstancesProjectNameAdvancedRoute
   UiInstancesProjectNameBackupsRoute: typeof UiInstancesProjectNameBackupsRoute
@@ -824,7 +854,6 @@ const UiInstancesProjectNameRouteWithChildren =
 
 interface UiRouteRouteChildren {
   UiSplatRoute: typeof UiSplatRoute
-  UiAccessRoute: typeof UiAccessRouteWithChildren
   UiActivityRoute: typeof UiActivityRoute
   UiClusterRoute: typeof UiClusterRoute
   UiImagesRoute: typeof UiImagesRoute
@@ -833,6 +862,7 @@ interface UiRouteRouteChildren {
   UiSettingsRoute: typeof UiSettingsRoute
   UiStoragePoolsRoute: typeof UiStoragePoolsRoute
   UiIndexRoute: typeof UiIndexRoute
+  UiAccessSettingsRoute: typeof UiAccessSettingsRoute
   UiInstancesContainersRoute: typeof UiInstancesContainersRoute
   UiInstancesVirtualMachinesRoute: typeof UiInstancesVirtualMachinesRoute
   UiNetworksAclsRoute: typeof UiNetworksAclsRoute
@@ -844,6 +874,7 @@ interface UiRouteRouteChildren {
   UiStorageBucketsRoute: typeof UiStorageBucketsRoute
   UiStorageIsosRoute: typeof UiStorageIsosRoute
   UiStorageVolumesRoute: typeof UiStorageVolumesRoute
+  UiAccessIndexRoute: typeof UiAccessIndexRoute
   UiInstancesIndexRoute: typeof UiInstancesIndexRoute
   UiNetworksIndexRoute: typeof UiNetworksIndexRoute
   UiNewIndexRoute: typeof UiNewIndexRoute
@@ -852,7 +883,6 @@ interface UiRouteRouteChildren {
 
 const UiRouteRouteChildren: UiRouteRouteChildren = {
   UiSplatRoute: UiSplatRoute,
-  UiAccessRoute: UiAccessRouteWithChildren,
   UiActivityRoute: UiActivityRoute,
   UiClusterRoute: UiClusterRoute,
   UiImagesRoute: UiImagesRoute,
@@ -861,6 +891,7 @@ const UiRouteRouteChildren: UiRouteRouteChildren = {
   UiSettingsRoute: UiSettingsRoute,
   UiStoragePoolsRoute: UiStoragePoolsRoute,
   UiIndexRoute: UiIndexRoute,
+  UiAccessSettingsRoute: UiAccessSettingsRoute,
   UiInstancesContainersRoute: UiInstancesContainersRoute,
   UiInstancesVirtualMachinesRoute: UiInstancesVirtualMachinesRoute,
   UiNetworksAclsRoute: UiNetworksAclsRoute,
@@ -872,6 +903,7 @@ const UiRouteRouteChildren: UiRouteRouteChildren = {
   UiStorageBucketsRoute: UiStorageBucketsRoute,
   UiStorageIsosRoute: UiStorageIsosRoute,
   UiStorageVolumesRoute: UiStorageVolumesRoute,
+  UiAccessIndexRoute: UiAccessIndexRoute,
   UiInstancesIndexRoute: UiInstancesIndexRoute,
   UiNetworksIndexRoute: UiNetworksIndexRoute,
   UiNewIndexRoute: UiNewIndexRoute,
@@ -898,6 +930,8 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   UiRouteRoute: UiRouteRouteWithChildren,
   AuthRouteRoute: AuthRouteRouteWithChildren,
+  SessionConsoleProjectNameRoute: SessionConsoleProjectNameRoute,
+  SessionTerminalProjectNameRoute: SessionTerminalProjectNameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

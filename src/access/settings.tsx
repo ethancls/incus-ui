@@ -6,6 +6,7 @@ import { type FormEvent, useState } from "react";
 import { message } from "@/instance/api";
 import { Info, Select, type SelectOption } from "@/layout/controls";
 import { PageHeader } from "@/layout/page-header";
+import { UnsavedGuard } from "@/layout/unsaved";
 import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import { readServerSettings, type ServerState, saveServerConfig } from "./api";
 import { ConfirmDialog, Field, Input, TextArea } from "./ui";
@@ -59,7 +60,7 @@ const oidcFields: FieldInfo[] = [
 ];
 
 const builtInOptions: SelectOption[] = [
-	{ value: "", label: "Built-in" },
+	{ value: "builtin", label: "Built-in" },
 	{ value: "allow", label: "Allow" },
 	{ value: "deny", label: "Deny" },
 	{ value: "openfga", label: "OpenFGA" },
@@ -67,7 +68,7 @@ const builtInOptions: SelectOption[] = [
 ];
 
 const inheritOptions: SelectOption[] = [
-	{ value: "", label: "Inherit" },
+	{ value: "inherit", label: "Inherit" },
 	{ value: "allow", label: "Allow" },
 	{ value: "deny", label: "Deny" },
 	{ value: "openfga", label: "OpenFGA" },
@@ -75,7 +76,7 @@ const inheritOptions: SelectOption[] = [
 ];
 
 const restrictedOptions: SelectOption[] = [
-	{ value: "", label: "Inherit" },
+	{ value: "inherit", label: "Inherit" },
 	{ value: "tls", label: "TLS" },
 	{ value: "allow", label: "Allow" },
 	{ value: "deny", label: "Deny" },
@@ -156,7 +157,7 @@ const identifierField: FieldInfo = {
 };
 
 const identifierOptions: SelectOption[] = [
-	{ value: "", label: "Default" },
+	{ value: "default", label: "Default" },
 	{ value: "name", label: "Name" },
 	{ value: "fingerprint", label: "Fingerprint" },
 ];
@@ -212,6 +213,12 @@ function SettingsForm({
 	const value = (key: string) => draft[key] ?? "";
 	const change = (key: string, next: string) =>
 		setDraft((current) => ({ ...current, [key]: next }));
+	const selectValue = (key: string, options: SelectOption[]) => {
+		const raw = value(key);
+		return raw === "" ? options[0].value : raw;
+	};
+	const changeSelect = (key: string, options: SelectOption[], next: string) =>
+		change(key, next === options[0].value ? "" : next);
 	const dirty = allKeys.some((key) => value(key) !== (saved[key] ?? ""));
 	const oidcOn = Boolean(saved["oidc.issuer"] && saved["oidc.client.id"]);
 	const openfgaOn = Boolean(
@@ -225,7 +232,8 @@ function SettingsForm({
 		if (!dirty || busy) return;
 		setConfirming(true);
 	};
-	const apply = async () => {
+	const save = async () => {
+		if (!dirty) return { ok: true as const };
 		setBusy(true);
 		setError(undefined);
 		try {
@@ -237,11 +245,24 @@ function SettingsForm({
 				else next[key] = nextValue;
 			}
 			await saveServerConfig(next, etag);
-			onReload();
+			return { ok: true as const };
 		} catch (cause) {
-			setError(message(cause));
+			const reason = message(cause);
+			setError(reason);
 			setBusy(false);
+			return { ok: false as const, reason };
 		}
+	};
+	const apply = async () => {
+		const result = await save();
+		if (!result.ok) return;
+		onReload();
+	};
+	const saveFromGuard = async () => {
+		const result = await save();
+		if (!result.ok) throw new Error(result.reason);
+		onReload();
+		return true;
 	};
 	const discard = () =>
 		setDraft(Object.fromEntries(allKeys.map((key) => [key, saved[key] ?? ""])));
@@ -282,9 +303,11 @@ function SettingsForm({
 								>
 									<Select
 										label={field.label}
-										value={value(field.key)}
+										value={selectValue(field.key, field.options)}
 										options={field.options}
-										onChange={(next) => change(field.key, next)}
+										onChange={(next) =>
+											changeSelect(field.key, field.options, next)
+										}
 									/>
 								</Field>
 							))}
@@ -320,9 +343,11 @@ function SettingsForm({
 							>
 								<Select
 									label={identifierField.label}
-									value={value(identifierField.key)}
+									value={selectValue(identifierField.key, identifierOptions)}
 									options={identifierOptions}
-									onChange={(next) => change(identifierField.key, next)}
+									onChange={(next) =>
+										changeSelect(identifierField.key, identifierOptions, next)
+									}
 								/>
 							</Field>
 						</div>
@@ -353,7 +378,7 @@ function SettingsForm({
 						role="alert"
 						className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
 					>
-						<p className="break-words">{error}</p>
+						<p className="min-w-0 break-words">{error}</p>
 						<button
 							type="button"
 							className="control"
@@ -381,6 +406,11 @@ function SettingsForm({
 					</div>
 				)}
 			</form>
+			<UnsavedGuard
+				dirty={dirty}
+				description="Your changes have not been saved. A wrong sign-in or authorization setting can stop everyone from signing in, including you."
+				onSave={saveFromGuard}
+			/>
 			{confirming && (
 				<ConfirmDialog
 					title="Change sign-in settings?"
@@ -406,7 +436,7 @@ function SettingsSkeleton() {
 				<div key={section} className="space-y-4">
 					<Skeleton className="h-4 w-36" />
 					<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-						{["w-24", "w-32", "w-20", "w-28", "w-24"].map((width) => (
+						{["w-24", "w-32", "w-20", "w-28", "w-36"].map((width) => (
 							<div key={width} className="space-y-2">
 								<Skeleton className={`h-3.5 ${width}`} />
 								<Skeleton className="h-9 w-full" />

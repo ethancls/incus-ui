@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { AddButton, Info, RemoveButton, Select } from "@/layout/controls";
+import { UnsavedGuard } from "@/layout/unsaved";
 import { request } from "@/monitoring/api";
 import {
 	type Devices,
@@ -296,25 +297,38 @@ function Form({
 			),
 		);
 	});
+	const persist = async () => {
+		const init = json("PUT", definitionOf(instance, draft));
+		// Incus leaves the description out of the ETag.
+		const current = await readDefinition(instance);
+		if (current.instance.description !== instance.description)
+			throw new Error(
+				"The description changed since this form was opened. Reload to see it.",
+			);
+		await run(instancePath(instance), {
+			...init,
+			headers: { "Content-Type": "application/json", "If-Match": etag },
+		});
+	};
 	const save = async () => {
 		setSaving(true);
 		setError(undefined);
 		try {
-			const init = json("PUT", definitionOf(instance, draft));
-			// Incus leaves the description out of the ETag.
-			const current = await readDefinition(instance);
-			if (current.instance.description !== instance.description)
-				throw new Error(
-					"The description changed since this form was opened. Reload to see it.",
-				);
-			await run(instancePath(instance), {
-				...init,
-				headers: { "Content-Type": "application/json", "If-Match": etag },
-			});
+			await persist();
 			onSaved();
 		} catch (cause) {
 			setError(message(cause));
 			setSaving(false);
+		}
+	};
+	const saveForGuard = async () => {
+		try {
+			await persist();
+			onSaved();
+			return true;
+		} catch (cause) {
+			setError(message(cause));
+			throw cause;
 		}
 	};
 	const inherited = Object.entries(instance.expanded_devices ?? {}).filter(
@@ -377,228 +391,237 @@ function Form({
 	const fields = commonFor(instance.type);
 
 	return (
-		<form
-			className="max-w-4xl space-y-8"
-			onSubmit={(event) => {
-				event.preventDefault();
-				void save();
-			}}
-		>
-			<Field label="Description">
-				<input
-					className="input"
-					value={draft.description}
-					onChange={(event) => change({ description: event.target.value })}
-				/>
-			</Field>
-
-			<fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-				<legend className="mb-2 text-sm font-medium">Limits</legend>
-				{fields.filter((item) => item.section === "Limits").map(field)}
-				<div className="min-w-0">
-					<div className="mb-1 flex h-5 items-center text-[13px] text-muted-foreground">
-						Root disk size
-					</div>
+		<>
+			<UnsavedGuard dirty={dirty} onSave={saveForGuard} />
+			<form
+				className="max-w-4xl space-y-8"
+				onSubmit={(event) => {
+					event.preventDefault();
+					void save();
+				}}
+			>
+				<Field label="Description">
 					<input
-						aria-label="Root disk size"
 						className="input"
-						value={draft.disk}
-						placeholder={
-							rootOf(instance.expanded_devices)?.[1].size || "Not set"
-						}
-						onChange={(event) => change({ disk: event.target.value })}
+						value={draft.description}
+						onChange={(event) => change({ description: event.target.value })}
 					/>
-				</div>
-			</fieldset>
+				</Field>
 
-			<fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-				<legend className="mb-2 text-sm font-medium">Options</legend>
-				{fields.filter((item) => item.section === "Options").map(field)}
-			</fieldset>
-
-			<fieldset className="space-y-2">
-				<legend className="mb-2 text-sm font-medium">Profiles</legend>
-				{draft.profiles.map((name) => (
-					<div
-						key={name}
-						className="flex items-center justify-between gap-3 text-sm"
-					>
-						<span className="truncate">{name}</span>
-						<RemoveButton
-							label={`Remove profile ${name}`}
-							onClick={() =>
-								change({
-									profiles: draft.profiles.filter((item) => item !== name),
-								})
+				<fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+					<legend className="mb-2 text-sm font-medium">Limits</legend>
+					{fields.filter((item) => item.section === "Limits").map(field)}
+					<div className="min-w-0">
+						<div className="mb-1 flex h-5 items-center text-[13px] text-muted-foreground">
+							Root disk size
+						</div>
+						<input
+							aria-label="Root disk size"
+							className="input"
+							value={draft.disk}
+							placeholder={
+								rootOf(instance.expanded_devices)?.[1].size || "Not set"
 							}
+							onChange={(event) => change({ disk: event.target.value })}
 						/>
 					</div>
-				))}
-				{unused.length > 0 && (
-					<Select
-						// A new key clears the choice once it has been added.
-						key={draft.profiles.join()}
-						label="Add profile"
-						placeholder="Add profile"
-						className="max-w-56"
-						options={unused.map(({ name }) => ({ value: name, label: name }))}
-						onChange={(name) => change({ profiles: [...draft.profiles, name] })}
-					/>
-				)}
-				{profiles.error && <Failure>{profiles.error}</Failure>}
-			</fieldset>
+				</fieldset>
 
-			<fieldset className="space-y-2">
-				<legend className="mb-2 text-sm font-medium">Configuration keys</legend>
-				{draft.config.map((pair) => {
-					const edit = (next: Partial<Pair>) =>
-						change({
-							config: draft.config.map((item) =>
-								item.id === pair.id ? { ...item, ...next } : item,
-							),
-						});
-					return (
-						<div key={pair.id} className="flex items-start gap-2">
-							<div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
-								<input
-									aria-label="Key"
-									placeholder="Key"
-									className="input font-mono"
-									value={pair.key}
-									onChange={(event) => edit({ key: event.target.value })}
-								/>
-								<textarea
-									aria-label={`Value of ${pair.key || "new key"}`}
-									placeholder="Value"
-									className="input font-mono"
-									rows={1}
-									value={pair.value}
-									onChange={(event) => edit({ value: event.target.value })}
-								/>
-							</div>
+				<fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+					<legend className="mb-2 text-sm font-medium">Options</legend>
+					{fields.filter((item) => item.section === "Options").map(field)}
+				</fieldset>
+
+				<fieldset className="space-y-2">
+					<legend className="mb-2 text-sm font-medium">Profiles</legend>
+					{draft.profiles.map((name) => (
+						<div
+							key={name}
+							className="flex items-center justify-between gap-3 text-sm"
+						>
+							<span className="truncate">{name}</span>
 							<RemoveButton
-								label={`Remove ${pair.key || "key"}`}
+								label={`Remove profile ${name}`}
 								onClick={() =>
 									change({
-										config: draft.config.filter((item) => item.id !== pair.id),
+										profiles: draft.profiles.filter((item) => item !== name),
 									})
 								}
 							/>
 						</div>
-					);
-				})}
-				<AddButton
-					onClick={() =>
-						change({
-							config: [...draft.config, { id: newId(), key: "", value: "" }],
-						})
-					}
-				>
-					Key
-				</AddButton>
-			</fieldset>
+					))}
+					{unused.length > 0 && (
+						<Select
+							// A new key clears the choice once it has been added.
+							key={draft.profiles.join()}
+							label="Add profile"
+							placeholder="Add profile"
+							className="max-w-56"
+							options={unused.map(({ name }) => ({ value: name, label: name }))}
+							onChange={(name) =>
+								change({ profiles: [...draft.profiles, name] })
+							}
+						/>
+					)}
+					{profiles.error && <Failure>{profiles.error}</Failure>}
+				</fieldset>
 
-			<fieldset className="space-y-3">
-				<legend className="mb-2 text-sm font-medium">Devices</legend>
-				{draft.devices.map((device) => {
-					const edit = (next: Partial<Device>) =>
-						change({
-							devices: draft.devices.map((item) =>
-								item.id === device.id ? { ...item, ...next } : item,
-							),
-						});
-					return (
-						<div key={device.id} className="flex items-start gap-2">
-							<div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[12rem_minmax(0,1fr)]">
-								<input
-									aria-label="Device name"
-									placeholder="Name"
-									className="input"
-									value={device.name}
-									onChange={(event) => edit({ name: event.target.value })}
-								/>
-								<textarea
-									aria-label={`Options of ${device.name || "new device"}`}
-									placeholder={"type=disk\nsource=/path\npath=/mnt"}
-									className="input font-mono"
-									rows={1}
-									value={device.options}
-									onChange={(event) => edit({ options: event.target.value })}
+				<fieldset className="space-y-2">
+					<legend className="mb-2 text-sm font-medium">
+						Configuration keys
+					</legend>
+					{draft.config.map((pair) => {
+						const edit = (next: Partial<Pair>) =>
+							change({
+								config: draft.config.map((item) =>
+									item.id === pair.id ? { ...item, ...next } : item,
+								),
+							});
+						return (
+							<div key={pair.id} className="flex items-start gap-2">
+								<div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+									<input
+										aria-label="Key"
+										placeholder="Key"
+										className="input font-mono"
+										value={pair.key}
+										onChange={(event) => edit({ key: event.target.value })}
+									/>
+									<textarea
+										aria-label={`Value of ${pair.key || "new key"}`}
+										placeholder="Value"
+										className="input font-mono"
+										rows={1}
+										value={pair.value}
+										onChange={(event) => edit({ value: event.target.value })}
+									/>
+								</div>
+								<RemoveButton
+									label={`Remove ${pair.key || "key"}`}
+									onClick={() =>
+										change({
+											config: draft.config.filter(
+												(item) => item.id !== pair.id,
+											),
+										})
+									}
 								/>
 							</div>
-							<RemoveButton
-								label={`Remove ${device.name || "device"}`}
-								onClick={() =>
-									change({
-										devices: draft.devices.filter(
-											(item) => item.id !== device.id,
-										),
-									})
-								}
-							/>
-						</div>
-					);
-				})}
-				{inherited.map(([name, device]) => (
-					<div
-						key={name}
-						className="flex items-center justify-between gap-3 text-sm"
+						);
+					})}
+					<AddButton
+						onClick={() =>
+							change({
+								config: [...draft.config, { id: newId(), key: "", value: "" }],
+							})
+						}
 					>
-						<span className="min-w-0 truncate text-muted-foreground">
-							<span className="mr-3 text-foreground">{name}</span>
-							{[device.type, device.pool, device.network, device.path]
-								.filter(Boolean)
-								.join(" · ")}
-						</span>
-						<button
-							type="button"
-							className="row h-8 shrink-0 px-3"
-							onClick={() => {
-								const { name: _, ...options } = device;
-								change({
-									devices: [
-										...draft.devices,
-										{ id: newId(), name, options: toOptions(options) },
-									],
-								});
-							}}
-						>
-							Override
-						</button>
-					</div>
-				))}
-				<AddButton
-					onClick={() =>
-						change({
-							devices: [
-								...draft.devices,
-								{ id: newId(), name: "", options: "" },
-							],
-						})
-					}
-				>
-					Device
-				</AddButton>
-			</fieldset>
+						Key
+					</AddButton>
+				</fieldset>
 
-			{(dirty || error) && (
-				<div className="sticky bottom-0 space-y-3 bg-background py-3">
-					{error && <Failure>{error}</Failure>}
-					<div className="flex justify-end gap-2">
-						<button type="button" className="control" onClick={onReload}>
-							Discard
-						</button>
-						<button
-							type="submit"
-							className="control primary disabled:opacity-40"
-							disabled={!dirty || saving}
+				<fieldset className="space-y-3">
+					<legend className="mb-2 text-sm font-medium">Devices</legend>
+					{draft.devices.map((device) => {
+						const edit = (next: Partial<Device>) =>
+							change({
+								devices: draft.devices.map((item) =>
+									item.id === device.id ? { ...item, ...next } : item,
+								),
+							});
+						return (
+							<div key={device.id} className="flex items-start gap-2">
+								<div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[12rem_minmax(0,1fr)]">
+									<input
+										aria-label="Device name"
+										placeholder="Name"
+										className="input"
+										value={device.name}
+										onChange={(event) => edit({ name: event.target.value })}
+									/>
+									<textarea
+										aria-label={`Options of ${device.name || "new device"}`}
+										placeholder={"type=disk\nsource=/path\npath=/mnt"}
+										className="input font-mono"
+										rows={1}
+										value={device.options}
+										onChange={(event) => edit({ options: event.target.value })}
+									/>
+								</div>
+								<RemoveButton
+									label={`Remove ${device.name || "device"}`}
+									onClick={() =>
+										change({
+											devices: draft.devices.filter(
+												(item) => item.id !== device.id,
+											),
+										})
+									}
+								/>
+							</div>
+						);
+					})}
+					{inherited.map(([name, device]) => (
+						<div
+							key={name}
+							className="flex items-center justify-between gap-3 text-sm"
 						>
-							{saving ? "Saving" : "Save"}
-						</button>
+							<span className="min-w-0 truncate text-muted-foreground">
+								<span className="mr-3 text-foreground">{name}</span>
+								{[device.type, device.pool, device.network, device.path]
+									.filter(Boolean)
+									.join(" · ")}
+							</span>
+							<button
+								type="button"
+								className="row h-8 shrink-0 px-3"
+								onClick={() => {
+									const { name: _, ...options } = device;
+									change({
+										devices: [
+											...draft.devices,
+											{ id: newId(), name, options: toOptions(options) },
+										],
+									});
+								}}
+							>
+								Override
+							</button>
+						</div>
+					))}
+					<AddButton
+						onClick={() =>
+							change({
+								devices: [
+									...draft.devices,
+									{ id: newId(), name: "", options: "" },
+								],
+							})
+						}
+					>
+						Device
+					</AddButton>
+				</fieldset>
+
+				{(dirty || error) && (
+					<div className="sticky bottom-0 space-y-3 bg-background py-3">
+						{error && <Failure>{error}</Failure>}
+						<div className="flex justify-end gap-2">
+							<button type="button" className="control" onClick={onReload}>
+								Discard
+							</button>
+							<button
+								type="submit"
+								className="control primary disabled:opacity-40"
+								disabled={!dirty || saving}
+							>
+								{saving ? "Saving" : "Save"}
+							</button>
+						</div>
 					</div>
-				</div>
-			)}
-		</form>
+				)}
+			</form>
+		</>
 	);
 }
 

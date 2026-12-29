@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/layout/page-header";
+import { UnsavedGuard } from "@/layout/unsaved";
 import { BucketForm } from "./bucket.tsx";
 import { ImageForm } from "./image.tsx";
 import { InstanceForm } from "./instance.tsx";
@@ -33,6 +34,50 @@ const home: Record<CreateKind, string> = {
 	iso: "/storage/isos",
 	project: "/projects",
 };
+
+/** Every field of one form, so a change and its undo compare equal. */
+function serialize(root: HTMLElement): string {
+	const parts: string[] = [];
+	for (const field of root.querySelectorAll<
+		HTMLInputElement | HTMLTextAreaElement
+	>("input, textarea")) {
+		if (!(field instanceof HTMLInputElement)) {
+			const name =
+				field.getAttribute("aria-labelledby") ??
+				field.getAttribute("aria-label");
+			parts.push(`${name ?? ""}=${field.value}`);
+			continue;
+		}
+		if (field.type === "radio") {
+			if (field.checked) parts.push(`radio:${field.name}:${field.value}`);
+			continue;
+		}
+		if (field.type === "checkbox") {
+			parts.push(
+				`check:${field.name || field.getAttribute("aria-label")}:${field.checked}`,
+			);
+			continue;
+		}
+		if (field.type === "file") {
+			parts.push(`file:${field.files?.[0]?.name ?? ""}`);
+			continue;
+		}
+		const name =
+			field.getAttribute("aria-labelledby") ?? field.getAttribute("aria-label");
+		parts.push(`${name ?? ""}=${field.value}`);
+	}
+	for (const box of root.querySelectorAll('[role="checkbox"]')) {
+		parts.push(
+			`box:${box.getAttribute("aria-label") ?? box.textContent}:${box.getAttribute("aria-checked")}`,
+		);
+	}
+	for (const select of root.querySelectorAll("button.control")) {
+		parts.push(
+			`choose:${select.getAttribute("aria-label")}=${select.textContent}`,
+		);
+	}
+	return parts.join("|");
+}
 
 function CreateForm({
 	kind,
@@ -77,6 +122,24 @@ export function CreatePage({
 	const frame = useRef<HTMLDivElement>(null);
 	const router = useRouter();
 	const navigate = useNavigate();
+	const [dirty, setDirty] = useState(false);
+	const dirtyRef = useRef(false);
+	const baselines = useRef<Partial<Record<CreateKind, string>>>({});
+	// A discarded form goes back to its first values the next time it is shown.
+	const [discarded, setDiscarded] = useState<ReadonlySet<CreateKind>>(
+		new Set(),
+	);
+	const seen = useRef<{
+		kind: CreateKind;
+		form?: HTMLElement | null;
+	}>({ kind });
+
+	const markDirty = useCallback((next: boolean) => {
+		if (dirtyRef.current === next) return;
+		dirtyRef.current = next;
+		setDirty(next);
+	}, []);
+
 	const goBack = () => {
 		// Anything typed stays for the next attempt when possible.
 		const state = router.history.location.state as { __TSR_index?: number };
@@ -109,10 +172,126 @@ export function CreatePage({
 			)
 			?.focus();
 	}, [kind]);
+
+	// Watches the form on screen: a change against its first values is unsaved.
+	useEffect(() => {
+		const root = frame.current;
+		if (!root) return;
+		const form = (target: CreateKind) =>
+			root.querySelector<HTMLElement>(`[data-kind-form="${target}"]`);
+		let pending = 0;
+		let touched = false;
+		let fresh = false;
+		const check = (target: CreateKind) => {
+			window.cancelAnimationFrame(pending);
+			pending = requestAnimationFrame(() => {
+				touched = false;
+				const element = form(target);
+				if (!element || seen.current.kind !== target) return;
+				const now = serialize(element);
+				const base = baselines.current[target];
+				if (base === undefined) baselines.current[target] = now;
+				else if (now !== base) markDirty(true);
+				else if (dirtyRef.current) markDirty(false);
+			});
+		};
+		const touch = () => {
+			touched = true;
+			check(seen.current.kind);
+		};
+		const onField = (event: Event) => {
+			if ((event.target as HTMLElement).closest?.("[data-kind-form]")) touch();
+		};
+		const onChoice = (event: Event) => {
+			const target = event.target as HTMLElement;
+			if (
+				target.closest?.('[role="checkbox"]') &&
+				target.closest("[data-kind-form]")
+			)
+				touch();
+			if (target.closest?.('[role="option"]')) {
+				const current = form(seen.current.kind);
+				if (current) touch();
+			}
+		};
+		root.addEventListener("input", onField, true);
+		root.addEventListener("change", onField, true);
+		root.addEventListener("click", onChoice, true);
+		document.addEventListener("click", onChoice, true);
+		// Values that arrive from the server shape the first state, not a change.
+		const observer = new MutationObserver(() => {
+			if (touched || dirtyRef.current) return;
+			const target = seen.current.kind;
+			const element = form(target);
+			if (element && !fresh) {
+				fresh = true;
+				requestAnimationFrame(() => {
+					fresh = false;
+					if (!touched && !dirtyRef.current) {
+						const now = serialize(element);
+						if (baselines.current[target] !== undefined)
+							baselines.current[target] = now;
+					}
+				});
+			}
+		});
+		observer.observe(root, {
+			subtree: true,
+			childList: true,
+			characterData: true,
+			attributes: true,
+		});
+		// A change of kind keeps what was typed; a discarded one starts over.
+		const previous = form(seen.current.kind);
+		if (previous && previous !== seen.current.form) {
+			seen.current.form = previous;
+			if (baselines.current[seen.current.kind] === undefined)
+				baselines.current[seen.current.kind] = serialize(previous);
+		}
+		return () => {
+			root.removeEventListener("input", onField, true);
+			root.removeEventListener("change", onField, true);
+			root.removeEventListener("click", onChoice, true);
+			document.removeEventListener("click", onChoice, true);
+			observer.disconnect();
+			window.cancelAnimationFrame(pending);
+		};
+	}, [markDirty]);
+
+	useEffect(() => {
+		const left = seen.current.kind;
+		if (left === kind) return;
+		if (dirtyRef.current) {
+			delete baselines.current[left];
+			setDiscarded((current) => new Set(current).add(left));
+		}
+		seen.current.kind = kind;
+		setDiscarded((current) => {
+			if (!current.has(kind)) return current;
+			const next = new Set(current);
+			next.delete(kind);
+			return next;
+		});
+		const element = frame.current?.querySelector<HTMLElement>(
+			`[data-kind-form="${kind}"]`,
+		);
+		if (element) {
+			if (baselines.current[kind] === undefined)
+				baselines.current[kind] = serialize(element);
+			markDirty(serialize(element) !== baselines.current[kind]);
+		} else {
+			markDirty(false);
+		}
+	}, [kind, markDirty]);
+
 	const active = kinds.find(({ kind: item }) => item === kind) ?? kinds[0];
 	return (
 		<>
 			<PageHeader title={active.label} parent={{ title: "New", to: "/new" }} />
+			<UnsavedGuard
+				dirty={dirty}
+				description="What you typed has not been created yet."
+			/>
 			<div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
 				<nav
 					aria-label="New"
@@ -133,11 +312,13 @@ export function CreatePage({
 				</nav>
 				<div ref={frame} className="min-w-0">
 					<CreatePresetProvider presets={presets}>
-						{kinds.map(({ kind: item }) => (
-							<div key={item} data-kind-form={item} hidden={item !== kind}>
-								<CreateForm kind={item} initialType={presets.type} />
-							</div>
-						))}
+						{kinds.map(({ kind: item }) =>
+							discarded.has(item) && item !== kind ? null : (
+								<div key={item} data-kind-form={item} hidden={item !== kind}>
+									<CreateForm kind={item} initialType={presets.type} />
+								</div>
+							),
+						)}
 					</CreatePresetProvider>
 				</div>
 			</div>

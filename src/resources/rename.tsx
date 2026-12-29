@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { message } from "@/instance/api";
+import { UnsavedGuard } from "@/layout/unsaved";
 import { post } from "./editing/api.ts";
 import { Failure, Label } from "./editing/ui.tsx";
 
@@ -20,21 +21,26 @@ export function Rename({
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
 	const changed = next.trim() !== "" && next.trim() !== name;
+	const save = async (): Promise<boolean> => {
+		if (!changed) return true;
+		setBusy(true);
+		setError(undefined);
+		try {
+			await post(url, { name: next.trim() });
+			done(next.trim());
+			return true;
+		} catch (cause) {
+			setError(message(cause));
+			setBusy(false);
+			return false;
+		}
+	};
 	return (
 		<form
 			className="space-y-3"
-			onSubmit={async (event) => {
+			onSubmit={(event) => {
 				event.preventDefault();
-				if (!changed) return;
-				setBusy(true);
-				setError(undefined);
-				try {
-					await post(url, { name: next.trim() });
-					done(next.trim());
-				} catch (cause) {
-					setError(message(cause));
-					setBusy(false);
-				}
+				void save();
 			}}
 		>
 			<div className="flex items-end gap-2">
@@ -54,6 +60,7 @@ export function Rename({
 				)}
 			</div>
 			{error && <Failure>{error}</Failure>}
+			<UnsavedGuard dirty={changed} onSave={save} />
 		</form>
 	);
 }

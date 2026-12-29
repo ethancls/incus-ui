@@ -7,6 +7,7 @@ export type InstanceType = "container" | "virtual-machine";
 
 export interface RemoteImage {
 	alias: string;
+	aliases: string[];
 	os: string;
 	release: string;
 	variant: string;
@@ -60,8 +61,10 @@ export async function readRemoteImages(
 			if (items.some((name) => name.startsWith("root.")))
 				types.push("container");
 			if (items.includes("disk.qcow2")) types.push("virtual-machine");
+			const aliases = product.aliases.split(",");
 			return {
-				alias: product.aliases.split(",")[0] ?? "",
+				alias: aliases[0],
+				aliases,
 				os: product.os,
 				release: product.release_title,
 				variant: product.variant,

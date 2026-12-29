@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Skeleton } from "@hyecompany/vem-ui";
-import { type ComponentType, type ReactNode, useState } from "react";
+import { type ComponentType, type ReactNode, useRef, useState } from "react";
 import { formatDate, message } from "@/instance/api";
 import { Hint, Select } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
+import { UnsavedGuard } from "@/layout/unsaved";
 import { Empty } from "@/monitoring/panels";
 
 /** A short form opened in place, which stays with Incus's own message when Incus refuses. */
@@ -24,16 +25,44 @@ export function InlineForm({
 	onClose(): void;
 	children?: ReactNode;
 }) {
+	const form = useRef<HTMLFormElement>(null);
+	const initial = useRef<string | undefined>(undefined);
+	const [dirty, setDirty] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
+	const serial = (data: FormData) =>
+		[...data.entries()]
+			.map(([key, value]) => `${key}=${String(value)}`)
+			.join("\n");
+	const check = () => {
+		if (!form.current || initial.current === undefined) return;
+		setDirty(serial(new FormData(form.current)) !== initial.current);
+	};
+	const send = async (data: FormData): Promise<boolean> => {
+		setBusy(true);
+		setError(undefined);
+		try {
+			await onSubmit(data);
+			onClose();
+			return true;
+		} catch (cause) {
+			setError(message(cause));
+			setBusy(false);
+			return false;
+		}
+	};
 	return (
 		<form
 			aria-label={title}
 			className="w-full basis-full space-y-3 rounded-xl border p-4"
-			ref={(form) => {
-				if (!form || form.contains(document.activeElement)) return;
-				form.querySelector<HTMLElement>("input, button")?.focus();
-				form.scrollIntoView({ block: "nearest" });
+			ref={(node) => {
+				if (!node) return;
+				form.current = node;
+				if (initial.current === undefined)
+					initial.current = serial(new FormData(node));
+				if (node.contains(document.activeElement)) return;
+				node.querySelector<HTMLElement>("input, button")?.focus();
+				node.scrollIntoView({ block: "nearest" });
 			}}
 			// Escape leaves this form, not the drawer around it.
 			onKeyDown={(event) => {
@@ -41,18 +70,12 @@ export function InlineForm({
 				event.stopPropagation();
 				onClose();
 			}}
-			onSubmit={async (event) => {
+			onInput={check}
+			onChange={check}
+			onSubmit={(event) => {
 				event.preventDefault();
 				event.stopPropagation();
-				setBusy(true);
-				setError(undefined);
-				try {
-					await onSubmit(new FormData(event.currentTarget));
-					onClose();
-				} catch (cause) {
-					setError(message(cause));
-					setBusy(false);
-				}
+				void send(new FormData(event.currentTarget));
 			}}
 		>
 			<h4 className="font-medium break-words">{title}</h4>
@@ -74,6 +97,10 @@ export function InlineForm({
 					<span className={busy ? "animate-pulse" : ""}>{submit}</span>
 				</button>
 			</div>
+			<UnsavedGuard
+				dirty={dirty}
+				onSave={() => (form.current ? send(new FormData(form.current)) : false)}
+			/>
 		</form>
 	);
 }

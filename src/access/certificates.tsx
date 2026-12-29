@@ -20,6 +20,7 @@ import {
 	UploadIcon,
 } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { UnsavedGuard } from "@/layout/unsaved";
 import { Empty, LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import {
 	type AccessData,
@@ -375,9 +376,14 @@ function EditCertificate({
 			else next.delete(project);
 			return next;
 		});
-	const submit = async (event: FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		if (!loaded || busy || !dirty || !name.trim()) return;
+	const save = async () => {
+		if (!loaded) return { ok: false as const, reason: "Still loading." };
+		if (!name.trim()) {
+			const reason = "Name is required.";
+			setError(reason);
+			return { ok: false as const, reason };
+		}
+		if (!dirty) return { ok: true as const };
 		setBusy(true);
 		setError(undefined);
 		try {
@@ -393,92 +399,112 @@ function EditCertificate({
 				},
 				loaded.etag,
 			);
-			onDone();
-			onClose();
+			return { ok: true as const };
 		} catch (cause) {
-			setError(message(cause));
+			const reason = message(cause);
+			setError(reason);
 			setBusy(false);
+			return { ok: false as const, reason };
 		}
 	};
+	const submit = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		if (busy) return;
+		const result = await save();
+		if (!result.ok) return;
+		onDone();
+		onClose();
+	};
 	return (
-		<Drawer
-			title={`Edit ${initial.name || short(initial.fingerprint)}`}
-			open
-			onClose={onClose}
-		>
-			{loadError ? (
-				<p role="alert" className="break-words text-destructive">
-					{loadError}
-				</p>
-			) : !loaded ? (
-				<SkeletonLines />
-			) : (
-				<form
-					className="flex min-h-full flex-col gap-4 text-sm"
-					onSubmit={submit}
-				>
-					<div className="space-y-3">
-						<Field label="Name">
-							<Input
-								aria-label="Name"
-								required
-								value={name}
-								onChange={(event) => setName(event.target.value)}
-							/>
-						</Field>
-						<Field label="Description">
-							<Input
-								aria-label="Description"
-								value={description}
-								onChange={(event) => setDescription(event.target.value)}
-							/>
-						</Field>
-						<div className="min-w-0 space-y-3">
-							<Checkbox
-								label="Restrict to projects"
-								checked={restricted}
-								onChange={setRestricted}
-							/>
-							{restricted && (
-								<div className="flex flex-wrap gap-x-4 gap-y-2">
-									{available.length ? (
-										available.map((project) => (
-											<Checkbox
-												key={project}
-												label={project}
-												checked={selected.has(project)}
-												onChange={(checked) => toggle(project, checked)}
-											/>
-										))
-									) : (
-										<span className="text-muted-foreground">No projects</span>
-									)}
-								</div>
+		<>
+			<Drawer
+				title={`Edit ${initial.name || short(initial.fingerprint)}`}
+				open
+				onClose={onClose}
+			>
+				{loadError ? (
+					<p role="alert" className="break-words text-destructive">
+						{loadError}
+					</p>
+				) : !loaded ? (
+					<SkeletonLines />
+				) : (
+					<form
+						className="flex min-h-full flex-col gap-4 text-sm"
+						onSubmit={submit}
+					>
+						<div className="space-y-3">
+							<Field label="Name">
+								<Input
+									aria-label="Name"
+									required
+									value={name}
+									onChange={(event) => setName(event.target.value)}
+								/>
+							</Field>
+							<Field label="Description">
+								<Input
+									aria-label="Description"
+									value={description}
+									onChange={(event) => setDescription(event.target.value)}
+								/>
+							</Field>
+							<div className="min-w-0 space-y-3">
+								<Checkbox
+									label="Restrict to projects"
+									checked={restricted}
+									onChange={setRestricted}
+								/>
+								{restricted && (
+									<div className="flex flex-wrap gap-x-4 gap-y-2">
+										{available.length ? (
+											available.map((project) => (
+												<Checkbox
+													key={project}
+													label={project}
+													checked={selected.has(project)}
+													onChange={(checked) => toggle(project, checked)}
+												/>
+											))
+										) : (
+											<span className="text-muted-foreground">No projects</span>
+										)}
+									</div>
+								)}
+							</div>
+						</div>
+						{error && (
+							<p role="alert" className="break-words text-destructive">
+								{error}
+							</p>
+						)}
+						<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
+							<button type="button" className="control" onClick={onClose}>
+								Cancel
+							</button>
+							{dirty && (
+								<button
+									type="submit"
+									disabled={busy || !name.trim()}
+									className="primary disabled:opacity-50"
+								>
+									<span className={busy ? "animate-pulse" : ""}>Save</span>
+								</button>
 							)}
 						</div>
-					</div>
-					{error && (
-						<p role="alert" className="break-words text-destructive">
-							{error}
-						</p>
-					)}
-					<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
-						<button type="button" className="control" onClick={onClose}>
-							Cancel
-						</button>
-						{dirty && (
-							<button
-								type="submit"
-								disabled={busy || !name.trim()}
-								className="primary disabled:opacity-50"
-							>
-								<span className={busy ? "animate-pulse" : ""}>Save</span>
-							</button>
-						)}
-					</div>
-				</form>
-			)}
-		</Drawer>
+					</form>
+				)}
+			</Drawer>
+			<UnsavedGuard
+				dirty={!!dirty}
+				onSave={async () => {
+					const result = await save();
+					if (!result.ok) throw new Error(result.reason);
+					onDone();
+					return true;
+				}}
+			/>
+		</>
 	);
 }
 

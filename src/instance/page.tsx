@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Skeleton } from "@hyecompany/vem-ui";
-import { Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { ContainersIcon, MachineIcon } from "@/layout/icons";
+import { Hint } from "@/layout/controls";
+import { ContainersIcon, MachineIcon, OpenIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import {
 	LoadError,
@@ -40,6 +41,12 @@ export function InstancePage({ project, name }: InstanceId) {
 	const [failure, setFailure] = useState<string>();
 	const [pending, setPending] = useState<string>();
 	const [turn, setTurn] = useState(0);
+	const { pathname } = useLocation();
+	const session = pathname.endsWith("/terminal")
+		? "terminal"
+		: pathname.endsWith("/console")
+			? "console"
+			: undefined;
 	const Icon = data?.type === "virtual-machine" ? MachineIcon : ContainersIcon;
 	const navigate = useNavigate();
 	return (
@@ -108,19 +115,38 @@ export function InstancePage({ project, name }: InstanceId) {
 						</button>
 					</div>
 				)}
-				<nav aria-label="Instance" className="tabs">
-					{tabs.map(([path, label]) => (
-						<Link
-							key={label}
-							to={`/instances/$project/$name${path}`}
-							params={{ project, name }}
-							activeOptions={{ exact: true, includeSearch: false }}
-							className="tab"
-						>
-							{label}
-						</Link>
-					))}
-				</nav>
+				<div className="flex items-center gap-2 border-b">
+					<nav
+						aria-label="Instance"
+						className="tabs min-w-0 flex-1 border-b-0!"
+					>
+						{tabs.map(([path, label]) => (
+							<Link
+								key={label}
+								to={`/instances/$project/$name${path}`}
+								params={{ project, name }}
+								activeOptions={{ exact: true, includeSearch: false }}
+								className="tab"
+							>
+								{label}
+							</Link>
+						))}
+					</nav>
+					{session && (
+						<Hint text="Open in a new window">
+							<Link
+								to={`/session/${session}/$project/$name`}
+								params={{ project, name }}
+								target="_blank"
+								rel="noopener"
+								aria-label="Open in a new window"
+								className="icon-button"
+							>
+								<OpenIcon className="size-4" />
+							</Link>
+						</Hint>
+					)}
+				</div>
 				{data ? (
 					<InstanceContext value={{ instance: data, refresh }}>
 						<RefreshSignal value={turn}>

@@ -93,7 +93,7 @@ export function ResourcePage<T>({
 	);
 	const chosen = rows?.filter((row) => selected.has(rowKey(row))) ?? [];
 	const targets = chosen.filter(removable);
-	const noun = title === "ISOs" ? title : title.toLowerCase();
+	const noun = ["ISOs", "ACLs"].includes(title) ? title : title.toLowerCase();
 
 	const [first, ...others] = columns;
 	const linked: Column<T>[] = [

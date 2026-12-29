@@ -266,9 +266,7 @@ function NewEntry() {
 			>
 				<PlusIcon />
 				<span className="group-data-[collapsible=icon]:hidden">{t("New")}</span>
-				<kbd
-					className="ml-auto grid size-5 place-items-center rounded-[5px] border border-white/35 font-sans text-[11px] leading-none group-data-[collapsible=icon]:hidden pointer-coarse:hidden"
-				>
+				<kbd className="ml-auto grid size-5 place-items-center rounded-[5px] border border-white/35 font-sans text-[11px] leading-none group-data-[collapsible=icon]:hidden pointer-coarse:hidden">
 					N
 				</kbd>
 			</SidebarMenuButton>

@@ -831,7 +831,7 @@
     scale: 0.97;
     }
   /* A row of tabs that scrolls fades out where more of it waits. */
-  .tabs {
+  :is(.tabs, .scroll-fade) {
     mask-image: linear-gradient(to right, #000 calc(100% - var(--more)), transparent);
     animation: more-below linear;
     animation-timeline: scroll(self inline);

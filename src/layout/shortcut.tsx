@@ -77,9 +77,27 @@ export function useSaveShortcut(
 	form: { current: HTMLFormElement | null },
 	dirty: boolean,
 ) {
-	useShortcut("mod+s", () => {
-		if (dirty) form.current?.requestSubmit();
+	const latest = useRef({ form, dirty });
+	useEffect(() => {
+		latest.current = { form, dirty };
 	});
+	useEffect(() => {
+		const listen = (event: KeyboardEvent) => {
+			if (
+				event.key.toLowerCase() !== "s" ||
+				event.repeat ||
+				event.altKey ||
+				event.shiftKey ||
+				!(event.metaKey || event.ctrlKey) ||
+				!latest.current.dirty
+			)
+				return;
+			event.preventDefault();
+			latest.current.form.current?.requestSubmit();
+		};
+		window.addEventListener("keydown", listen);
+		return () => window.removeEventListener("keydown", listen);
+	}, []);
 }
 
 /** The keycap shown beside a Save button on devices with a keyboard. */

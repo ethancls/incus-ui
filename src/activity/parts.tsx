@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import { Link } from "@tanstack/react-router";
+import { OpenIcon } from "@/layout/icons";
+import { useUnseenFailures } from "./stream.ts";
+
+const pages: Record<string, { page: string; search?: string }> = {
+	images: { page: "images", search: "image" },
+	profiles: { page: "profiles", search: "profile" },
+	networks: { page: "networks", search: "network" },
+	"storage-pools": { page: "storage-pools", search: "pool" },
+};
+
+/** Turns an API path such as /1.0/instances/web into a link to what it names. */
+export function EntityLink({ path }: { path: string }) {
+	const url = new URL(path, "http://incus");
+	const [, , kind = "", name, ...rest] = url.pathname.split("/");
+	if (!name) return <span>{kind || "–"}</span>;
+	const label = decodeURIComponent([name, ...rest].join("/"));
+	const content = (
+		<>
+			<span className="max-w-64 truncate">{label}</span>
+			<OpenIcon />
+		</>
+	);
+	if (kind === "instances" && !rest.length)
+		return (
+			<Link
+				to="/instances/$project/$name"
+				params={{
+					project: url.searchParams.get("project") ?? "default",
+					name: label,
+				}}
+				className="item-link"
+				onClick={(event) => event.stopPropagation()}
+			>
+				{content}
+			</Link>
+		);
+	const target = rest.length ? undefined : pages[kind];
+	if (!target) return <span title={path}>{label}</span>;
+	return (
+		<Link
+			to="/$"
+			params={{ _splat: target.page }}
+			search={{ [target.search ?? ""]: label } as never}
+			className="item-link"
+			onClick={(event) => event.stopPropagation()}
+		>
+			{content}
+		</Link>
+	);
+}
+
+export function formatTime(time: string | number): string {
+	const date = new Date(time);
+	const today = date.toDateString() === new Date().toDateString();
+	return date.toLocaleString([], {
+		...(!today && { month: "short", day: "numeric" }),
+		hour: "2-digit",
+		minute: "2-digit",
+		second: "2-digit",
+	});
+}
+
+export function formatDuration(milliseconds: number): string {
+	const seconds = Math.max(0, Math.round(milliseconds / 1000));
+	if (seconds < 60) return `${seconds}s`;
+	const minutes = Math.floor(seconds / 60);
+	return minutes < 60
+		? `${minutes}m ${seconds % 60}s`
+		: `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
+/** Marks the sidebar entry while a failed operation has not been looked at. */
+export function FailureDot() {
+	const unseen = useUnseenFailures();
+	if (!unseen) return null;
+	return (
+		<span
+			role="img"
+			aria-label={`${unseen} failed operations`}
+			title={`${unseen} failed operations`}
+			className="ml-auto size-1.5 shrink-0 rounded-full bg-destructive"
+		/>
+	);
+}

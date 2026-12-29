@@ -90,6 +90,7 @@ export function ConnectionStatus() {
 			message={content.message}
 			tone={content.tone}
 			icon={content.icon}
+			flush
 			hint={help.hint}
 			error={upgradeError}
 			details={

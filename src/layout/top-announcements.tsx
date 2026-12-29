@@ -1,13 +1,34 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useEffect, useRef } from "react";
 import { ConnectionStatus } from "./connection-status";
 import { ReadErrorBanner } from "./read-error-banner";
 
-/** The appointment bar at the top of the layout, above the header and page content. */
+/** The announcement bar across the top of the app, above the sidebar and the page. */
 export function TopAnnouncements() {
+	const ref = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		const el = ref.current;
+		if (!el) return;
+		const root = document.documentElement;
+		const measure = () => {
+			root.style.setProperty("--announcement-h", `${el.offsetHeight}px`);
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(el);
+		return () => {
+			observer.disconnect();
+			root.style.removeProperty("--announcement-h");
+		};
+	}, []);
 	return (
-		<div className="sticky top-2 z-40 mb-2 flex flex-col gap-2 empty:hidden">
+		<div
+			ref={ref}
+			data-announcement=""
+			className="sticky top-0 z-40 flex flex-col empty:hidden"
+		>
 			<ConnectionStatus />
 			<ReadErrorBanner />
 		</div>

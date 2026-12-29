@@ -86,6 +86,7 @@ export function ReadErrorBanner() {
 			}
 			message={text}
 			tone={active.stale ? "warning" : "danger"}
+			flush
 			hint={help.hint}
 			docs={help.docs}
 			actions={

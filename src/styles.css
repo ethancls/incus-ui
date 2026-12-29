@@ -1022,3 +1022,11 @@
     color: var(--link-github);
     }
 }
+
+/* The announcement bar spans the app, so the fixed sidebar starts below it. */
+@layer components {
+  .app-sidebar[data-slot="sidebar-container"] {
+    top: var(--announcement-h, 0px) !important;
+    height: calc(100svh - var(--announcement-h, 0px)) !important;
+    }
+}

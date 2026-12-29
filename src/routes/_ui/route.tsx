@@ -37,36 +37,38 @@ function AppFrame() {
 			<Toaster>
 				<ActivityToasts label={activityLabel} />
 				<SessionWatch />
-				<SidebarProvider
-					className="min-h-svh"
-					open={sidebar === "open"}
-					onOpenChange={(open) => setSidebar(open ? "open" : "closed")}
-					style={
-						{
-							"--header-height": "calc(var(--spacing) * 13)",
-							"--sidebar-width": "15rem",
-						} as React.CSSProperties
-					}
-				>
-					<a
-						href="#main-content"
-						tabIndex={0}
-						className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-100 focus:rounded-lg focus:bg-background focus:px-4 focus:py-3 focus:text-foreground focus:outline-2 focus:outline-ring"
+				<div className="flex min-h-svh w-full flex-col">
+					<TopAnnouncements />
+					<SidebarProvider
+						open={sidebar === "open"}
+						onOpenChange={(open) => setSidebar(open ? "open" : "closed")}
+						style={
+							{
+								"--header-height": "calc(var(--spacing) * 13)",
+								"--sidebar-width": "15rem",
+								minHeight: "calc(100svh - var(--announcement-h, 0px))",
+							} as React.CSSProperties
+						}
 					>
-						{t("Skip to main content")}
-					</a>
-					<UiSidebar />
-					<SidebarInset
-						id="main-content"
-						tabIndex={-1}
-						className="min-w-0 bg-transparent p-2 md:p-0 md:shadow-none!"
-					>
-						<TopAnnouncements />
-						<View>
-							<Outlet />
-						</View>
-					</SidebarInset>
-				</SidebarProvider>
+						<a
+							href="#main-content"
+							tabIndex={0}
+							className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-100 focus:rounded-lg focus:bg-background focus:px-4 focus:py-3 focus:text-foreground focus:outline-2 focus:outline-ring"
+						>
+							{t("Skip to main content")}
+						</a>
+						<UiSidebar />
+						<SidebarInset
+							id="main-content"
+							tabIndex={-1}
+							className="min-w-0 bg-transparent p-2 md:p-0 md:shadow-none!"
+						>
+							<View>
+								<Outlet />
+							</View>
+						</SidebarInset>
+					</SidebarProvider>
+				</div>
 			</Toaster>
 		</ProjectScope>
 	);

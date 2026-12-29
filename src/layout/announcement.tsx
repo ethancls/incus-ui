@@ -17,6 +17,7 @@ export function Announcement({
 	error,
 	docs,
 	actions,
+	flush,
 }: {
 	title: string;
 	/** The detail, already made readable. */
@@ -24,6 +25,8 @@ export function Announcement({
 	/** Warning is softer, for a connection that only stopped answering. */
 	tone?: "danger" | "warning" | "info";
 	icon?: ComponentType<{ className?: string }>;
+	/** Span the app edge to edge: no rounding, no side or top border. */
+	flush?: boolean;
 	/** A short piece of advice shown under the message. */
 	hint?: string;
 	/** Raw connection details, folded behind a toggle. */
@@ -40,7 +43,7 @@ export function Announcement({
 		<div
 			role="alert"
 			data-tone={tone}
-			className={`flex w-full flex-wrap items-start gap-x-3 gap-y-2 rounded-xl border px-4 py-3 text-sm ${palette.box}`}
+			className={`flex w-full flex-wrap items-start gap-x-3 gap-y-2 border px-4 py-3 text-sm ${flush ? "rounded-none border-x-0 border-t-0" : "rounded-xl"} ${palette.box}`}
 		>
 			<Icon className={`mt-0.5 size-5 shrink-0 ${palette.icon}`} />
 			<div className="min-w-0 flex-1 basis-64">

@@ -26,16 +26,16 @@ export function AuthScreen({
 		<div className="auth-screen relative min-h-svh">
 			<div
 				aria-hidden="true"
-				className="pointer-events-none relative h-52 overflow-hidden sm:h-64 md:h-80 lg:fixed lg:inset-0 lg:h-auto"
+				className="pointer-events-none absolute inset-0 overflow-hidden lg:fixed lg:inset-0"
 			>
 				<DitherLogo />
 			</div>
-			<main className="relative flex min-h-[calc(100svh-13rem)] min-w-0 flex-col gap-6 px-4 py-5 sm:min-h-[calc(100svh-16rem)] md:min-h-[calc(100svh-20rem)] lg:min-h-svh lg:w-1/2 lg:px-14 lg:py-28">
-				<div className="m-auto flex w-full max-w-sm flex-col gap-6">
+			<main className="relative flex min-h-svh min-w-0 flex-col gap-4 px-4 pt-52 pb-4 sm:pt-60 md:pt-80 lg:w-1/2 lg:px-14 lg:py-28">
+				<div className="m-auto flex w-full max-w-sm flex-col gap-5">
 					<div className="flex flex-col gap-3">
 						{back}
 						<header className="min-w-0">
-							<div className="flex items-center gap-2">
+							<div className="flex items-center gap-2 text-2xl">
 								<h1 className="font-heading text-2xl font-medium">
 									{t("Sign in")}
 								</h1>

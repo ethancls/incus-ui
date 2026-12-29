@@ -332,11 +332,17 @@
   .auth-screen .primary, .auth-screen .control {
     @apply pointer-coarse:h-11;
     }
-  .auth-screen .segmented-switch {
+  .auth-screen .auth-duration {
     @apply mt-0;
     }
-  .auth-screen .segmented-item {
-    @apply h-9 pointer-coarse:h-11;
+  .auth-screen .preference-trigger {
+    @apply border-0 bg-transparent;
+    color: var(--muted-foreground);
+    }
+  .auth-screen .preference-trigger:is(:hover, :focus-visible, [data-popup-open]),
+  .auth-screen .preference-trigger:is(:hover, :focus-visible, [data-popup-open]) :is(svg, .glyph) {
+    background-color: transparent;
+    color: var(--primary);
     }
   .auth-screen .auth-method {
     @apply inline-flex h-9 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-transparent px-3 text-sm font-medium whitespace-nowrap outline-none transition-[color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background pointer-coarse:h-11;
@@ -358,6 +364,9 @@
   .auth-screen .auth-step {
     @apply flex flex-1 items-center gap-2 last:flex-none;
     }
+  .auth-screen .auth-step-button {
+    @apply grid size-7 shrink-0 cursor-pointer place-items-center rounded-full outline-none transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-95 pointer-coarse:size-9;
+    }
   .auth-screen .auth-step-dot {
     @apply grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-medium tabular-nums transition-colors duration-200;
     background-color: var(--muted);
@@ -366,6 +375,10 @@
   .auth-screen .auth-step-line {
     @apply h-px flex-1 rounded-full;
     background-color: var(--muted);
+    }
+  .auth-screen .auth-step[data-state="upcoming"] .auth-step-button:is(:hover, :focus-visible) .auth-step-dot {
+    background-color: color-mix(in oklab, var(--primary) 18%, var(--muted));
+    color: var(--primary);
     }
   .auth-screen .auth-step[data-state="done"] .auth-step-dot,
   .auth-screen .auth-step[data-state="current"] .auth-step-dot {
@@ -557,10 +570,14 @@
     color: var(--primary-soft);
     }
   .info-button {
-    @apply inline-grid size-5 cursor-pointer place-items-center rounded-full align-middle text-(--faint) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 data-popup-open:text-foreground;
+    @apply inline-grid shrink-0 cursor-pointer place-items-center rounded-full align-middle text-(--faint) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 data-popup-open:text-foreground;
+    width: max(1.25rem, 1.15em);
+    height: max(1.25rem, 1.15em);
+    line-height: 1;
     }
   .info-button svg {
-    @apply size-3.5;
+    width: max(0.875rem, 0.8em);
+    height: max(0.875rem, 0.8em);
     }
   .vem-sidebar-branch-chevron {
     display: none;

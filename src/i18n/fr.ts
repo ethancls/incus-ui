@@ -1109,14 +1109,12 @@ export const fr: Record<MessageKey, string> = {
 	"Signing in…": "Connexion…",
 	"The browser did not keep the sign-in cookie.":
 		"Le navigateur n'a pas conservé le cookie de connexion.",
-	"The browser presented no certificate, and the trust token is now used up.":
-		"Le navigateur n'a présenté aucun certificat, et le jeton de confiance est désormais consommé.",
+	"The browser presented no certificate. It must connect straight to Incus, without a proxy that ends TLS; the trust token is now used up.":
+		"Le navigateur n'a présenté aucun certificat : il doit se connecter directement à Incus, sans proxy qui termine TLS. Le jeton de confiance est désormais consommé.",
 	"The server refused this token. It has expired or its certificate is not trusted.":
 		"Le serveur a refusé ce jeton. Il a expiré ou son certificat n'est pas approuvé.",
 	"The server refused this trust token.":
 		"Le serveur a refusé ce jeton de confiance.",
-	"This browser stays signed in until the token expires.":
-		"Ce navigateur reste connecté jusqu'à l'expiration du jeton.",
 	"This is not an access token.": "Ce n'est pas un jeton d'accès.",
 	"This server offers no method this page can use.":
 		"Ce serveur ne propose aucun moyen que cette page sache utiliser.",
@@ -1134,6 +1132,16 @@ export const fr: Record<MessageKey, string> = {
 	"This gives your command line full access. If its certificate is already trusted, the token still works.":
 		"Cela donne à votre ligne de commande un accès complet. Si son certificat est déjà approuvé, le jeton fonctionne quand même.",
 	"Paste the token it prints:": "Collez le jeton affiché :",
+	"token lifetime": "durée du jeton",
+	"importing a browser certificate": "l'import d'un certificat navigateur",
+	"The command prints a token valid for this time. The browser must sign in again once it expires.":
+		"La commande imprime un jeton valable pendant cette durée. Le navigateur devra se reconnecter une fois qu'il a expiré.",
+	"Chrome and Edge: Settings → Privacy and security → Security → Manage certificates → Import.":
+		"Chrome et Edge : Paramètres → Confidentialité et sécurité → Sécurité → Gérer les certificats → Importer.",
+	"Firefox: Settings → Privacy & Security → Certificates → View Certificates → Import.":
+		"Firefox : Paramètres → Vie privée et sécurité → Certificats → Afficher les certificats → Importer.",
+	"The password is the one chosen when bundling the file, empty if none.":
+		"Le mot de passe est celui choisi lors de la création du fichier, vide s'il n'y en a pas.",
 	"Token lifetime": "Durée du jeton",
 	Previous: "Précédent",
 	"Step {step} of {total}": "Étape {step} sur {total}",

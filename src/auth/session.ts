@@ -173,7 +173,7 @@ export async function trustBrowser(token: string): Promise<void> {
 	if (body?.error?.includes("No client certificate"))
 		throw new Error(
 			translate(
-				"The browser presented no certificate, and the trust token is now used up.",
+				"The browser presented no certificate. It must connect straight to Incus, without a proxy that ends TLS; the trust token is now used up.",
 			),
 		);
 	throw new Error(failure(response, body));

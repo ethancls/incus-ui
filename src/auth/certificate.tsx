@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useT } from "@/i18n";
-import { Glyph, Segmented } from "@/layout/controls";
+import { Glyph, Info, Segmented } from "@/layout/controls";
 import { CheckMarkIcon } from "@/layout/icons";
 import { AuthScreen, Unreachable } from "./screen";
 import {
@@ -27,6 +27,12 @@ const bundleKey =
 	"openssl pkcs12 -export -inkey incus-ui.key -in incus-ui.crt -out incus-ui.pfx";
 
 type Way = "token" | "certificate";
+
+interface WizardStep {
+	title: string;
+	body: ReactNode;
+	info?: ReactNode;
+}
 
 export function CertificateSignIn({
 	session,
@@ -73,19 +79,10 @@ export function CertificateSignIn({
 		setUntrusted(false);
 		setStep(next);
 	};
-	const steps = [
+	const steps: WizardStep[] = [
 		{
 			title: t("Create a certificate on your computer."),
-			body: (
-				<>
-					<p className="text-muted-foreground">
-						{t(
-							"Only works when the browser connects straight to Incus, without a proxy that ends TLS.",
-						)}
-					</p>
-					<Command value={createKey} />
-				</>
-			),
+			body: <Command value={createKey} />,
 		},
 		{
 			title: t("Bundle it for the browser."),
@@ -101,6 +98,25 @@ export function CertificateSignIn({
 		},
 		{
 			title: t("Import incus-ui.pfx into the browser."),
+			info: (
+				<Info about="importing a browser certificate" page="authentication/">
+					<p>
+						{t(
+							"Chrome and Edge: Settings → Privacy and security → Security → Manage certificates → Import.",
+						)}
+					</p>
+					<p>
+						{t(
+							"Firefox: Settings → Privacy & Security → Certificates → View Certificates → Import.",
+						)}
+					</p>
+					<p>
+						{t(
+							"The password is the one chosen when bundling the file, empty if none.",
+						)}
+					</p>
+				</Info>
+			),
 			body: (
 				<p className="text-muted-foreground">
 					{t("Then restart the browser.")}
@@ -126,9 +142,16 @@ export function CertificateSignIn({
 						done={enter}
 					/>
 					{untrusted && (
-						<p role="alert" className="text-destructive">
-							{t("This browser is not trusted yet.")}
-						</p>
+						<div role="alert" className="flex flex-col gap-1">
+							<p className="text-destructive">
+								{t("This browser is not trusted yet.")}
+							</p>
+							<p className="text-xs text-muted-foreground">
+								{t(
+									"Only works when the browser connects straight to Incus, without a proxy that ends TLS.",
+								)}
+							</p>
+						</div>
 					)}
 				</>
 			),
@@ -139,7 +162,7 @@ export function CertificateSignIn({
 	const last = active === steps.length - 1;
 	return (
 		<AuthScreen server={session.title} back={back}>
-			<div className="flex flex-col gap-5">
+			<div className="flex flex-col gap-4">
 				{tokens && (
 					<Segmented<Way>
 						label={t("Sign-in method")}
@@ -152,7 +175,7 @@ export function CertificateSignIn({
 					/>
 				)}
 				{shown === "token" ? (
-					<section className="flex flex-col gap-4 text-sm">
+					<section className="flex flex-col gap-3 text-sm">
 						<div className="flex flex-col gap-3">
 							<p>{t("On the Incus server, run:")}</p>
 							<TokenLifetimeSelect value={lifetime} onChange={setLifetime} />
@@ -165,13 +188,10 @@ export function CertificateSignIn({
 							submit={signInWithToken}
 							done={enter}
 						/>
-						<p className="text-muted-foreground">
-							{t("This browser stays signed in until the token expires.")}
-						</p>
 					</section>
 				) : (
-					<section className="flex flex-col gap-4 text-sm">
-						<div className="flex flex-col gap-4">
+					<section className="flex flex-col gap-3 text-sm">
+						<div className="flex flex-col gap-3">
 							<ol className="auth-steps" aria-label={t("Steps")}>
 								{steps.map((item, index) => (
 									<li
@@ -184,29 +204,38 @@ export function CertificateSignIn({
 													? "current"
 													: "upcoming"
 										}
-										aria-label={t("Step {step} of {total}", {
-											step: index + 1,
-											total: steps.length,
-										})}
-										aria-current={index === active ? "step" : undefined}
 									>
-										<span className="auth-step-dot" aria-hidden="true">
-											{index < active ? (
-												<CheckMarkIcon className="size-3.5" />
-											) : (
-												index + 1
-											)}
-										</span>
+										<button
+											type="button"
+											className="auth-step-button"
+											aria-current={index === active ? "step" : undefined}
+											aria-label={`${t("Step {step} of {total}", {
+												step: index + 1,
+												total: steps.length,
+											})}: ${item.title}`}
+											onClick={() => move(index)}
+										>
+											<span className="auth-step-dot" aria-hidden="true">
+												{index < active ? (
+													<CheckMarkIcon className="size-3.5" />
+												) : (
+													index + 1
+												)}
+											</span>
+										</button>
 										{index < steps.length - 1 && (
 											<span className="auth-step-line" aria-hidden="true" />
 										)}
 									</li>
 								))}
 							</ol>
-							<div className="flex flex-col gap-2.5">
-								<h2 className="text-sm font-medium text-foreground">
-									{current.title}
-								</h2>
+							<div className="flex flex-col gap-2">
+								<div className="flex items-center gap-1.5">
+									<h2 className="text-sm font-medium text-foreground">
+										{current.title}
+									</h2>
+									{current.info}
+								</div>
 								{current.body}
 							</div>
 						</div>

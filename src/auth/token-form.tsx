@@ -3,7 +3,7 @@
 
 import { type FormEvent, Fragment, useState } from "react";
 import { useT } from "@/i18n";
-import { Copy, Segmented } from "@/layout/controls";
+import { Copy, Info, Segmented } from "@/layout/controls";
 
 /** How long the access token printed by `incus remote get-client-token` stays valid. */
 export type TokenLifetime = "1h" | "8h" | "24h" | "168h";
@@ -26,9 +26,21 @@ export function TokenLifetimeSelect({
 	const t = useT();
 	return (
 		<div className="flex flex-col gap-1.5">
-			<span className="text-xs text-muted-foreground">
-				{t("Token lifetime")}
-			</span>
+			<div className="flex items-center gap-1">
+				<span className="text-xs text-muted-foreground">
+					{t("Token lifetime")}
+				</span>
+				<Info
+					about="token lifetime"
+					page="authentication/#authentication-tls-jwt"
+				>
+					<p>
+						{t(
+							"The command prints a token valid for this time. The browser must sign in again once it expires.",
+						)}
+					</p>
+				</Info>
+			</div>
 			<Segmented<TokenLifetime>
 				label={t("Token lifetime")}
 				value={value}

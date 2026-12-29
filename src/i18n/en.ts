@@ -630,6 +630,7 @@ export const en = [
 	"Push image",
 	"Push to server",
 	"Pushed to",
+	"Random name",
 	"Read metrics",
 	"Reading",
 	"Ready",

@@ -6,6 +6,7 @@ import { useSidebar } from "@hyecompany/vem-ui";
 import { useNavigate } from "@tanstack/react-router";
 import {
 	type KeyboardEvent,
+	type ReactNode,
 	useEffect,
 	useMemo,
 	useRef,
@@ -270,7 +271,7 @@ function SearchPanel({
 	);
 }
 
-export function SidebarSearch() {
+export function SidebarSearch({ children }: { children?: ReactNode }) {
 	const t = useT();
 	const [open, setOpen] = useState(false);
 	const { isMobile, setOpenMobile, state } = useSidebar();
@@ -321,6 +322,7 @@ export function SidebarSearch() {
 				) : (
 					trigger
 				)}
+				{children}
 			</div>
 			{open && (
 				<SearchPanel

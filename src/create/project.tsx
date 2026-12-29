@@ -7,7 +7,7 @@ import { Checkbox, Info } from "@/layout/controls";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { create, path } from "./api.ts";
 import { useLead } from "./common.ts";
-import { Advanced, Field, Form, Input } from "./form.tsx";
+import { Advanced, Field, Form, Input, NameInput } from "./form.tsx";
 
 const features = [
 	["features.images", "Own images", true],
@@ -48,8 +48,7 @@ export function ProjectForm() {
 			}}
 		>
 			<Field label={t("Name")}>
-				<Input
-					required
+				<NameInput
 					pattern="[a-zA-Z0-9\-]+"
 					data-hint={t("Letters, digits and hyphens")}
 					maxLength={63}

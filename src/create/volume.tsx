@@ -13,6 +13,7 @@ import {
 	Field,
 	Form,
 	Input,
+	NameInput,
 	NumberInput,
 	useProject,
 } from "./form.tsx";
@@ -52,8 +53,7 @@ export function VolumeForm() {
 			}}
 		>
 			<Field label={t("Name")}>
-				<Input
-					required
+				<NameInput
 					pattern="[^\/\s]+"
 					data-hint={t("No spaces or slashes")}
 					value={name}

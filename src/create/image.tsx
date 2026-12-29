@@ -115,6 +115,7 @@ export function ImageForm() {
 					/>
 					<ImagePicker
 						options={options}
+						remote
 						error={remote.error}
 						value={image}
 						onChange={setImage}

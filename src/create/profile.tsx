@@ -19,6 +19,7 @@ import {
 	Field,
 	Form,
 	Input,
+	NameInput,
 	NumberInput,
 	Row,
 	TextArea,
@@ -72,8 +73,7 @@ export function ProfileForm() {
 			}}
 		>
 			<Field label={t("Name")}>
-				<Input
-					required
+				<NameInput
 					pattern="[^\/\s]+"
 					data-hint={t("No spaces or slashes")}
 					value={name}

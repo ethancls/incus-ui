@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { create, path } from "./api.ts";
 import { useLead } from "./common.ts";
-import { Choose, Field, Form, Input } from "./form.tsx";
+import { Choose, Field, Form, Input, NameInput } from "./form.tsx";
 
 export function IntegrationForm() {
 	const t = useT();
@@ -26,8 +26,7 @@ export function IntegrationForm() {
 			}}
 		>
 			<Field label={t("Name")}>
-				<Input
-					required
+				<NameInput
 					maxLength={63}
 					pattern="[a-zA-Z][a-zA-Z0-9_.\-]*"
 					data-hint={t(

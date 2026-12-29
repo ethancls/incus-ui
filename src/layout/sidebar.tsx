@@ -25,6 +25,7 @@ import logo from "@/assets/logo.svg";
 import { useClustered } from "@/cluster/api";
 import { useNewCreate } from "@/create/button";
 import { useT } from "@/i18n";
+import { Hint } from "@/layout/controls";
 import { useMonitor } from "@/monitoring/monitor";
 import {
 	AccessIcon,
@@ -44,8 +45,8 @@ import {
 	IntegrationsIcon,
 	MachineIcon,
 	NetworksIcon,
+	NewIcon,
 	OverviewIcon,
-	PlusIcon,
 	ProfilesIcon,
 	ProjectIcon,
 	ServerIcon,
@@ -250,45 +251,37 @@ function NavigationEntry({
 function NewEntry() {
 	const t = useT();
 	const { pathname } = useLocation();
-	const { isMobile, setOpenMobile } = useSidebar();
+	const { isMobile, setOpenMobile, state } = useSidebar();
 	const active = pathname === "/new" || pathname.startsWith("/new/");
 	const openNew = useNewCreate(() => {
 		if (isMobile) setOpenMobile(false);
 	});
 	return (
-		<SidebarMenuItem>
-			<SidebarMenuButton
-				role="link"
-				className="primary new-entry w-full justify-start! gap-0! px-2.5! text-primary-foreground! group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center! [&_svg]:text-primary-foreground!"
-				isActive={active}
-				aria-current={active ? "page" : undefined}
+		<Hint
+			text={t("New")}
+			side={state === "collapsed" && !isMobile ? "right" : "bottom"}
+		>
+			<Link
+				to="/new"
 				aria-label={t("New")}
-				tooltip={t("New")}
-				render={
-					<Link
-						to="/new"
-						onClick={(event) => {
-							if (
-								event.metaKey ||
-								event.ctrlKey ||
-								event.shiftKey ||
-								event.altKey ||
-								event.button !== 0
-							)
-								return;
-							event.preventDefault();
-							openNew();
-						}}
-					/>
-				}
+				aria-current={active ? "page" : undefined}
+				className="primary new-entry"
+				onClick={(event) => {
+					if (
+						event.metaKey ||
+						event.ctrlKey ||
+						event.shiftKey ||
+						event.altKey ||
+						event.button !== 0
+					)
+						return;
+					event.preventDefault();
+					openNew();
+				}}
 			>
-				<PlusIcon />
-				<span className="group-data-[collapsible=icon]:hidden">{t("New")}</span>
-				<kbd className="ml-auto grid size-5 place-items-center rounded-[5px] border border-white/35 font-sans text-[11px] leading-none group-data-[collapsible=icon]:hidden pointer-coarse:hidden">
-					N
-				</kbd>
-			</SidebarMenuButton>
-		</SidebarMenuItem>
+				<NewIcon className="size-[18px]" />
+			</Link>
+		</Hint>
 	);
 }
 
@@ -318,9 +311,11 @@ export function UiSidebar() {
 					)}
 				</div>
 			</SidebarHeader>
-			<SidebarSearch />
+			<SidebarSearch>
+				<NewEntry />
+			</SidebarSearch>
 			<SidebarContent>
-				{groups.map(({ label, items }, index) => (
+				{groups.map(({ label, items }) => (
 					<SidebarGroup key={label ?? "main"} className="not-first:pt-2">
 						{label && (
 							<SidebarGroupLabel className="font-normal">
@@ -329,7 +324,6 @@ export function UiSidebar() {
 						)}
 						<nav aria-label={label ? t(label) : t("Main navigation")}>
 							<SidebarMenu>
-								{index === 0 && <NewEntry />}
 								{items.map((item) => (
 									<NavigationEntry
 										key={item.route}

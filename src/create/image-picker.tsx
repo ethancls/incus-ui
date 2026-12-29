@@ -5,7 +5,9 @@ import { Skeleton } from "@hyecompany/vem-ui";
 import { useEffect, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { CheckMarkIcon, SearchIcon } from "@/layout/icons";
+import { OsLogo } from "./os-logo.tsx";
 import {
+	IMAGE_SERVER,
 	type InstanceType,
 	type RemoteImage,
 	readRemoteImages,
@@ -15,6 +17,8 @@ export interface ImageOption {
 	id: string;
 	name: string;
 	note: string;
+	/** The distribution, for its logo. */
+	os?: string;
 	/** Other names the image answers to, such as debian/13. */
 	aliases?: string[];
 }
@@ -47,6 +51,7 @@ export const remoteOptions = (
 		.map((image) => ({
 			id: image.alias,
 			aliases: image.aliases,
+			os: image.os,
 			name: translate("{os} {release}", {
 				os: image.os,
 				release: image.release,
@@ -57,11 +62,14 @@ export const remoteOptions = (
 export function ImagePicker({
 	options,
 	error,
+	remote = false,
 	value,
 	onChange,
 }: {
 	options: ImageOption[] | undefined;
 	error?: string;
+	/** The options come from the public image server, which is then named. */
+	remote?: boolean;
 	value: string;
 	onChange(id: string): void;
 }) {
@@ -114,7 +122,7 @@ export function ImagePicker({
 					</p>
 				) : (
 					<div className="grid gap-1 sm:grid-cols-2">
-						{shown.map(({ id, name, note }) => (
+						{shown.map(({ id, name, note, os }) => (
 							<label
 								key={id}
 								className="group/image row flex min-h-11 min-w-0 cursor-pointer items-center gap-3 px-2.5 py-1.5 has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-ring/60"
@@ -126,6 +134,7 @@ export function ImagePicker({
 									checked={value === id}
 									onChange={() => onChange(id)}
 								/>
+								<OsLogo os={os} />
 								<span className="min-w-0 leading-tight">
 									<span className="block truncate">{name}</span>
 									{note && (
@@ -140,6 +149,19 @@ export function ImagePicker({
 					</div>
 				)}
 			</div>
+			{remote && (
+				<p className="flex h-9 items-center gap-1.5 border-t px-3 text-[13px] text-muted-foreground">
+					{t("Source")}
+					<a
+						href={IMAGE_SERVER}
+						target="_blank"
+						rel="noreferrer"
+						className="truncate text-foreground underline-offset-4 hover:underline"
+					>
+						{new URL(IMAGE_SERVER).host}
+					</a>
+				</p>
+			)}
 		</fieldset>
 	);
 }

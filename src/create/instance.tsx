@@ -26,6 +26,7 @@ import {
 	Form,
 	Input,
 	Label,
+	NameInput,
 	NumberInput,
 	Row,
 	TextArea,
@@ -93,6 +94,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 					?.filter((item) => item.type === type)
 					.map((item) => ({
 						id: item.fingerprint,
+						os: item.properties?.os,
 						name:
 							item.aliases?.[0]?.name ||
 							item.properties?.description ||
@@ -230,8 +232,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 			}}
 		>
 			<Field label={t("Name")}>
-				<Input
-					required
+				<NameInput
 					pattern={NAME}
 					data-hint={t(NAME_HINT)}
 					maxLength={63}
@@ -303,6 +304,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				) : (
 					<ImagePicker
 						options={options}
+						remote={source === "remote"}
 						error={source === "remote" ? remote.error : local.error}
 						value={image}
 						onChange={setImage}

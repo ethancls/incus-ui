@@ -5,7 +5,14 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { create, path } from "./api.ts";
 import { useLead } from "./common.ts";
-import { Field, Form, Input, TextArea, useProject } from "./form.tsx";
+import {
+	Field,
+	Form,
+	Input,
+	NameInput,
+	TextArea,
+	useProject,
+} from "./form.tsx";
 
 export function AddressSetForm() {
 	const t = useT();
@@ -34,8 +41,7 @@ export function AddressSetForm() {
 			}}
 		>
 			<Field label={t("Name")}>
-				<Input
-					required
+				<NameInput
 					maxLength={63}
 					pattern="[a-zA-Z][a-zA-Z0-9_.\-]*"
 					data-hint={t(

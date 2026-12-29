@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { create, path } from "./api.ts";
 import { useLead } from "./common.ts";
-import { Field, Form, Input, useProject } from "./form.tsx";
+import { Field, Form, Input, NameInput, useProject } from "./form.tsx";
 
 export function AclForm() {
 	const t = useT();
@@ -27,8 +27,7 @@ export function AclForm() {
 			}}
 		>
 			<Field label={t("Name")}>
-				<Input
-					required
+				<NameInput
 					maxLength={63}
 					pattern="[a-zA-Z][a-zA-Z0-9_.\-]*"
 					data-hint={t(

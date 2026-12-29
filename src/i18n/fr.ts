@@ -696,6 +696,7 @@ export const fr: Record<MessageKey, string> = {
 	"Push image": "Envoyer l'image",
 	"Push to server": "Envoyer vers le serveur",
 	"Pushed to": "Envoyée vers",
+	"Random name": "Nom aléatoire",
 	"Read metrics": "Lire les métriques",
 	Reading: "Lecture",
 	Ready: "Prêt",

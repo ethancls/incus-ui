@@ -12,6 +12,7 @@ import {
 	Field,
 	Form,
 	Input,
+	NameInput,
 	NumberInput,
 	TextArea,
 } from "./form.tsx";
@@ -68,8 +69,7 @@ export function PoolForm() {
 			}}
 		>
 			<Field label={t("Name")}>
-				<Input
-					required
+				<NameInput
 					pattern="[a-zA-Z0-9._\-]+"
 					data-hint={t("Letters, digits, dots, hyphens and underscores")}
 					value={name}

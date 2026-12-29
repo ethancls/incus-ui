@@ -199,6 +199,9 @@
   .field-input {
     @apply h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none transition-colors duration-150 placeholder:text-(--faint) focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50 pointer-coarse:h-11 pointer-coarse:text-base;
     }
+  .name-input .field-input {
+    @apply pr-11 pointer-coarse:pr-12;
+    }
   .control {
     @apply inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-sm whitespace-nowrap outline-none transition-[background-color,border-color,transform] duration-150;
     }

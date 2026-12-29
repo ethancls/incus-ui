@@ -14,6 +14,7 @@ import {
 	Field,
 	Form,
 	Input,
+	NameInput,
 	NumberInput,
 	useProject,
 } from "./form.tsx";
@@ -120,8 +121,7 @@ export function BucketForm() {
 			}}
 		>
 			<Field label={t("Name")}>
-				<Input
-					required
+				<NameInput
 					minLength={3}
 					maxLength={63}
 					pattern="[a-z0-9][a-z0-9.\-]+[a-z0-9]"

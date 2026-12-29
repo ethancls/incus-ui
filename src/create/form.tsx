@@ -16,11 +16,12 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { useT } from "@/i18n";
-import { Glyph, Select } from "@/layout/controls";
-import { UploadIcon } from "@/layout/icons";
+import { Glyph, Hint, Select } from "@/layout/controls";
+import { DiceIcon, UploadIcon } from "@/layout/icons";
 import { formatBytes } from "@/monitoring/format";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { type Progress, path, type Report, useList } from "./api.ts";
+import { randomName } from "./random-name.ts";
 import { cancelCreate, useCreatePresets, useMarkClean } from "./store.ts";
 
 /** Ties a control to the label shown above it. */
@@ -104,6 +105,37 @@ export const Input = (props: ComponentProps<"input">) => (
 		className="field-input"
 	/>
 );
+
+/** The name of a new item, with a button that makes one up. */
+export function NameInput(props: ComponentProps<"input">) {
+	const t = useT();
+	const frame = useRef<HTMLDivElement>(null);
+	const generate = () => {
+		const input = frame.current?.querySelector("input");
+		if (!input) return;
+		// Goes through the field itself, so it counts as typing for the form.
+		Object.getOwnPropertyDescriptor(
+			HTMLInputElement.prototype,
+			"value",
+		)?.set?.call(input, randomName());
+		input.dispatchEvent(new Event("input", { bubbles: true }));
+	};
+	return (
+		<div ref={frame} className="name-input relative">
+			<Input required {...props} />
+			<Hint text={t("Random name")}>
+				<button
+					type="button"
+					aria-label={t("Random name")}
+					onClick={generate}
+					className="icon-button absolute! top-0.5 right-0.5 size-8! pointer-coarse:size-10!"
+				>
+					<DiceIcon className="size-[18px]" />
+				</button>
+			</Hint>
+		</div>
+	);
+}
 
 /** A text field for numbers: no spinners, and a comma works as a decimal point. */
 export function NumberInput({

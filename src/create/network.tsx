@@ -11,6 +11,7 @@ import {
 	Field,
 	Form,
 	Input,
+	NameInput,
 	NumberInput,
 	useProject,
 } from "./form.tsx";
@@ -115,8 +116,7 @@ export function NetworkForm() {
 			}}
 		>
 			<Field label={t("Name")}>
-				<Input
-					required
+				<NameInput
 					maxLength={bridged ? 15 : 63}
 					pattern="[a-zA-Z][a-zA-Z0-9_.\-]*"
 					data-hint={t(

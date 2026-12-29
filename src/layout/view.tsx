@@ -51,7 +51,7 @@ export function View({ children }: { children: ReactNode }) {
 		useProjectScope();
 	return (
 		<HeaderContext.Provider value={headerTarget}>
-			<header className="flex h-(--header-height) shrink-0 items-center gap-2">
+			<header className="view-header flex h-(--header-height) shrink-0 items-center gap-2">
 				<div className="flex min-w-0 w-full items-center gap-1 px-2">
 					<ShortcutButton
 						label={t("Toggle navigation")}

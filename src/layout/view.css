@@ -23,3 +23,20 @@
 		--incus-project-selector-popup-width: 18rem;
 	}
 }
+
+/* Everything in the header row is one height: 36 px, or 44 px under a finger. */
+.view-header :is(.control, .primary, .icon-button),
+.incus-app-project-selector [data-slot="input-group"] {
+	height: 2.25rem;
+}
+
+@media (pointer: coarse) {
+	.view-header :is(.control, .primary, .icon-button),
+	.incus-app-project-selector [data-slot="input-group"] {
+		height: 2.75rem;
+	}
+
+	.view-header .icon-button {
+		width: 2.75rem;
+	}
+}

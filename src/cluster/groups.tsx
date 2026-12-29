@@ -128,13 +128,11 @@ export function GroupDialog({
 				{loaded.error ? <Failure>{loaded.error}</Failure> : <Lines />}
 			</Drawer>
 		);
-	const source = loaded.data?.data ?? initial;
-	const etag = loaded.data?.etag ?? "";
+	const source = loaded.data ?? initial;
 	return (
 		<GroupForm
 			key={source?.name}
 			source={source}
-			etag={etag}
 			members={members}
 			onClose={onClose}
 			onDone={onDone}
@@ -144,13 +142,11 @@ export function GroupDialog({
 
 function GroupForm({
 	source,
-	etag,
 	members,
 	onClose,
 	onDone,
 }: {
 	source?: Group;
-	etag: string;
 	members: Member[];
 	onClose(): void;
 	onDone(): void;
@@ -180,15 +176,11 @@ function GroupForm({
 				if (!next.name) throw new Error(t("Name is required."));
 				if (source) {
 					if (next.name !== source.name) {
-						await putGroup(
-							source.name,
-							{
-								description: next.description,
-								members: next.members,
-								config: next.config,
-							},
-							etag,
-						);
+						await putGroup(source.name, {
+							description: next.description,
+							members: next.members,
+							config: next.config,
+						});
 						await renameGroup(source.name, next.name);
 					} else {
 						const change: Partial<
@@ -201,7 +193,7 @@ function GroupForm({
 						if (!sameConfig(next.config, source.config ?? {}))
 							change.config = next.config;
 						if (Object.keys(change).length)
-							await patchGroup(source.name, change, etag);
+							await patchGroup(source.name, change);
 					}
 				} else await createGroup(next);
 				onDone();

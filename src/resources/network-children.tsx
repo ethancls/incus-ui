@@ -136,7 +136,8 @@ function listColumns<T extends Forward>(): Column<T>[] {
 			key: "ports",
 			label: "Ports",
 			value: (r) =>
-				r.ports?.map((port) => port.listen_port).join(", ") || translate("None"),
+				r.ports?.map((port) => port.listen_port).join(", ") ||
+				translate("None"),
 		},
 		{
 			key: "description",

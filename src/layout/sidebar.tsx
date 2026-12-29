@@ -241,7 +241,7 @@ function NewEntry() {
 		<SidebarMenuItem>
 			<SidebarMenuButton
 				role="link"
-				className="primary new-entry w-full group-data-[collapsible=icon]:size-9!"
+				className="primary new-entry w-full text-primary-foreground! group-data-[collapsible=icon]:size-9! [&_svg]:text-primary-foreground!"
 				isActive={active}
 				aria-current={active ? "page" : undefined}
 				tooltip={t("New")}

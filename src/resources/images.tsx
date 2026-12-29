@@ -53,7 +53,9 @@ const columns: Column<Image>[] = [
 		key: "type",
 		label: "Type",
 		value: (image) =>
-			image.type === "container" ? translate("Container") : translate("Virtual machine"),
+			image.type === "container"
+				? translate("Container")
+				: translate("Virtual machine"),
 	},
 	{ key: "architecture", label: "Architecture", value: (i) => i.architecture },
 	{
@@ -65,7 +67,11 @@ const columns: Column<Image>[] = [
 	},
 	{ key: "aliases", label: "Aliases", value: aliases },
 	projectColumn(),
-	{ key: "cached", label: "Cached", value: (i) => (i.cached ? translate("Yes") : translate("No")) },
+	{
+		key: "cached",
+		label: "Cached",
+		value: (i) => (i.cached ? translate("Yes") : translate("No")),
+	},
 	dateColumn("Uploaded", (image) => image.uploaded_at),
 ];
 

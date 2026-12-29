@@ -118,7 +118,9 @@ export function NetworkForm() {
 					required
 					maxLength={bridged ? 15 : 63}
 					pattern="[a-zA-Z][a-zA-Z0-9_.\-]*"
-					data-hint={t("Letters, digits, dots, hyphens and underscores, starting with a letter")}
+					data-hint={t(
+						"Letters, digits, dots, hyphens and underscores, starting with a letter",
+					)}
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>

@@ -60,6 +60,7 @@ export function Status({
 	/** Words to show instead of the state itself. */
 	children?: ReactNode;
 }) {
+	useT();
 	return (
 		<span
 			aria-live="polite"

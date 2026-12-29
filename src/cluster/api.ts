@@ -4,7 +4,6 @@
 import { useEffect, useState } from "react";
 import { json, list, run } from "@/instance/api";
 import { request } from "@/monitoring/api";
-import { readTagged } from "@/resources/editing/api";
 
 export interface Member {
 	server_name: string;
@@ -52,11 +51,11 @@ export const readMembers = (signal?: AbortSignal) =>
 export const readGroups = (signal?: AbortSignal) =>
 	list<Group>("/1.0/cluster/groups?recursion=1", signal);
 
-export const readMember = (name: string, signal?: AbortSignal) =>
-	readTagged<Member>(memberPath(name), signal);
+export const readMember = async (name: string, signal?: AbortSignal) =>
+	(await request<Member>(memberPath(name), { signal })).metadata;
 
-export const readGroup = (name: string, signal?: AbortSignal) =>
-	readTagged<Group>(groupPath(name), signal);
+export const readGroup = async (name: string, signal?: AbortSignal) =>
+	(await request<Group>(groupPath(name), { signal })).metadata;
 
 /** A member that does not answer keeps its row, without figures. */
 export async function readUsage(signal: AbortSignal): Promise<MemberUsage[]> {
@@ -102,23 +101,11 @@ export type MemberChange = Pick<
 	"config" | "description" | "failure_domain" | "groups" | "roles"
 >;
 
-const tagged = (path: string, method: string, body: unknown, etag = "") =>
-	run(path, {
-		...json(method, body),
-		headers: {
-			"Content-Type": "application/json",
-			...(etag && { "If-Match": etag }),
-		},
-	});
+export const putMember = (name: string, change: MemberChange) =>
+	run(memberPath(name), json("PUT", change));
 
-export const putMember = (name: string, change: MemberChange, etag = "") =>
-	tagged(memberPath(name), "PUT", change, etag);
-
-export const patchMember = (
-	name: string,
-	change: Partial<MemberChange>,
-	etag = "",
-) => tagged(memberPath(name), "PATCH", change, etag);
+export const patchMember = (name: string, change: Partial<MemberChange>) =>
+	run(memberPath(name), json("PATCH", change));
 
 export const renameMember = (name: string, next: string) =>
 	run(memberPath(name), json("POST", { server_name: next }));
@@ -186,14 +173,12 @@ export const createGroup = (group: Omit<Group, "used_by">) =>
 export const putGroup = (
 	name: string,
 	group: Omit<Group, "name" | "used_by">,
-	etag = "",
-) => tagged(groupPath(name), "PUT", group, etag);
+) => run(groupPath(name), json("PUT", group));
 
 export const patchGroup = (
 	name: string,
 	change: Partial<Omit<Group, "name" | "used_by">>,
-	etag = "",
-) => tagged(groupPath(name), "PATCH", change, etag);
+) => run(groupPath(name), json("PATCH", change));
 
 export const renameGroup = (name: string, next: string) =>
 	run(groupPath(name), json("POST", { name: next }));

@@ -288,7 +288,9 @@ export function SidebarSearch() {
 			onClick={() => setOpen(true)}
 		>
 			<SearchIcon className="size-[18px]" />
-			{!collapsed && <span className="search-trigger-label">{t("Search")}</span>}
+			{!collapsed && (
+				<span className="search-trigger-label">{t("Search")}</span>
+			)}
 			{!collapsed && (
 				<kbd className="search-trigger-key">{shortcutLabel()}</kbd>
 			)}

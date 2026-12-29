@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { request } from "@/monitoring/api";
 import { translate } from "@/i18n";
+import { request } from "@/monitoring/api";
 import { createCertificate, pem } from "./certificate.ts";
 
 /** Also the name of the metrics certificate. */
@@ -130,7 +130,9 @@ export async function readHistoryStatus(
 export class MetricsForbidden extends Error {
 	constructor() {
 		super(
-			translate("Incus only answers /1.0/metrics for certificates of type metrics."),
+			translate(
+				"Incus only answers /1.0/metrics for certificates of type metrics.",
+			),
 		);
 	}
 }
@@ -144,7 +146,8 @@ export async function readMetrics(): Promise<string> {
 	if (!response.ok) {
 		const body = await response.json().catch(() => undefined);
 		throw new Error(
-			body?.error || translate("Incus answered {status}.", { status: response.status }),
+			body?.error ||
+				translate("Incus answered {status}.", { status: response.status }),
 		);
 	}
 	return response.text();
@@ -179,8 +182,8 @@ async function run(path: string, method: string, body?: unknown) {
 		if (metadata.status_code < 200) continue;
 		if (metadata.status_code !== 200)
 			throw new Error(
-			metadata.err || translate("The operation did not finish."),
-		);
+				metadata.err || translate("The operation did not finish."),
+			);
 		return;
 	}
 }

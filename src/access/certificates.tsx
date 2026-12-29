@@ -3,7 +3,7 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { type FormEvent, useEffect, useState } from "react";
-import { translate, useT } from "@/i18n";
+import { formatDate, formatDateTime, translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import {
 	AddButton,
@@ -46,7 +46,9 @@ const short = (fingerprint: string) => fingerprint.slice(0, 12);
 const isFingerprint = (value: string) => /^[0-9a-f]{40,}$/i.test(value);
 
 const typeLabel = (type: string) =>
-	type ? type.charAt(0).toUpperCase() + type.slice(1) : "None";
+	type
+		? translate(type.charAt(0).toUpperCase() + type.slice(1))
+		: translate("None");
 
 function methodLine(method: string | undefined) {
 	switch (method) {
@@ -119,18 +121,18 @@ function Identity({
 function Expiry({ certificate }: { certificate: Certificate }) {
 	const t = useT();
 	const expiry = certificateExpiry(certificate.certificate);
-	if (!expiry) return "None";
+	if (!expiry) return t("None");
 	if (expiry.getTime() < Date.now())
 		return <Status status="Error">{t("Expired")}</Status>;
 	return (
 		<span
 			className="tabular-nums"
-			title={expiry.toLocaleString([], {
+			title={formatDateTime(expiry, {
 				dateStyle: "medium",
 				timeStyle: "short",
 			})}
 		>
-			{expiry.toLocaleDateString([], { dateStyle: "medium" })}
+			{formatDate(expiry, { dateStyle: "medium" })}
 		</span>
 	);
 }

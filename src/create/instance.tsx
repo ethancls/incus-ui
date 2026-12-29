@@ -290,9 +290,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 					<Choose
 						label={t("Installation disc")}
 						placeholder={
-							isos?.length === 0
-								? t("No ISO in this project")
-								: t("Select")
+							isos?.length === 0 ? t("No ISO in this project") : t("Select")
 						}
 						value={iso}
 						onChange={setIso}

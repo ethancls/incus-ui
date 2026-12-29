@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { translate } from "@/i18n";
+import { formatDateTime, translate } from "@/i18n";
 import { type Instance, type InstanceState, request } from "@/monitoring/api";
 
 export interface InstanceDetail extends Instance {
@@ -112,8 +112,8 @@ export const lastSegment = (url: string) =>
 /** Incus writes the year 1 for a date that was never set. */
 export const formatDate = (value: string | undefined) =>
 	value && !value.startsWith("0001")
-		? new Date(value).toLocaleString([], {
+		? formatDateTime(value, {
 				dateStyle: "medium",
 				timeStyle: "short",
 			})
-		: "None";
+		: translate("None");

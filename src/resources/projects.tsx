@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { translate, useT } from "@/i18n";
+import { formatNumber, translate, useT } from "@/i18n";
 import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import { Copy } from "@/layout/controls";
@@ -87,7 +87,7 @@ function State({ url }: { url: string }) {
 		...value,
 	}));
 	const shown = (name: string, value: number) =>
-		sizes.has(name) ? formatBytes(value) : value.toLocaleString();
+		sizes.has(name) ? formatBytes(value) : formatNumber(value);
 	const cols: Column<(typeof rows)[number]>[] = [
 		{ key: "name", label: "Resource", value: (row) => label(row.name) },
 		{

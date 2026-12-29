@@ -49,8 +49,7 @@ export function EditMember({
 	return (
 		<MemberForm
 			key={member.server_name}
-			source={loaded.data.data}
-			etag={loaded.data.etag}
+			source={loaded.data}
 			groups={groups}
 			onClose={onClose}
 			onDone={onDone}
@@ -60,13 +59,11 @@ export function EditMember({
 
 function MemberForm({
 	source,
-	etag,
 	groups,
 	onClose,
 	onDone,
 }: {
 	source: MemberUsage;
-	etag: string;
 	groups: Group[];
 	onClose(): void;
 	onDone(): void;
@@ -125,7 +122,7 @@ function MemberForm({
 					config: configNext,
 				};
 				if (nextName !== source.server_name) {
-					await putMember(source.server_name, full, etag);
+					await putMember(source.server_name, full);
 					await renameMember(source.server_name, nextName);
 				} else {
 					const change: Partial<MemberChange> = {};
@@ -140,7 +137,7 @@ function MemberForm({
 					if (!sameConfig(configNext, source.config ?? {}))
 						change.config = configNext;
 					if (Object.keys(change).length)
-						await patchMember(source.server_name, change, etag);
+						await patchMember(source.server_name, change);
 				}
 				onDone();
 			}}

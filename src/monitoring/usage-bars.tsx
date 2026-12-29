@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { formatTime } from "@/i18n";
+
 export interface Bar {
 	/** Start of the time slot. */
 	time: number;
@@ -39,7 +41,7 @@ export const timeRanges = [
 ] as const satisfies readonly TimeRange[];
 
 const formatSlot = (time: number, width: number) =>
-	new Date(time).toLocaleTimeString([], {
+	formatTime(time, {
 		hour: "2-digit",
 		minute: "2-digit",
 		...(width < MINUTE_MS && { second: "2-digit" }),

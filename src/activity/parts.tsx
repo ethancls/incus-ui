@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from "@tanstack/react-router";
-import { translate, useT } from "@/i18n";
+import { formatDateTime, translate, useT } from "@/i18n";
 import { Glyph } from "@/layout/controls";
 import { BellIcon } from "@/layout/icons";
 import { useUnseenFailures } from "./stream.ts";
@@ -59,7 +59,7 @@ export function EntityLink({ path }: { path: string }) {
 export function formatTime(time: string | number): string {
 	const date = new Date(time);
 	const today = date.toDateString() === new Date().toDateString();
-	return date.toLocaleString([], {
+	return formatDateTime(date, {
 		...(!today && { month: "short", day: "numeric" }),
 		hour: "2-digit",
 		minute: "2-digit",

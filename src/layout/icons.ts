@@ -27,6 +27,7 @@ export { CodeSquareIcon as TerminalIcon } from "@solar-icons/react/bold-duotone/
 export { ContainerIcon as ContainersIcon } from "@solar-icons/react/bold-duotone/container";
 export { CopyIcon } from "@solar-icons/react/bold-duotone/copy";
 export { CpuIcon } from "@solar-icons/react/bold-duotone/cpu";
+export { DangerCircleIcon as ErrorIcon } from "@solar-icons/react/bold-duotone/danger-circle";
 export { DangerTriangleIcon as WarningIcon } from "@solar-icons/react/bold-duotone/danger-triangle";
 export { DatabaseIcon as StorageIcon } from "@solar-icons/react/bold-duotone/database";
 export { DiceIcon } from "@solar-icons/react/bold-duotone/dice";

@@ -4,7 +4,7 @@
 import { type ComponentType, type ReactNode, useId, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { Glyph } from "./controls";
-import { WarningIcon } from "./icons";
+import { ErrorIcon, InfoIcon, WarningIcon } from "./icons";
 
 interface AnnouncementProps {
 	title: string;
@@ -31,11 +31,17 @@ export function Announcement({ flush, ...props }: AnnouncementProps) {
 	return flush ? <Strip {...props} /> : <Card {...props} />;
 }
 
+const stripIcons = {
+	danger: ErrorIcon,
+	warning: WarningIcon,
+	info: InfoIcon,
+} as const;
+
 function Strip({
 	title,
 	message,
 	tone = "danger",
-	icon: Icon = WarningIcon,
+	icon,
 	hint,
 	details,
 	error,
@@ -43,14 +49,15 @@ function Strip({
 	actions,
 }: Omit<AnnouncementProps, "flush">) {
 	const t = useT();
+	const Icon = icon ?? stripIcons[tone];
 	const panel = useId();
 	const [open, setOpen] = useState(false);
-	const foldable = !!(message || hint || details || error || docs);
+	const foldable = !!(message || hint || details || error);
 	return (
 		<div role="alert" data-tone={tone} className="announcement-strip">
 			<div className="announcement-line">
 				<div className="announcement-message">
-					{tone !== "info" && <Icon className="size-4 shrink-0" />}
+					<Icon className="size-4 shrink-0" />
 					<p className="min-w-0 break-words max-sm:line-clamp-2 sm:truncate">
 						<span className="font-semibold">{title}</span>
 						{error ? (
@@ -75,7 +82,22 @@ function Strip({
 						</button>
 					)}
 				</div>
-				{actions && <div className="announcement-actions">{actions}</div>}
+				{(actions || docs) && (
+					<div className="announcement-actions">
+						{docs && (
+							<a
+								href={docs}
+								target="_blank"
+								rel="noreferrer"
+								className="info-doc"
+							>
+								{t("Documentation")}
+								<Glyph name="open" />
+							</a>
+						)}
+						{actions}
+					</div>
+				)}
 			</div>
 			{foldable && (
 				<div
@@ -91,17 +113,6 @@ function Strip({
 							<p className="font-medium">{t("Connection details")}</p>
 							{details}
 						</div>
-					)}
-					{docs && (
-						<a
-							href={docs}
-							target="_blank"
-							rel="noreferrer"
-							className="info-doc"
-						>
-							{t("Documentation")}
-							<Glyph name="open" />
-						</a>
 					)}
 				</div>
 			)}

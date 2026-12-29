@@ -1231,7 +1231,7 @@
     }
   /* The same Documentation link as the info popups, in the ink of the solid tone. */
   .announcement-strip .info-doc {
-    margin-top: 0.25rem;
+    margin-top: 0;
     color: var(--announce-fg);
     }
   .announcement-strip :is(.control, .announcement-toggle, .info-doc):focus-visible {

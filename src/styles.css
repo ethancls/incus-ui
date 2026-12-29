@@ -1117,3 +1117,45 @@
       }
     }
 }
+
+/* Spinner: an orbiting light in the current colour. */
+@keyframes spinner-turn {
+    to {
+        transform: rotate(1turn);
+        }
+    }
+@layer components {
+  .spinner {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    color: var(--primary);
+    }
+  :is(a, button) .spinner {
+    color: inherit;
+    }
+  .spinner span {
+    position: absolute;
+    }
+  .spinner-track {
+    inset: 0;
+    border-style: solid;
+    border-radius: 50%;
+    opacity: 0.15;
+    }
+  .spinner-orbit {
+    inset: 0;
+    animation: spinner-turn 900ms linear infinite;
+    }
+  .spinner-head {
+    top: 0;
+    left: 50%;
+    border-radius: 50%;
+    background: currentColor;
+    }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner-orbit {
+      animation-duration: 2400ms;
+      }
+    }
+}

@@ -81,6 +81,8 @@ export interface HistoryStatus {
 	enabled: boolean;
 	state?: string;
 	memory?: number;
+	/** Time of the newest stored measurement. */
+	sampled?: number;
 	/** Why it cannot be enabled here. */
 	blocked?: string;
 }
@@ -101,8 +103,14 @@ export async function readHistoryStatus(
 			status: string;
 			memory?: { usage: number };
 		}>(`${INSTANCE}/state?${PROJECT}`, { signal });
+		const file =
+			metadata.status === "Running"
+				? await readHistoryFile("1h", signal ?? new AbortController().signal)
+				: undefined;
+		const sample = file?.memory.data.result[0]?.values.at(-1)?.[0];
 		return {
 			enabled: true,
+			sampled: sample && sample * 1000,
 			state: metadata.status,
 			memory: metadata.memory?.usage,
 		};

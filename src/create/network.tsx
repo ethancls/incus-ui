@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { Checkbox, Info } from "@/layout/controls";
 import { create, path } from "./api.ts";
 import { compact, useLead, useNetworks } from "./common.ts";
 import {
 	Advanced,
-	Check,
+	Choose,
 	Field,
 	Form,
 	Input,
-	Select,
+	NumberInput,
 	useProject,
 } from "./form.tsx";
 
@@ -31,25 +32,23 @@ function Address({
 	const custom = value !== "auto" && value !== "none";
 	return (
 		<div className="space-y-2">
-			<Field label={label}>
-				<Select
-					value={custom ? "custom" : value}
-					onChange={(event) =>
-						onChange(event.target.value === "custom" ? "" : event.target.value)
-					}
-				>
-					<option value="auto">Automatic</option>
-					<option value="none">None</option>
-					<option value="custom">Custom</option>
-				</Select>
-			</Field>
+			<Choose
+				label={label}
+				value={custom ? "custom" : value}
+				onChange={(next) => onChange(next === "custom" ? "" : next)}
+				options={[
+					{ value: "auto", label: "Automatic" },
+					{ value: "none", label: "None" },
+					{ value: "custom", label: "Custom" },
+				]}
+			/>
 			{custom && (
 				<Input
 					required
 					aria-label={`${label} address`}
 					placeholder={example}
 					pattern="[0-9a-fA-F.:]+/[0-9]{1,3}"
-					title={`An address with its prefix, such as ${example}`}
+					data-hint={`An address with its prefix, such as ${example}`}
 					value={value}
 					onChange={(event) => onChange(event.target.value)}
 				/>
@@ -83,6 +82,9 @@ export function NetworkForm() {
 	return (
 		<Form
 			submit={async (report) => {
+				if (attached && !parent) throw new Error("Choose a parent interface.");
+				if (type === "ovn" && !uplink)
+					throw new Error("Choose an uplink network.");
 				await create(
 					path(["networks"], { project }),
 					{
@@ -111,21 +113,23 @@ export function NetworkForm() {
 					required
 					maxLength={bridged ? 15 : 63}
 					pattern="[a-zA-Z][a-zA-Z0-9_.\-]*"
-					title="Letters, digits, dots, hyphens and underscores, starting with a letter"
+					data-hint="Letters, digits, dots, hyphens and underscores, starting with a letter"
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
-			<Field label="Type">
-				<Select
-					value={type}
-					onChange={(event) => setType(event.target.value as NetworkType)}
-				>
-					{types.map((item) => (
-						<option key={item}>{item}</option>
-					))}
-				</Select>
-			</Field>
+			<Choose
+				label="Type"
+				info={
+					<Info about="network types" page="explanation/networks/">
+						A bridge is a network Incus runs itself. The other types attach to
+						an existing interface, or to OVN.
+					</Info>
+				}
+				value={type}
+				onChange={(next) => setType(next as NetworkType)}
+				options={[...types]}
+			/>
 			{bridged && (
 				<>
 					<Address
@@ -143,32 +147,20 @@ export function NetworkForm() {
 				</>
 			)}
 			{attached && (
-				<Field label="Parent interface">
-					<Select
-						required
-						value={parent}
-						onChange={(e) => setParent(e.target.value)}
-					>
-						<option value="">Choose</option>
-						{interfaces?.map((item) => (
-							<option key={item.name}>{item.name}</option>
-						))}
-					</Select>
-				</Field>
+				<Choose
+					label="Parent interface"
+					value={parent}
+					onChange={setParent}
+					options={interfaces?.map((item) => item.name)}
+				/>
 			)}
 			{type === "ovn" && (
-				<Field label="Uplink network">
-					<Select
-						required
-						value={uplink}
-						onChange={(e) => setUplink(e.target.value)}
-					>
-						<option value="">Choose</option>
-						{uplinks?.map((item) => (
-							<option key={item.name}>{item.name}</option>
-						))}
-					</Select>
-				</Field>
+				<Choose
+					label="Uplink network"
+					value={uplink}
+					onChange={setUplink}
+					options={uplinks?.map((item) => item.name)}
+				/>
 			)}
 			{projectField}
 			<Advanced>
@@ -178,22 +170,10 @@ export function NetworkForm() {
 						onChange={(event) => setDescription(event.target.value)}
 					/>
 				</Field>
-				{bridged && (
-					<Check
-						label="NAT"
-						checked={nat}
-						onChange={(event) => setNat(event.target.checked)}
-					/>
-				)}
+				{bridged && <Checkbox label="NAT" checked={nat} onChange={setNat} />}
 				{attached && (
 					<Field label="VLAN">
-						<Input
-							type="number"
-							min={1}
-							max={4094}
-							value={vlan}
-							onChange={(event) => setVlan(event.target.value)}
-						/>
+						<NumberInput value={vlan} onValue={setVlan} />
 					</Field>
 				)}
 			</Advanced>

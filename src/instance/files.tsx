@@ -20,7 +20,7 @@ import { instancePath, message } from "./api.ts";
 import { readText } from "./console.tsx";
 import { useInstance } from "./context.ts";
 import { ListTab } from "./table.tsx";
-import { Failure, Field, FormDialog, IconAction, Lines } from "./ui.tsx";
+import { Dialog, Failure, Field, IconAction, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 interface Entry {
@@ -236,7 +236,7 @@ export function InstanceFiles() {
 				>
 					<button
 						type="button"
-						className="row h-8 px-2"
+						className="row h-9 px-2"
 						onClick={() => open("/")}
 					>
 						/
@@ -246,7 +246,7 @@ export function InstanceFiles() {
 							// biome-ignore lint/suspicious/noArrayIndexKey: A part is its depth.
 							key={index}
 							type="button"
-							className="row h-8 px-2 break-all"
+							className="row h-9 px-2 break-all"
 							aria-current={index === parts.length - 1 ? "page" : undefined}
 							onClick={() => open(`/${parts.slice(0, index + 1).join("/")}`)}
 						>
@@ -319,7 +319,9 @@ export function InstanceFiles() {
 					{download(path, parts.at(-1) ?? "file")}
 				</div>
 			)}
-			{names?.length === 0 && <Empty>This folder is empty</Empty>}
+			{names?.length === 0 && (
+				<Empty icon={FolderIcon}>This folder is empty</Empty>
+			)}
 			{!!entries?.length && (
 				<ListTab
 					label="Files"
@@ -341,7 +343,7 @@ export function InstanceFiles() {
 				/>
 			)}
 			{creating && (
-				<FormDialog
+				<Dialog
 					title="New folder"
 					submit="Create"
 					onClose={() => setCreating(false)}
@@ -358,10 +360,10 @@ export function InstanceFiles() {
 					<Field label="Name">
 						<input name="name" required pattern="[^\/]+" className="input" />
 					</Field>
-				</FormDialog>
+				</Dialog>
 			)}
 			{removing && (
-				<FormDialog
+				<Dialog
 					title={`Delete ${removing.name}?`}
 					submit="Delete"
 					danger
@@ -384,10 +386,10 @@ export function InstanceFiles() {
 							Everything inside is deleted too.
 						</p>
 					)}
-				</FormDialog>
+				</Dialog>
 			)}
 			{replacing && (
-				<FormDialog
+				<Dialog
 					title="Replace existing files?"
 					submit="Replace"
 					danger
@@ -400,7 +402,7 @@ export function InstanceFiles() {
 							.map((file) => file.name)
 							.join(", ")}
 					</p>
-				</FormDialog>
+				</Dialog>
 			)}
 		</div>
 	);

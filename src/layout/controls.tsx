@@ -4,12 +4,136 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
+import { Popover as BasePopover } from "@base-ui/react/popover";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@hyecompany/vem-ui";
-import type { ComponentType, ReactElement, ReactNode } from "react";
-import { CheckMarkIcon, MinusIcon, MoreIcon, SortDownIcon } from "./icons";
+import {
+	type ComponentType,
+	type ReactElement,
+	type ReactNode,
+	useEffect,
+	useState,
+} from "react";
+import {
+	CheckIcon,
+	CheckMarkIcon,
+	CopyIcon,
+	InfoIcon,
+	MinusIcon,
+	MoreIcon,
+} from "./icons";
 
 type Icon = ComponentType<{ className?: string }>;
+
+const glyphs = {
+	open: "↗",
+	back: "←",
+	up: "↑",
+	falling: "↓",
+	next: "›",
+	down: "›",
+	add: "+",
+	remove: "×",
+};
+
+/** Arrows and signs drawn by the text font, so they weigh the same as the words. */
+export function Glyph({
+	name,
+	className = "",
+}: {
+	name: keyof typeof glyphs;
+	className?: string;
+}) {
+	return (
+		<span aria-hidden="true" data-glyph={name} className={`glyph ${className}`}>
+			{glyphs[name]}
+		</span>
+	);
+}
+
+/** Takes one line out of a form. */
+export function RemoveButton({
+	label,
+	onClick,
+}: {
+	label: string;
+	onClick(): void;
+}) {
+	return (
+		<button
+			type="button"
+			aria-label={label}
+			onClick={onClick}
+			className="remove-button"
+		>
+			<Glyph name="remove" />
+		</button>
+	);
+}
+
+/** Adds one line to a form. */
+export function AddButton({
+	children,
+	onClick,
+}: {
+	children: ReactNode;
+	onClick(): void;
+}) {
+	return (
+		<button type="button" onClick={onClick} className="add-button">
+			<Glyph name="add" />
+			{children}
+		</button>
+	);
+}
+
+const documentation = "https://linuxcontainers.org/incus/docs/main/";
+
+/** Explains a field people may not know, with a way to read more. */
+export function Info({
+	about,
+	children,
+	page = "",
+}: {
+	about: string;
+	children: ReactNode;
+	/** Path in the Incus documentation, such as "reference/instance_options/#boot". */
+	page?: string;
+}) {
+	return (
+		<BasePopover.Root>
+			<BasePopover.Trigger
+				aria-label={`About ${about}`}
+				openOnHover
+				delay={250}
+				className="info-button"
+			>
+				<InfoIcon />
+			</BasePopover.Trigger>
+			<BasePopover.Portal>
+				<BasePopover.Positioner sideOffset={6} className="z-70 outline-none">
+					<BasePopover.Popup className="floating w-72 p-3! text-[13px] leading-5">
+						<BasePopover.Description
+							render={<div />}
+							className="text-muted-foreground"
+						>
+							{children}
+						</BasePopover.Description>
+						<a
+							href={documentation + page}
+							target="_blank"
+							rel="noreferrer"
+							className="item-link mt-2 font-medium"
+						>
+							Documentation
+							<Glyph name="open" />
+						</a>
+					</BasePopover.Popup>
+				</BasePopover.Positioner>
+			</BasePopover.Portal>
+		</BasePopover.Root>
+	);
+}
 
 /** A short name or value shown on hover and focus. */
 export function Hint({
@@ -108,7 +232,10 @@ export function Select({
 				<span className="truncate">
 					<BaseSelect.Value placeholder={placeholder} />
 				</span>
-				<SortDownIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-data-popup-open:rotate-180" />
+				<Glyph
+					name="down"
+					className="text-muted-foreground transition-transform duration-150 group-data-popup-open:-rotate-90"
+				/>
 			</BaseSelect.Trigger>
 			<BaseSelect.Portal>
 				<BaseSelect.Positioner
@@ -265,5 +392,44 @@ export function Dialog({
 				</BaseDialog.Popup>
 			</BaseDialog.Portal>
 		</BaseDialog.Root>
+	);
+}
+
+/** A value that copies itself when pressed; the icon answers with a check. */
+export function Copy({
+	value,
+	children,
+}: {
+	value: string;
+	/** What to show when it differs from the copied value. */
+	children?: ReactNode;
+}) {
+	const [copies, setCopies] = useState(0);
+	const [copied, setCopied] = useState(false);
+	useEffect(() => {
+		if (!copies) return;
+		setCopied(true);
+		const timer = setTimeout(() => setCopied(false), 1400);
+		return () => clearTimeout(timer);
+	}, [copies]);
+	return (
+		<button
+			type="button"
+			aria-label={copied ? `${value} copied` : `Copy ${value}`}
+			data-copied={copied ? "" : undefined}
+			className="copy"
+			onClick={() =>
+				navigator.clipboard.writeText(value).then(
+					() => setCopies((count) => count + 1),
+					() => {},
+				)
+			}
+		>
+			<span className="min-w-0 break-all">{children ?? value}</span>
+			<span aria-hidden="true" className="copy-icons">
+				<CopyIcon />
+				<CheckIcon />
+			</span>
+		</button>
 	);
 }

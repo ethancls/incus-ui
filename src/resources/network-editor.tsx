@@ -3,8 +3,6 @@
 
 import { path } from "@/create/api";
 import { list } from "@/instance/api";
-import { ListTab } from "@/instance/table";
-import { Failure, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import type { Column } from "@/layout/data-table";
 import { request } from "@/monitoring/api";
@@ -13,6 +11,7 @@ import type { Network } from "./api.ts";
 import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
 import { Tabs } from "./editing/parts.tsx";
+import { Failure, Lines, ListTab } from "./editing/ui.tsx";
 import { Balancers, Forwards, Peers } from "./network-children.tsx";
 import { Rename } from "./rename.tsx";
 
@@ -43,7 +42,6 @@ function Leases({ url }: { url: string }) {
 			error={error}
 			columns={leaseColumns}
 			rowKey={(lease) => `${lease.address} ${lease.hwaddr} ${lease.hostname}`}
-			actions={() => null}
 		/>
 	);
 }

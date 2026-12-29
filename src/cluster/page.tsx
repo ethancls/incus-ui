@@ -5,20 +5,17 @@ import { useState } from "react";
 import { formatDate } from "@/instance/api";
 import { Failure, IconAction } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { Hint } from "@/layout/controls";
+import { AddButton, Hint, RemoveButton } from "@/layout/controls";
 import { type Column, DataTable, Ring } from "@/layout/data-table";
 import {
-	AddIcon,
 	CertificateIcon,
 	DeleteIcon,
 	EvacuateIcon,
-	RemoveIcon,
-	RenameIcon,
 	RestoreIcon,
 } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { formatBytes } from "@/monitoring/format";
-import { LoadError, RefreshButton, StatusDot } from "@/monitoring/panels";
+import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import { AddMember } from "./add-member.tsx";
 import {
 	type MemberUsage,
@@ -94,11 +91,8 @@ export function ClusterPage() {
 			value: (member) => member.status,
 			cell: (member) => (
 				<Hint text={member.message}>
-					<span className="flex w-fit items-center gap-2">
-						<StatusDot
-							status={member.status === "Online" ? "Running" : member.status}
-						/>
-						{member.status}
+					<span className="w-fit">
+						<Status status={member.status} />
 					</span>
 				</Hint>
 			),
@@ -165,14 +159,6 @@ export function ClusterPage() {
 					onClick={() => setCertificate(true)}
 				/>
 				<RefreshButton onRefresh={refresh} />
-				<button
-					type="button"
-					className="primary ml-2"
-					onClick={() => (tab === "members" ? setAdding(true) : setGroup({}))}
-				>
-					<AddIcon className="size-4" />
-					{tab === "members" ? "Add member" : "New group"}
-				</button>
 			</PageHeader>
 			<div className="space-y-4">
 				{error && (
@@ -208,11 +194,6 @@ export function ClusterPage() {
 								return (
 									<div className="flex justify-end">
 										<IconAction
-											label={`Edit ${name}`}
-											icon={RenameIcon}
-											onClick={() => setOpen({ kind: "edit", member })}
-										/>
-										<IconAction
 											label={`${evacuated ? "Restore" : "Evacuate"} ${name}`}
 											icon={evacuated ? RestoreIcon : EvacuateIcon}
 											onClick={() =>
@@ -232,6 +213,7 @@ export function ClusterPage() {
 								);
 							}}
 						/>
+						<AddButton onClick={() => setAdding(true)}>Add member</AddButton>
 						{!!invitations.data?.length && (
 							<section>
 								<h2 className="mb-1 px-3 text-sm font-medium">
@@ -247,10 +229,8 @@ export function ClusterPage() {
 											<span className="ml-auto text-muted-foreground">
 												{item.expires && `Expires ${formatDate(item.expires)}`}
 											</span>
-											<IconAction
+											<RemoveButton
 												label={`Revoke the invitation of ${item.name}`}
-												icon={RemoveIcon}
-												danger
 												onClick={() => {
 													setFailure(undefined);
 													revokeInvitation(item.id).then(
@@ -266,11 +246,14 @@ export function ClusterPage() {
 						)}
 					</>
 				) : (
-					<Groups
-						groups={groups.data ?? []}
-						loading={!groups.data && !groups.error}
-						onOpen={setGroup}
-					/>
+					<>
+						<Groups
+							groups={groups.data ?? []}
+							loading={!groups.data && !groups.error}
+							onOpen={setGroup}
+						/>
+						<AddButton onClick={() => setGroup({})}>Add group</AddButton>
+					</>
 				)}
 			</div>
 			{open && OpenDialog && (

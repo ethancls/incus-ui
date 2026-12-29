@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { Info } from "@/layout/controls";
 import { scopedKey } from "../resources/columns.tsx";
 import { create, path } from "./api.ts";
 import {
@@ -13,11 +14,12 @@ import {
 } from "./common.ts";
 import {
 	Advanced,
+	Choose,
 	Field,
 	Form,
 	Input,
+	NumberInput,
 	Row,
-	Select,
 	TextArea,
 	useProject,
 } from "./form.tsx";
@@ -71,7 +73,7 @@ export function ProfileForm() {
 					autoFocus
 					required
 					pattern="[^\/\s]+"
-					title="No spaces or slashes"
+					data-hint="No spaces or slashes"
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
@@ -83,56 +85,56 @@ export function ProfileForm() {
 				/>
 			</Field>
 			<Row>
-				<Field label="CPUs">
-					<Input
-						type="number"
-						min={1}
-						placeholder="Default"
-						value={cpu}
-						onChange={(event) => setCpu(event.target.value)}
-					/>
+				<Field label="Processor threads">
+					<NumberInput placeholder="Default" value={cpu} onValue={setCpu} />
 				</Field>
 				<Field label="Memory (GiB)">
-					<Input
-						type="number"
-						min={0.125}
-						step="any"
+					<NumberInput
+						decimal
 						placeholder="Default"
 						value={memory}
-						onChange={(event) => setMemory(event.target.value)}
+						onValue={setMemory}
 					/>
 				</Field>
-				<Field label="Root disk pool">
-					<Select value={pool} onChange={(e) => setPool(e.target.value)}>
-						<option value="">None</option>
-						{pools?.map((item) => (
-							<option key={item.name}>{item.name}</option>
-						))}
-					</Select>
-				</Field>
+				<Choose
+					label="Root disk pool"
+					value={pool}
+					onChange={setPool}
+					options={[
+						{ value: "", label: "None" },
+						...(pools ?? []).map(({ name }) => ({ value: name, label: name })),
+					]}
+				/>
 				<Field label="Root disk (GiB)">
-					<Input
-						type="number"
-						min={1}
-						step="any"
+					<NumberInput
+						decimal
 						disabled={!pool}
 						placeholder="Default"
 						value={size}
-						onChange={(event) => setSize(event.target.value)}
+						onValue={setSize}
 					/>
 				</Field>
 			</Row>
-			<Field label="Network">
-				<Select value={network} onChange={(e) => setNetwork(e.target.value)}>
-					<option value="">None</option>
-					{networks?.map((item) => (
-						<option key={item.name}>{item.name}</option>
-					))}
-				</Select>
-			</Field>
+			<Choose
+				label="Network"
+				value={network}
+				onChange={setNetwork}
+				options={[
+					{ value: "", label: "None" },
+					...(networks ?? []).map(({ name }) => ({ value: name, label: name })),
+				]}
+			/>
 			{projectField}
 			<Advanced>
-				<Field label="Cloud-init user data">
+				<Field
+					label="Cloud-init user data"
+					info={
+						<Info about="cloud-init user data" page="cloud-init/">
+							User data for cloud-init, applied on first start by images of the
+							cloud variant.
+						</Info>
+					}
+				>
 					<TextArea
 						placeholder="#cloud-config"
 						value={userData}

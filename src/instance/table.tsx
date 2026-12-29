@@ -29,15 +29,17 @@ export function ListTab<T>({
 			{toolbar && <div className="flex justify-end gap-2">{toolbar}</div>}
 			{error && <Failure>{error}</Failure>}
 			{rows?.length || (!rows && !error) ? (
-				<DataTable
-					label={label}
-					loading={!rows}
-					rows={rows ?? []}
-					columns={columns}
-					rowKey={rowKey}
-					rowLabel={rowKey}
-					actions={actions}
-				/>
+				<div className="relative min-w-0 overflow-hidden">
+					<DataTable
+						label={label}
+						loading={!rows}
+						rows={rows ?? []}
+						columns={columns}
+						rowKey={rowKey}
+						rowLabel={rowKey}
+						actions={actions}
+					/>
+				</div>
 			) : (
 				rows && <Empty>No {label.toLowerCase()} yet</Empty>
 			)}

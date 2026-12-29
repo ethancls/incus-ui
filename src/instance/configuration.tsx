@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { Select } from "@/layout/controls";
-import { AddIcon, RemoveIcon } from "@/layout/icons";
+import { AddButton, Info, RemoveButton, Select } from "@/layout/controls";
+import { request } from "@/monitoring/api";
 import {
 	type Devices,
 	type InstanceDetail,
@@ -15,7 +15,7 @@ import {
 	run,
 } from "./api.ts";
 import { useInstance } from "./context.ts";
-import { Failure, Field, IconAction, Lines } from "./ui.tsx";
+import { Failure, Field, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 type Pair = { id: number; key: string; value: string };
@@ -23,8 +23,8 @@ type Device = { id: number; name: string; options: string };
 
 interface Draft {
 	description: string;
-	cpu: string;
-	memory: string;
+	/** Common keys with their own field; empty means not set. */
+	keys: Record<string, string>;
 	disk: string;
 	config: Pair[];
 	devices: Device[];
@@ -37,7 +37,129 @@ const newId = () => ++lastId;
 /** Keys Incus manages itself, kept as they are on save. */
 const managed = (key: string) =>
 	key.startsWith("volatile.") || key.startsWith("image.");
-const limitKeys = ["limits.cpu", "limits.memory"];
+type Only = "container" | "virtual-machine";
+
+/** Keys edited by name, with the section of the Incus documentation that describes them. */
+const common: {
+	key: string;
+	group: string;
+	label: string;
+	section: "Limits" | "Options";
+	bool?: boolean;
+	only?: Only;
+}[] = [
+	{
+		key: "limits.cpu",
+		group: "resource-limits",
+		label: "Processor",
+		section: "Limits",
+	},
+	{
+		key: "limits.memory",
+		group: "resource-limits",
+		label: "Memory",
+		section: "Limits",
+	},
+	{
+		key: "limits.processes",
+		group: "resource-limits",
+		label: "Processes",
+		section: "Limits",
+		only: "container",
+	},
+	{
+		key: "boot.autostart",
+		group: "boot",
+		label: "Start with the server",
+		section: "Options",
+		bool: true,
+	},
+	{
+		key: "boot.autostart.priority",
+		group: "boot",
+		label: "Start priority",
+		section: "Options",
+	},
+	{
+		key: "security.nesting",
+		group: "security",
+		label: "Nesting",
+		section: "Options",
+		bool: true,
+	},
+	{
+		key: "security.privileged",
+		group: "security",
+		label: "Privileged",
+		section: "Options",
+		bool: true,
+		only: "container",
+	},
+	{
+		key: "security.secureboot",
+		group: "security",
+		label: "Secure boot",
+		section: "Options",
+		bool: true,
+		only: "virtual-machine",
+	},
+	{
+		key: "snapshots.schedule",
+		group: "snapshots",
+		label: "Snapshot schedule",
+		section: "Options",
+	},
+	{
+		key: "snapshots.expiry",
+		group: "snapshots",
+		label: "Snapshot lifetime",
+		section: "Options",
+	},
+];
+const commonFor = (type: Only) =>
+	common.filter((item) => !item.only || item.only === type);
+
+type KeyDoc = { shortdesc?: string; longdesc?: string; defaultdesc?: string };
+type Metadata = {
+	configs: {
+		instance: Record<string, { keys: Record<string, KeyDoc>[] }>;
+	};
+};
+
+/** Incus writes documentation markup that only its own site renders. */
+const plain = (text = "") =>
+	text
+		.replace(/\{[\w:-]+\}`([^`<]+?)(\s*<[^`]*>)?`/g, "$1")
+		.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+		.replaceAll("`", "");
+
+function KeyInfo({
+	label,
+	name,
+	group,
+	doc,
+}: {
+	label: string;
+	name: string;
+	group: string;
+	doc?: KeyDoc;
+}) {
+	if (!doc?.shortdesc) return null;
+	const long = plain(doc.longdesc).trim();
+	return (
+		<Info
+			about={label}
+			page={`reference/instance_options/#instance-${group}:${name}`}
+		>
+			<p className="text-foreground">{plain(doc.shortdesc)}</p>
+			{long && long.length < 320 && <p className="mt-1">{long}</p>}
+			{doc.defaultdesc && (
+				<p className="mt-1">Default: {plain(doc.defaultdesc)}</p>
+			)}
+			<p className="mt-1 font-mono text-xs">{name}</p>
+		</Info>
+	);
+}
 
 const rootOf = (devices: Devices | undefined) =>
 	Object.entries(devices ?? {}).find(
@@ -65,11 +187,19 @@ function fromOptions(name: string, text: string): Record<string, string> {
 
 const draftOf = (instance: InstanceDetail): Draft => ({
 	description: instance.description,
-	cpu: instance.config["limits.cpu"] ?? "",
-	memory: instance.config["limits.memory"] ?? "",
+	keys: Object.fromEntries(
+		commonFor(instance.type).map(({ key }) => [
+			key,
+			instance.config[key] ?? "",
+		]),
+	),
 	disk: rootOf(instance.devices)?.[1].size ?? "",
 	config: Object.entries(instance.config)
-		.filter(([key]) => !managed(key) && !limitKeys.includes(key))
+		.filter(
+			([key]) =>
+				!managed(key) &&
+				!commonFor(instance.type).some((item) => item.key === key),
+		)
 		.map(([key, value]) => ({ id: newId(), key, value })),
 	devices: Object.entries(instance.devices).map(([name, device]) => ({
 		id: newId(),
@@ -86,12 +216,12 @@ function definitionOf(instance: InstanceDetail, draft: Draft) {
 	for (const { key, value } of draft.config) {
 		const name = key.trim();
 		if (!name) continue;
-		if (name in config || limitKeys.includes(name))
+		if (name in config || name in draft.keys)
 			throw new Error(`${name} is set twice or managed by Incus.`);
 		config[name] = value;
 	}
-	if (draft.cpu.trim()) config["limits.cpu"] = draft.cpu.trim();
-	if (draft.memory.trim()) config["limits.memory"] = draft.memory.trim();
+	for (const [key, value] of Object.entries(draft.keys))
+		if (value.trim()) config[key] = value.trim();
 
 	const devices: Devices = {};
 	for (const { name, options } of draft.devices) {
@@ -123,6 +253,13 @@ function definitionOf(instance: InstanceDetail, draft: Draft) {
 	};
 }
 
+/** The draft without the row ids, so an undone change leaves nothing to save. */
+const content = ({ config, devices, ...draft }: Draft) => ({
+	...draft,
+	config: config.map(({ key, value }) => [key, value]),
+	devices: devices.map(({ name, options }) => [name, options]),
+});
+
 function Form({
 	instance,
 	etag,
@@ -135,7 +272,6 @@ function Form({
 	onReload(): void;
 }) {
 	const [draft, setDraft] = useState(() => draftOf(instance));
-	const [dirty, setDirty] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string>();
 	const profiles = useLoad(`profiles:${instance.project}`, (signal) =>
@@ -146,8 +282,20 @@ function Form({
 	);
 	const change = (next: Partial<Draft>) => {
 		setDraft((current) => ({ ...current, ...next }));
-		setDirty(true);
 	};
+	const [initial] = useState(() => JSON.stringify(content(draft)));
+	const dirty = JSON.stringify(content(draft)) !== initial;
+	const metadata = useLoad("metadata", async (signal) => {
+		const { metadata } = await request<Metadata>(
+			"/1.0/metadata/configuration",
+			{ signal },
+		);
+		return Object.fromEntries(
+			Object.values(metadata.configs.instance).flatMap((group) =>
+				group.keys.flatMap((item) => Object.entries(item)),
+			),
+		);
+	});
 	const save = async () => {
 		setSaving(true);
 		setError(undefined);
@@ -175,17 +323,58 @@ function Form({
 	const unused = (profiles.data ?? []).filter(
 		({ name }) => !draft.profiles.includes(name),
 	);
-	const inheritedLimit = (name: string) =>
-		(!instance.config[name] && instance.expanded_config[name]) || "No limit";
-	const limits = [
-		["cpu", "CPU", inheritedLimit("limits.cpu")],
-		["memory", "Memory", inheritedLimit("limits.memory")],
-		[
-			"disk",
-			"Root disk size",
-			rootOf(instance.expanded_devices)?.[1].size || "No limit",
-		],
-	] as const;
+	const fromProfile = (name: string) =>
+		(!instance.config[name] && instance.expanded_config[name]) || "";
+	const setKey = (key: string, value: string) =>
+		change({ keys: { ...draft.keys, [key]: value } });
+	const field = (item: (typeof common)[number]) => {
+		const { key, label, group, bool } = item;
+		const fallback = fromProfile(key);
+		return (
+			<div key={key} className="min-w-0">
+				<div className="mb-1 flex h-5 items-center gap-1 text-[13px] text-muted-foreground">
+					{label}
+					<KeyInfo
+						label={label}
+						name={key}
+						group={group}
+						doc={metadata.data?.[key]}
+					/>
+				</div>
+				{bool ? (
+					<Select
+						label={label}
+						placeholder={
+							fallback
+								? `From profile: ${fallback === "true" ? "Yes" : "No"}`
+								: "Default"
+						}
+						value={draft.keys[key]}
+						onChange={(value) => setKey(key, value)}
+						options={[
+							{
+								value: "",
+								label: fallback
+									? `From profile: ${fallback === "true" ? "Yes" : "No"}`
+									: "Default",
+							},
+							{ value: "true", label: "Yes" },
+							{ value: "false", label: "No" },
+						]}
+					/>
+				) : (
+					<input
+						aria-label={label}
+						className="input"
+						value={draft.keys[key]}
+						placeholder={fallback || "Not set"}
+						onChange={(event) => setKey(key, event.target.value)}
+					/>
+				)}
+			</div>
+		);
+	};
+	const fields = commonFor(instance.type);
 
 	return (
 		<form
@@ -203,18 +392,28 @@ function Form({
 				/>
 			</Field>
 
-			<fieldset className="grid gap-3 sm:grid-cols-3">
+			<fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				<legend className="mb-2 text-sm font-medium">Limits</legend>
-				{limits.map(([key, label, placeholder]) => (
-					<Field key={key} label={label}>
-						<input
-							className="input"
-							value={draft[key]}
-							placeholder={placeholder}
-							onChange={(event) => change({ [key]: event.target.value })}
-						/>
-					</Field>
-				))}
+				{fields.filter((item) => item.section === "Limits").map(field)}
+				<div className="min-w-0">
+					<div className="mb-1 flex h-5 items-center text-[13px] text-muted-foreground">
+						Root disk size
+					</div>
+					<input
+						aria-label="Root disk size"
+						className="input"
+						value={draft.disk}
+						placeholder={
+							rootOf(instance.expanded_devices)?.[1].size || "Not set"
+						}
+						onChange={(event) => change({ disk: event.target.value })}
+					/>
+				</div>
+			</fieldset>
+
+			<fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+				<legend className="mb-2 text-sm font-medium">Options</legend>
+				{fields.filter((item) => item.section === "Options").map(field)}
 			</fieldset>
 
 			<fieldset className="space-y-2">
@@ -225,9 +424,8 @@ function Form({
 						className="flex items-center justify-between gap-3 text-sm"
 					>
 						<span className="truncate">{name}</span>
-						<IconAction
+						<RemoveButton
 							label={`Remove profile ${name}`}
-							icon={RemoveIcon}
 							onClick={() =>
 								change({
 									profiles: draft.profiles.filter((item) => item !== name),
@@ -273,14 +471,13 @@ function Form({
 									aria-label={`Value of ${pair.key || "new key"}`}
 									placeholder="Value"
 									className="input font-mono"
-									rows={Math.min(8, pair.value.split("\n").length)}
+									rows={1}
 									value={pair.value}
 									onChange={(event) => edit({ value: event.target.value })}
 								/>
 							</div>
-							<IconAction
+							<RemoveButton
 								label={`Remove ${pair.key || "key"}`}
-								icon={RemoveIcon}
 								onClick={() =>
 									change({
 										config: draft.config.filter((item) => item.id !== pair.id),
@@ -290,18 +487,15 @@ function Form({
 						</div>
 					);
 				})}
-				<button
-					type="button"
-					className="control"
+				<AddButton
 					onClick={() =>
 						change({
 							config: [...draft.config, { id: newId(), key: "", value: "" }],
 						})
 					}
 				>
-					<AddIcon className="size-4 text-primary" />
 					Key
-				</button>
+				</AddButton>
 			</fieldset>
 
 			<fieldset className="space-y-3">
@@ -327,14 +521,13 @@ function Form({
 									aria-label={`Options of ${device.name || "new device"}`}
 									placeholder={"type=disk\nsource=/path\npath=/mnt"}
 									className="input font-mono"
-									rows={Math.max(3, device.options.split("\n").length)}
+									rows={1}
 									value={device.options}
 									onChange={(event) => edit({ options: event.target.value })}
 								/>
 							</div>
-							<IconAction
+							<RemoveButton
 								label={`Remove ${device.name || "device"}`}
-								icon={RemoveIcon}
 								onClick={() =>
 									change({
 										devices: draft.devices.filter(
@@ -374,9 +567,7 @@ function Form({
 						</button>
 					</div>
 				))}
-				<button
-					type="button"
-					className="control"
+				<AddButton
 					onClick={() =>
 						change({
 							devices: [
@@ -386,26 +577,27 @@ function Form({
 						})
 					}
 				>
-					<AddIcon className="size-4 text-primary" />
 					Device
-				</button>
+				</AddButton>
 			</fieldset>
 
-			<div className="sticky bottom-0 space-y-3 bg-background py-3">
-				{error && <Failure>{error}</Failure>}
-				<div className="flex justify-end gap-2">
-					<button type="button" className="control" onClick={onReload}>
-						Reload
-					</button>
-					<button
-						type="submit"
-						className="control primary disabled:opacity-40"
-						disabled={!dirty || saving}
-					>
-						{saving ? "Saving" : "Save"}
-					</button>
+			{(dirty || error) && (
+				<div className="sticky bottom-0 space-y-3 bg-background py-3">
+					{error && <Failure>{error}</Failure>}
+					<div className="flex justify-end gap-2">
+						<button type="button" className="control" onClick={onReload}>
+							Discard
+						</button>
+						<button
+							type="submit"
+							className="control primary disabled:opacity-40"
+							disabled={!dirty || saving}
+						>
+							{saving ? "Saving" : "Save"}
+						</button>
+					</div>
 				</div>
-			</div>
+			)}
 		</form>
 	);
 }

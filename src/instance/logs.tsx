@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { DownloadIcon } from "@/layout/icons";
+import { DownloadIcon, LogsIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
 import { instancePath, lastSegment, list } from "./api.ts";
 import { readText } from "./console.tsx";
@@ -43,7 +43,7 @@ export function InstanceLogs() {
 
 	if (logs.error) return <Failure>{logs.error}</Failure>;
 	if (!logs.data) return <Lines />;
-	if (!selected) return <Empty>No logs yet</Empty>;
+	if (!selected) return <Empty icon={LogsIcon}>No logs yet</Empty>;
 	return (
 		<div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
 			<ul className="flex gap-1 overflow-x-auto text-sm md:flex-col">
@@ -79,7 +79,9 @@ export function InstanceLogs() {
 				</div>
 				{content.error && <Failure>{content.error}</Failure>}
 				{content.data === undefined && !content.error && <Lines />}
-				{content.data === "" && <Empty>This log is empty</Empty>}
+				{content.data === "" && (
+					<Empty icon={LogsIcon}>This log is empty</Empty>
+				)}
 				{content.data && (
 					<pre className="log">{content.data.slice(-SHOWN)}</pre>
 				)}

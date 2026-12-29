@@ -37,7 +37,7 @@ export function BucketsPage() {
 				...configFields(bucket.config),
 			]}
 			remove={deleteBucket}
-			panel={(bucket, { refresh }) => (
+			editor={(bucket, { refresh }) => (
 				<BucketEditor bucket={bucket} refresh={refresh} />
 			)}
 		/>

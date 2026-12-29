@@ -12,10 +12,9 @@ import {
 import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { Checkbox, Select } from "@/layout/controls";
-import { AddIcon, DeleteIcon } from "@/layout/icons";
+import { DeleteIcon } from "@/layout/icons";
 import { formatBytes } from "@/monitoring/format";
 import { segment } from "../api.ts";
-import { FormDialog, Labelled } from "../form.tsx";
 
 interface Bitmap {
 	name: string;
@@ -46,52 +45,75 @@ const volumeBitmaps = (volume: VolumeId, rest = "") => {
 };
 
 const granularities = [
-	{ value: "", label: "Default" },
+	{ value: "", label: "Default size" },
 	{ value: "65536", label: "64 KiB" },
 	{ value: "262144", label: "256 KiB" },
 	{ value: "1048576", label: "1 MiB" },
 ];
 
+/** One line in place, so it also fits inside the volume panel. */
 function NewBitmap({
 	url,
-	onClose,
 	onDone,
+	onError,
 }: {
 	url: string;
-	onClose(): void;
 	onDone(): void;
+	onError(message?: string): void;
 }) {
+	const [name, setName] = useState("");
+	const [granularity, setGranularity] = useState("");
+	const [persistent, setPersistent] = useState(true);
 	return (
-		<FormDialog
-			title="New bitmap"
-			submit="Create"
-			onClose={onClose}
-			onSubmit={async (data) => {
-				const granularity = Number(data.get("granularity"));
-				await run(
+		<form
+			className="flex flex-wrap items-center gap-2"
+			onSubmit={(event) => {
+				event.preventDefault();
+				onError(undefined);
+				run(
 					url,
 					json("POST", {
-						name: String(data.get("name")),
-						persistent: data.has("persistent"),
-						...(granularity && { granularity }),
+						name,
+						persistent,
+						...(granularity && { granularity: Number(granularity) }),
 					}),
+				).then(
+					() => {
+						setName("");
+						onDone();
+					},
+					(cause: Error) => onError(cause.message),
 				);
-				onDone();
 			}}
 		>
-			<Labelled label="Name">
-				<input name="name" required aria-label="Name" className="input" />
-			</Labelled>
-			<Labelled label="Granularity">
-				<Select
-					label="Granularity"
-					name="granularity"
-					defaultValue=""
-					options={granularities}
-				/>
-			</Labelled>
-			<Checkbox name="persistent" label="Persistent" defaultChecked />
-		</FormDialog>
+			<input
+				required
+				aria-label="Bitmap name"
+				placeholder="New bitmap name"
+				value={name}
+				onChange={(event) => setName(event.target.value)}
+				className="input w-48!"
+			/>
+			{name && (
+				<>
+					<Select
+						label="Granularity"
+						value={granularity}
+						onChange={setGranularity}
+						options={granularities}
+						className="w-36!"
+					/>
+					<Checkbox
+						label="Persistent"
+						checked={persistent}
+						onChange={setPersistent}
+					/>
+					<button type="submit" className="control primary">
+						Add
+					</button>
+				</>
+			)}
+		</form>
 	);
 }
 
@@ -104,7 +126,6 @@ export function VolumeBitmaps({
 	const { data, error, refresh } = useLoad(url, (signal) =>
 		list<Bitmap>(url, signal),
 	);
-	const [adding, setAdding] = useState(false);
 	const [failure, setFailure] = useState<string>();
 	return (
 		<div className="space-y-3 text-sm">
@@ -151,17 +172,11 @@ export function VolumeBitmaps({
 			{data?.length === 0 && (
 				<p className="text-muted-foreground">No bitmap yet</p>
 			)}
-			<button type="button" className="control" onClick={() => setAdding(true)}>
-				<AddIcon className="size-4" />
-				New bitmap
-			</button>
-			{adding && (
-				<NewBitmap
-					url={createUrl ?? url.replace("&recursion=1", "")}
-					onClose={() => setAdding(false)}
-					onDone={refresh}
-				/>
-			)}
+			<NewBitmap
+				url={createUrl ?? url.replace("&recursion=1", "")}
+				onDone={refresh}
+				onError={setFailure}
+			/>
 		</div>
 	);
 }

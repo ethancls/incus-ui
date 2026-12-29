@@ -3,13 +3,19 @@
 
 import { useState } from "react";
 import { formatDate, lastSegment } from "@/instance/api";
-import { Expiry, fromInput } from "@/instance/snapshots";
-import { Check, Field, IconAction } from "@/instance/ui";
+import { Checkbox } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { DownloadIcon, RenameIcon } from "@/layout/icons";
 import { post } from "./editing/api.ts";
 import { Collection } from "./editing/collection.tsx";
-import { Modal } from "./editing/parts.tsx";
+import {
+	Download,
+	Expiry,
+	expiresAt,
+	Field,
+	IconAction,
+	Modal,
+} from "./editing/ui.tsx";
 
 interface Backup {
 	name: string;
@@ -69,7 +75,7 @@ export function Backups({
 							</Field>
 							<Expiry />
 							{volume && (
-								<Check
+								<Checkbox
 									name="snapshots"
 									label="Include snapshots"
 									defaultChecked
@@ -80,22 +86,17 @@ export function Backups({
 					body: (form) => ({
 						name: String(form.get("name")),
 						...(volume && { volume_only: !form.get("snapshots") }),
-						...(form.get("expires") && {
-							expires_at: fromInput(form.get("expires")),
-						}),
+						expires_at: expiresAt(form),
 					}),
 				}}
 				actions={(backup, refresh) => (
 					<>
-						<a
-							className="icon-button pointer-coarse:size-11"
-							title="Download"
-							aria-label={`Download ${short(backup)}`}
+						<Download
+							label={`Download ${short(backup)}`}
+							icon={DownloadIcon}
 							href={one(backup, "/export")}
-							download={`${owner}-${short(backup)}.tar.gz`}
-						>
-							<DownloadIcon className="size-4" />
-						</a>
+							name={`${owner}-${short(backup)}.tar.gz`}
+						/>
 						<IconAction
 							label={`Rename ${short(backup)}`}
 							icon={RenameIcon}

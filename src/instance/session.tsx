@@ -6,7 +6,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { useEffect, useRef, useState } from "react";
 import { request } from "@/monitoring/api";
-import { StatusDot } from "@/monitoring/panels";
+import { Status } from "@/monitoring/panels";
 import {
 	type InstanceId,
 	instancePath,
@@ -206,14 +206,15 @@ export function Session({
 				<output
 					className={`flex min-w-0 items-center gap-2 break-words ${phase.state === "closed" && phase.error ? "text-destructive" : "text-muted-foreground"}`}
 				>
-					<StatusDot
-						status={phase.state === "connected" ? "Running" : "Stopped"}
-					/>
-					{phase.state === "connecting"
-						? "Connecting"
-						: phase.state === "connected"
-							? "Connected"
-							: phase.detail}
+					{phase.state === "connecting" ? (
+						<Status status="" busy>
+							Connecting
+						</Status>
+					) : phase.state === "connected" ? (
+						<Status status="Running">Connected</Status>
+					) : (
+						phase.detail
+					)}
 				</output>
 				{phase.state === "closed" && (
 					<div className="flex gap-2">

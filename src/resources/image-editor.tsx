@@ -3,9 +3,8 @@
 
 import { useState } from "react";
 import { path } from "@/create/api";
-import { fromInput, toLocalInput } from "@/instance/snapshots";
-import { Failure, Field, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
+import { Checkbox } from "@/layout/controls";
 import {
 	DeleteIcon,
 	DownloadIcon,
@@ -20,9 +19,16 @@ import {
 	ActionButton,
 	AddButton,
 	ConfigEditor,
-	Modal,
 	Tabs,
 } from "./editing/parts.tsx";
+import {
+	Expiry,
+	Failure,
+	Field,
+	IconAction,
+	Lines,
+	Modal,
+} from "./editing/ui.tsx";
 
 interface Definable {
 	auto_update: boolean;
@@ -36,9 +42,6 @@ interface Alias {
 	name: string;
 	description: string;
 }
-
-/** Incus writes year 1 or 1970 for an image that never expires. */
-const expiry = (value: string) => (value < "1971" ? "" : toLocalInput(value));
 
 function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 	const url = path(["images", image.fingerprint], { project: image.project });
@@ -212,32 +215,18 @@ export function ImageEditor({
 												["auto_update", "Auto update"],
 											] as const
 										).map(([key, label]) => (
-											<label
-												key={key}
-												className="flex cursor-pointer items-center gap-2"
-											>
-												<input
-													type="checkbox"
-													className="size-4 cursor-pointer accent-primary"
+											<div key={key}>
+												<Checkbox
+													label={label}
 													checked={draft[key]}
-													onChange={(e) => change({ [key]: e.target.checked })}
+													onChange={(next) => change({ [key]: next })}
 												/>
-												{label}
-											</label>
+											</div>
 										))}
-										<label className="block">
-											<span className="mb-1 block text-[13px] text-muted-foreground">
-												Expires
-											</span>
-											<input
-												type="datetime-local"
-												className="input"
-												defaultValue={expiry(draft.expires_at)}
-												onChange={(e) =>
-													change({ expires_at: fromInput(e.target.value) })
-												}
-											/>
-										</label>
+										<Expiry
+											value={draft.expires_at}
+											onChange={(expires_at) => change({ expires_at })}
+										/>
 										<ConfigEditor
 											label="Properties"
 											value={draft.properties}

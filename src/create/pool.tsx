@@ -2,9 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { Info } from "@/layout/controls";
 import { create, path } from "./api.ts";
 import { compact, gibibytes, useLead } from "./common.ts";
-import { Advanced, Field, Form, Input, Select, TextArea } from "./form.tsx";
+import {
+	Advanced,
+	Choose,
+	Field,
+	Form,
+	Input,
+	NumberInput,
+	TextArea,
+} from "./form.tsx";
 import { useEnvironment } from "./server.ts";
 
 /** One "key=value" per line. */
@@ -59,31 +68,30 @@ export function PoolForm() {
 					autoFocus
 					required
 					pattern="[a-zA-Z0-9._\-]+"
-					title="Letters, digits, dots, hyphens and underscores"
+					data-hint="Letters, digits, dots, hyphens and underscores"
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
-			<Field label="Driver">
-				<Select
-					required
-					value={driver}
-					onChange={(e) => setDriver(e.target.value)}
-				>
-					{drivers?.map((item) => (
-						<option key={item.name}>{item.name}</option>
-					))}
-				</Select>
-			</Field>
+			<Choose
+				label="Driver"
+				info={
+					<Info about="storage drivers" page="reference/storage_drivers/">
+						How the pool stores data. This lists the drivers your server
+						supports.
+					</Info>
+				}
+				value={driver}
+				onChange={setDriver}
+				options={drivers?.map((item) => item.name)}
+			/>
 			{sized && (
 				<Field label="Size (GiB)">
-					<Input
-						type="number"
-						min={1}
-						step="any"
+					<NumberInput
+						decimal
 						placeholder="Default"
 						value={size}
-						onChange={(event) => setSize(event.target.value)}
+						onValue={setSize}
 					/>
 				</Field>
 			)}

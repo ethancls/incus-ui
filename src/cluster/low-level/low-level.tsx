@@ -3,7 +3,7 @@
 
 import { type ReactNode, useState } from "react";
 import type { InstanceDetail } from "@/instance/api";
-import { ExpandIcon } from "@/layout/icons";
+import { Glyph } from "@/layout/controls";
 import { Bitmaps } from "./bitmaps.tsx";
 import { MemoryDump } from "./memory-dump.tsx";
 import { Metadata } from "./metadata.tsx";
@@ -22,8 +22,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 					onClick={() => setOpen(!open)}
 					className="row flex h-12 w-full items-center gap-2 px-3 text-left text-sm"
 				>
-					<ExpandIcon
-						className={`size-4 text-muted-foreground transition-transform duration-150 ${open ? "rotate-90" : ""}`}
+					<Glyph
+						name="next"
+						className={`text-muted-foreground transition-transform duration-150 ${open ? "rotate-90" : ""}`}
 					/>
 					{title}
 				</button>

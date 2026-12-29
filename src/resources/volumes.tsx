@@ -81,7 +81,7 @@ export function VolumesPage() {
 			details={details}
 			usedBy={usedBy}
 			remove={deleteVolume}
-			panel={(volume, { refresh, open }) => (
+			editor={(volume, { refresh, open }) => (
 				<VolumeEditor volume={volume} refresh={refresh} open={open} />
 			)}
 			removable={removable}
@@ -100,7 +100,7 @@ export function IsosPage() {
 			details={details}
 			usedBy={usedBy}
 			remove={deleteVolume}
-			panel={(volume, { refresh, open }) => (
+			editor={(volume, { refresh, open }) => (
 				<VolumeEditor volume={volume} refresh={refresh} open={open} />
 			)}
 			removable={removable}

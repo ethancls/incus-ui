@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { Checkbox, Hint } from "@/layout/controls";
+import { AddButton, Checkbox, Hint } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
-import { AddIcon, DeleteIcon, DownloadIcon } from "@/layout/icons";
+import { DeleteIcon, DownloadIcon } from "@/layout/icons";
 import { formatDate, instancePath, json, list, run } from "./api.ts";
 import { useInstance } from "./context.ts";
-import { Expiry, expiryDate } from "./snapshots.tsx";
+import { Expiry, fromInput } from "./snapshots.tsx";
 import { ListTab } from "./table.tsx";
-import { Field, FormDialog, IconAction } from "./ui.tsx";
+import { Dialog, Field, IconAction } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 interface Backup {
@@ -67,14 +67,7 @@ export function InstanceBackups() {
 				columns={columns}
 				rowKey={(backup) => backup.name}
 				toolbar={
-					<button
-						type="button"
-						className="control"
-						onClick={() => setOpen("create")}
-					>
-						<AddIcon className="size-4 text-primary" />
-						Backup
-					</button>
+					<AddButton onClick={() => setOpen("create")}>Backup</AddButton>
 				}
 				actions={(backup) => (
 					<div className="flex justify-end">
@@ -98,7 +91,7 @@ export function InstanceBackups() {
 				)}
 			/>
 			{open === "create" && (
-				<FormDialog
+				<Dialog
 					title="New backup"
 					submit="Create"
 					onClose={close}
@@ -110,7 +103,7 @@ export function InstanceBackups() {
 									name: String(form.get("name")),
 									instance_only: !form.get("snapshots"),
 									...(form.get("expires") && {
-										expires_at: expiryDate(form.get("expires")),
+										expires_at: fromInput(form.get("expires")),
 									}),
 								}),
 							),
@@ -122,10 +115,10 @@ export function InstanceBackups() {
 					</Field>
 					<Expiry />
 					<Checkbox name="snapshots" label="Include snapshots" defaultChecked />
-				</FormDialog>
+				</Dialog>
 			)}
 			{open && open !== "create" && (
-				<FormDialog
+				<Dialog
 					title={`Delete ${open.name}?`}
 					submit="Delete"
 					danger

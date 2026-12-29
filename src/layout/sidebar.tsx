@@ -20,14 +20,16 @@ import {
 } from "@hyecompany/vem-ui";
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { FailureDot } from "@/activity/parts";
+import { FailureCount } from "@/activity/parts";
 import logo from "@/assets/logo.svg";
+import { useClustered } from "@/cluster/api";
 import { NewMenu } from "@/create/button";
 import { CreatePanel } from "@/create/panel";
 import { useMonitor } from "@/monitoring/monitor";
 import {
 	ActivityIcon,
 	BucketsIcon,
+	ClusterIcon,
 	ContainersIcon,
 	DiscIcon,
 	DocsIcon,
@@ -97,6 +99,7 @@ const groups: { label?: string; items: NavigationItem[] }[] = [
 					{ title: "ISOs", route: "/storage/isos", icon: DiscIcon },
 				],
 			},
+			{ title: "Cluster", route: "/cluster", icon: ClusterIcon },
 			{ title: "Server", route: "/settings", icon: ServerIcon },
 		],
 	},
@@ -146,7 +149,7 @@ function NavigationEntry({ item }: { item: NavigationItem }) {
 		>
 			<item.icon />
 			<span>{item.title}</span>
-			{item.route === "/activity" && <FailureDot />}
+			{item.route === "/activity" && <FailureCount />}
 		</SidebarMenuButton>
 	);
 	return (
@@ -183,6 +186,7 @@ function NavigationEntry({ item }: { item: NavigationItem }) {
 
 export function UiSidebar() {
 	const { server } = useMonitor();
+	const clustered = useClustered();
 	const { isMobile, setOpenMobile } = useSidebar();
 	return (
 		<>
@@ -190,7 +194,7 @@ export function UiSidebar() {
 			<CreatePanel />
 			<Sidebar collapsible="icon" variant="inset" className="app-sidebar">
 				<SidebarHeader className="px-4 pt-5 pb-6 group-data-[collapsible=icon]:px-0">
-					<div className="flex w-full group-data-[collapsible=icon]:justify-center">
+					<div className="flex w-full items-center group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-4">
 						<img
 							src={logo}
 							alt="Linux Containers logo"
@@ -207,9 +211,12 @@ export function UiSidebar() {
 								<span className="block text-xs">Incus {server.version}</span>
 							</Link>
 						)}
-					</div>
-					<div className="mt-5 flex justify-center">
-						<NewMenu onPick={() => isMobile && setOpenMobile(false)} />
+						<div className="ml-auto pl-2 group-data-[collapsible=icon]:m-0 group-data-[collapsible=icon]:p-0">
+							<NewMenu
+								side={isMobile ? "bottom" : "right"}
+								onPick={() => isMobile && setOpenMobile(false)}
+							/>
+						</div>
 					</div>
 				</SidebarHeader>
 				<SidebarContent>
@@ -222,9 +229,11 @@ export function UiSidebar() {
 							)}
 							<nav aria-label={label ?? "Main navigation"}>
 								<SidebarMenu>
-									{items.map((item) => (
-										<NavigationEntry key={item.route} item={item} />
-									))}
+									{items
+										.filter((item) => clustered || item.route !== "/cluster")
+										.map((item) => (
+											<NavigationEntry key={item.route} item={item} />
+										))}
 								</SidebarMenu>
 							</nav>
 						</SidebarGroup>

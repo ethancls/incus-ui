@@ -4,7 +4,6 @@
 import { useState } from "react";
 import { path } from "@/create/api";
 import { message } from "@/instance/api";
-import { Failure, Field, IconAction } from "@/instance/ui";
 import type { Column } from "@/layout/data-table";
 import { CheckIcon, CopyIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
@@ -14,6 +13,7 @@ import { Collection } from "./editing/collection.tsx";
 import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
 import { Tabs } from "./editing/parts.tsx";
+import { Choice, Failure, Field, IconAction } from "./editing/ui.tsx";
 
 interface Key {
 	name: string;
@@ -34,14 +34,6 @@ const keyColumns: Column<Key>[] = [
 		value: (k) => k.description || undefined,
 	},
 ];
-
-const Role = ({ value }: { value?: string }) => (
-	<select name="role" defaultValue={value} className="input cursor-pointer">
-		{roles.map((role) => (
-			<option key={role}>{role}</option>
-		))}
-	</select>
-);
 
 /** Puts a credential on the clipboard without ever showing it. */
 function Copy({ label, value }: { label: string; value: string }) {
@@ -117,9 +109,12 @@ export function BucketEditor({
 											<Field label="Name">
 												<input name="name" required className="input" />
 											</Field>
-											<Field label="Role">
-												<Role />
-											</Field>
+											<Choice
+												label="Role"
+												name="role"
+												defaultValue={roles[0]}
+												values={roles}
+											/>
 											<Field label="Description">
 												<input name="description" className="input" />
 											</Field>
@@ -164,20 +159,12 @@ export function BucketEditor({
 											onSaved={changed}
 										>
 											{(draft, change) => (
-												<label className="block">
-													<span className="mb-1 block text-[13px] text-muted-foreground">
-														Role
-													</span>
-													<select
-														className="input cursor-pointer"
-														value={draft.role}
-														onChange={(e) => change({ role: e.target.value })}
-													>
-														{roles.map((role) => (
-															<option key={role}>{role}</option>
-														))}
-													</select>
-												</label>
+												<Choice
+													label="Role"
+													value={draft.role}
+													values={roles}
+													onChange={(role) => change({ role })}
+												/>
 											)}
 										</Definition>
 									</div>

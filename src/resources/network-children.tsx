@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Field } from "@/instance/ui";
 import type { Column } from "@/layout/data-table";
 import type { Config } from "./editing/api.ts";
 import { Collection } from "./editing/collection.tsx";
 import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
 import { RowsEditor, type Spec } from "./editing/parts.tsx";
+import { Choice, Field } from "./editing/ui.tsx";
 
 interface Forward {
 	listen_address: string;
@@ -237,12 +237,15 @@ export function Peers({ url }: { url: string }) {
 						<Field label="Name">
 							<input name="name" required className="input" />
 						</Field>
-						<Field label="Type">
-							<select name="type" className="input cursor-pointer">
-								<option value="local">Local network</option>
-								<option value="remote">Integration</option>
-							</select>
-						</Field>
+						<Choice
+							label="Type"
+							name="type"
+							defaultValue="local"
+							values={[
+								{ value: "local", label: "Local network" },
+								{ value: "remote", label: "Integration" },
+							]}
+						/>
 						<Field label="Target project">
 							<input name="target_project" className="input" />
 						</Field>

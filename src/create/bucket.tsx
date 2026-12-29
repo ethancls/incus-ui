@@ -2,11 +2,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { Hint } from "@/layout/controls";
 import { CheckIcon, CopyIcon } from "@/layout/icons";
 import { scopedKey } from "../resources/columns.tsx";
 import { create, list, path } from "./api.ts";
 import { compact, gibibytes, useLead, usePools } from "./common.ts";
-import { Advanced, Field, Form, Input, Select, useProject } from "./form.tsx";
+import {
+	Advanced,
+	Choose,
+	Field,
+	Form,
+	Input,
+	NumberInput,
+	useProject,
+} from "./form.tsx";
 import { announceCreated } from "./store.ts";
 
 interface Key {
@@ -22,16 +31,18 @@ function Secret({ label, value }: { label: string; value: string }) {
 			<p className="text-[13px] text-muted-foreground">{label}</p>
 			<div className="mt-1 flex items-center gap-2">
 				<code className="min-w-0 flex-1 break-all">{value}</code>
-				<button
-					type="button"
-					aria-label={`Copy ${label.toLowerCase()}`}
-					className="icon-button"
-					onClick={() =>
-						navigator.clipboard.writeText(value).then(() => setCopied(true))
-					}
-				>
-					<Icon className="size-4" />
-				</button>
+				<Hint text="Copy">
+					<button
+						type="button"
+						aria-label={`Copy ${label.toLowerCase()}`}
+						className="icon-button"
+						onClick={() =>
+							navigator.clipboard.writeText(value).then(() => setCopied(true))
+						}
+					>
+						<Icon className="size-4" />
+					</button>
+				</Hint>
 			</div>
 		</div>
 	);
@@ -54,13 +65,11 @@ export function BucketForm() {
 
 	if (made)
 		return (
-			<div className="flex min-h-0 flex-1 flex-col text-sm">
-				<div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4">
-					<p>Save these keys now, they are shown only once.</p>
-					<Secret label="Access key" value={made["access-key"]} />
-					<Secret label="Secret key" value={made["secret-key"]} />
-				</div>
-				<div className="flex justify-end border-t p-4">
+			<div className="space-y-4">
+				<p className="text-muted-foreground">Shown only once</p>
+				<Secret label="Access key" value={made["access-key"]} />
+				<Secret label="Secret key" value={made["secret-key"]} />
+				<div className="flex justify-end pt-2">
 					<button type="button" onClick={show} className="primary">
 						Done
 					</button>
@@ -99,26 +108,23 @@ export function BucketForm() {
 					minLength={3}
 					maxLength={63}
 					pattern="[a-z0-9][a-z0-9.\-]+[a-z0-9]"
-					title="Lowercase letters, digits, dots and hyphens"
+					data-hint="Lowercase letters, digits, dots and hyphens"
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
-			<Field label="Storage pool">
-				<Select required value={pool} onChange={(e) => setPool(e.target.value)}>
-					{pools?.map((item) => (
-						<option key={item.name}>{item.name}</option>
-					))}
-				</Select>
-			</Field>
+			<Choose
+				label="Storage pool"
+				value={pool}
+				onChange={setPool}
+				options={pools?.map((item) => item.name)}
+			/>
 			<Field label="Size (GiB)">
-				<Input
-					type="number"
-					min={0.125}
-					step="any"
+				<NumberInput
+					decimal
 					placeholder="Unlimited"
 					value={size}
-					onChange={(event) => setSize(event.target.value)}
+					onValue={setSize}
 				/>
 			</Field>
 			{projectField}

@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { Select } from "@/layout/controls";
 import { AddIcon, RemoveIcon } from "@/layout/icons";
 import type { Devices } from "./editing/api.ts";
 import { useKeys } from "./editing/keys.ts";
 import { ConfigEditor } from "./editing/parts.tsx";
+import { IconAction, options } from "./editing/ui.tsx";
 
 const sections: Record<string, string> = {
 	disk: "disk",
@@ -101,31 +103,23 @@ export function DevicesEditor({
 								value={device.name}
 								onChange={(e) => edit({ name: e.target.value })}
 							/>
-							<select
-								aria-label={`Type of ${label}`}
-								className="input w-36! cursor-pointer"
+							<Select
+								label={`Type of ${label}`}
+								className="w-36!"
 								value={device.options.type}
-								onChange={(e) =>
-									edit({
-										options: { ...device.options, type: e.target.value },
-									})
+								options={options(Object.keys(sections))}
+								onChange={(next) =>
+									edit({ options: { ...device.options, type: next } })
 								}
-							>
-								{Object.keys(sections).map((type) => (
-									<option key={type}>{type}</option>
-								))}
-							</select>
-							<button
-								type="button"
-								className="icon-button hover:text-destructive! pointer-coarse:size-11"
-								aria-label={`Remove ${label}`}
-								title={`Remove ${label}`}
+							/>
+							<IconAction
+								label={`Remove ${label}`}
+								icon={RemoveIcon}
+								danger
 								onClick={() =>
 									change(devices.filter((item) => item.id !== device.id))
 								}
-							>
-								<RemoveIcon className="size-4" />
-							</button>
+							/>
 						</div>
 						{/* A new type brings new suggestions but keeps what was typed. */}
 						<DeviceFields

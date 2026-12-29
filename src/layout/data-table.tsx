@@ -3,8 +3,8 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { type ReactNode, useRef, useState } from "react";
-import { Checkbox } from "./controls";
-import { SearchIcon, SortDownIcon, SortUpIcon } from "./icons";
+import { Checkbox, Glyph } from "./controls";
+import { SearchIcon } from "./icons";
 import { useShortcut } from "./shortcut";
 
 export interface Column<T> {
@@ -49,6 +49,7 @@ export function DataTable<T>({
 	actions,
 	load,
 	loading = false,
+	empty,
 }: {
 	label: string;
 	rows: T[];
@@ -62,6 +63,8 @@ export function DataTable<T>({
 	load?(row: T): number | undefined;
 	/** Shows placeholder rows until the first answer. */
 	loading?: boolean;
+	/** Shown under the column names when there is no row. */
+	empty?: ReactNode;
 }) {
 	const [sort, setSort] = useState<Sort>();
 	const sorted = columns.find(({ key }) => key === sort?.key)?.value;
@@ -104,7 +107,6 @@ export function DataTable<T>({
 						)}
 						{columns.map(({ key, label: name, value, align }) => {
 							const active = sort?.key === key ? sort : undefined;
-							const Chevron = active?.descending ? SortDownIcon : SortUpIcon;
 							return (
 								<th
 									key={key}
@@ -126,7 +128,7 @@ export function DataTable<T>({
 											className="sort-button"
 										>
 											{name}
-											<Chevron className="size-3.5" />
+											<Glyph name={active?.descending ? "falling" : "up"} />
 										</button>
 									) : (
 										name
@@ -142,6 +144,19 @@ export function DataTable<T>({
 					</tr>
 				</thead>
 				<tbody>
+					{!loading && !rows.length && empty && (
+						<tr data-empty="">
+							<td
+								colSpan={
+									columns.length +
+									Number(!!(selected && onSelect)) +
+									Number(!!actions)
+								}
+							>
+								{empty}
+							</td>
+						</tr>
+					)}
 					{loading &&
 						["w-28", "w-36", "w-24", "w-32", "w-20"].map((width) => (
 							<tr key={width}>

@@ -62,7 +62,7 @@ export function StoragePoolsPage() {
 			]}
 			usedBy={(pool) => pool.used_by}
 			remove={deletePool}
-			panel={(pool, { refresh }) => (
+			editor={(pool, { refresh }) => (
 				<PoolEditor pool={pool} refresh={refresh} />
 			)}
 			removable={(pool) => !pool.used_by?.length}

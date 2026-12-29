@@ -3,13 +3,12 @@
 
 import { type ReactNode, useState } from "react";
 import { list } from "@/instance/api";
-import { ListTab } from "@/instance/table";
-import { IconAction } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import type { Column } from "@/layout/data-table";
 import { BackIcon, DeleteIcon } from "@/layout/icons";
 import { destroy, post } from "./api.ts";
-import { AddButton, Modal } from "./parts.tsx";
+import { AddButton } from "./parts.tsx";
+import { IconAction, ListTab, Modal } from "./ui.tsx";
 
 /** Objects that live inside another one: a list, a creation dialog and, on a click, their editor. */
 export function Collection<T>({

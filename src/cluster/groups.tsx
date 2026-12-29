@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Field, IconAction } from "@/instance/ui";
 import { Checkbox } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
-import { DeleteIcon, RenameIcon } from "@/layout/icons";
+import { DeleteIcon } from "@/layout/icons";
 import {
 	createGroup,
 	deleteGroup,
@@ -16,8 +16,21 @@ import {
 import { formatConfig, parseConfig } from "./config.ts";
 import { FormDialog } from "./form.tsx";
 
-const columns: Column<Group>[] = [
-	{ key: "name", label: "Name", value: (group) => group.name },
+const columns = (onOpen: (target: GroupTarget) => void): Column<Group>[] => [
+	{
+		key: "name",
+		label: "Name",
+		value: (group) => group.name,
+		cell: (group) => (
+			<button
+				type="button"
+				className="item-link"
+				onClick={() => onOpen({ group })}
+			>
+				{group.name}
+			</button>
+		),
+	},
 	{
 		key: "members",
 		label: "Members",
@@ -46,16 +59,11 @@ export function Groups({
 			label="Cluster groups"
 			loading={loading}
 			rows={groups}
-			columns={columns}
+			columns={columns(onOpen)}
 			rowKey={(group) => group.name}
 			rowLabel={(group) => group.name}
 			actions={(group) => (
 				<div className="flex justify-end">
-					<IconAction
-						label={`Edit ${group.name}`}
-						icon={RenameIcon}
-						onClick={() => onOpen({ group })}
-					/>
 					<IconAction
 						label={`Delete ${group.name}`}
 						icon={DeleteIcon}
@@ -98,6 +106,7 @@ export function GroupDialog({
 		<FormDialog
 			title={initial ? `Edit ${initial.name}` : "New cluster group"}
 			submit={initial ? "Save" : "Create"}
+			whenChanged={!!initial}
 			onClose={onClose}
 			onSubmit={async (data) => {
 				const next = {

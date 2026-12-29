@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { Checkbox, Select } from "@/layout/controls";
+import { AddButton, Checkbox, Select } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import {
-	AddIcon,
 	DeleteIcon,
 	ExpiryIcon,
 	RenameIcon,
@@ -14,7 +13,7 @@ import {
 import { formatDate, instancePath, json, list, run } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { ListTab } from "./table.tsx";
-import { Field, FormDialog, IconAction } from "./ui.tsx";
+import { Dialog, Field, IconAction } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 interface Snapshot {
@@ -59,12 +58,21 @@ const lifetimes = [
 	["1 year", 365 * DAY],
 ] as const;
 
-/** The Incus date for a chosen lifetime, counted from now. */
-export const expiryDate = (value: FormDataEntryValue | null) => {
+/** The Incus date for a chosen lifetime, counted from now, or for a written date. */
+export const fromInput = (value: FormDataEntryValue | null) => {
 	const chosen = String(value ?? "");
 	const lifetime = lifetimes.find(([label]) => label === chosen);
 	if (lifetime) return new Date(Date.now() + lifetime[1]).toISOString();
-	return chosen || NEVER;
+	return chosen ? new Date(chosen).toISOString() : NEVER;
+};
+
+/** A date input value, in local time, for an Incus date. */
+export const toLocalInput = (value: string | undefined) => {
+	if (!value || value.startsWith("0001")) return "";
+	const date = new Date(value);
+	return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+		.toISOString()
+		.slice(0, 16);
 };
 
 export function Expiry({ value }: { value?: string }) {
@@ -76,6 +84,7 @@ export function Expiry({ value }: { value?: string }) {
 			</span>
 			<Select
 				label="Expires"
+				placeholder="Never"
 				name="expires"
 				defaultValue={current}
 				options={[
@@ -118,14 +127,9 @@ export function InstanceSnapshots() {
 				columns={columns}
 				rowKey={(snapshot) => snapshot.name}
 				toolbar={
-					<button
-						type="button"
-						className="control"
-						onClick={() => setOpen({ kind: "create" })}
-					>
-						<AddIcon className="size-4 text-primary" />
+					<AddButton onClick={() => setOpen({ kind: "create" })}>
 						Snapshot
-					</button>
+					</AddButton>
 				}
 				actions={(snapshot) => (
 					<div className="flex justify-end">
@@ -149,7 +153,7 @@ export function InstanceSnapshots() {
 				)}
 			/>
 			{open?.kind === "create" && (
-				<FormDialog
+				<Dialog
 					title="New snapshot"
 					submit="Create"
 					onClose={close}
@@ -161,7 +165,7 @@ export function InstanceSnapshots() {
 									name: String(form.get("name")),
 									stateful: !!form.get("stateful"),
 									...(form.get("expires") && {
-										expires_at: expiryDate(form.get("expires")),
+										expires_at: fromInput(form.get("expires")),
 									}),
 								}),
 							),
@@ -176,10 +180,10 @@ export function InstanceSnapshots() {
 						instance.type === "virtual-machine" && (
 							<Checkbox name="stateful" label="Include memory state" />
 						)}
-				</FormDialog>
+				</Dialog>
 			)}
 			{open?.kind === "restore" && (
-				<FormDialog
+				<Dialog
 					title={`Restore ${open.snapshot.name}?`}
 					submit="Restore"
 					danger
@@ -196,10 +200,10 @@ export function InstanceSnapshots() {
 					<p className="text-muted-foreground">
 						Changes made since this snapshot are lost.
 					</p>
-				</FormDialog>
+				</Dialog>
 			)}
 			{open?.kind === "rename" && (
-				<FormDialog
+				<Dialog
 					title={`Rename ${open.snapshot.name}`}
 					submit="Rename"
 					onClose={close}
@@ -220,10 +224,10 @@ export function InstanceSnapshots() {
 							className="input"
 						/>
 					</Field>
-				</FormDialog>
+				</Dialog>
 			)}
 			{open?.kind === "expiry" && (
-				<FormDialog
+				<Dialog
 					title={`Expiry of ${open.snapshot.name}`}
 					submit="Save"
 					onClose={close}
@@ -231,16 +235,16 @@ export function InstanceSnapshots() {
 						done(
 							run(
 								one(open.snapshot),
-								json("PUT", { expires_at: expiryDate(form.get("expires")) }),
+								json("PUT", { expires_at: fromInput(form.get("expires")) }),
 							),
 						)
 					}
 				>
 					<Expiry value={open.snapshot.expires_at} />
-				</FormDialog>
+				</Dialog>
 			)}
 			{open?.kind === "delete" && (
-				<FormDialog
+				<Dialog
 					title={`Delete ${open.snapshot.name}?`}
 					submit="Delete"
 					danger

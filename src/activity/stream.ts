@@ -203,9 +203,11 @@ class Feed {
 			const wire = JSON.parse(String(data)) as Wire;
 			if (!wire.metadata) return;
 			// Charts read the history container every minute; that is not activity.
+			const context = wire.metadata.context as { path?: string } | undefined;
 			if (
 				wire.metadata.action === "instance-file-retrieved" &&
-				String(wire.metadata.source).includes(`/instances/${HISTORY_NAME}/`)
+				wire.metadata.source === `/1.0/instances/${HISTORY_NAME}` &&
+				context?.path?.startsWith("/prometheus/ui/")
 			)
 				return;
 			if (wire.type === "operation")

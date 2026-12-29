@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from "react";
+import { TargetSelect } from "@/cluster/location";
+import { Checkbox, Info } from "@/layout/controls";
 import { formatBytes } from "@/monitoring/format";
 import { type Image, readIsos, type Volume } from "../resources/api.ts";
 import { create, path, useList } from "./api.ts";
@@ -18,12 +20,13 @@ import {
 } from "./common.ts";
 import {
 	Advanced,
-	Check,
+	Choose,
 	Field,
 	Form,
 	Input,
+	Label,
+	NumberInput,
 	Row,
-	Select,
 	TextArea,
 	useProject,
 } from "./form.tsx";
@@ -55,6 +58,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 	const lead = useLead();
 	const { project, field: projectField } = useProject();
 	const [name, setName] = useState("");
+	const [target, setTarget] = useState("");
 	const [type, setType] = useState<InstanceType>(initialType ?? "container");
 	const [source, setSource] = useState<Source>("remote");
 	const [image, setImage] = useState("");
@@ -113,8 +117,40 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 		if (next === "container" && source === "iso") setSource("remote");
 	};
 
+	const picked = options?.find((item) => item.id === image);
+	const summary: [string, string | undefined][] = [
+		["Name", name],
+		["Type", type === "container" ? "Container" : "Virtual machine"],
+		[
+			"Image",
+			source === "iso"
+				? iso.split("/")[1]
+				: picked && [picked.name, picked.note].filter(Boolean).join(" "),
+		],
+		["Processor threads", cpu || "Default"],
+		["Memory", memory ? `${memory} GiB` : "Default"],
+		[
+			"Root disk",
+			[size && `${size} GiB`, rootPool || root?.[1].pool]
+				.filter(Boolean)
+				.join(" on ") || "Default",
+		],
+		["Network", network || nic?.[1].network || nic?.[1].parent || "None"],
+		["Project", project],
+	];
+
 	return (
 		<Form
+			aside={
+				<dl className="space-y-2">
+					{summary.map(([label, value]) => (
+						<div key={label} className="flex justify-between gap-3">
+							<dt className="text-muted-foreground">{label}</dt>
+							<dd className="min-w-0 truncate text-right">{value || "–"}</dd>
+						</div>
+					))}
+				</dl>
+			}
 			submit={async (report) => {
 				if (source !== "iso" && !options?.some((item) => item.id === image))
 					throw new Error("Choose an image.");
@@ -143,7 +179,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 						"boot.priority": "10",
 					};
 				await create(
-					path(["instances"], { project }),
+					path(["instances"], { project, target: target || undefined }),
 					{
 						name,
 						type,
@@ -181,21 +217,33 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 					autoFocus
 					required
 					pattern={NAME}
-					title={NAME_HINT}
+					data-hint={NAME_HINT}
 					maxLength={63}
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
-			<Choices
-				label="Type"
-				value={type}
-				onChange={changeType}
-				options={[
-					{ key: "container", label: "Container" },
-					{ key: "virtual-machine", label: "Virtual machine" },
-				]}
-			/>
+			<div>
+				<Label
+					info={
+						<Info about="instance types" page="explanation/instances/">
+							A container shares the host kernel and is light. A virtual machine
+							runs its own kernel.
+						</Info>
+					}
+				>
+					Type
+				</Label>
+				<Choices
+					label="Type"
+					value={type}
+					onChange={changeType}
+					options={[
+						{ key: "container", label: "Container" },
+						{ key: "virtual-machine", label: "Virtual machine" },
+					]}
+				/>
+			</div>
 			<div className="space-y-2">
 				<Choices
 					label="Source"
@@ -213,25 +261,19 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 					]}
 				/>
 				{source === "iso" ? (
-					<Field label="Installation disc">
-						<Select
-							required
-							value={iso}
-							onChange={(event) => setIso(event.target.value)}
-						>
-							<option value="">
-								{isos?.length === 0 ? "No ISO in this project" : "Choose"}
-							</option>
-							{isos?.map((volume) => (
-								<option
-									key={`${volume.pool}/${volume.name}`}
-									value={`${volume.pool}/${volume.name}`}
-								>
-									{volume.name} ({volume.pool})
-								</option>
-							))}
-						</Select>
-					</Field>
+					<Choose
+						label="Installation disc"
+						placeholder={
+							isos?.length === 0 ? "No ISO in this project" : "Select"
+						}
+						value={iso}
+						onChange={setIso}
+						options={isos?.map((volume) => ({
+							value: `${volume.pool}/${volume.name}`,
+							label: volume.name,
+							detail: volume.pool,
+						}))}
+					/>
 				) : (
 					<ImagePicker
 						options={options}
@@ -242,19 +284,28 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				)}
 			</div>
 			{projectField}
+			<TargetSelect value={target} onChange={setTarget} />
 			<fieldset>
-				<legend className="mb-1 text-[13px] text-muted-foreground">
+				<legend className="sr-only">Profiles</legend>
+				<Label
+					info={
+						<Info about="profiles" page="profiles/">
+							A profile is a set of options and devices applied to instances, in
+							order.
+						</Info>
+					}
+				>
 					Profiles
-				</legend>
-				<div className="flex flex-wrap gap-x-4">
+				</Label>
+				<div className="flex flex-wrap gap-x-4 gap-y-2 py-1">
 					{profiles?.map((item) => (
-						<Check
+						<Checkbox
 							key={item.name}
 							label={item.name}
 							checked={chosen.includes(item.name)}
-							onChange={(event) =>
+							onChange={(checked) =>
 								setChosen((current) =>
-									event.target.checked
+									checked
 										? [...current, item.name]
 										: current.filter((other) => other !== item.name),
 								)
@@ -264,57 +315,48 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				</div>
 			</fieldset>
 			<Row>
-				<Field label="CPUs">
-					<Input
-						type="number"
-						min={1}
-						step={1}
-						placeholder="Default"
-						value={cpu}
-						onChange={(event) => setCpu(event.target.value)}
-					/>
+				<Field label="Processor threads">
+					<NumberInput placeholder="Default" value={cpu} onValue={setCpu} />
 				</Field>
 				<Field label="Memory (GiB)">
-					<Input
-						type="number"
-						min={0.125}
-						step="any"
+					<NumberInput
+						decimal
 						placeholder="Default"
 						value={memory}
-						onChange={(event) => setMemory(event.target.value)}
+						onValue={setMemory}
 					/>
 				</Field>
 				<Field label="Root disk (GiB)">
-					<Input
-						type="number"
-						min={1}
-						step="any"
+					<NumberInput
+						decimal
 						placeholder="Default"
 						value={size}
-						onChange={(event) => setSize(event.target.value)}
+						onValue={setSize}
 					/>
 				</Field>
-				<Field label="Storage pool">
-					<Select value={rootPool} onChange={(e) => setPool(e.target.value)}>
-						{root && <option value="">From profile</option>}
-						{pools?.map((item) => (
-							<option key={item.name}>{item.name}</option>
-						))}
-					</Select>
-				</Field>
+				<Choose
+					label="Storage pool"
+					value={rootPool}
+					onChange={setPool}
+					options={[
+						...(root ? [{ value: "", label: "From profile" }] : []),
+						...(pools ?? []).map(({ name }) => ({ value: name, label: name })),
+					]}
+				/>
 			</Row>
-			<Field label="Network">
-				<Select value={network} onChange={(e) => setNetwork(e.target.value)}>
-					<option value="">From profile</option>
-					{networks?.map((item) => (
-						<option key={item.name}>{item.name}</option>
-					))}
-				</Select>
-			</Field>
-			<Check
+			<Choose
+				label="Network"
+				value={network}
+				onChange={setNetwork}
+				options={[
+					{ value: "", label: "From profile" },
+					...(networks ?? []).map(({ name }) => ({ value: name, label: name })),
+				]}
+			/>
+			<Checkbox
 				label="Start after creation"
 				checked={start}
-				onChange={(event) => setStart(event.target.checked)}
+				onChange={setStart}
 			/>
 			<Advanced>
 				<Field label="Description">
@@ -324,7 +366,15 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 					/>
 				</Field>
 				{source !== "iso" && (
-					<Field label="Cloud-init user data">
+					<Field
+						label="Cloud-init user data"
+						info={
+							<Info about="cloud-init user data" page="cloud-init/">
+								User data for cloud-init, applied on first start by images of
+								the cloud variant.
+							</Info>
+						}
+					>
 						<TextArea
 							placeholder="#cloud-config"
 							value={userData}
@@ -333,11 +383,17 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 					</Field>
 				)}
 				{type === "virtual-machine" && (
-					<Check
-						label="Secure boot"
-						checked={secureBoot}
-						onChange={(event) => setSecureBoot(event.target.checked)}
-					/>
+					<div className="flex items-center gap-1.5">
+						<Checkbox
+							label="Secure boot"
+							checked={secureBoot}
+							onChange={setSecureBoot}
+						/>
+						<Info about="secure boot" page="reference/instance_options/">
+							Whether UEFI secure boot is enforced with the default Microsoft
+							keys.
+						</Info>
+					</div>
 				)}
 			</Advanced>
 		</Form>

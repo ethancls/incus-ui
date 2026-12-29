@@ -2,16 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
-import { CreateButton } from "@/create/button";
+import { type ReactNode, useState } from "react";
+import { useClustered } from "@/cluster/api";
+import { locationColumn } from "@/cluster/location";
+import { useOnCreated } from "@/create/store";
+import { Copy, Glyph } from "@/layout/controls";
 import { type Column, DataTable, Ring, SearchField } from "@/layout/data-table";
 import {
-	CheckIcon,
 	ContainersIcon,
-	CopyIcon,
+	InstancesIcon,
 	MachineIcon,
-	OpenIcon,
 	RestartIcon,
+	SearchIcon,
 	StartIcon,
 	StopIcon,
 } from "@/layout/icons";
@@ -23,7 +25,13 @@ import {
 } from "./api.ts";
 import { formatBytes } from "./format.ts";
 import { instanceKey, isRunning, useMonitor } from "./monitor.ts";
-import { Empty, LoadError, RefreshButton, StatusDot } from "./panels.tsx";
+import {
+	Empty,
+	LoadError,
+	RefreshButton,
+	Status,
+	statusTone,
+} from "./panels.tsx";
 
 type Filter = "all" | "running" | "stopped";
 const filters: { key: Filter; label: string }[] = [
@@ -84,7 +92,7 @@ function ItemLink({
 			className="item-link"
 		>
 			{children}
-			<OpenIcon />
+			<Glyph name="open" />
 		</Link>
 	);
 }
@@ -107,35 +115,6 @@ function DeviceLinks({
 				</ItemLink>
 			))}
 		</span>
-	);
-}
-
-function CopyAddress({ value }: { value: string }) {
-	const [copied, setCopied] = useState(false);
-	useEffect(() => {
-		if (!copied) return;
-		const timer = setTimeout(() => setCopied(false), 1500);
-		return () => clearTimeout(timer);
-	}, [copied]);
-	const Icon = copied ? CheckIcon : CopyIcon;
-	return (
-		<button
-			type="button"
-			title="Copy address"
-			aria-label={copied ? `${value} copied` : `Copy ${value}`}
-			className="group/copy row -mx-2 inline-flex h-8 items-center gap-2 px-2 tabular-nums"
-			onClick={() =>
-				navigator.clipboard.writeText(value).then(
-					() => setCopied(true),
-					() => setCopied(false),
-				)
-			}
-		>
-			{value}
-			<Icon
-				className={`size-3.5 text-muted-foreground transition-opacity group-hover/copy:opacity-100 group-focus-visible/copy:opacity-100 ${copied ? "" : "opacity-0"}`}
-			/>
-		</button>
 	);
 }
 
@@ -186,6 +165,8 @@ const bulkActions = [
 
 export function InstanceList({ type }: { type?: Instance["type"] }) {
 	const { instances: loaded, history, error, refresh } = useMonitor();
+	const clustered = useClustered();
+	useOnCreated(refresh);
 	const [filter, setFilter] = useState<Filter>("all");
 	const [search, setSearch] = useState("");
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -253,7 +234,9 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 				const kind = container ? "Container" : "Virtual machine";
 				return (
 					<span className="flex items-center gap-3" title={kind}>
-						<Icon className="size-4 shrink-0 text-muted-foreground" />
+						<Icon
+							className={`size-4 shrink-0 transition-colors duration-300 ${statusTone(instance.status)}`}
+						/>
 						<span className="sr-only">{kind}</span>
 						<Link
 							to="/instances/$project/$name"
@@ -276,20 +259,20 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 			cell: (instance) => {
 				const working = pending[instanceKey(instance)];
 				return (
-					<span aria-live="polite" className="flex items-center gap-2">
-						<StatusDot status={working ? "" : instance.status} />
-						{working ? progress[working] : instance.status}
-					</span>
+					<Status status={instance.status} busy={!!working}>
+						{working && progress[working]}
+					</Status>
 				);
 			},
 		},
+		...(clustered ? [locationColumn<Instance>()] : []),
 		{
 			key: "address",
 			label: "Address",
 			value: address,
 			cell: (instance) => {
 				const ip = address(instance);
-				return ip ? <CopyAddress value={ip} /> : "–";
+				return ip ? <Copy value={ip} /> : "–";
 			},
 		},
 		{
@@ -334,10 +317,10 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		},
 		{
 			key: "cpu",
-			label: "CPU",
+			label: "Processor",
 			value: (instance) => usageOf(instance)?.cpuLoad,
 			cell: (instance) => (
-				<Ring label="CPU" value={usageOf(instance)?.cpuLoad} />
+				<Ring label="Processor" value={usageOf(instance)?.cpuLoad} />
 			),
 		},
 		{
@@ -360,7 +343,6 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		<>
 			<PageHeader title={titles[type ?? "all"]}>
 				<RefreshButton onRefresh={refresh} />
-				<CreateButton page={type ?? "instance"} onCreated={refresh} />
 			</PageHeader>
 			<div className="space-y-4">
 				{error && (
@@ -373,7 +355,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						))}
 					</div>
 				)}
-				<div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
+				<div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
 					{chosen.length ? (
 						<div className="flex items-center gap-1 text-sm">
 							<span className="mr-2 pl-3 tabular-nums">
@@ -385,7 +367,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 									type="button"
 									disabled={!eligible(action).length}
 									onClick={() => void act(eligible(action), action)}
-									className="row inline-flex h-8 items-center gap-2 px-3 disabled:opacity-40"
+									className="row inline-flex h-9 items-center gap-2 px-3 disabled:opacity-40"
 								>
 									<Icon className="size-4 text-primary" />
 									{label}
@@ -394,7 +376,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 							<button
 								type="button"
 								onClick={() => setSelected(new Set())}
-								className="row h-8 px-3 text-muted-foreground"
+								className="row h-9 px-3 text-muted-foreground"
 							>
 								Clear
 							</button>
@@ -408,7 +390,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 									type="button"
 									aria-pressed={filter === key}
 									onClick={() => setFilter(key)}
-									className="row h-8 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground pointer-coarse:h-11"
+									className="row h-9 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground pointer-coarse:h-11"
 								>
 									{label}
 									<span className="ml-1.5 text-(--faint) tabular-nums">
@@ -424,10 +406,15 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						onChange={setSearch}
 					/>
 				</div>
-				{rows.length || (!instances && !error) ? (
+				{(instances || !error) && (
 					<DataTable
 						label={titles[type ?? "all"]}
 						loading={!instances}
+						empty={
+							<Empty icon={instances?.length ? SearchIcon : InstancesIcon}>
+								{instances?.length ? "Nothing matches" : "No instances yet"}
+							</Empty>
+						}
 						rows={rows}
 						columns={columns}
 						rowKey={(instance) => instanceKey(instance)}
@@ -446,12 +433,6 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 							/>
 						)}
 					/>
-				) : (
-					instances && (
-						<Empty>
-							{instances.length ? "Nothing matches" : "Nothing here yet"}
-						</Empty>
-					)
 				)}
 			</div>
 		</>

@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { Field } from "@/instance/ui";
 import { RenameIcon } from "@/layout/icons";
 import { post } from "./editing/api.ts";
-import { Modal } from "./editing/parts.tsx";
+import { Field, Modal } from "./editing/ui.tsx";
 
 /** Renaming is a POST of the new name; `done` moves the view to it. */
 export function Rename({

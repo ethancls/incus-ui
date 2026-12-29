@@ -54,7 +54,7 @@ export function ProfilesPage() {
 			]}
 			usedBy={(profile) => profile.used_by}
 			remove={deleteProfile}
-			panel={(profile, { refresh, open }) => (
+			editor={(profile, { refresh, open }) => (
 				<ProfileEditor profile={profile} refresh={refresh} open={open} />
 			)}
 			removable={(profile) =>

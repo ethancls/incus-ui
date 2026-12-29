@@ -103,9 +103,7 @@ export function Events() {
 			key: "event",
 			label: "Event",
 			cell: ({ message }) => (
-				<span className="block max-w-md truncate" title={message}>
-					{message}
-				</span>
+				<span className="block max-w-md truncate">{message}</span>
 			),
 		},
 		{
@@ -115,10 +113,7 @@ export function Events() {
 				event.source?.startsWith("/1.0/") ? (
 					<EntityLink path={event.source.split(" ")[0] as string} />
 				) : (
-					<span
-						className="block max-w-sm truncate text-muted-foreground"
-						title={event.source}
-					>
+					<span className="block max-w-sm truncate text-muted-foreground">
 						{event.source || "–"}
 					</span>
 				),

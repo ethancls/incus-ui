@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { Checkbox, Info } from "@/layout/controls";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { create, path } from "./api.ts";
 import { useLead } from "./common.ts";
-import { Advanced, Check, Field, Form, Input } from "./form.tsx";
+import { Advanced, Field, Form, Input } from "./form.tsx";
 
 const features = [
 	["features.images", "Own images", true],
@@ -49,7 +50,7 @@ export function ProjectForm() {
 					autoFocus
 					required
 					pattern="[a-zA-Z0-9\-]+"
-					title="Letters, digits and hyphens"
+					data-hint="Letters, digits and hyphens"
 					maxLength={63}
 					value={name}
 					onChange={(event) => setName(event.target.value)}
@@ -62,17 +63,21 @@ export function ProjectForm() {
 				/>
 			</Field>
 			<Advanced>
-				<div>
+				<div className="space-y-3">
+					<div className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+						Separate from the default project
+						<Info about="project features" page="reference/projects/">
+							Each option gives the project its own set of that kind of object,
+							instead of sharing the default project's.
+						</Info>
+					</div>
 					{features.map(([key, label]) => (
 						<div key={key}>
-							<Check
+							<Checkbox
 								label={label}
 								checked={config[key]}
-								onChange={(event) =>
-									setConfig((current) => ({
-										...current,
-										[key]: event.target.checked,
-									}))
+								onChange={(checked) =>
+									setConfig((current) => ({ ...current, [key]: checked }))
 								}
 							/>
 						</div>

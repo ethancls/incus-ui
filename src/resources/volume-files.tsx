@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { message } from "@/instance/api";
-import { Failure, Field, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import {
 	DeleteIcon,
@@ -15,7 +14,14 @@ import {
 } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
 import { readText } from "./editing/api.ts";
-import { Modal } from "./editing/parts.tsx";
+import {
+	Download,
+	Failure,
+	Field,
+	IconAction,
+	Lines,
+	Modal,
+} from "./editing/ui.tsx";
 
 interface Entry {
 	name: string;
@@ -58,7 +64,6 @@ export function VolumeFiles({ base }: { base: string }) {
 	const [removing, setRemoving] = useState<Entry>();
 	const [busy, setBusy] = useState<string>();
 	const [failure, setFailure] = useState<string>();
-	const input = useRef<HTMLInputElement>(null);
 	const parts = path.split("/").filter(Boolean);
 
 	const upload = async (files: File[]) => {
@@ -107,9 +112,6 @@ export function VolumeFiles({ base }: { base: string }) {
 					))}
 				</nav>
 				<div className="flex items-center gap-2">
-					{busy && (
-						<output className="animate-pulse truncate">Uploading {busy}</output>
-					)}
 					<button
 						type="button"
 						className="control"
@@ -118,29 +120,31 @@ export function VolumeFiles({ base }: { base: string }) {
 						<NewFolderIcon className="size-4 text-primary" />
 						Folder
 					</button>
-					<button
-						type="button"
-						className="control"
-						disabled={!!busy}
-						onClick={() => input.current?.click()}
-					>
-						<UploadIcon className="size-4 text-primary" />
-						Upload
-					</button>
-					<input
-						ref={input}
-						type="file"
-						aria-label="Files to upload"
-						multiple
-						hidden
-						onChange={(event) => {
-							const files = [...(event.target.files ?? [])];
-							event.target.value = "";
-							void upload(files);
-						}}
-					/>
 				</div>
 			</div>
+			<label
+				className="drop-area"
+				onDragOver={(event) => event.preventDefault()}
+				onDrop={(event) => {
+					event.preventDefault();
+					if (!busy) void upload([...event.dataTransfer.files]);
+				}}
+			>
+				<UploadIcon className="size-4 text-primary" />
+				{busy ? `Uploading ${busy}` : "Upload files"}
+				<input
+					type="file"
+					aria-label="Files to upload"
+					multiple
+					disabled={!!busy}
+					className="sr-only"
+					onChange={(event) => {
+						const files = [...(event.target.files ?? [])];
+						event.target.value = "";
+						void upload(files);
+					}}
+				/>
+			</label>
 			{(failure || error) && <Failure>{failure || error}</Failure>}
 			{!data && !error && <Lines />}
 			{data?.length === 0 && <Empty>This folder is empty</Empty>}
@@ -174,15 +178,12 @@ export function VolumeFiles({ base }: { base: string }) {
 									)}
 								</span>
 								{!entry.directory && (
-									<a
-										className="icon-button pointer-coarse:size-11"
-										title="Download"
-										aria-label={`Download ${entry.name}`}
+									<Download
+										label={`Download ${entry.name}`}
+										icon={DownloadIcon}
 										href={url(target)}
-										download={entry.name}
-									>
-										<DownloadIcon className="size-4" />
-									</a>
+										name={entry.name}
+									/>
 								)}
 								<IconAction
 									label={`Delete ${entry.name}`}

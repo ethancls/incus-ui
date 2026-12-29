@@ -4,32 +4,16 @@
 import { useState } from "react";
 import { message } from "@/instance/api";
 import { Field } from "@/instance/ui";
-import { Dialog } from "@/layout/controls";
-import { CheckIcon, CopyIcon } from "@/layout/icons";
+import { Copy, Dialog } from "@/layout/controls";
 import { createJoinToken } from "./api.ts";
 
-function Copy({ label, value }: { label: string; value: string }) {
-	const [copied, setCopied] = useState(false);
-	const Icon = copied ? CheckIcon : CopyIcon;
+function Command({ label, value }: { label: string; value: string }) {
 	return (
 		<div>
 			<p className="mb-1 text-[13px] text-muted-foreground">{label}</p>
-			<button
-				type="button"
-				aria-label={`Copy ${label.toLowerCase()}`}
-				className="control h-auto! w-full justify-between gap-3 py-2 text-left"
-				onClick={() =>
-					navigator.clipboard.writeText(value).then(
-						() => setCopied(true),
-						() => setCopied(false),
-					)
-				}
-			>
-				<code className="max-h-32 min-w-0 overflow-y-auto break-all whitespace-normal">
-					{value}
-				</code>
-				<Icon className="size-4 shrink-0 text-muted-foreground" />
-			</button>
+			<div className="max-h-32 overflow-y-auto font-mono text-[13px]">
+				<Copy value={value} />
+			</div>
 		</div>
 	);
 }
@@ -81,8 +65,11 @@ export function AddMember({ onClose }: { onClose(): void }) {
 			>
 				{token ? (
 					<>
-						<Copy label="Run on the new server" value="sudo incus admin init" />
-						<Copy label="Join token, shown once" value={token} />
+						<Command
+							label="Run on the new server"
+							value="sudo incus admin init"
+						/>
+						<Command label="Join token, shown once" value={token} />
 					</>
 				) : (
 					<Field label="Server name">

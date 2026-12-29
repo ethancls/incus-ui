@@ -3,11 +3,11 @@
 
 import { type ReactNode, useState } from "react";
 import { message } from "@/instance/api";
-import { Failure, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { type Config, put, readTagged } from "./api.ts";
 import type { KeyInfo } from "./keys.ts";
 import { ConfigEditor } from "./parts.tsx";
+import { Failure, Label, Lines } from "./ui.tsx";
 
 export type Change<T> = (next: Partial<T>) => void;
 
@@ -70,9 +70,7 @@ function Form<T extends object>({
 		>
 			{props.description !== false && (
 				<label className="block">
-					<span className="mb-1 block text-[13px] text-muted-foreground">
-						Description
-					</span>
+					<Label>Description</Label>
 					<input
 						className="input"
 						value={fields.description ?? ""}

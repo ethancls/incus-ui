@@ -5,7 +5,7 @@ import { useState } from "react";
 import { scopedKey } from "../resources/columns.tsx";
 import { path, upload } from "./api.ts";
 import { useLead, usePools } from "./common.ts";
-import { Field, Form, Input, Select, useProject } from "./form.tsx";
+import { Choose, Field, FileDrop, Form, Input, useProject } from "./form.tsx";
 
 const VOLUME_NAME = "[a-zA-Z0-9._+\\-]+";
 
@@ -40,37 +40,33 @@ export function IsoForm() {
 					});
 			}}
 		>
-			<Field label="ISO file">
-				<Input
-					type="file"
-					accept=".iso"
-					required
-					onChange={(event) => {
-						const next = event.target.files?.[0];
-						setFile(next);
-						if (next && !name)
-							setName(
-								next.name.replace(/\.iso$/i, "").replace(/[^\w.+-]+/g, "-"),
-							);
-					}}
-				/>
-			</Field>
+			<FileDrop
+				label="ISO file"
+				accept=".iso"
+				file={file}
+				onFile={(next) => {
+					setFile(next);
+					if (!name)
+						setName(
+							next.name.replace(/\.iso$/i, "").replace(/[^\w.+-]+/g, "-"),
+						);
+				}}
+			/>
 			<Field label="Name">
 				<Input
 					required
 					pattern={VOLUME_NAME}
-					title="Letters, digits, dots, hyphens and underscores"
+					data-hint="Letters, digits, dots, hyphens and underscores"
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
-			<Field label="Storage pool">
-				<Select required value={pool} onChange={(e) => setPool(e.target.value)}>
-					{pools?.map((item) => (
-						<option key={item.name}>{item.name}</option>
-					))}
-				</Select>
-			</Field>
+			<Choose
+				label="Storage pool"
+				value={pool}
+				onChange={setPool}
+				options={pools?.map((item) => item.name)}
+			/>
 			{projectField}
 		</Form>
 	);

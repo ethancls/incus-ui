@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ReactNode } from "react";
-import { useState } from "react";
-import { RefreshIcon } from "@/layout/icons";
+import { type ComponentType, type ReactNode, useState } from "react";
+import { EmptyIcon, RefreshIcon } from "@/layout/icons";
 import { ShortcutButton } from "@/layout/shortcut";
 
 /** Every press turns the icon once; the values below update when Incus answers. */
@@ -26,26 +25,58 @@ export function RefreshButton({ onRefresh }: { onRefresh(): void }) {
 	);
 }
 
-export function StatusDot({ status }: { status: string }) {
+const tones: Record<string, string> = {
+	Running: "text-(--positive-text)",
+	Online: "text-(--positive-text)",
+	Success: "text-(--positive-text)",
+	Frozen: "text-(--series-2)",
+	Error: "text-destructive",
+	Failure: "text-destructive",
+	Offline: "text-destructive",
+};
+
+/** The colour a state gives to its word or icon. */
+export const statusTone = (status: string) =>
+	tones[status] ?? "text-muted-foreground";
+
+/** A state said in words and colour. While it changes, the word breathes. */
+export function Status({
+	status,
+	busy = false,
+	children,
+}: {
+	status: string;
+	busy?: boolean;
+	/** Words to show instead of the state itself. */
+	children?: ReactNode;
+}) {
 	return (
 		<span
-			aria-hidden="true"
-			className={`size-1.5 shrink-0 rounded-full ${
-				status === "Running"
-					? "bg-(--positive)"
-					: status === "Error"
-						? "bg-destructive"
-						: "bg-(--faint)"
-			}`}
-		/>
+			aria-live="polite"
+			className={`transition-colors duration-300 ${busy ? "animate-pulse text-muted-foreground motion-reduce:animate-none" : statusTone(status)}`}
+		>
+			{children ?? status}
+		</span>
 	);
 }
 
-export function Empty({ children }: { children: ReactNode }) {
+/** Says that a place is empty, the same way everywhere. */
+export function Empty({
+	icon: Icon = EmptyIcon,
+	action,
+	children,
+}: {
+	icon?: ComponentType<{ className?: string }>;
+	/** What to do about it, such as a button that creates the first item. */
+	action?: ReactNode;
+	children: ReactNode;
+}) {
 	return (
-		<p className="grid min-h-40 place-items-center p-6 text-center text-sm text-muted-foreground">
-			{children}
-		</p>
+		<div className="grid min-h-56 place-content-center justify-items-center gap-3 p-6 text-center text-sm text-muted-foreground">
+			<Icon className="size-8 text-(--faint)" />
+			<p>{children}</p>
+			{action}
+		</div>
 	);
 }
 

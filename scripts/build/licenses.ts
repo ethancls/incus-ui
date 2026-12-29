@@ -35,6 +35,10 @@ export function distributionLicenses(): Plugin {
 						"node_modules/@fontsource-variable/geist/LICENSE",
 					],
 					[
+						"Geist Mono font — OFL-1.1",
+						"node_modules/@fontsource-variable/geist-mono/LICENSE",
+					],
+					[
 						"Solar icons by 480 Design — CC-BY-4.0",
 						"node_modules/@solar-icons/react/LICENSE-THIRD-PARTY",
 					],

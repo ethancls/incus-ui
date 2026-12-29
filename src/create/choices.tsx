@@ -19,7 +19,7 @@ export function Choices<T extends string>({
 			{options.map((option) => (
 				<label
 					key={option.key}
-					className="flex h-7 flex-1 cursor-pointer items-center justify-center rounded-md px-2 text-center text-muted-foreground transition-colors duration-150 hover:text-foreground has-checked:bg-card has-checked:text-foreground has-checked:shadow-xs has-disabled:cursor-default has-disabled:opacity-40 has-focus-visible:ring-2 has-focus-visible:ring-ring/60 pointer-coarse:h-10"
+					className="flex h-8 flex-1 cursor-pointer items-center justify-center rounded-md px-2 text-center text-muted-foreground transition-colors duration-150 hover:text-foreground has-checked:bg-card has-checked:text-foreground has-checked:shadow-xs has-disabled:cursor-default has-disabled:opacity-40 has-focus-visible:ring-2 has-focus-visible:ring-ring/60 pointer-coarse:h-10"
 				>
 					<input
 						type="radio"

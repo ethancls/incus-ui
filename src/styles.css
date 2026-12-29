@@ -6,12 +6,14 @@
 @import "tailwindcss";
 @import "@hyecompany/vem-ui/styles.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
+    --font-mono: 'Geist Mono Variable', monospace;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -91,6 +93,7 @@
     --stripe: #f8f8f8;
     --series-2: #4d98fe;
     --positive: #18b170;
+    --positive-text: #0e8351;
     --track: #ececee;
     --grid: #f0f0f1;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -134,6 +137,7 @@
     --stripe: #1c1c1c;
     --series-2: #69a7fb;
     --positive: #1ec47e;
+    --positive-text: #1ec47e;
     --track: #2a2a2a;
     --grid: #212121;
 }
@@ -177,7 +181,7 @@
     background-color: var(--hover);
     }
   .primary {
-    @apply inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium whitespace-nowrap text-primary-foreground outline-none transition-[filter,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50;
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium whitespace-nowrap text-primary-foreground outline-none transition-[filter,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50;
     }
   .primary:hover:not(:disabled) {
     filter: brightness(1.08);
@@ -185,31 +189,14 @@
   .primary:active:not(:disabled) {
     transform: scale(0.98);
     }
-  .input {
+  .field-input {
     @apply h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none transition-colors duration-150 placeholder:text-(--faint) focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50 pointer-coarse:h-11 pointer-coarse:text-base;
     }
-  .input[type="file"] {
-    @apply cursor-pointer py-1.5 file:mr-3 file:cursor-pointer file:border-0 file:bg-transparent file:text-primary;
-    }
-  .progress {
-    @apply block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0;
-    background: var(--track);
-    }
-  .progress::-webkit-progress-bar {
-    background: var(--track);
-    }
-  .progress::-webkit-progress-value {
-    background: var(--primary);
-    transition: width 300ms var(--ease);
-    }
-  .progress::-moz-progress-bar {
-    background: var(--primary);
-    }
   .control {
-    @apply inline-flex h-8 items-center gap-2 rounded-lg border bg-card px-3 text-sm whitespace-nowrap outline-none transition-[background-color,border-color,transform] duration-150;
+    @apply inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-sm whitespace-nowrap outline-none transition-[background-color,border-color,transform] duration-150;
     }
   .icon-button {
-    @apply inline-grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-[background-color,color,transform] duration-150;
+    @apply inline-grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-[background-color,color,transform] duration-150;
     }
   .icon-button:hover:not(:disabled), :is(a, button).control:hover {
     background-color: var(--hover);
@@ -274,7 +261,7 @@
   .data-table tbody tr:nth-child(even), .striped > :nth-child(even) {
     background-color: var(--stripe);
     }
-  .data-table tbody tr:hover, .striped > :hover {
+  .data-table tbody tr:not([data-empty]):hover, .striped > :hover {
     background-color: var(--hover);
     }
   .data-table tbody tr[data-selected] {
@@ -283,19 +270,19 @@
   .sort-button {
     @apply -mx-2 inline-flex h-7 items-center gap-1 rounded-md px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
     }
-  .sort-button svg {
+  .sort-button .glyph {
     @apply opacity-0 transition-opacity duration-150;
     }
   .sort-button:hover {
     color: var(--foreground);
     }
-  .sort-button:is(:hover, :focus-visible) svg {
+  .sort-button:is(:hover, :focus-visible) .glyph {
     @apply opacity-50;
     }
   .sort-button[data-active] {
     color: var(--foreground);
     }
-  .sort-button[data-active] svg {
+  .sort-button[data-active] .glyph {
     color: var(--primary);
     opacity: 1;
     }
@@ -310,10 +297,10 @@
   .item-link:hover {
     color: var(--primary);
     }
-  .item-link svg {
+  .item-link :is(svg, .glyph) {
     @apply size-3.5 -translate-x-0.5 opacity-0 transition-[opacity,translate] duration-150;
     }
-  .item-link:is(:hover, :focus-visible) svg {
+  .item-link:is(:hover, :focus-visible) :is(svg, .glyph) {
     @apply translate-x-0 opacity-100;
     }
   .metric-tab {
@@ -380,6 +367,61 @@
     .usage-slot span, .metric-tab::after {
       transition: none;
       }
+    }
+  .glyph {
+    @apply inline-block w-[1em] shrink-0 text-center leading-none font-normal;
+    }
+  .glyph[data-glyph="down"] {
+    @apply rotate-90;
+    }
+  .remove-button {
+    @apply grid h-9 w-6 shrink-0 cursor-pointer place-items-center text-lg text-(--faint) outline-none transition-colors duration-150 hover:text-destructive focus-visible:text-destructive pointer-coarse:h-11 pointer-coarse:w-11;
+    }
+  .add-button {
+    @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60;
+    }
+  .add-button .glyph {
+    color: var(--primary);
+    }
+  .info-button {
+    @apply inline-grid size-5 cursor-pointer place-items-center rounded-full align-middle text-(--faint) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 data-popup-open:text-foreground;
+    }
+  .info-button svg {
+    @apply size-3.5;
+    }
+  .vem-sidebar-branch-chevron {
+    display: none;
+    }
+  .vem-sidebar-branch-disclosure [data-press-visual]::before {
+    @apply grid place-items-center text-base leading-none transition-transform duration-150;
+    content: "›";
+    }
+  .vem-sidebar-branch-disclosure[aria-expanded="true"] [data-press-visual]::before {
+    @apply rotate-90;
+    }
+  .copy {
+    @apply inline-flex max-w-full cursor-copy items-center gap-1.5 rounded-sm text-left tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/60;
+    }
+  .copy-icons {
+    @apply grid shrink-0 text-(--faint) transition-colors duration-150;
+    }
+  .copy:hover .copy-icons {
+    color: var(--foreground);
+    }
+  .copy-icons svg {
+    @apply size-3.5 [grid-area:1/1] transition-[opacity,scale] duration-200;
+    }
+  .copy-icons svg:last-child, .copy[data-copied] .copy-icons svg:first-child {
+    opacity: 0;
+    scale: 0.4;
+    }
+  .copy[data-copied] .copy-icons svg:last-child {
+    color: var(--positive-text);
+    opacity: 1;
+    scale: 1;
+    }
+  .copy:active .copy-icons {
+    scale: 0.85;
     }
   .floating {
     @apply rounded-xl border bg-popover p-1 text-sm text-popover-foreground shadow-lg outline-none;
@@ -498,10 +540,14 @@
     content: "";
     }
   .input {
-    @apply h-8 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60;
+    @apply block h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60;
     }
-  textarea.input {
-    @apply h-auto py-2;
+  textarea:is(.input, .field-input) {
+    @apply block h-auto min-h-9 resize-none py-[7px] leading-5;
+    field-sizing: content;
+    }
+  .input.font-mono {
+    @apply text-[13px];
     }
   :is(a, button).control.primary {
     @apply border-primary bg-primary text-primary-foreground;

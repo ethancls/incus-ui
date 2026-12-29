@@ -3,8 +3,10 @@
 
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { CreateButton } from "@/create/button";
+import { useOnCreated } from "@/create/store";
+import { Dialog } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
+import { SearchIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
@@ -27,7 +29,7 @@ export function ResourcePage<T>({
 	remove,
 	removable = () => true,
 	missing,
-	panel,
+	editor,
 	action,
 }: {
 	title: string;
@@ -45,8 +47,8 @@ export function ResourcePage<T>({
 	removable?(row: T): boolean;
 	/** What the panel says when the opened item is not in the list. */
 	missing?: string;
-	/** Editor of the opened row, shown instead of its fields. */
-	panel?(
+	/** Editor of the opened row, in its own window. */
+	editor?(
 		row: T,
 		context: { refresh(): void; open(id?: string): void },
 	): ReactNode;
@@ -59,6 +61,7 @@ export function ResourcePage<T>({
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [confirming, setConfirming] = useState<T[]>();
 	const [deleting, setDeleting] = useState(false);
+	const [editing, setEditing] = useState(false);
 	const [failures, setFailures] = useState<string[]>([]);
 	const params: Record<string, unknown> = useSearch({ strict: false });
 	const navigate = useNavigate();
@@ -124,6 +127,7 @@ export function ResourcePage<T>({
 		refresh();
 	};
 
+	useOnCreated(refresh);
 	const confirmation = confirming && (
 		<ConfirmDelete
 			names={confirming.map(rowLabel)}
@@ -136,7 +140,6 @@ export function ResourcePage<T>({
 		<>
 			<PageHeader title={title}>
 				<RefreshButton onRefresh={refresh} />
-				<CreateButton page={title} onCreated={refresh} />
 				{action?.({ refresh, open })}
 			</PageHeader>
 			<div className="space-y-4">
@@ -160,14 +163,14 @@ export function ResourcePage<T>({
 								type="button"
 								disabled={!targets.length || deleting}
 								onClick={() => setConfirming(targets)}
-								className="row h-8 px-3 text-destructive disabled:opacity-40"
+								className="row h-9 px-3 text-destructive disabled:opacity-40"
 							>
 								{deleting ? "Deleting" : "Delete"}
 							</button>
 							<button
 								type="button"
 								onClick={() => setSelected(new Set())}
-								className="row h-8 px-3 text-muted-foreground"
+								className="row h-9 px-3 text-muted-foreground"
 							>
 								Clear
 							</button>
@@ -181,10 +184,15 @@ export function ResourcePage<T>({
 						onChange={setSearch}
 					/>
 				</div>
-				{rows?.length || (!data && !error) ? (
+				{(data || !error) && (
 					<DataTable
 						label={title}
 						loading={!data}
+						empty={
+							<Empty icon={data?.length ? SearchIcon : undefined}>
+								{data?.length ? "Nothing matches" : `No ${noun} yet`}
+							</Empty>
+						}
 						rows={rows ?? []}
 						columns={linked}
 						rowKey={rowKey}
@@ -193,8 +201,6 @@ export function ResourcePage<T>({
 						onSelect={setSelected}
 						load={load}
 					/>
-				) : (
-					data && <Empty>{data.length ? "No match" : `No ${noun} yet`}</Empty>
 				)}
 			</div>
 			<DetailsPanel
@@ -204,15 +210,21 @@ export function ResourcePage<T>({
 				// One project's list cannot tell whether the server still has the item.
 				missing={scope.allProjects ? missing : undefined}
 				fields={opened && details(opened)}
-				body={
-					opened &&
-					panel && (
-						<div key={rowKey(opened)}>{panel(opened, { refresh, open })}</div>
-					)
-				}
 				usedBy={opened && usedBy?.(opened)}
-				onClose={() => open(undefined)}
+				onClose={() => {
+					setEditing(false);
+					open(undefined);
+				}}
 			>
+				{opened && editor && (
+					<button
+						type="button"
+						onClick={() => setEditing(true)}
+						className="control primary mr-2"
+					>
+						Edit
+					</button>
+				)}
 				{opened && removable(opened) && (
 					<button
 						type="button"
@@ -225,6 +237,16 @@ export function ResourcePage<T>({
 				)}
 				{/* Inside the panel, which would otherwise treat it as an outside press. */}
 				{openId !== undefined && confirmation}
+				{opened && editor && editing && (
+					<Dialog
+						title={`Edit ${rowLabel(opened)}`}
+						size="large"
+						keepOnOutsidePress
+						onClose={() => setEditing(false)}
+					>
+						<div key={rowKey(opened)}>{editor(opened, { refresh, open })}</div>
+					</Dialog>
+				)}
 			</DetailsPanel>
 			{openId === undefined && confirmation}
 		</>

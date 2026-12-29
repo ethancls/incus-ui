@@ -7,11 +7,13 @@ import {
 	instancePath,
 	json,
 	list,
+	message,
 	run,
 } from "@/instance/api";
 import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { AddIcon, DeleteIcon, RenameIcon } from "@/layout/icons";
+import { AddButton } from "@/layout/controls";
+import { DeleteIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { segment } from "../api.ts";
 import { FormDialog, Labelled } from "../form.tsx";
@@ -53,6 +55,7 @@ function TemplateDialog({
 		<FormDialog
 			title={template.name ?? "New template"}
 			submit="Save"
+			whenChanged={!!template.name}
 			size="large"
 			onClose={onClose}
 			onSubmit={async (data) => {
@@ -100,7 +103,8 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 	const templates = useLoad(templatePath(instance), (signal) =>
 		list<string>(templatePath(instance), signal),
 	);
-	const [editing, setEditing] = useState<"metadata">();
+	const [draft, setDraft] = useState<string>();
+	const [saving, setSaving] = useState(false);
 	const [template, setTemplate] = useState<{
 		name?: string;
 		content: string;
@@ -115,15 +119,43 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 				<Lines />
 			) : (
 				<>
-					<pre className="log max-h-64!">{metadata.data}</pre>
-					<button
-						type="button"
-						className="control"
-						onClick={() => setEditing("metadata")}
-					>
-						<RenameIcon className="size-4" />
-						Edit metadata
-					</button>
+					<textarea
+						aria-label="Image metadata as JSON"
+						spellCheck={false}
+						value={draft ?? metadata.data ?? ""}
+						onChange={(event) => setDraft(event.target.value)}
+						className="input max-h-80 overflow-y-auto font-mono"
+					/>
+					{draft !== undefined && draft !== metadata.data && (
+						<div className="flex gap-2">
+							<button
+								type="button"
+								disabled={saving}
+								className="control primary disabled:opacity-50"
+								onClick={async () => {
+									setFailure(undefined);
+									setSaving(true);
+									try {
+										await run(url, json("PUT", JSON.parse(draft)));
+										setDraft(undefined);
+										metadata.refresh();
+									} catch (cause) {
+										setFailure(message(cause));
+									}
+									setSaving(false);
+								}}
+							>
+								Save
+							</button>
+							<button
+								type="button"
+								className="control"
+								onClick={() => setDraft(undefined)}
+							>
+								Discard
+							</button>
+						</div>
+					)}
 				</>
 			)}
 			<div>
@@ -134,10 +166,9 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 							key={name}
 							className="flex min-h-12 items-center gap-1 rounded-lg px-3"
 						>
-							<span className="mr-auto min-w-0 break-all">{name}</span>
-							<IconAction
-								label={`Edit ${name}`}
-								icon={RenameIcon}
+							<button
+								type="button"
+								className="item-link mr-auto min-w-0 text-left break-all"
 								onClick={() => {
 									setFailure(undefined);
 									readTemplate(instance, name).then(
@@ -145,7 +176,9 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 										(cause: Error) => setFailure(cause.message),
 									);
 								}}
-							/>
+							>
+								{name}
+							</button>
 							<IconAction
 								label={`Delete ${name}`}
 								icon={DeleteIcon}
@@ -155,36 +188,10 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 						</li>
 					))}
 				</ul>
-				<button
-					type="button"
-					className="control mt-2"
-					onClick={() => setTemplate({ content: "" })}
-				>
-					<AddIcon className="size-4" />
-					New template
-				</button>
+				<AddButton onClick={() => setTemplate({ content: "" })}>
+					Add template
+				</AddButton>
 			</div>
-			{editing === "metadata" && (
-				<FormDialog
-					title="Image metadata"
-					submit="Save"
-					size="large"
-					onClose={() => setEditing(undefined)}
-					onSubmit={async (data) => {
-						await run(url, json("PUT", JSON.parse(String(data.get("json")))));
-						metadata.refresh();
-					}}
-				>
-					<textarea
-						name="json"
-						rows={18}
-						aria-label="Image metadata as JSON"
-						spellCheck={false}
-						defaultValue={metadata.data}
-						className="input font-mono"
-					/>
-				</FormDialog>
-			)}
 			{template && (
 				<TemplateDialog
 					instance={instance}

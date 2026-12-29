@@ -1,0 +1,292 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import { Skeleton } from "@hyecompany/vem-ui";
+import { type ComponentType, type ReactNode, useId, useState } from "react";
+import { formatDate, message } from "@/instance/api";
+import { Dialog, Hint, Select } from "@/layout/controls";
+import { type Column, DataTable } from "@/layout/data-table";
+import { Empty } from "@/monitoring/panels";
+
+/** A form in a window that stays open with Incus's own message when Incus refuses. */
+export function Modal({
+	title,
+	submit,
+	danger = false,
+	size,
+	onSubmit,
+	onClose,
+	children,
+}: {
+	title: string;
+	submit: string;
+	danger?: boolean;
+	size?: "small" | "medium";
+	onSubmit(data: FormData): Promise<unknown>;
+	onClose(): void;
+	children?: ReactNode;
+}) {
+	const form = useId();
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string>();
+	return (
+		<Dialog
+			title={title}
+			size={size}
+			onClose={onClose}
+			keepOnOutsidePress
+			footer={
+				<>
+					<button type="button" className="control" onClick={onClose}>
+						Cancel
+					</button>
+					<button
+						type="submit"
+						form={form}
+						disabled={busy}
+						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
+					>
+						<span className={busy ? "animate-pulse" : ""}>{submit}</span>
+					</button>
+				</>
+			}
+		>
+			<form
+				id={form}
+				className="space-y-3"
+				onSubmit={async (event) => {
+					event.preventDefault();
+					event.stopPropagation();
+					setBusy(true);
+					setError(undefined);
+					try {
+						await onSubmit(new FormData(event.currentTarget));
+						onClose();
+					} catch (cause) {
+						setError(message(cause));
+						setBusy(false);
+					}
+				}}
+			>
+				{children}
+				{error && (
+					<p role="alert" className="break-words text-destructive">
+						{error}
+					</p>
+				)}
+			</form>
+		</Dialog>
+	);
+}
+
+export const Label = ({ children }: { children: ReactNode }) => (
+	<span className="mb-1 block text-[13px] text-muted-foreground">
+		{children}
+	</span>
+);
+
+export function Field({
+	label,
+	children,
+}: {
+	label: string;
+	children: ReactNode;
+}) {
+	return (
+		// biome-ignore lint/a11y/noLabelWithoutControl: the control is the child.
+		<label className="block min-w-0">
+			<Label>{label}</Label>
+			{children}
+		</label>
+	);
+}
+
+/** Plain names as options; an empty value reads as `empty`. */
+export const options = (values: readonly string[], empty = "Any") =>
+	values.map((value) => ({ value, label: value || empty }));
+
+/** A select under its visible label. */
+export function Choice({
+	label,
+	values,
+	...props
+}: {
+	label: string;
+	values: readonly string[] | readonly { value: string; label: string }[];
+	name?: string;
+	value?: string;
+	defaultValue?: string;
+	onChange?(value: string): void;
+}) {
+	return (
+		<div className="min-w-0">
+			<Label>{label}</Label>
+			<Select
+				{...props}
+				label={label}
+				options={values.map((value) =>
+					typeof value === "string" ? { value, label: value || "Any" } : value,
+				)}
+			/>
+		</div>
+	);
+}
+
+const DAY = 86_400_000;
+const NEVER = "0001-01-01T00:00:00Z";
+const lifetimes = [
+	["1 day", DAY],
+	["1 week", 7 * DAY],
+	["1 month", 30 * DAY],
+	["3 months", 91 * DAY],
+	["1 year", 365 * DAY],
+] as const;
+
+/** Incus writes year 1 or 1970 for a date that was never set. */
+const dated = (value: string | undefined) =>
+	value && value > "1971" ? value : "";
+
+const toDate = (chosen: string) => {
+	const lifetime = lifetimes.find(([label]) => label === chosen);
+	if (lifetime) return new Date(Date.now() + lifetime[1]).toISOString();
+	return chosen || NEVER;
+};
+
+export const expiresAt = (form: FormData) =>
+	toDate(String(form.get("expires") ?? ""));
+
+/** Never, a lifetime from now, or the date already set. */
+export function Expiry({
+	value,
+	onChange,
+}: {
+	value?: string;
+	onChange?(date: string): void;
+}) {
+	const [current] = useState(dated(value));
+	const [chosen, setChosen] = useState(current);
+	return (
+		<Choice
+			label="Expires"
+			name="expires"
+			value={chosen}
+			onChange={(next) => {
+				setChosen(next);
+				onChange?.(toDate(next));
+			}}
+			values={[
+				...(current ? [{ value: current, label: formatDate(current) }] : []),
+				{ value: "", label: "Never" },
+				...lifetimes.map(([label]) => ({
+					value: label,
+					label: `In ${label}`,
+				})),
+			]}
+		/>
+	);
+}
+
+export function IconAction({
+	label,
+	icon: Icon,
+	danger,
+	onClick,
+}: {
+	label: string;
+	icon: ComponentType<{ className?: string }>;
+	danger?: boolean;
+	onClick(): void;
+}) {
+	return (
+		<Hint text={label}>
+			<button
+				type="button"
+				className={`icon-button pointer-coarse:size-11 ${danger ? "hover:text-destructive!" : ""}`}
+				aria-label={label}
+				onClick={onClick}
+			>
+				<Icon className="size-4" />
+			</button>
+		</Hint>
+	);
+}
+
+export function Download({
+	label,
+	href,
+	name,
+	icon: Icon,
+}: {
+	label: string;
+	href: string;
+	name: string;
+	icon: ComponentType<{ className?: string }>;
+}) {
+	return (
+		<Hint text={label}>
+			<a
+				className="icon-button pointer-coarse:size-11"
+				aria-label={label}
+				href={href}
+				download={name}
+			>
+				<Icon className="size-4" />
+			</a>
+		</Hint>
+	);
+}
+
+export const Lines = () => (
+	<output aria-label="Loading" className="block space-y-5 py-4">
+		<Skeleton className="h-4 w-full" />
+		<Skeleton className="h-4 w-4/5" />
+		<Skeleton className="h-4 w-3/5" />
+	</output>
+);
+
+export function Failure({ children }: { children: ReactNode }) {
+	return (
+		<p role="alert" className="rounded-xl border px-4 py-3 text-sm break-words">
+			{children}
+		</p>
+	);
+}
+
+/** A list with its toolbar, skeleton, empty state and Incus's refusal. */
+export function ListTab<T>({
+	label,
+	rows,
+	error,
+	columns,
+	rowKey,
+	actions,
+	toolbar,
+}: {
+	label: string;
+	rows: T[] | undefined;
+	error?: string;
+	columns: Column<T>[];
+	rowKey(row: T): string;
+	actions?(row: T): ReactNode;
+	toolbar?: ReactNode;
+}) {
+	return (
+		<div className="space-y-4">
+			{toolbar && <div className="flex justify-end gap-2">{toolbar}</div>}
+			{error && <Failure>{error}</Failure>}
+			{rows?.length || (!rows && !error) ? (
+				<DataTable
+					label={label}
+					loading={!rows}
+					rows={rows ?? []}
+					columns={columns}
+					rowKey={rowKey}
+					rowLabel={rowKey}
+					actions={actions}
+				/>
+			) : (
+				rows && <Empty>No {label.toLowerCase()} yet</Empty>
+			)}
+		</div>
+	);
+}

@@ -5,9 +5,9 @@ import { useState } from "react";
 import { type InstanceDetail, instancePath, json, run } from "@/instance/api";
 import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { Checkbox } from "@/layout/controls";
+import { AddButton, Checkbox } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
-import { AddIcon, DeleteIcon, RenameIcon } from "@/layout/icons";
+import { DeleteIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { segment } from "../api.ts";
 import { FormDialog, Labelled } from "../form.tsx";
@@ -53,8 +53,17 @@ const preview = ({ data, binary }: Variable) => {
 	return text.length > 64 ? `${text.slice(0, 64)}…` : text;
 };
 
-const columns: Column<Variable>[] = [
-	{ key: "name", label: "Name", value: (item) => item.name },
+const columns = (onOpen: (variable: Variable) => void): Column<Variable>[] => [
+	{
+		key: "name",
+		label: "Name",
+		value: (item) => item.name,
+		cell: (item) => (
+			<button type="button" className="item-link" onClick={() => onOpen(item)}>
+				{item.name}
+			</button>
+		),
+	},
 	{
 		key: "guid",
 		label: "Namespace",
@@ -91,6 +100,7 @@ function Editor({
 		<FormDialog
 			title={variable?.name ?? "New variable"}
 			submit="Save"
+			whenChanged={!!variable}
 			size="medium"
 			onClose={onClose}
 			onSubmit={async (form) => {
@@ -190,14 +200,7 @@ export function Nvram({ instance }: { instance: InstanceDetail }) {
 		<div className="space-y-3">
 			{error && <Failure>{error}</Failure>}
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<button
-					type="button"
-					className="control"
-					onClick={() => setEditing({})}
-				>
-					<AddIcon className="size-4" />
-					New variable
-				</button>
+				<AddButton onClick={() => setEditing({})}>Add variable</AddButton>
 				<SearchField
 					label="Search variables"
 					value={search}
@@ -209,16 +212,11 @@ export function Nvram({ instance }: { instance: InstanceDetail }) {
 				<DataTable
 					label="UEFI variables"
 					rows={data.filter((item) => item.name.toLowerCase().includes(term))}
-					columns={columns}
+					columns={columns((variable) => setEditing({ variable }))}
 					rowKey={(item) => `${item.guid}/${item.name}`}
 					rowLabel={(item) => item.name}
 					actions={(item) => (
 						<div className="flex justify-end">
-							<IconAction
-								label={`Edit ${item.name}`}
-								icon={RenameIcon}
-								onClick={() => setEditing({ variable: item })}
-							/>
 							<IconAction
 								label={`Delete ${item.name}`}
 								icon={DeleteIcon}

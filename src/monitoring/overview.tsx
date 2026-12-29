@@ -4,9 +4,9 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useState } from "react";
-import { Hint } from "@/layout/controls";
+import { Glyph, Hint } from "@/layout/controls";
 import { Ring } from "@/layout/data-table";
-import { ContainersIcon, MachineIcon, OpenIcon } from "@/layout/icons";
+import { ContainersIcon, MachineIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { formatBytes, formatPercent, formatRate } from "./format.ts";
 import {
@@ -20,7 +20,7 @@ import {
 	type MinuteAverage,
 	useMonitor,
 } from "./monitor.ts";
-import { Empty, LoadError, RefreshButton } from "./panels.tsx";
+import { Empty, LoadError, RefreshButton, statusTone } from "./panels.tsx";
 import { timeRanges, toBars, UsageBars } from "./usage-bars.tsx";
 
 type Measured = Pick<MinuteAverage, "cpu" | "memory" | "received" | "sent">;
@@ -29,7 +29,7 @@ const metrics = [
 	{
 		key: "cpu",
 		color: "var(--primary)",
-		title: "CPU",
+		title: "Processor",
 		read: ({ cpu }: Measured) => [cpu],
 		format: formatPercent,
 		minimumTop: 1,
@@ -76,7 +76,7 @@ function Section({
 				<h2 className="font-medium">
 					<Link to={to} className="item-link">
 						{title}
-						<OpenIcon />
+						<Glyph name="open" />
 					</Link>
 				</h2>
 				<span className="text-[13px] text-muted-foreground tabular-nums">
@@ -267,7 +267,9 @@ export function Overview() {
 										key={key}
 										className="grid h-12 rounded-lg px-3 transition-colors duration-150 grid-cols-[1rem_minmax(0,1fr)_4rem_4rem_2rem] items-center gap-3 text-sm"
 									>
-										<Icon className="size-4 text-muted-foreground" />
+										<Icon
+											className={`size-4 transition-colors duration-300 ${statusTone(instance.status)}`}
+										/>
 										<span className="flex min-w-0 items-center gap-2">
 											<Link
 												to="/instances/$project/$name"
@@ -290,9 +292,9 @@ export function Overview() {
 												</span>
 											)}
 										</span>
-										<Hint text="CPU">
+										<Hint text="Processor">
 											<span>
-												<Ring label="CPU" value={usage?.cpuLoad} />
+												<Ring label="Processor" value={usage?.cpuLoad} />
 											</span>
 										</Hint>
 										<Hint text={`Memory, ${formatBytes(usage?.memory)}`}>

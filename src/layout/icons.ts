@@ -29,7 +29,11 @@ export { Folder2Icon as ProjectIcon } from "@solar-icons/react/bold-duotone/fold
 export { ForbiddenCircleIcon as ForceStopIcon } from "@solar-icons/react/bold-duotone/forbidden-circle";
 export { GlobalIcon as NetworksIcon } from "@solar-icons/react/bold-duotone/global";
 export { HistoryIcon as RestoreIcon } from "@solar-icons/react/bold-duotone/history";
-export { InboxIcon as BucketsIcon } from "@solar-icons/react/bold-duotone/inbox";
+export {
+	InboxIcon as BucketsIcon,
+	InboxIcon as EmptyIcon,
+} from "@solar-icons/react/bold-duotone/inbox";
+export { InfoCircleIcon as InfoIcon } from "@solar-icons/react/bold-duotone/info-circle";
 export { LaptopMinimalisticIcon as SystemIcon } from "@solar-icons/react/bold-duotone/laptop-minimalistic";
 export { LayersIcon as ImagesIcon } from "@solar-icons/react/bold-duotone/layers";
 export { LinkMinimalisticIcon as SymlinkIcon } from "@solar-icons/react/bold-duotone/link-minimalistic";

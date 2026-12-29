@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { Hint } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { CheckIcon, DeleteIcon } from "@/layout/icons";
 import { Empty, LoadError } from "@/monitoring/panels";
@@ -166,25 +167,27 @@ export function Warnings({
 					actions={(warning) => (
 						<div className="flex justify-end">
 							{warning.status === "new" && (
+								<Hint text="Acknowledge">
+									<button
+										type="button"
+										className="icon-button"
+										aria-label={`Acknowledge ${warning.type}`}
+										onClick={() => void apply([warning], acknowledgeWarning)}
+									>
+										<CheckIcon className="size-4" />
+									</button>
+								</Hint>
+							)}
+							<Hint text="Delete">
 								<button
 									type="button"
 									className="icon-button"
-									title="Acknowledge"
-									aria-label={`Acknowledge ${warning.type}`}
-									onClick={() => void apply([warning], acknowledgeWarning)}
+									aria-label={`Delete ${warning.type}`}
+									onClick={() => setDoomed([warning])}
 								>
-									<CheckIcon className="size-4" />
+									<DeleteIcon className="size-4" />
 								</button>
-							)}
-							<button
-								type="button"
-								className="icon-button"
-								title="Delete"
-								aria-label={`Delete ${warning.type}`}
-								onClick={() => setDoomed([warning])}
-							>
-								<DeleteIcon className="size-4" />
-							</button>
+							</Hint>
 						</div>
 					)}
 				/>

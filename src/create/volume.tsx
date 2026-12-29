@@ -6,7 +6,15 @@ import { scopedKey } from "../resources/columns.tsx";
 import { create, path } from "./api.ts";
 import { Choices } from "./choices.tsx";
 import { compact, gibibytes, useLead, usePools } from "./common.ts";
-import { Advanced, Field, Form, Input, Select, useProject } from "./form.tsx";
+import {
+	Advanced,
+	Choose,
+	Field,
+	Form,
+	Input,
+	NumberInput,
+	useProject,
+} from "./form.tsx";
 
 export function VolumeForm() {
 	const lead = useLead();
@@ -44,18 +52,17 @@ export function VolumeForm() {
 					autoFocus
 					required
 					pattern="[^\/\s]+"
-					title="No spaces or slashes"
+					data-hint="No spaces or slashes"
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
-			<Field label="Storage pool">
-				<Select required value={pool} onChange={(e) => setPool(e.target.value)}>
-					{pools?.map((item) => (
-						<option key={item.name}>{item.name}</option>
-					))}
-				</Select>
-			</Field>
+			<Choose
+				label="Storage pool"
+				value={pool}
+				onChange={setPool}
+				options={pools?.map((item) => item.name)}
+			/>
 			<Choices
 				label="Content"
 				value={content}
@@ -66,13 +73,11 @@ export function VolumeForm() {
 				]}
 			/>
 			<Field label="Size (GiB)">
-				<Input
-					type="number"
-					min={0.125}
-					step="any"
+				<NumberInput
+					decimal
 					placeholder="Default"
 					value={size}
-					onChange={(event) => setSize(event.target.value)}
+					onValue={setSize}
 				/>
 			</Field>
 			{projectField}

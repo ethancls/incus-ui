@@ -30,6 +30,7 @@ import { Route as UiStorageVolumesRouteImport } from './routes/_ui/storage.volum
 import { Route as AuthTlsIndexRouteImport } from './routes/auth/tls/index'
 import { Route as UiInstancesProjectNameRouteImport } from './routes/_ui/instances/$project.$name'
 import { Route as UiInstancesProjectNameIndexRouteImport } from './routes/_ui/instances/$project.$name.index'
+import { Route as UiInstancesProjectNameAdvancedRouteImport } from './routes/_ui/instances/$project.$name.advanced'
 import { Route as UiInstancesProjectNameBackupsRouteImport } from './routes/_ui/instances/$project.$name.backups'
 import { Route as UiInstancesProjectNameConfigurationRouteImport } from './routes/_ui/instances/$project.$name.configuration'
 import { Route as UiInstancesProjectNameConsoleRouteImport } from './routes/_ui/instances/$project.$name.console'
@@ -144,6 +145,12 @@ const UiInstancesProjectNameIndexRoute =
     path: '/',
     getParentRoute: () => UiInstancesProjectNameRoute,
   } as any)
+const UiInstancesProjectNameAdvancedRoute =
+  UiInstancesProjectNameAdvancedRouteImport.update({
+    id: '/advanced',
+    path: '/advanced',
+    getParentRoute: () => UiInstancesProjectNameRoute,
+  } as any)
 const UiInstancesProjectNameBackupsRoute =
   UiInstancesProjectNameBackupsRouteImport.update({
     id: '/backups',
@@ -207,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/instances/': typeof UiInstancesIndexRoute
   '/auth/tls/': typeof AuthTlsIndexRoute
   '/instances/$project/$name': typeof UiInstancesProjectNameRouteWithChildren
+  '/instances/$project/$name/advanced': typeof UiInstancesProjectNameAdvancedRoute
   '/instances/$project/$name/backups': typeof UiInstancesProjectNameBackupsRoute
   '/instances/$project/$name/configuration': typeof UiInstancesProjectNameConfigurationRoute
   '/instances/$project/$name/console': typeof UiInstancesProjectNameConsoleRoute
@@ -234,6 +242,7 @@ export interface FileRoutesByTo {
   '/storage/volumes': typeof UiStorageVolumesRoute
   '/instances': typeof UiInstancesIndexRoute
   '/auth/tls': typeof AuthTlsIndexRoute
+  '/instances/$project/$name/advanced': typeof UiInstancesProjectNameAdvancedRoute
   '/instances/$project/$name/backups': typeof UiInstancesProjectNameBackupsRoute
   '/instances/$project/$name/configuration': typeof UiInstancesProjectNameConfigurationRoute
   '/instances/$project/$name/console': typeof UiInstancesProjectNameConsoleRoute
@@ -265,6 +274,7 @@ export interface FileRoutesById {
   '/_ui/instances/': typeof UiInstancesIndexRoute
   '/auth/tls/': typeof AuthTlsIndexRoute
   '/_ui/instances/$project/$name': typeof UiInstancesProjectNameRouteWithChildren
+  '/_ui/instances/$project/$name/advanced': typeof UiInstancesProjectNameAdvancedRoute
   '/_ui/instances/$project/$name/backups': typeof UiInstancesProjectNameBackupsRoute
   '/_ui/instances/$project/$name/configuration': typeof UiInstancesProjectNameConfigurationRoute
   '/_ui/instances/$project/$name/console': typeof UiInstancesProjectNameConsoleRoute
@@ -296,6 +306,7 @@ export interface FileRouteTypes {
     | '/instances/'
     | '/auth/tls/'
     | '/instances/$project/$name'
+    | '/instances/$project/$name/advanced'
     | '/instances/$project/$name/backups'
     | '/instances/$project/$name/configuration'
     | '/instances/$project/$name/console'
@@ -323,6 +334,7 @@ export interface FileRouteTypes {
     | '/storage/volumes'
     | '/instances'
     | '/auth/tls'
+    | '/instances/$project/$name/advanced'
     | '/instances/$project/$name/backups'
     | '/instances/$project/$name/configuration'
     | '/instances/$project/$name/console'
@@ -353,6 +365,7 @@ export interface FileRouteTypes {
     | '/_ui/instances/'
     | '/auth/tls/'
     | '/_ui/instances/$project/$name'
+    | '/_ui/instances/$project/$name/advanced'
     | '/_ui/instances/$project/$name/backups'
     | '/_ui/instances/$project/$name/configuration'
     | '/_ui/instances/$project/$name/console'
@@ -517,6 +530,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiInstancesProjectNameIndexRouteImport
       parentRoute: typeof UiInstancesProjectNameRoute
     }
+    '/_ui/instances/$project/$name/advanced': {
+      id: '/_ui/instances/$project/$name/advanced'
+      path: '/advanced'
+      fullPath: '/instances/$project/$name/advanced'
+      preLoaderRoute: typeof UiInstancesProjectNameAdvancedRouteImport
+      parentRoute: typeof UiInstancesProjectNameRoute
+    }
     '/_ui/instances/$project/$name/backups': {
       id: '/_ui/instances/$project/$name/backups'
       path: '/backups'
@@ -570,6 +590,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface UiInstancesProjectNameRouteChildren {
+  UiInstancesProjectNameAdvancedRoute: typeof UiInstancesProjectNameAdvancedRoute
   UiInstancesProjectNameBackupsRoute: typeof UiInstancesProjectNameBackupsRoute
   UiInstancesProjectNameConfigurationRoute: typeof UiInstancesProjectNameConfigurationRoute
   UiInstancesProjectNameConsoleRoute: typeof UiInstancesProjectNameConsoleRoute
@@ -582,6 +603,7 @@ interface UiInstancesProjectNameRouteChildren {
 
 const UiInstancesProjectNameRouteChildren: UiInstancesProjectNameRouteChildren =
   {
+    UiInstancesProjectNameAdvancedRoute: UiInstancesProjectNameAdvancedRoute,
     UiInstancesProjectNameBackupsRoute: UiInstancesProjectNameBackupsRoute,
     UiInstancesProjectNameConfigurationRoute:
       UiInstancesProjectNameConfigurationRoute,

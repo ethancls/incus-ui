@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { useCallback, useEffect, useState } from "react";
-import { Dialog } from "@/layout/controls";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Dialog, Info } from "@/layout/controls";
 import { formatBytes } from "@/monitoring/format";
-import { Empty, LoadError, StatusDot } from "@/monitoring/panels";
+import { Empty, LoadError, Status } from "@/monitoring/panels";
 import {
 	disableHistory,
 	enableHistory,
@@ -13,16 +13,40 @@ import {
 	readHistoryStatus,
 	startHistory,
 } from "./history-api.ts";
-import { EntityLink } from "./parts.tsx";
+import { EntityLink, formatTime } from "./parts.tsx";
 
 const message = (cause: unknown) =>
 	cause instanceof Error ? cause.message : String(cause);
 
+/** Kept outside the tab: setting up takes a minute and outlives it. */
+let job: { working?: string; failure?: string } = {};
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+};
+const publish = (next: typeof job) => {
+	job = next;
+	for (const listener of listeners) listener();
+};
+
+async function act(
+	label: string,
+	action: (step: (label: string) => void) => Promise<void>,
+) {
+	publish({ working: label });
+	try {
+		await action((working) => publish({ working }));
+		publish({});
+	} catch (cause) {
+		publish({ failure: message(cause) });
+	}
+}
+
 export function History() {
 	const [status, setStatus] = useState<HistoryStatus>();
 	const [loadError, setLoadError] = useState<string>();
-	const [working, setWorking] = useState<string>();
-	const [failure, setFailure] = useState<string>();
+	const { working, failure } = useSyncExternalStore(subscribe, () => job);
 	const [confirming, setConfirming] = useState(false);
 	const read = useCallback(
 		() =>
@@ -35,22 +59,12 @@ export function History() {
 			),
 		[],
 	);
+	// Reads again as soon as a change finishes.
 	useEffect(() => {
-		void read();
+		if (!working) void read();
 		const timer = setInterval(() => void read(), 5000);
 		return () => clearInterval(timer);
-	}, [read]);
-	const act = async (label: string, action: () => Promise<void>) => {
-		setFailure(undefined);
-		setWorking(label);
-		try {
-			await action();
-		} catch (cause) {
-			setFailure(message(cause));
-		}
-		await read();
-		setWorking(undefined);
-	};
+	}, [read, working]);
 	return (
 		<div className="max-w-sm space-y-6 py-2 text-sm">
 			{loadError && (
@@ -64,17 +78,22 @@ export function History() {
 			{status && (
 				<>
 					<dl className="grid grid-cols-[6rem_1fr] gap-y-3">
-						<dt className="text-muted-foreground">History</dt>
+						<dt className="flex items-center gap-1 text-muted-foreground">
+							History
+							<Info about="history" page="metrics/">
+								Runs Prometheus in a container on this server to keep CPU,
+								memory and network usage.
+							</Info>
+						</dt>
 						<dd aria-live="polite" className="flex items-center gap-2">
-							<StatusDot
-								status={!working && status.state === "Running" ? "Running" : ""}
-							/>
-							{working ??
-								(!status.enabled
-									? "Off"
-									: status.state === "Running"
-										? "On"
-										: status.state)}
+							<Status status={status.state ?? ""} busy={!!working}>
+								{working ??
+									(!status.enabled
+										? "Off"
+										: status.state === "Running"
+											? "On"
+											: status.state)}
+							</Status>
 						</dd>
 						{status.enabled && !working && (
 							<>
@@ -84,6 +103,10 @@ export function History() {
 								</dd>
 								<dt className="text-muted-foreground">Memory</dt>
 								<dd className="tabular-nums">{formatBytes(status.memory)}</dd>
+								<dt className="text-muted-foreground">Last sample</dt>
+								<dd className="tabular-nums">
+									{status.sampled ? formatTime(status.sampled) : "–"}
+								</dd>
 								<dt className="text-muted-foreground">Kept</dt>
 								<dd>7 days</dd>
 							</>
@@ -95,9 +118,7 @@ export function History() {
 								type="button"
 								className="primary"
 								disabled={!!working || !!status.blocked}
-								onClick={() =>
-									void act("Preparing", () => enableHistory(setWorking))
-								}
+								onClick={() => void act("Preparing", enableHistory)}
 							>
 								Enable history
 							</button>

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { message } from "@/instance/api";
 import { Dialog } from "@/layout/controls";
 import { UploadIcon } from "@/layout/icons";
@@ -12,6 +12,7 @@ export function FormDialog({
 	submit,
 	danger = false,
 	size,
+	whenChanged = false,
 	onSubmit,
 	onClose,
 	children,
@@ -20,6 +21,8 @@ export function FormDialog({
 	submit: string;
 	danger?: boolean;
 	size?: "small" | "medium" | "large";
+	/** Offers the submit button only once a value differs from the opening one. */
+	whenChanged?: boolean;
 	onSubmit(data: FormData): Promise<unknown>;
 	onClose(): void;
 	children?: ReactNode;
@@ -27,6 +30,18 @@ export function FormDialog({
 	const form = useId();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
+	const [changed, setChanged] = useState(false);
+	const initial = useRef<string>(undefined);
+	const element = useRef<HTMLFormElement>(null);
+	const serialize = () =>
+		element.current
+			? JSON.stringify([...new FormData(element.current)])
+			: undefined;
+	// Selects and checkboxes write their hidden input after the event.
+	const compare = () => {
+		initial.current ??= serialize();
+		requestAnimationFrame(() => setChanged(serialize() !== initial.current));
+	};
 	return (
 		<Dialog
 			title={title}
@@ -38,19 +53,31 @@ export function FormDialog({
 					<button type="button" className="control" onClick={onClose}>
 						Cancel
 					</button>
-					<button
-						type="submit"
-						form={form}
-						disabled={busy}
-						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
-					>
-						<span className={busy ? "animate-pulse" : ""}>{submit}</span>
-					</button>
+					{(!whenChanged || changed) && (
+						<button
+							type="submit"
+							form={form}
+							disabled={busy}
+							className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
+						>
+							<span className={busy ? "animate-pulse" : ""}>{submit}</span>
+						</button>
+					)}
 				</>
 			}
 		>
 			<form
 				id={form}
+				ref={element}
+				onPointerDownCapture={() => {
+					initial.current ??= serialize();
+				}}
+				onKeyDownCapture={() => {
+					initial.current ??= serialize();
+				}}
+				onClick={compare}
+				onInput={compare}
+				onKeyUp={compare}
 				className="space-y-4 text-sm"
 				onSubmit={async (event) => {
 					event.preventDefault();
@@ -79,15 +106,18 @@ export function FormDialog({
 /** A visible label above one control, which carries its own accessible name. */
 export function Labelled({
 	label,
+	info,
 	children,
 }: {
 	label: string;
+	info?: ReactNode;
 	children: ReactNode;
 }) {
 	return (
 		<div className="min-w-0">
-			<span className="mb-1 block text-[13px] text-muted-foreground">
+			<span className="mb-1 flex items-center gap-1 text-[13px] text-muted-foreground">
 				{label}
+				{info}
 			</span>
 			{children}
 		</div>

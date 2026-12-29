@@ -13,7 +13,12 @@ import { Operations } from "./operations.tsx";
 import { isRunning, useActivity } from "./stream.ts";
 import { Warnings } from "./warnings.tsx";
 
-export const activityTabs = ["operations", "events", "warnings", "history"] as const;
+export const activityTabs = [
+	"operations",
+	"events",
+	"warnings",
+	"history",
+] as const;
 export type ActivityTab = (typeof activityTabs)[number];
 
 export function Activity({ tab }: { tab: ActivityTab }) {

@@ -1,22 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { type ComponentProps, type ReactNode, useId, useState } from "react";
+import { Autocomplete } from "@base-ui/react/autocomplete";
+import { type ReactNode, useState } from "react";
 import { message } from "@/instance/api";
-import { Dialog } from "@/instance/ui";
-import { AddIcon, RemoveIcon } from "@/layout/icons";
+import { AddButton, Checkbox, RemoveButton, Select } from "@/layout/controls";
+import type { AddIcon } from "@/layout/icons";
 import type { Config } from "./api.ts";
 import type { KeyInfo } from "./keys.ts";
-
-/** A dialog that keeps Escape from also closing the panel around it. */
-export function Modal(props: ComponentProps<typeof Dialog>) {
-	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: only stops a key from going further.
-		<div onKeyDown={(e) => e.key === "Escape" && e.stopPropagation()}>
-			<Dialog {...props} />
-		</div>
-	);
-}
+import { Label, options } from "./ui.tsx";
 
 export function Tabs({
 	tabs,
@@ -49,18 +41,7 @@ export function Tabs({
 	);
 }
 
-export const AddButton = ({
-	children,
-	onClick,
-}: {
-	children: ReactNode;
-	onClick(): void;
-}) => (
-	<button type="button" className="control" onClick={onClick}>
-		<AddIcon className="size-4 text-primary" />
-		{children}
-	</button>
-);
+export { AddButton } from "@/layout/controls";
 
 /** A button for work without a form; Incus's refusal stays next to it. */
 export function ActionButton({
@@ -103,17 +84,60 @@ export function ActionButton({
 	);
 }
 
-const Remove = ({ label, onClick }: { label: string; onClick(): void }) => (
-	<button
-		type="button"
-		className="icon-button hover:text-destructive! pointer-coarse:size-11"
-		aria-label={label}
-		title={label}
-		onClick={onClick}
-	>
-		<RemoveIcon className="size-4" />
-	</button>
-);
+/** A key field that suggests the documented names without forcing one. */
+function KeyInput({
+	value,
+	suggestions,
+	required,
+	invalid,
+	onChange,
+}: {
+	value: string;
+	suggestions: KeyInfo[];
+	required: boolean;
+	invalid: boolean;
+	onChange(value: string): void;
+}) {
+	return (
+		<Autocomplete.Root
+			items={suggestions}
+			itemToStringValue={(item: KeyInfo) => item.name}
+			value={value}
+			onValueChange={onChange}
+			limit={50}
+		>
+			<Autocomplete.Input
+				aria-label="Key"
+				aria-invalid={invalid}
+				placeholder="Key"
+				required={required}
+				spellCheck={false}
+				autoComplete="off"
+				className="input font-mono aria-invalid:border-destructive"
+			/>
+			<Autocomplete.Portal>
+				<Autocomplete.Positioner sideOffset={6} className="z-70 outline-none">
+					<Autocomplete.Popup className="floating max-h-[min(18rem,var(--available-height))] w-[max(var(--anchor-width),18rem)] max-w-(--available-width) overflow-y-auto empty:hidden">
+						<Autocomplete.List>
+							{(item: KeyInfo) => (
+								<Autocomplete.Item
+									key={item.name}
+									value={item}
+									className="floating-item h-auto! flex-col items-start! gap-0! py-1.5"
+								>
+									<span className="font-mono text-[13px]">{item.name}</span>
+									<span className="max-w-full truncate text-[13px] text-muted-foreground">
+										{item.hint}
+									</span>
+								</Autocomplete.Item>
+							)}
+						</Autocomplete.List>
+					</Autocomplete.Popup>
+				</Autocomplete.Positioner>
+			</Autocomplete.Portal>
+		</Autocomplete.Root>
+	);
+}
 
 let lastId = 0;
 const newId = () => ++lastId;
@@ -142,7 +166,6 @@ export function ConfigEditor({
 	keys?: KeyInfo[];
 	hidden?(key: string): boolean;
 }) {
-	const list = useId();
 	const [rows, setRows] = useState<Pair[]>(() =>
 		Object.entries(value ?? {})
 			.filter(([key]) => !hidden(key))
@@ -162,15 +185,6 @@ export function ConfigEditor({
 	return (
 		<fieldset className="space-y-2">
 			<legend className="mb-2 text-sm font-medium">{label}</legend>
-			<datalist id={list}>
-				{keys
-					.filter(({ name }) => !rows.some(({ key }) => key === name))
-					.map(({ name, hint }) => (
-						<option key={name} value={name}>
-							{hint}
-						</option>
-					))}
-			</datalist>
 			{rows.map((row) => {
 				const edit = (next: Partial<Pair>) =>
 					change(
@@ -185,22 +199,14 @@ export function ConfigEditor({
 				return (
 					<div key={row.id} className="group/pair flex items-start gap-2">
 						<div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
-							<input
-								ref={(input) =>
-									input?.setCustomValidity(
-										twice && row.key ? "This key is set twice" : "",
-									)
-								}
-								aria-label="Key"
-								placeholder="Key"
-								title={hint}
-								list={list}
-								required={!!row.value}
-								spellCheck={false}
-								autoComplete="off"
-								className="input font-mono"
+							<KeyInput
 								value={row.key}
-								onChange={(event) => edit({ key: event.target.value })}
+								suggestions={keys.filter(
+									({ name }) => !rows.some(({ key }) => key === name),
+								)}
+								required={!!row.value}
+								invalid={twice && !!row.key}
+								onChange={(key) => edit({ key })}
 							/>
 							<textarea
 								aria-label={`Value of ${row.key || "new key"}`}
@@ -211,27 +217,29 @@ export function ConfigEditor({
 								value={row.value}
 								onChange={(event) => edit({ value: event.target.value })}
 							/>
+							{twice && row.key && (
+								<p role="alert" className="text-destructive sm:col-span-2">
+									This key is set twice
+								</p>
+							)}
 							{hint && (
 								<p className="hidden text-[13px] text-muted-foreground group-focus-within/pair:block sm:col-span-2">
 									{hint}
 								</p>
 							)}
 						</div>
-						<Remove
+						<RemoveButton
 							label={`Remove ${row.key || "key"}`}
 							onClick={() => change(rows.filter((item) => item.id !== row.id))}
 						/>
 					</div>
 				);
 			})}
-			<button
-				type="button"
-				className="control"
+			<AddButton
 				onClick={() => change([...rows, { id: newId(), key: "", value: "" }])}
 			>
-				<AddIcon className="size-4 text-primary" />
 				Key
-			</button>
+			</AddButton>
 		</fieldset>
 	);
 }
@@ -290,88 +298,71 @@ export function RowsEditor<T extends object>({
 								const current = row[spec.key];
 								if (spec.kind === "check")
 									return (
-										<label
-											key={spec.key}
-											className="flex cursor-pointer items-center gap-2 self-end py-1.5"
-										>
-											<input
-												type="checkbox"
-												aria-label={name}
+										<div key={spec.key} className="self-end py-1.5">
+											<Checkbox
+												label={spec.label}
 												checked={!!current}
-												onChange={(e) => set(spec.key, e.target.checked)}
-												className="size-4 cursor-pointer accent-primary"
+												onChange={(next) => set(spec.key, next)}
 											/>
-											{spec.label}
-										</label>
+										</div>
 									);
 								const text = Array.isArray(current)
 									? current.join(",")
 									: String(current ?? "");
-								return (
-									// biome-ignore lint/a11y/noLabelWithoutControl: the control is the child.
-									<label
-										key={spec.key}
-										className={`block min-w-0 ${spec.wide ? "col-span-2" : ""}`}
-									>
-										<span className="mb-1 block text-[13px] text-muted-foreground">
-											{spec.label}
-										</span>
-										{spec.options ? (
-											<select
-												aria-label={name}
-												className="input cursor-pointer"
+								const wide = `min-w-0 ${spec.wide ? "col-span-2" : ""}`;
+								if (spec.options)
+									return (
+										<div key={spec.key} className={wide}>
+											<Label>{spec.label}</Label>
+											<Select
+												label={name}
 												value={text}
-												onChange={(e) => set(spec.key, e.target.value)}
-											>
-												{[...new Set([text, ...spec.options])].map((option) => (
-													<option key={option} value={option}>
-														{option || "Any"}
-													</option>
-												))}
-											</select>
-										) : (
-											<input
-												aria-label={name}
-												className="input"
-												type={spec.kind === "number" ? "number" : "text"}
-												min={spec.kind === "number" ? 0 : undefined}
-												required={spec.required}
-												placeholder={spec.placeholder}
-												spellCheck={false}
-												value={text}
-												onChange={(e) =>
-													set(
-														spec.key,
-														spec.kind === "number"
-															? Number(e.target.value)
-															: spec.kind === "list"
-																? e.target.value.split(",")
-																: e.target.value,
-													)
-												}
+												options={options([...new Set([text, ...spec.options])])}
+												onChange={(next) => set(spec.key, next)}
 											/>
-										)}
+										</div>
+									);
+								return (
+									<label key={spec.key} className={`block ${wide}`}>
+										<Label>{spec.label}</Label>
+										<input
+											aria-label={name}
+											className="input"
+											inputMode={spec.kind === "number" ? "numeric" : undefined}
+											pattern={spec.kind === "number" ? "[0-9]*" : undefined}
+											required={spec.required}
+											placeholder={spec.placeholder}
+											spellCheck={false}
+											value={text}
+											onChange={(e) =>
+												set(
+													spec.key,
+													spec.kind === "number"
+														? Number(e.target.value.replace(/\D/g, ""))
+														: spec.kind === "list"
+															? e.target.value.split(",")
+															: e.target.value,
+												)
+											}
+										/>
 									</label>
 								);
 							})}
 						</div>
-						<Remove
+						<RemoveButton
 							label={`Remove ${noun} ${index + 1}`}
 							onClick={() => change(rows.filter((item) => item.id !== id))}
 						/>
 					</div>
 				);
 			})}
-			<button
-				type="button"
-				className="control"
+			<AddButton
 				onClick={() =>
 					change([...rows, { id: newId(), row: { ...(blank as Row) } }])
 				}
 			>
-				<AddIcon className="size-4 text-primary" />
 				{noun}
-			</button>
+			</AddButton>
 		</fieldset>
 	);
 }

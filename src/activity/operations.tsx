@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from "react";
+import { Glyph, Hint } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
-import { RemoveIcon } from "@/layout/icons";
-import { Empty, LoadError, StatusDot } from "@/monitoring/panels";
+import { Empty, LoadError, Status } from "@/monitoring/panels";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { cancelOperation, type Operation } from "./api.ts";
 import { EntityLink, formatDuration, formatTime } from "./parts.tsx";
@@ -32,22 +32,27 @@ function State({ operation }: { operation: Operation }) {
 			<span
 				className={`flex items-center gap-2 ${failed ? "text-destructive" : ""}`}
 			>
-				<StatusDot
-					status={
-						failed ? "Error" : operation.status_code < 300 ? "Running" : ""
-					}
-				/>
-				{operation.status}
+				<Status status={operation.status} busy={running}>
+					{operation.status}
+				</Status>
 				{text && (
 					<span className="text-muted-foreground tabular-nums">{text}</span>
 				)}
 			</span>
 			{percent && (
-				<progress
-					className="progress mt-1.5 max-w-48"
-					max={100}
-					value={Number(percent)}
-				/>
+				<span
+					role="progressbar"
+					aria-label={operation.description}
+					aria-valuemin={0}
+					aria-valuemax={100}
+					aria-valuenow={Number(percent)}
+					className="mt-1.5 block h-1 w-48 overflow-hidden rounded-full bg-(--track)"
+				>
+					<span
+						className="block h-full rounded-full bg-primary transition-[width] duration-300 ease-(--ease) motion-reduce:transition-none"
+						style={{ width: `${percent}%` }}
+					/>
+				</span>
 			)}
 			{failed && operation.err && (
 				<span className="max-w-md text-[13px] whitespace-normal text-destructive">
@@ -198,16 +203,17 @@ export function Operations() {
 					actions={(operation) =>
 						isRunning(operation) &&
 						operation.may_cancel && (
-							<button
-								type="button"
-								className="icon-button"
-								title="Cancel"
-								aria-label={`Cancel ${operation.description}`}
-								disabled={cancelling.has(operation.id)}
-								onClick={() => void cancel(operation)}
-							>
-								<RemoveIcon className="size-4" />
-							</button>
+							<Hint text="Cancel">
+								<button
+									type="button"
+									className="icon-button"
+									aria-label={`Cancel ${operation.description}`}
+									disabled={cancelling.has(operation.id)}
+									onClick={() => void cancel(operation)}
+								>
+									<Glyph name="remove" />
+								</button>
+							</Hint>
 						)
 					}
 				/>

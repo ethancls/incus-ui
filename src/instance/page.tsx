@@ -5,7 +5,7 @@ import { Skeleton } from "@hyecompany/vem-ui";
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/layout/page-header";
-import { LoadError, RefreshButton, StatusDot } from "@/monitoring/panels";
+import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import { Actions } from "./actions.tsx";
 import { type InstanceId, readInstance } from "./api.ts";
 import { InstanceContext } from "./context.ts";
@@ -21,6 +21,7 @@ const tabs = [
 	["/files", "Files"],
 	["/logs", "Logs"],
 	["/configuration", "Configuration"],
+	["/advanced", "Advanced"],
 ] as const;
 
 export function InstancePage({ project, name }: InstanceId) {
@@ -44,13 +45,7 @@ export function InstancePage({ project, name }: InstanceId) {
 				<div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
 					{data ? (
 						<p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-							<span
-								aria-live="polite"
-								className="flex items-center gap-2 text-foreground"
-							>
-								<StatusDot status={data.status} />
-								{data.status}
-							</span>
+							<Status status={data.status} />
 							<span>
 								{data.type === "container" ? "Container" : "Virtual machine"}
 							</span>

@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { VolumeBitmaps } from "@/cluster/low-level/bitmaps";
 import { path, useList } from "@/create/api";
 import { formatDate, lastSegment } from "@/instance/api";
-import { Expiry, fromInput, toLocalInput } from "@/instance/snapshots";
-import { Check, Field, IconAction } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
+import { Checkbox } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { CopyIcon, MoveIcon, RenameIcon, RestoreIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
@@ -18,7 +18,16 @@ import { post, put } from "./editing/api.ts";
 import { Collection } from "./editing/collection.tsx";
 import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
-import { Modal, Tabs } from "./editing/parts.tsx";
+import { Tabs } from "./editing/parts.tsx";
+import {
+	Choice,
+	Expiry,
+	expiresAt,
+	Field,
+	IconAction,
+	Label,
+	Modal,
+} from "./editing/ui.tsx";
 import { Rename } from "./rename.tsx";
 import { VolumeFiles } from "./volume-files.tsx";
 
@@ -77,9 +86,7 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 					),
 					body: (form) => ({
 						name: String(form.get("name")),
-						...(form.get("expires") && {
-							expires_at: fromInput(form.get("expires")),
-						}),
+						expires_at: expiresAt(form),
 					}),
 				}}
 				actions={(snapshot, refresh) =>
@@ -105,19 +112,10 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 						onSaved={refresh}
 					>
 						{(draft, change) => (
-							<label className="block">
-								<span className="mb-1 block text-[13px] text-muted-foreground">
-									Expires
-								</span>
-								<input
-									type="datetime-local"
-									className="input"
-									defaultValue={toLocalInput(draft.expires_at)}
-									onChange={(e) =>
-										change({ expires_at: fromInput(e.target.value) })
-									}
-								/>
-							</label>
+							<Expiry
+								value={draft.expires_at}
+								onChange={(expires_at) => change({ expires_at })}
+							/>
 						)}
 					</Definition>
 				)}
@@ -223,30 +221,24 @@ function Transfer({
 							className="input"
 						/>
 					</Field>
-					<Field label="Pool">
-						<select
-							name="pool"
-							defaultValue={volume.pool}
-							className="input cursor-pointer"
-						>
-							{pools.map(({ name }) => (
-								<option key={name}>{name}</option>
-							))}
-						</select>
-					</Field>
-					<Field label="Project">
-						<select
-							name="project"
-							defaultValue={volume.project}
-							className="input cursor-pointer"
-						>
-							{projects.map(({ name }) => (
-								<option key={name}>{name}</option>
-							))}
-						</select>
-					</Field>
+					<Choice
+						label="Pool"
+						name="pool"
+						defaultValue={volume.pool}
+						values={pools.map(({ name }) => name)}
+					/>
+					<Choice
+						label="Project"
+						name="project"
+						defaultValue={volume.project}
+						values={projects.map(({ name }) => name)}
+					/>
 					{copy && (
-						<Check name="snapshots" label="Include snapshots" defaultChecked />
+						<Checkbox
+							name="snapshots"
+							label="Include snapshots"
+							defaultChecked
+						/>
 					)}
 				</Modal>
 			)}
@@ -325,9 +317,7 @@ export function VolumeEditor({
 								{(draft, change) =>
 									!iso && (
 										<label className="block">
-											<span className="mb-1 block text-[13px] text-muted-foreground">
-												Size
-											</span>
+											<Label>Size</Label>
 											<input
 												className="input"
 												placeholder="Unlimited, or such as 10GiB"
@@ -362,6 +352,18 @@ export function VolumeEditor({
 							label: "Files",
 							content: <VolumeFiles base={sub("files")} />,
 						},
+					content === "block" && {
+						label: "Bitmaps",
+						content: (
+							<VolumeBitmaps
+								pool={pool}
+								type={type}
+								name={name}
+								project={project}
+								location={location}
+							/>
+						),
+					},
 				]}
 			/>
 		</div>

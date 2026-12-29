@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { TargetSelect } from "@/cluster/location";
 import { Checkbox, Select, type SelectOption } from "@/layout/controls";
 import {
 	type InstanceDetail,
@@ -10,7 +11,7 @@ import {
 	list,
 	run,
 } from "./api.ts";
-import { Field, FormDialog } from "./ui.tsx";
+import { Dialog, Field } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 export type ManageKind = "rename" | "copy" | "move" | "rebuild" | "delete";
@@ -77,6 +78,7 @@ export function ManageDialog({
 				key={options.length}
 				label={label}
 				name={field}
+				placeholder={options.find((option) => !option.value)?.label}
 				defaultValue={value}
 				options={options}
 			/>
@@ -105,7 +107,7 @@ export function ManageDialog({
 
 	if (kind === "rename")
 		return (
-			<FormDialog
+			<Dialog
 				title={`Rename ${name}`}
 				submit="Rename"
 				onClose={onClose}
@@ -119,12 +121,12 @@ export function ManageDialog({
 				<Field label="Name">
 					<input name="name" required defaultValue={name} className="input" />
 				</Field>
-			</FormDialog>
+			</Dialog>
 		);
 
 	if (kind === "copy")
 		return (
-			<FormDialog
+			<Dialog
 				title={`Copy ${name}`}
 				submit="Copy"
 				onClose={onClose}
@@ -174,25 +176,30 @@ export function ManageDialog({
 				{select("Storage pool", "pool", pools, "")}
 				<Checkbox name="snapshots" label="Include snapshots" defaultChecked />
 				{choices.error && <p role="alert">{choices.error}</p>}
-			</FormDialog>
+			</Dialog>
 		);
 
 	if (kind === "move")
 		return (
-			<FormDialog
+			<Dialog
 				title={`Move ${name}`}
 				submit="Move"
 				onClose={onClose}
 				onSubmit={async (data) => {
 					const target = String(data.get("project"));
 					const pool = String(data.get("pool"));
-					if (target === project && !pool)
-						throw new Error("Choose another project or storage pool.");
+					const member = String(data.get("target") ?? "");
+					if (target === project && !pool && !member)
+						throw new Error("Choose another destination.");
 					await run(
-						instancePath(instance),
+						instancePath(
+							instance,
+							member ? `?target=${encodeURIComponent(member)}` : "",
+						),
 						json("POST", {
 							name,
 							migration: true,
+							...(member && { live: instance.status === "Running" }),
 							...(target !== project && { project: target }),
 							...(pool && { pool }),
 						}),
@@ -203,13 +210,14 @@ export function ManageDialog({
 			>
 				{select("Project", "project", projects, project)}
 				{select("Storage pool", "pool", pools, "")}
+				<TargetSelect />
 				{choices.error && <p role="alert">{choices.error}</p>}
-			</FormDialog>
+			</Dialog>
 		);
 
 	if (kind === "rebuild")
 		return (
-			<FormDialog
+			<Dialog
 				title={`Rebuild ${name}`}
 				submit="Rebuild"
 				danger
@@ -233,11 +241,11 @@ export function ManageDialog({
 					The root disk is erased. This cannot be undone.
 				</p>
 				{choices.error && <p role="alert">{choices.error}</p>}
-			</FormDialog>
+			</Dialog>
 		);
 
 	return (
-		<FormDialog
+		<Dialog
 			title={`Delete ${name}?`}
 			submit="Delete"
 			danger
@@ -250,6 +258,6 @@ export function ManageDialog({
 			<p className="text-muted-foreground">
 				Its disk and snapshots go with it. This cannot be undone.
 			</p>
-		</FormDialog>
+		</Dialog>
 	);
 }

@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { Checkbox } from "@/layout/controls";
 import { create, path, upload } from "./api.ts";
 import { Choices } from "./choices.tsx";
 import { useLead } from "./common.ts";
-import { Advanced, Check, Field, Form, Input, useProject } from "./form.tsx";
+import { Advanced, Field, FileDrop, Form, Input, useProject } from "./form.tsx";
 import {
 	ImagePicker,
 	remoteOptions,
@@ -119,19 +120,16 @@ export function ImageForm() {
 				</>
 			) : (
 				<>
-					<Field label="Image or metadata tarball">
-						<Input
-							type="file"
-							required
-							onChange={(event) => setFile(event.target.files?.[0])}
-						/>
-					</Field>
-					<Field label="Root filesystem, for split images">
-						<Input
-							type="file"
-							onChange={(event) => setRootfs(event.target.files?.[0])}
-						/>
-					</Field>
+					<FileDrop
+						label="Image or metadata tarball"
+						file={file}
+						onFile={setFile}
+					/>
+					<FileDrop
+						label="Root filesystem, for split images"
+						file={rootfs}
+						onFile={setRootfs}
+					/>
 				</>
 			)}
 			<Field label="Alias">
@@ -140,17 +138,15 @@ export function ImageForm() {
 			{projectField}
 			<Advanced>
 				{source === "copy" && (
-					<Check
-						label="Update automatically"
-						checked={autoUpdate}
-						onChange={(event) => setAutoUpdate(event.target.checked)}
-					/>
+					<div>
+						<Checkbox
+							label="Update automatically"
+							checked={autoUpdate}
+							onChange={setAutoUpdate}
+						/>
+					</div>
 				)}
-				<Check
-					label="Public"
-					checked={open}
-					onChange={(event) => setOpen(event.target.checked)}
-				/>
+				<Checkbox label="Public" checked={open} onChange={setOpen} />
 			</Advanced>
 		</Form>
 	);

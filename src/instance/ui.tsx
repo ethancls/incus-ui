@@ -3,11 +3,11 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { type ComponentType, type ReactNode, useId, useState } from "react";
-import { Dialog, Hint } from "@/layout/controls";
+import { Checkbox, Hint, Dialog as Window } from "@/layout/controls";
 import { message } from "./api.ts";
 
 /** A form in a window that stays open with Incus's own message when Incus refuses. */
-export function FormDialog({
+export function Dialog({
 	title,
 	submit,
 	danger = false,
@@ -26,7 +26,7 @@ export function FormDialog({
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
 	return (
-		<Dialog
+		<Window
 			title={title}
 			onClose={onClose}
 			keepOnOutsidePress
@@ -69,7 +69,7 @@ export function FormDialog({
 					</p>
 				)}
 			</form>
-		</Dialog>
+		</Window>
 	);
 }
 
@@ -136,3 +136,9 @@ export function Failure({ children }: { children: ReactNode }) {
 		</p>
 	);
 }
+
+export const Check = (props: {
+	name: string;
+	label: string;
+	defaultChecked?: boolean;
+}) => <Checkbox {...props} />;

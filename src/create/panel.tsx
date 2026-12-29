@@ -1,13 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import {
-	Sheet,
-	SheetContent,
-	SheetHeader,
-	SheetTitle,
-} from "@hyecompany/vem-ui";
 import { useState } from "react";
+import { Dialog } from "@/layout/controls";
 import { BucketForm } from "./bucket.tsx";
 import { ImageForm } from "./image.tsx";
 import { InstanceForm } from "./instance.tsx";
@@ -45,32 +40,25 @@ function CreateForm({ kind, type }: CreateRequest) {
 
 export function CreatePanel() {
 	const request = useCreateRequest();
-	// Kept while the panel slides out.
+	// Kept while the window fades out.
 	const [shown, setShown] = useState(request);
 	if (request && request !== shown) setShown(request);
+	if (!shown) return null;
 	return (
-		<Sheet
+		<Dialog
 			open={!!request}
-			onOpenChange={(open, details) => {
-				// A stray click must not lose what was typed or stop an upload.
-				if (!open && details.reason !== "outside-press") closeCreate();
-			}}
+			title={`New ${kinds.find(({ kind }) => kind === shown.kind)?.noun}`}
+			size={
+				shown.kind === "instance"
+					? "large"
+					: ["image", "network", "profile"].includes(shown.kind)
+						? "medium"
+						: "small"
+			}
+			keepOnOutsidePress
+			onClose={closeCreate}
 		>
-			<SheetContent
-				side="right"
-				className="data-[side=right]:w-full data-[side=right]:sm:max-w-md"
-			>
-				{shown && (
-					<>
-						<SheetHeader>
-							<SheetTitle>
-								New {kinds.find(({ kind }) => kind === shown.kind)?.noun}
-							</SheetTitle>
-						</SheetHeader>
-						<CreateForm key={shown.kind} {...shown} />
-					</>
-				)}
-			</SheetContent>
-		</Sheet>
+			<CreateForm key={shown.kind} {...shown} />
+		</Dialog>
 	);
 }

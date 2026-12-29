@@ -25,7 +25,6 @@ export function DetailsPanel({
 	loading,
 	missing = "Not found in this project",
 	onClose,
-	body,
 	children,
 }: {
 	open: boolean;
@@ -35,20 +34,11 @@ export function DetailsPanel({
 	loading: boolean;
 	missing?: string;
 	onClose(): void;
-	/** Replaces the fields and makes the panel wider. */
-	body?: ReactNode;
 	children?: ReactNode;
 }) {
 	return (
 		<Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-			<SheetContent
-				side="right"
-				className={
-					body
-						? "data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
-						: undefined
-				}
-			>
+			<SheetContent side="right">
 				<SheetHeader>
 					<SheetTitle className="break-all pr-8">{title}</SheetTitle>
 				</SheetHeader>
@@ -57,8 +47,6 @@ export function DetailsPanel({
 						["w-32", "w-48", "w-24", "w-40"].map((width) => (
 							<Skeleton key={width} className={`h-3.5 ${width}`} />
 						))
-					) : body ? (
-						body
 					) : fields ? (
 						<dl className="space-y-4">
 							{fields.map(([label, value]) => (

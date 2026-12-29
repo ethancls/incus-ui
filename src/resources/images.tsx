@@ -62,7 +62,7 @@ export function ImagesPage() {
 				...configFields(image.properties),
 			]}
 			remove={deleteImage}
-			panel={(image, { refresh }) => (
+			editor={(image, { refresh }) => (
 				<ImageEditor image={image} refresh={refresh} />
 			)}
 		/>

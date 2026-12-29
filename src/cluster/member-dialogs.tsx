@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Field } from "@/instance/ui";
-import { Checkbox, Select } from "@/layout/controls";
+import { Checkbox, Info, Select } from "@/layout/controls";
 import {
 	changeMemberState,
 	type Group,
@@ -34,6 +34,7 @@ export function EditMember({
 		<FormDialog
 			title={member.server_name}
 			submit="Save"
+			whenChanged
 			onClose={onClose}
 			onSubmit={async (data) => {
 				const mode = String(data.get("scheduler"));
@@ -60,15 +61,38 @@ export function EditMember({
 					className="input"
 				/>
 			</Field>
-			<Field label="Failure domain">
+			<Labelled
+				label="Failure domain"
+				info={
+					<Info
+						about="failure domains"
+						page="explanation/clustering/#failure-domains"
+					>
+						When a member goes offline, its database role goes first to a member
+						of the same domain.
+					</Info>
+				}
+			>
 				<input
 					name="domain"
 					required
+					aria-label="Failure domain"
 					defaultValue={member.failure_domain}
 					className="input"
 				/>
-			</Field>
-			<Labelled label="Instance placement">
+			</Labelled>
+			<Labelled
+				label="Instance placement"
+				info={
+					<Info
+						about="instance placement"
+						page="explanation/clustering/#clustering-instance-placement"
+					>
+						Controls how instances are scheduled to run on this member. Default:
+						all.
+					</Info>
+				}
+			>
 				<Select
 					label="Instance placement"
 					name="scheduler"
@@ -82,8 +106,14 @@ export function EditMember({
 				/>
 			</Labelled>
 			<fieldset>
-				<legend className="mb-1 text-[13px] text-muted-foreground">
+				<legend className="mb-1 flex items-center gap-1 text-[13px] text-muted-foreground">
 					Roles
+					<Info
+						about="member roles"
+						page="explanation/clustering/#member-roles"
+					>
+						Jobs you can give a member. Database roles are set by Incus itself.
+					</Info>
 				</legend>
 				<div className="flex flex-wrap gap-x-4 gap-y-2">
 					{roles.map((role) => (

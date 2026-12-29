@@ -4,6 +4,7 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
+import { Copy } from "@/layout/controls";
 import { formatBytes, formatPercent, formatRate } from "@/monitoring/format";
 import { measure, POLL_INTERVAL_MS } from "@/monitoring/monitor";
 import { timeRanges, toBars, UsageBars } from "@/monitoring/usage-bars";
@@ -79,7 +80,7 @@ function useHistory(instance: InstanceDetail) {
 const metrics = [
 	{
 		key: "cpu",
-		title: "CPU",
+		title: "Processor",
 		color: "var(--primary)",
 		read: ({ cpu }: Point) => [cpu],
 		format: formatPercent,
@@ -184,7 +185,11 @@ export function InstanceOverview() {
 	const config = instance.expanded_config ?? instance.config;
 	const disk = rootDisk(instance);
 	const notes = {
-		cpu: config["limits.cpu"] && `of ${config["limits.cpu"]} CPU`,
+		cpu:
+			config["limits.cpu"] &&
+			(/^\d+$/.test(config["limits.cpu"])
+				? `of ${config["limits.cpu"]} threads`
+				: `threads ${config["limits.cpu"]}`),
 		memory: instance.state?.memory?.total
 			? `of ${formatBytes(instance.state.memory.total)}`
 			: undefined,
@@ -251,7 +256,7 @@ export function InstanceOverview() {
 									key={`${address.name}${address.address}`}
 									label={address.name}
 								>
-									{address.address}
+									<Copy value={address.address} />
 								</Row>
 							))
 						) : (
@@ -266,7 +271,7 @@ export function InstanceOverview() {
 								</Row>
 							))
 						) : (
-							<Row label="CPU and memory">None</Row>
+							<Row label="Processor and memory">None</Row>
 						)}
 					</Group>
 				</div>

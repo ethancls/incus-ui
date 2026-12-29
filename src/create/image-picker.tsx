@@ -68,9 +68,9 @@ export function ImagePicker({
 			),
 	);
 	return (
-		<fieldset className="min-w-0 overflow-hidden rounded-lg border focus-within:border-ring">
+		<fieldset className="min-w-0 overflow-hidden rounded-xl border focus-within:border-ring">
 			<legend className="sr-only">Image</legend>
-			<label className="flex h-9 cursor-text items-center gap-2 border-b px-3">
+			<label className="flex h-10 cursor-text items-center gap-2 border-b px-3">
 				<SearchIcon className="size-4 shrink-0 text-muted-foreground" />
 				<input
 					type="search"
@@ -83,7 +83,7 @@ export function ImagePicker({
 					className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
 				/>
 			</label>
-			<div className="h-48 overflow-y-auto p-1">
+			<div className="h-56 overflow-y-auto p-1">
 				{error ? (
 					<p role="alert" className="p-2 text-destructive">
 						{error}
@@ -99,25 +99,36 @@ export function ImagePicker({
 						{options?.length ? "No match" : "No images"}
 					</p>
 				) : (
-					shown.map(({ id, name, note }) => (
-						<label
-							key={id}
-							className="row flex min-h-8 cursor-pointer items-center justify-between gap-3 px-2 py-1 has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:ring-2 has-focus-visible:ring-ring/60 pointer-coarse:min-h-11"
-						>
-							<input
-								type="radio"
-								name="image"
-								required
-								className="sr-only"
-								checked={value === id}
-								onChange={() => onChange(id)}
-							/>
-							<span className="truncate">{name}</span>
-							<span className="shrink-0 text-[13px] text-muted-foreground">
-								{note}
-							</span>
-						</label>
-					))
+					<div className="grid gap-1 sm:grid-cols-2">
+						{shown.map(({ id, name, note }) => (
+							<label
+								key={id}
+								className="group/image row flex min-w-0 cursor-pointer items-center gap-3 p-2 has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-ring/60"
+							>
+								<input
+									type="radio"
+									name="image"
+									className="sr-only"
+									checked={value === id}
+									onChange={() => onChange(id)}
+								/>
+								<span
+									aria-hidden="true"
+									className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-sm font-medium text-muted-foreground transition-colors group-has-checked/image:bg-primary group-has-checked/image:text-primary-foreground"
+								>
+									{name.charAt(0).toUpperCase()}
+								</span>
+								<span className="min-w-0 leading-tight">
+									<span className="block truncate">{name}</span>
+									{note && (
+										<span className="block truncate text-xs text-muted-foreground">
+											{note}
+										</span>
+									)}
+								</span>
+							</label>
+						))}
+					</div>
 				)}
 			</div>
 		</fieldset>

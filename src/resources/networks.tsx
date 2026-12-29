@@ -52,7 +52,7 @@ export function NetworksPage() {
 			]}
 			usedBy={(network) => network.used_by}
 			remove={deleteNetwork}
-			panel={(network, { refresh, open }) => (
+			editor={(network, { refresh, open }) => (
 				<NetworkEditor network={network} refresh={refresh} open={open} />
 			)}
 			removable={(network) => network.managed && !network.used_by?.length}

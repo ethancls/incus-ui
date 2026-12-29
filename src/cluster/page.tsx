@@ -173,7 +173,7 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 			value: (member) => member.loadAverage,
 			cell: (member) => (
 				<span className="flex items-center gap-2 tabular-nums">
-					<Ring label={t("Load")} value={cpu(member)} />
+					<Ring label={t("Load")} color="var(--primary)" value={cpu(member)} />
 					{member.loadAverage !== undefined && (
 						<span className="text-muted-foreground">
 							{formatNumber(member.loadAverage, {

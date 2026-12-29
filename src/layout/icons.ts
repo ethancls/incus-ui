@@ -60,6 +60,7 @@ export { RestartIcon } from "@solar-icons/react/bold-duotone/restart";
 export { ServerMinimalisticIcon as ServerIcon } from "@solar-icons/react/bold-duotone/server-minimalistic";
 export { ShareCircleIcon as ClusterIcon } from "@solar-icons/react/bold-duotone/share-circle";
 export { ShieldIcon as AclIcon } from "@solar-icons/react/bold-duotone/shield";
+export { ShieldKeyholeIcon as SignInIcon } from "@solar-icons/react/bold-duotone/shield-keyhole";
 export { SidebarMinimalisticIcon as SidebarIcon } from "@solar-icons/react/bold-duotone/sidebar-minimalistic";
 export { SignpostIcon as ZonesIcon } from "@solar-icons/react/bold-duotone/signpost";
 export { SsdSquareIcon as VolumesIcon } from "@solar-icons/react/bold-duotone/ssd-square";

@@ -339,7 +339,11 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 			label: "Processor",
 			value: (instance) => usageOf(instance)?.cpuLoad,
 			cell: (instance) => (
-				<Ring label={t("Processor")} value={usageOf(instance)?.cpuLoad} />
+				<Ring
+					label={t("Processor")}
+					color="var(--primary)"
+					value={usageOf(instance)?.cpuLoad}
+				/>
 			),
 		},
 		{

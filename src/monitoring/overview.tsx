@@ -345,7 +345,11 @@ export function Overview() {
 										</span>
 										<Hint text={t("Processor")}>
 											<span className="flex items-center">
-												<Ring label={t("Processor")} value={usage?.cpuLoad} />
+												<Ring
+													label={t("Processor")}
+													color="var(--primary)"
+													value={usage?.cpuLoad}
+												/>
 											</span>
 										</Hint>
 										<Hint

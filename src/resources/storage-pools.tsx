@@ -23,6 +23,7 @@ const columns: Column<Pool>[] = [
 		cell: (pool) => (
 			<Ring
 				value={share(pool)}
+				color="var(--series-3)"
 				label={translate("Usage of {name}", { name: pool.name })}
 			/>
 		),

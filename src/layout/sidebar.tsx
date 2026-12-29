@@ -33,6 +33,7 @@ import {
 	AddressSetsIcon,
 	AllocationsIcon,
 	BucketsIcon,
+	CertificateIcon,
 	ClusterIcon,
 	ContainersIcon,
 	DiscIcon,
@@ -48,6 +49,7 @@ import {
 	ProfilesIcon,
 	ProjectIcon,
 	ServerIcon,
+	SignInIcon,
 	StorageIcon,
 	VolumesIcon,
 	ZonesIcon,
@@ -134,7 +136,23 @@ const groups: { label?: string; items: NavigationItem[] }[] = [
 			{ title: "Projects", route: "/projects", icon: ProjectIcon },
 			{ title: "Cluster", route: "/cluster", icon: ClusterIcon },
 			{ title: "Server", route: "/settings", icon: ServerIcon },
-			{ title: "Access", route: "/access", icon: AccessIcon },
+			{
+				title: "Access",
+				route: "/access",
+				icon: AccessIcon,
+				subItems: [
+					{
+						title: "Certificates",
+						route: "/access",
+						icon: CertificateIcon,
+					},
+					{
+						title: "Sign-in settings",
+						route: "/access/settings",
+						icon: SignInIcon,
+					},
+				],
+			},
 		],
 	},
 ];

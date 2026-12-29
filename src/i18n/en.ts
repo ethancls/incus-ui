@@ -974,7 +974,7 @@ export const en = [
 	"Or paste a trust token. It works once, even if this fails.",
 	"Server unreachable",
 	"Sign in",
-	"Sign in with single sign-on",
+	"Continue with SSO",
 	"Sign out",
 	"Sign-in failed",
 	"Sign-in method",

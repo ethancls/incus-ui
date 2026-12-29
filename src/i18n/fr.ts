@@ -1095,7 +1095,7 @@ export const fr: Record<MessageKey, string> = {
 		"Ou collez un jeton de confiance. Il ne sert qu'une fois, même en cas d'échec.",
 	"Server unreachable": "Serveur injoignable",
 	"Sign in": "Se connecter",
-	"Sign in with single sign-on": "Se connecter avec l'authentification unique",
+	"Continue with SSO": "Continuer avec SSO",
 	"Sign out": "Se déconnecter",
 	"Sign-in failed": "Échec de la connexion",
 	"Sign-in method": "Moyen de connexion",

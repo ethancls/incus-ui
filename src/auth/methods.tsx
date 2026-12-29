@@ -148,7 +148,7 @@ export function SignInMethods({
 						}}
 					>
 						<SignInIcon className="size-4" />
-						{opening ? t("Signing in…") : t("Sign in with single sign-on")}
+						{opening ? t("Signing in…") : t("Continue with SSO")}
 					</button>
 				)}
 				{certificate && (

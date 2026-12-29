@@ -75,10 +75,11 @@ void main() {
 		}
 		if (face.a >= 0.25) { gl_FragColor = vec4(0.0); return; }
 	}
-	// Around the logo the same waves go on, barely visible, and fade away from it.
+	// The same waves cover the whole page, barely visible, and fainter away from the logo.
 	float away = length((at - 0.5) * vec2(1.0, 0.95));
-	float tone = wave * (1.0 - smoothstep(0.35, reach, away)) * 0.8;
-	float alpha = tone > threshold ? veil : 0.0;
+	float near = 1.0 - smoothstep(0.35, reach, away);
+	float tone = wave * mix(0.5, 1.0, near) * 0.8;
+	float alpha = tone > threshold ? veil * mix(0.7, 1.0, near) : 0.0;
 	gl_FragColor = vec4(ink * alpha, alpha);
 }`;
 

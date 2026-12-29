@@ -12,7 +12,7 @@ import {
 	Select,
 	type SelectOption,
 } from "@/layout/controls";
-import { SignInIcon } from "@/layout/icons";
+import { AdvancedIcon, GuidedIcon, SignInIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
@@ -530,6 +530,11 @@ export function SignInSettings() {
 	const requestSwap = () => (dirty ? setLeaving(true) : swap());
 	const swapButton = config && guided && (
 		<button type="button" className="control" onClick={requestSwap}>
+			{view === "setup" ? (
+				<AdvancedIcon className="size-4" />
+			) : (
+				<GuidedIcon className="size-4" />
+			)}
 			{view === "setup" ? t("Advanced settings") : t("Guided setup")}
 		</button>
 	);

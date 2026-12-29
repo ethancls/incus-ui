@@ -14,6 +14,7 @@ import {
 	Segmented,
 	Select,
 } from "@/layout/controls";
+import { AdvancedIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Status } from "@/monitoring/panels";
@@ -840,6 +841,7 @@ export function SignInSetup({
 							)}
 							actions={
 								<button type="button" className="control" onClick={onAdvanced}>
+									<AdvancedIcon className="size-4" />
 									{t("Advanced settings")}
 								</button>
 							}

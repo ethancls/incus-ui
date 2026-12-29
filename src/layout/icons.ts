@@ -55,6 +55,7 @@ export { LinkMinimalisticIcon as SymlinkIcon } from "@solar-icons/react/bold-duo
 export { ListIcon as AddressSetsIcon } from "@solar-icons/react/bold-duotone/list";
 export { LogoutIcon as SignOutIcon } from "@solar-icons/react/bold-duotone/logout";
 export { Logout2Icon as EvacuateIcon } from "@solar-icons/react/bold-duotone/logout-2";
+export { MagicWand3Icon as GuidedIcon } from "@solar-icons/react/bold-duotone/magic-wand-3";
 export { MagnifierIcon as SearchIcon } from "@solar-icons/react/bold-duotone/magnifier";
 export { MapPointIcon as AllocationsIcon } from "@solar-icons/react/bold-duotone/map-point";
 export { MenuDotsIcon as MoreIcon } from "@solar-icons/react/bold-duotone/menu-dots";
@@ -84,6 +85,7 @@ export {
 	TrashBinMinimalisticIcon as DeleteIcon,
 	TrashBinMinimalisticIcon as TrashIcon,
 } from "@solar-icons/react/bold-duotone/trash-bin-minimalistic";
+export { Tuning2Icon as AdvancedIcon } from "@solar-icons/react/bold-duotone/tuning-2";
 export { UploadMinimalisticIcon as UploadIcon } from "@solar-icons/react/bold-duotone/upload-minimalistic";
 export { UsbIcon } from "@solar-icons/react/bold-duotone/usb";
 export { UserIdIcon as ProfilesIcon } from "@solar-icons/react/bold-duotone/user-id";

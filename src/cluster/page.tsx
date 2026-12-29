@@ -160,7 +160,7 @@ export function ClusterPage() {
 				/>
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
-			<div className="space-y-4">
+			<div className="cluster-table space-y-4">
 				{error && (
 					<LoadError message={error} stale={!!members.data} onRetry={refresh} />
 				)}

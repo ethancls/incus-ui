@@ -119,6 +119,9 @@ export async function upload(
 	return follow(operation, report);
 }
 
+/** One request per URL, shared by every form asking for the same list. */
+const pending = new Map<string, Promise<unknown[]>>();
+
 /** Reads again when the URL changes; an empty URL reads nothing. */
 export function useList<T>(url: string | undefined) {
 	const [state, setState] = useState<{
@@ -129,11 +132,20 @@ export function useList<T>(url: string | undefined) {
 	useEffect(() => {
 		if (!url) return;
 		const abort = new AbortController();
-		list<T>(url, abort.signal).then(
+		let reading = pending.get(url);
+		if (!reading) {
+			reading = list<T>(url).catch((cause) => {
+				throw cause;
+			});
+			pending.set(url, reading);
+		}
+		reading.then(
 			(data) => {
-				if (!abort.signal.aborted) setState({ url, data });
+				pending.delete(url);
+				if (!abort.signal.aborted) setState({ url, data: data as T[] });
 			},
 			(cause: Error) => {
+				pending.delete(url);
 				if (!abort.signal.aborted) setState({ url, error: cause.message });
 			},
 		);

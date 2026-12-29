@@ -123,7 +123,11 @@ export function ServerPage() {
 							<div key={label} className="min-w-0">
 								<dt className="text-[13px] text-muted-foreground">{label}</dt>
 								<dd className="mt-1 break-words">
-									{loading ? <Skeleton className="h-3.5 w-24" /> : value || "–"}
+									{loading ? (
+										<Skeleton className="h-3.5 w-24" />
+									) : (
+										value || "None"
+									)}
 								</dd>
 							</div>
 						))}

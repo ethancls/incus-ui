@@ -39,6 +39,7 @@ export function ProfilesPage() {
 			rowLabel={(profile) => profile.name}
 			details={(profile) => [["Project", profile.project]]}
 			usedBy={(profile) => profile.used_by}
+			full
 			creates="profile"
 			remove={deleteProfile}
 			editor={(profile, { refresh, open }) => (

@@ -9,7 +9,7 @@ import type { Column } from "@/layout/data-table";
 import { DeleteIcon } from "@/layout/icons";
 import { destroy, post } from "./api.ts";
 import { AddButton } from "./parts.tsx";
-import { IconAction, ListTab, Modal } from "./ui.tsx";
+import { IconAction, InlineForm, ListTab } from "./ui.tsx";
 
 /** Objects that live inside another one: a list, a creation dialog and, on a click, their editor. */
 export function Collection<T>({
@@ -86,7 +86,20 @@ export function Collection<T>({
 
 	const [first, ...others] = columns;
 	return (
-		<>
+		<div className="space-y-4">
+			{creating && create && (
+				<InlineForm
+					title={`New ${noun.toLowerCase()}`}
+					submit="Create"
+					onClose={() => setCreating(false)}
+					onSubmit={async (form) => {
+						await post(url, create.body(form));
+						changed();
+					}}
+				>
+					{create.fields}
+				</InlineForm>
+			)}
 			<ListTab
 				label={label}
 				rows={data}
@@ -104,7 +117,7 @@ export function Collection<T>({
 										>
 											{first.cell
 												? first.cell(row)
-												: (first.value?.(row) ?? "–")}
+												: (first.value?.(row) ?? "None")}
 										</button>
 									),
 								},
@@ -132,21 +145,8 @@ export function Collection<T>({
 					</div>
 				)}
 			/>
-			{creating && create && (
-				<Modal
-					title={`New ${noun.toLowerCase()}`}
-					submit="Create"
-					onClose={() => setCreating(false)}
-					onSubmit={async (form) => {
-						await post(url, create.body(form));
-						changed();
-					}}
-				>
-					{create.fields}
-				</Modal>
-			)}
 			{deleting && (
-				<Modal
+				<InlineForm
 					title={`Delete ${title(deleting)}?`}
 					submit="Delete"
 					danger
@@ -157,8 +157,8 @@ export function Collection<T>({
 					}}
 				>
 					{warning && <p className="text-muted-foreground">{warning}</p>}
-				</Modal>
+				</InlineForm>
 			)}
-		</>
+		</div>
 	);
 }

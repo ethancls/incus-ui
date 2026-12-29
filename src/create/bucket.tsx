@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { Hint } from "@/layout/controls";
+import { Copy, Hint } from "@/layout/controls";
 import { CheckIcon, CopyIcon } from "@/layout/icons";
 import { scopedKey } from "../resources/columns.tsx";
 import { create, list, path } from "./api.ts";
@@ -16,31 +16,40 @@ import {
 	NumberInput,
 	useProject,
 } from "./form.tsx";
-import { announceCreated } from "./store.ts";
+import { announceCreated, useCreatePresets } from "./store.ts";
 
 interface Key {
 	"access-key": string;
 	"secret-key": string;
 }
 
-function Secret({ label, value }: { label: string; value: string }) {
+/** A secret key copies without ever showing its value. */
+function SecretKey({ value }: { value: string }) {
 	const [copied, setCopied] = useState(false);
 	const Icon = copied ? CheckIcon : CopyIcon;
 	return (
 		<div>
-			<p className="text-[13px] text-muted-foreground">{label}</p>
-			<div className="mt-1 flex items-center gap-2">
-				<code className="min-w-0 flex-1 break-all">{value}</code>
+			<p className="text-[13px] text-muted-foreground">Secret key</p>
+			<div className="mt-1">
 				<Hint text="Copy">
 					<button
 						type="button"
-						aria-label={`Copy ${label.toLowerCase()}`}
-						className="icon-button"
+						aria-label="Copy secret key"
+						className="row -ml-2 inline-flex h-8 items-center gap-2 px-2"
 						onClick={() =>
-							navigator.clipboard.writeText(value).then(() => setCopied(true))
+							navigator.clipboard.writeText(value).then(() => {
+								setCopied(true);
+								setTimeout(() => setCopied(false), 1400);
+							})
 						}
 					>
-						<Icon className="size-4" />
+						<span
+							aria-hidden="true"
+							className="tracking-[0.3em] text-muted-foreground"
+						>
+							{"••••••••••••"}
+						</span>
+						<Icon className="size-3.5 text-muted-foreground" />
 					</button>
 				</Hint>
 			</div>
@@ -54,7 +63,8 @@ export function BucketForm() {
 	const [name, setName] = useState("");
 	const [size, setSize] = useState("");
 	const [description, setDescription] = useState("");
-	const [chosen, setPool] = useState("");
+	const presetPool = useCreatePresets()?.pool;
+	const [chosen, setPool] = useState(presetPool ?? "");
 	const [made, setMade] = useState<Key>();
 	const pools = usePools().data;
 	const pool = chosen || (pools?.[0]?.name ?? "");
@@ -67,8 +77,13 @@ export function BucketForm() {
 		return (
 			<div className="space-y-4">
 				<p className="text-muted-foreground">Shown only once</p>
-				<Secret label="Access key" value={made["access-key"]} />
-				<Secret label="Secret key" value={made["secret-key"]} />
+				<div>
+					<p className="text-[13px] text-muted-foreground">Access key</p>
+					<div className="mt-1">
+						<Copy value={made["access-key"]} />
+					</div>
+				</div>
+				<SecretKey value={made["secret-key"]} />
 				<div className="flex justify-end pt-2">
 					<button type="button" onClick={show} className="primary">
 						Done
@@ -103,7 +118,6 @@ export function BucketForm() {
 		>
 			<Field label="Name">
 				<Input
-					autoFocus
 					required
 					minLength={3}
 					maxLength={63}

@@ -70,7 +70,6 @@ export function ProfileForm() {
 		>
 			<Field label="Name">
 				<Input
-					autoFocus
 					required
 					pattern="[^\/\s]+"
 					data-hint="No spaces or slashes"

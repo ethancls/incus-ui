@@ -354,7 +354,9 @@ export function RowsEditor<T extends object>({
 												set(
 													spec.key,
 													spec.kind === "number"
-														? Number(e.target.value.replace(/\D/g, ""))
+														? e.target.value.replace(/\D/g, "") === ""
+															? undefined
+															: Number(e.target.value.replace(/\D/g, ""))
 														: spec.kind === "list"
 															? e.target.value.split(",")
 															: e.target.value,

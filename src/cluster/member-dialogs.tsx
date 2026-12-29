@@ -11,7 +11,7 @@ import {
 	updateMember,
 } from "./api.ts";
 import { formatConfig, parseConfig } from "./config.ts";
-import { FormDialog, Labelled } from "./form.tsx";
+import { Confirm, DrawerForm, Labelled } from "./form.tsx";
 
 /** Incus sets the other roles itself and refuses a change to them. */
 const roles = ["database-client", "event-hub", "ovn-chassis"];
@@ -31,7 +31,7 @@ export function EditMember({
 	const { [scheduler]: scheduling, ...config } = member.config ?? {};
 	const held = member.roles ?? [];
 	return (
-		<FormDialog
+		<DrawerForm
 			title={member.server_name}
 			submit="Save"
 			whenChanged
@@ -155,7 +155,7 @@ export function EditMember({
 					className="input font-mono"
 				/>
 			</Field>
-		</FormDialog>
+		</DrawerForm>
 	);
 }
 
@@ -169,7 +169,7 @@ export function EvacuateMember({
 	onDone(): void;
 }) {
 	return (
-		<FormDialog
+		<Confirm
 			title={`Evacuate ${member.server_name}?`}
 			submit="Evacuate"
 			danger
@@ -203,7 +203,7 @@ export function EvacuateMember({
 					? `${member.instances} on this member.`
 					: "No instance on this member."}
 			</p>
-		</FormDialog>
+		</Confirm>
 	);
 }
 
@@ -217,7 +217,7 @@ export function RestoreMember({
 	onDone(): void;
 }) {
 	return (
-		<FormDialog
+		<Confirm
 			title={`Restore ${member.server_name}?`}
 			submit="Restore"
 			onClose={onClose}
@@ -228,7 +228,7 @@ export function RestoreMember({
 			<p className="text-muted-foreground">
 				Its evacuated instances move back.
 			</p>
-		</FormDialog>
+		</Confirm>
 	);
 }
 
@@ -242,7 +242,7 @@ export function RemoveMember({
 	onDone(): void;
 }) {
 	return (
-		<FormDialog
+		<Confirm
 			title={`Remove ${member.server_name}?`}
 			submit="Remove"
 			danger
@@ -256,6 +256,6 @@ export function RemoveMember({
 				The server leaves the cluster and its Incus data is reset.
 			</p>
 			<Checkbox name="force" label="Force, even if it does not answer" />
-		</FormDialog>
+		</Confirm>
 	);
 }

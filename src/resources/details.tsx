@@ -54,7 +54,7 @@ export function DetailsPanel({
 									<dt className="text-[13px] break-all text-muted-foreground">
 										{label}
 									</dt>
-									<dd className="mt-1 break-all">{value || "–"}</dd>
+									<dd className="mt-1 break-all">{value || "None"}</dd>
 								</div>
 							))}
 						</dl>

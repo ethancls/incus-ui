@@ -19,7 +19,7 @@ import { UploadIcon } from "@/layout/icons";
 import { formatBytes } from "@/monitoring/format";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { type Progress, path, type Report, useList } from "./api.ts";
-import { closeCreate } from "./store.ts";
+import { cancelCreate, useCreatePresets } from "./store.ts";
 
 /** Ties a control to the label shown above it. */
 const FieldId = createContext<string | undefined>(undefined);
@@ -214,7 +214,10 @@ export function Advanced({ children }: { children: ReactNode }) {
 /** Project of the new item, starting from the one being looked at. */
 export function useProject() {
 	const { scope } = useProjectScope();
-	const [project, setProject] = useState(scope.project ?? "default");
+	const presets = useCreatePresets();
+	const [project, setProject] = useState(
+		presets?.project ?? scope.project ?? "default",
+	);
 	const { data } = useList<{ name: string }>(
 		path(["projects"], { recursion: "1" }),
 	);
@@ -305,7 +308,7 @@ export function Form({
 				</div>
 			)}
 			<div className="flex justify-end gap-2">
-				<button type="button" onClick={closeCreate} className="control">
+				<button type="button" onClick={cancelCreate} className="control">
 					{progress ? "Close" : "Cancel"}
 				</button>
 				<button type="submit" disabled={!!progress} className="primary">
@@ -319,13 +322,11 @@ export function Form({
 			{children}
 		</fieldset>
 	);
-	// Stays in reach at the bottom of the window while the fields scroll.
-	const bar = "sticky -bottom-6 z-10 -mx-6 -mb-6 border-t bg-popover px-6 py-4";
 
 	return (
 		<form
 			onSubmit={send}
-			// The message is shown in the window instead of a browser bubble.
+			// The message is shown in the page instead of a browser bubble.
 			onInvalid={(event) => {
 				event.preventDefault();
 				const field = event.target as HTMLInputElement;
@@ -345,19 +346,17 @@ export function Form({
 			}}
 		>
 			{aside ? (
-				<div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_16rem]">
+				<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
 					{fields}
-					<div
-						className={`${bar} space-y-4 md:top-0 md:bottom-auto md:m-0 md:self-start md:border-t-0 md:border-l md:py-0 md:pr-0`}
-					>
-						<div className="max-md:hidden">{aside}</div>
+					<div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+						<div className="max-lg:hidden">{aside}</div>
 						{actions}
 					</div>
 				</div>
 			) : (
-				<div className="space-y-6">
+				<div className="space-y-4">
 					{fields}
-					<div className={bar}>{actions}</div>
+					{actions}
 				</div>
 			)}
 		</form>

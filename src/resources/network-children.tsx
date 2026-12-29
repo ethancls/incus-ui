@@ -84,7 +84,8 @@ function listColumns<T extends Forward>(): Column<T>[] {
 		{
 			key: "ports",
 			label: "Ports",
-			value: (r) => r.ports?.map((port) => port.listen_port).join(", ") || "–",
+			value: (r) =>
+				r.ports?.map((port) => port.listen_port).join(", ") || "None",
 		},
 		{
 			key: "description",

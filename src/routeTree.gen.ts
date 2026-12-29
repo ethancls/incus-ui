@@ -13,17 +13,27 @@ import { Route as UiRouteRouteImport } from './routes/_ui/route'
 import { Route as AuthRouteRouteImport } from './routes/auth/route'
 import { Route as UiIndexRouteImport } from './routes/_ui/index'
 import { Route as UiSplatRouteImport } from './routes/_ui/$'
+import { Route as UiAccessRouteImport } from './routes/_ui/access'
 import { Route as UiActivityRouteImport } from './routes/_ui/activity'
 import { Route as UiClusterRouteImport } from './routes/_ui/cluster'
 import { Route as UiImagesRouteImport } from './routes/_ui/images'
-import { Route as UiNetworksRouteImport } from './routes/_ui/networks'
 import { Route as UiProfilesRouteImport } from './routes/_ui/profiles'
+import { Route as UiProjectsRouteImport } from './routes/_ui/projects'
 import { Route as UiSettingsRouteImport } from './routes/_ui/settings'
 import { Route as UiStoragePoolsRouteImport } from './routes/_ui/storage-pools'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
+import { Route as UiAccessSettingsRouteImport } from './routes/_ui/access.settings'
 import { Route as UiInstancesIndexRouteImport } from './routes/_ui/instances/index'
 import { Route as UiInstancesContainersRouteImport } from './routes/_ui/instances/containers'
 import { Route as UiInstancesVirtualMachinesRouteImport } from './routes/_ui/instances/virtual-machines'
+import { Route as UiNetworksIndexRouteImport } from './routes/_ui/networks/index'
+import { Route as UiNetworksAclsRouteImport } from './routes/_ui/networks/acls'
+import { Route as UiNetworksAddressSetsRouteImport } from './routes/_ui/networks/address-sets'
+import { Route as UiNetworksAllocationsRouteImport } from './routes/_ui/networks/allocations'
+import { Route as UiNetworksIntegrationsRouteImport } from './routes/_ui/networks/integrations'
+import { Route as UiNetworksZonesRouteImport } from './routes/_ui/networks/zones'
+import { Route as UiNewIndexRouteImport } from './routes/_ui/new/index'
+import { Route as UiNewKindRouteImport } from './routes/_ui/new/$kind'
 import { Route as UiStorageBucketsRouteImport } from './routes/_ui/storage.buckets'
 import { Route as UiStorageIsosRouteImport } from './routes/_ui/storage.isos'
 import { Route as UiStorageVolumesRouteImport } from './routes/_ui/storage.volumes'
@@ -58,6 +68,11 @@ const UiSplatRoute = UiSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => UiRouteRoute,
 } as any)
+const UiAccessRoute = UiAccessRouteImport.update({
+  id: '/access',
+  path: '/access',
+  getParentRoute: () => UiRouteRoute,
+} as any)
 const UiActivityRoute = UiActivityRouteImport.update({
   id: '/activity',
   path: '/activity',
@@ -73,14 +88,14 @@ const UiImagesRoute = UiImagesRouteImport.update({
   path: '/images',
   getParentRoute: () => UiRouteRoute,
 } as any)
-const UiNetworksRoute = UiNetworksRouteImport.update({
-  id: '/networks',
-  path: '/networks',
-  getParentRoute: () => UiRouteRoute,
-} as any)
 const UiProfilesRoute = UiProfilesRouteImport.update({
   id: '/profiles',
   path: '/profiles',
+  getParentRoute: () => UiRouteRoute,
+} as any)
+const UiProjectsRoute = UiProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
   getParentRoute: () => UiRouteRoute,
 } as any)
 const UiSettingsRoute = UiSettingsRouteImport.update({
@@ -98,6 +113,11 @@ const AuthIndexRoute = AuthIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const UiAccessSettingsRoute = UiAccessSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => UiAccessRoute,
+} as any)
 const UiInstancesIndexRoute = UiInstancesIndexRouteImport.update({
   id: '/instances/',
   path: '/instances/',
@@ -114,6 +134,46 @@ const UiInstancesVirtualMachinesRoute =
     path: '/instances/virtual-machines',
     getParentRoute: () => UiRouteRoute,
   } as any)
+const UiNetworksIndexRoute = UiNetworksIndexRouteImport.update({
+  id: '/networks/',
+  path: '/networks/',
+  getParentRoute: () => UiRouteRoute,
+} as any)
+const UiNetworksAclsRoute = UiNetworksAclsRouteImport.update({
+  id: '/networks/acls',
+  path: '/networks/acls',
+  getParentRoute: () => UiRouteRoute,
+} as any)
+const UiNetworksAddressSetsRoute = UiNetworksAddressSetsRouteImport.update({
+  id: '/networks/address-sets',
+  path: '/networks/address-sets',
+  getParentRoute: () => UiRouteRoute,
+} as any)
+const UiNetworksAllocationsRoute = UiNetworksAllocationsRouteImport.update({
+  id: '/networks/allocations',
+  path: '/networks/allocations',
+  getParentRoute: () => UiRouteRoute,
+} as any)
+const UiNetworksIntegrationsRoute = UiNetworksIntegrationsRouteImport.update({
+  id: '/networks/integrations',
+  path: '/networks/integrations',
+  getParentRoute: () => UiRouteRoute,
+} as any)
+const UiNetworksZonesRoute = UiNetworksZonesRouteImport.update({
+  id: '/networks/zones',
+  path: '/networks/zones',
+  getParentRoute: () => UiRouteRoute,
+} as any)
+const UiNewIndexRoute = UiNewIndexRouteImport.update({
+  id: '/new/',
+  path: '/new/',
+  getParentRoute: () => UiRouteRoute,
+} as any)
+const UiNewKindRoute = UiNewKindRouteImport.update({
+  id: '/new/$kind',
+  path: '/new/$kind',
+  getParentRoute: () => UiRouteRoute,
+} as any)
 const UiStorageBucketsRoute = UiStorageBucketsRouteImport.update({
   id: '/storage/buckets',
   path: '/storage/buckets',
@@ -198,20 +258,30 @@ export interface FileRoutesByFullPath {
   '/': typeof UiIndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
   '/$': typeof UiSplatRoute
+  '/access': typeof UiAccessRouteWithChildren
   '/activity': typeof UiActivityRoute
   '/cluster': typeof UiClusterRoute
   '/images': typeof UiImagesRoute
-  '/networks': typeof UiNetworksRoute
   '/profiles': typeof UiProfilesRoute
+  '/projects': typeof UiProjectsRoute
   '/settings': typeof UiSettingsRoute
   '/storage-pools': typeof UiStoragePoolsRoute
   '/auth/': typeof AuthIndexRoute
+  '/access/settings': typeof UiAccessSettingsRoute
   '/instances/containers': typeof UiInstancesContainersRoute
   '/instances/virtual-machines': typeof UiInstancesVirtualMachinesRoute
+  '/networks/acls': typeof UiNetworksAclsRoute
+  '/networks/address-sets': typeof UiNetworksAddressSetsRoute
+  '/networks/allocations': typeof UiNetworksAllocationsRoute
+  '/networks/integrations': typeof UiNetworksIntegrationsRoute
+  '/networks/zones': typeof UiNetworksZonesRoute
+  '/new/$kind': typeof UiNewKindRoute
   '/storage/buckets': typeof UiStorageBucketsRoute
   '/storage/isos': typeof UiStorageIsosRoute
   '/storage/volumes': typeof UiStorageVolumesRoute
   '/instances/': typeof UiInstancesIndexRoute
+  '/networks/': typeof UiNetworksIndexRoute
+  '/new/': typeof UiNewIndexRoute
   '/auth/tls/': typeof AuthTlsIndexRoute
   '/instances/$project/$name': typeof UiInstancesProjectNameRouteWithChildren
   '/instances/$project/$name/advanced': typeof UiInstancesProjectNameAdvancedRoute
@@ -226,21 +296,31 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/$': typeof UiSplatRoute
+  '/access': typeof UiAccessRouteWithChildren
   '/activity': typeof UiActivityRoute
   '/cluster': typeof UiClusterRoute
   '/images': typeof UiImagesRoute
-  '/networks': typeof UiNetworksRoute
   '/profiles': typeof UiProfilesRoute
+  '/projects': typeof UiProjectsRoute
   '/settings': typeof UiSettingsRoute
   '/storage-pools': typeof UiStoragePoolsRoute
   '/': typeof UiIndexRoute
   '/auth': typeof AuthIndexRoute
+  '/access/settings': typeof UiAccessSettingsRoute
   '/instances/containers': typeof UiInstancesContainersRoute
   '/instances/virtual-machines': typeof UiInstancesVirtualMachinesRoute
+  '/networks/acls': typeof UiNetworksAclsRoute
+  '/networks/address-sets': typeof UiNetworksAddressSetsRoute
+  '/networks/allocations': typeof UiNetworksAllocationsRoute
+  '/networks/integrations': typeof UiNetworksIntegrationsRoute
+  '/networks/zones': typeof UiNetworksZonesRoute
+  '/new/$kind': typeof UiNewKindRoute
   '/storage/buckets': typeof UiStorageBucketsRoute
   '/storage/isos': typeof UiStorageIsosRoute
   '/storage/volumes': typeof UiStorageVolumesRoute
   '/instances': typeof UiInstancesIndexRoute
+  '/networks': typeof UiNetworksIndexRoute
+  '/new': typeof UiNewIndexRoute
   '/auth/tls': typeof AuthTlsIndexRoute
   '/instances/$project/$name/advanced': typeof UiInstancesProjectNameAdvancedRoute
   '/instances/$project/$name/backups': typeof UiInstancesProjectNameBackupsRoute
@@ -257,21 +337,31 @@ export interface FileRoutesById {
   '/_ui': typeof UiRouteRouteWithChildren
   '/auth': typeof AuthRouteRouteWithChildren
   '/_ui/$': typeof UiSplatRoute
+  '/_ui/access': typeof UiAccessRouteWithChildren
   '/_ui/activity': typeof UiActivityRoute
   '/_ui/cluster': typeof UiClusterRoute
   '/_ui/images': typeof UiImagesRoute
-  '/_ui/networks': typeof UiNetworksRoute
   '/_ui/profiles': typeof UiProfilesRoute
+  '/_ui/projects': typeof UiProjectsRoute
   '/_ui/settings': typeof UiSettingsRoute
   '/_ui/storage-pools': typeof UiStoragePoolsRoute
   '/_ui/': typeof UiIndexRoute
   '/auth/': typeof AuthIndexRoute
+  '/_ui/access/settings': typeof UiAccessSettingsRoute
   '/_ui/instances/containers': typeof UiInstancesContainersRoute
   '/_ui/instances/virtual-machines': typeof UiInstancesVirtualMachinesRoute
+  '/_ui/networks/acls': typeof UiNetworksAclsRoute
+  '/_ui/networks/address-sets': typeof UiNetworksAddressSetsRoute
+  '/_ui/networks/allocations': typeof UiNetworksAllocationsRoute
+  '/_ui/networks/integrations': typeof UiNetworksIntegrationsRoute
+  '/_ui/networks/zones': typeof UiNetworksZonesRoute
+  '/_ui/new/$kind': typeof UiNewKindRoute
   '/_ui/storage/buckets': typeof UiStorageBucketsRoute
   '/_ui/storage/isos': typeof UiStorageIsosRoute
   '/_ui/storage/volumes': typeof UiStorageVolumesRoute
   '/_ui/instances/': typeof UiInstancesIndexRoute
+  '/_ui/networks/': typeof UiNetworksIndexRoute
+  '/_ui/new/': typeof UiNewIndexRoute
   '/auth/tls/': typeof AuthTlsIndexRoute
   '/_ui/instances/$project/$name': typeof UiInstancesProjectNameRouteWithChildren
   '/_ui/instances/$project/$name/advanced': typeof UiInstancesProjectNameAdvancedRoute
@@ -290,20 +380,30 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/$'
+    | '/access'
     | '/activity'
     | '/cluster'
     | '/images'
-    | '/networks'
     | '/profiles'
+    | '/projects'
     | '/settings'
     | '/storage-pools'
     | '/auth/'
+    | '/access/settings'
     | '/instances/containers'
     | '/instances/virtual-machines'
+    | '/networks/acls'
+    | '/networks/address-sets'
+    | '/networks/allocations'
+    | '/networks/integrations'
+    | '/networks/zones'
+    | '/new/$kind'
     | '/storage/buckets'
     | '/storage/isos'
     | '/storage/volumes'
     | '/instances/'
+    | '/networks/'
+    | '/new/'
     | '/auth/tls/'
     | '/instances/$project/$name'
     | '/instances/$project/$name/advanced'
@@ -318,21 +418,31 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/$'
+    | '/access'
     | '/activity'
     | '/cluster'
     | '/images'
-    | '/networks'
     | '/profiles'
+    | '/projects'
     | '/settings'
     | '/storage-pools'
     | '/'
     | '/auth'
+    | '/access/settings'
     | '/instances/containers'
     | '/instances/virtual-machines'
+    | '/networks/acls'
+    | '/networks/address-sets'
+    | '/networks/allocations'
+    | '/networks/integrations'
+    | '/networks/zones'
+    | '/new/$kind'
     | '/storage/buckets'
     | '/storage/isos'
     | '/storage/volumes'
     | '/instances'
+    | '/networks'
+    | '/new'
     | '/auth/tls'
     | '/instances/$project/$name/advanced'
     | '/instances/$project/$name/backups'
@@ -348,21 +458,31 @@ export interface FileRouteTypes {
     | '/_ui'
     | '/auth'
     | '/_ui/$'
+    | '/_ui/access'
     | '/_ui/activity'
     | '/_ui/cluster'
     | '/_ui/images'
-    | '/_ui/networks'
     | '/_ui/profiles'
+    | '/_ui/projects'
     | '/_ui/settings'
     | '/_ui/storage-pools'
     | '/_ui/'
     | '/auth/'
+    | '/_ui/access/settings'
     | '/_ui/instances/containers'
     | '/_ui/instances/virtual-machines'
+    | '/_ui/networks/acls'
+    | '/_ui/networks/address-sets'
+    | '/_ui/networks/allocations'
+    | '/_ui/networks/integrations'
+    | '/_ui/networks/zones'
+    | '/_ui/new/$kind'
     | '/_ui/storage/buckets'
     | '/_ui/storage/isos'
     | '/_ui/storage/volumes'
     | '/_ui/instances/'
+    | '/_ui/networks/'
+    | '/_ui/new/'
     | '/auth/tls/'
     | '/_ui/instances/$project/$name'
     | '/_ui/instances/$project/$name/advanced'
@@ -411,6 +531,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiSplatRouteImport
       parentRoute: typeof UiRouteRoute
     }
+    '/_ui/access': {
+      id: '/_ui/access'
+      path: '/access'
+      fullPath: '/access'
+      preLoaderRoute: typeof UiAccessRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
     '/_ui/activity': {
       id: '/_ui/activity'
       path: '/activity'
@@ -432,18 +559,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiImagesRouteImport
       parentRoute: typeof UiRouteRoute
     }
-    '/_ui/networks': {
-      id: '/_ui/networks'
-      path: '/networks'
-      fullPath: '/networks'
-      preLoaderRoute: typeof UiNetworksRouteImport
-      parentRoute: typeof UiRouteRoute
-    }
     '/_ui/profiles': {
       id: '/_ui/profiles'
       path: '/profiles'
       fullPath: '/profiles'
       preLoaderRoute: typeof UiProfilesRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
+    '/_ui/projects': {
+      id: '/_ui/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof UiProjectsRouteImport
       parentRoute: typeof UiRouteRoute
     }
     '/_ui/settings': {
@@ -467,6 +594,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIndexRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    '/_ui/access/settings': {
+      id: '/_ui/access/settings'
+      path: '/settings'
+      fullPath: '/access/settings'
+      preLoaderRoute: typeof UiAccessSettingsRouteImport
+      parentRoute: typeof UiAccessRoute
+    }
     '/_ui/instances/': {
       id: '/_ui/instances/'
       path: '/instances'
@@ -486,6 +620,62 @@ declare module '@tanstack/react-router' {
       path: '/instances/virtual-machines'
       fullPath: '/instances/virtual-machines'
       preLoaderRoute: typeof UiInstancesVirtualMachinesRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
+    '/_ui/networks/': {
+      id: '/_ui/networks/'
+      path: '/networks'
+      fullPath: '/networks/'
+      preLoaderRoute: typeof UiNetworksIndexRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
+    '/_ui/networks/acls': {
+      id: '/_ui/networks/acls'
+      path: '/networks/acls'
+      fullPath: '/networks/acls'
+      preLoaderRoute: typeof UiNetworksAclsRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
+    '/_ui/networks/address-sets': {
+      id: '/_ui/networks/address-sets'
+      path: '/networks/address-sets'
+      fullPath: '/networks/address-sets'
+      preLoaderRoute: typeof UiNetworksAddressSetsRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
+    '/_ui/networks/allocations': {
+      id: '/_ui/networks/allocations'
+      path: '/networks/allocations'
+      fullPath: '/networks/allocations'
+      preLoaderRoute: typeof UiNetworksAllocationsRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
+    '/_ui/networks/integrations': {
+      id: '/_ui/networks/integrations'
+      path: '/networks/integrations'
+      fullPath: '/networks/integrations'
+      preLoaderRoute: typeof UiNetworksIntegrationsRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
+    '/_ui/networks/zones': {
+      id: '/_ui/networks/zones'
+      path: '/networks/zones'
+      fullPath: '/networks/zones'
+      preLoaderRoute: typeof UiNetworksZonesRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
+    '/_ui/new/': {
+      id: '/_ui/new/'
+      path: '/new'
+      fullPath: '/new/'
+      preLoaderRoute: typeof UiNewIndexRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
+    '/_ui/new/$kind': {
+      id: '/_ui/new/$kind'
+      path: '/new/$kind'
+      fullPath: '/new/$kind'
+      preLoaderRoute: typeof UiNewKindRouteImport
       parentRoute: typeof UiRouteRoute
     }
     '/_ui/storage/buckets': {
@@ -589,6 +779,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface UiAccessRouteChildren {
+  UiAccessSettingsRoute: typeof UiAccessSettingsRoute
+}
+
+const UiAccessRouteChildren: UiAccessRouteChildren = {
+  UiAccessSettingsRoute: UiAccessSettingsRoute,
+}
+
+const UiAccessRouteWithChildren = UiAccessRoute._addFileChildren(
+  UiAccessRouteChildren,
+)
+
 interface UiInstancesProjectNameRouteChildren {
   UiInstancesProjectNameAdvancedRoute: typeof UiInstancesProjectNameAdvancedRoute
   UiInstancesProjectNameBackupsRoute: typeof UiInstancesProjectNameBackupsRoute
@@ -622,39 +824,57 @@ const UiInstancesProjectNameRouteWithChildren =
 
 interface UiRouteRouteChildren {
   UiSplatRoute: typeof UiSplatRoute
+  UiAccessRoute: typeof UiAccessRouteWithChildren
   UiActivityRoute: typeof UiActivityRoute
   UiClusterRoute: typeof UiClusterRoute
   UiImagesRoute: typeof UiImagesRoute
-  UiNetworksRoute: typeof UiNetworksRoute
   UiProfilesRoute: typeof UiProfilesRoute
+  UiProjectsRoute: typeof UiProjectsRoute
   UiSettingsRoute: typeof UiSettingsRoute
   UiStoragePoolsRoute: typeof UiStoragePoolsRoute
   UiIndexRoute: typeof UiIndexRoute
   UiInstancesContainersRoute: typeof UiInstancesContainersRoute
   UiInstancesVirtualMachinesRoute: typeof UiInstancesVirtualMachinesRoute
+  UiNetworksAclsRoute: typeof UiNetworksAclsRoute
+  UiNetworksAddressSetsRoute: typeof UiNetworksAddressSetsRoute
+  UiNetworksAllocationsRoute: typeof UiNetworksAllocationsRoute
+  UiNetworksIntegrationsRoute: typeof UiNetworksIntegrationsRoute
+  UiNetworksZonesRoute: typeof UiNetworksZonesRoute
+  UiNewKindRoute: typeof UiNewKindRoute
   UiStorageBucketsRoute: typeof UiStorageBucketsRoute
   UiStorageIsosRoute: typeof UiStorageIsosRoute
   UiStorageVolumesRoute: typeof UiStorageVolumesRoute
   UiInstancesIndexRoute: typeof UiInstancesIndexRoute
+  UiNetworksIndexRoute: typeof UiNetworksIndexRoute
+  UiNewIndexRoute: typeof UiNewIndexRoute
   UiInstancesProjectNameRoute: typeof UiInstancesProjectNameRouteWithChildren
 }
 
 const UiRouteRouteChildren: UiRouteRouteChildren = {
   UiSplatRoute: UiSplatRoute,
+  UiAccessRoute: UiAccessRouteWithChildren,
   UiActivityRoute: UiActivityRoute,
   UiClusterRoute: UiClusterRoute,
   UiImagesRoute: UiImagesRoute,
-  UiNetworksRoute: UiNetworksRoute,
   UiProfilesRoute: UiProfilesRoute,
+  UiProjectsRoute: UiProjectsRoute,
   UiSettingsRoute: UiSettingsRoute,
   UiStoragePoolsRoute: UiStoragePoolsRoute,
   UiIndexRoute: UiIndexRoute,
   UiInstancesContainersRoute: UiInstancesContainersRoute,
   UiInstancesVirtualMachinesRoute: UiInstancesVirtualMachinesRoute,
+  UiNetworksAclsRoute: UiNetworksAclsRoute,
+  UiNetworksAddressSetsRoute: UiNetworksAddressSetsRoute,
+  UiNetworksAllocationsRoute: UiNetworksAllocationsRoute,
+  UiNetworksIntegrationsRoute: UiNetworksIntegrationsRoute,
+  UiNetworksZonesRoute: UiNetworksZonesRoute,
+  UiNewKindRoute: UiNewKindRoute,
   UiStorageBucketsRoute: UiStorageBucketsRoute,
   UiStorageIsosRoute: UiStorageIsosRoute,
   UiStorageVolumesRoute: UiStorageVolumesRoute,
   UiInstancesIndexRoute: UiInstancesIndexRoute,
+  UiNetworksIndexRoute: UiNetworksIndexRoute,
+  UiNewIndexRoute: UiNewIndexRoute,
   UiInstancesProjectNameRoute: UiInstancesProjectNameRouteWithChildren,
 }
 

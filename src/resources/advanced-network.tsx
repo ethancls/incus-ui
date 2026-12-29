@@ -1,0 +1,604 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import { path } from "@/create/api";
+import { list } from "@/instance/api";
+import { useLoad } from "@/instance/use-load";
+import { Copy } from "@/layout/controls";
+import { type Column, DataTable } from "@/layout/data-table";
+import { PageHeader } from "@/layout/page-header";
+import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
+import type { ResourceScope } from "../../shared/data/src/index.ts";
+import { destroy, readText } from "./editing/api.ts";
+import { Collection } from "./editing/collection.tsx";
+import { Definition } from "./editing/definition.tsx";
+import { useKeys } from "./editing/keys.ts";
+import { RowsEditor, type Spec, Tabs } from "./editing/parts.tsx";
+import { Failure, Label, Lines } from "./editing/ui.tsx";
+import { Rename } from "./rename.tsx";
+import { ResourcePage } from "./resource-page.tsx";
+import { useResource } from "./use-resource.ts";
+
+interface Acl {
+	name: string;
+	project: string;
+	description: string;
+	config: Record<string, string> | null;
+	ingress: Rule[] | null;
+	egress: Rule[] | null;
+	used_by: string[] | null;
+}
+
+interface Rule {
+	action?: string;
+	description?: string;
+	state?: string;
+	protocol?: string;
+	source?: string;
+	destination?: string;
+	source_port?: string;
+	destination_port?: string;
+	icmp_type?: string;
+	icmp_code?: string;
+}
+
+const ruleSpecs: Spec[] = [
+	{
+		key: "action",
+		label: "Action",
+		options: ["allow", "reject", "drop"],
+		required: true,
+	},
+	{
+		key: "state",
+		label: "State",
+		options: ["enabled", "disabled", "logged"],
+		required: true,
+	},
+	{
+		key: "protocol",
+		label: "Protocol",
+		options: ["", "tcp", "udp", "icmp4", "icmp6"],
+	},
+	{ key: "source", label: "Source", placeholder: "Any" },
+	{ key: "destination", label: "Destination", placeholder: "Any" },
+	{ key: "source_port", label: "Source port", placeholder: "Any" },
+	{ key: "destination_port", label: "Destination port", placeholder: "Any" },
+	{ key: "icmp_type", label: "ICMP type", placeholder: "Any" },
+	{ key: "icmp_code", label: "ICMP code", placeholder: "Any" },
+	{ key: "description", label: "Description", wide: true },
+];
+
+const readAcls = (scope: ResourceScope, signal: AbortSignal) => {
+	const query = new URLSearchParams({ recursion: "1" });
+	if (scope.allProjects) query.set("all-projects", "true");
+	else if (scope.project) query.set("project", scope.project);
+	return list<Acl>(`/1.0/network-acls?${query}`, signal);
+};
+
+const readAddressSets = (scope: ResourceScope, signal: AbortSignal) => {
+	const query = new URLSearchParams({ recursion: "1" });
+	if (scope.allProjects) query.set("all-projects", "true");
+	else if (scope.project) query.set("project", scope.project);
+	return list<AddressSet>(`/1.0/network-address-sets?${query}`, signal);
+};
+
+const removeScoped =
+	(kind: "network-acls" | "network-address-sets" | "network-zones") =>
+	({ name, project }: { name: string; project: string }) =>
+		destroy(path([kind, name], { project }));
+
+function Log({ url }: { url: string }) {
+	const { data, error, refresh } = useLoad(url, (signal) =>
+		readText(url, signal),
+	);
+	return (
+		<div className="space-y-3">
+			<div className="flex justify-end">
+				<RefreshButton onRefresh={refresh} />
+			</div>
+			{error && <Failure>{error}</Failure>}
+			{!data && !error && <Lines />}
+			{data && <pre className="log">{data.trim() || "No log entries yet"}</pre>}
+		</div>
+	);
+}
+
+/** Rules keep only the fields that were filled. */
+const rules = (list: Rule[] | null) =>
+	(list ?? []).map((rule) =>
+		Object.fromEntries(
+			Object.entries(rule).filter(
+				([, value]) => value !== undefined && value !== "",
+			),
+		),
+	);
+
+export function AclsPage() {
+	const keys = useKeys("network_acl");
+	const columns: Column<Acl>[] = [
+		{ key: "name", label: "Name", value: (acl) => acl.name },
+		{
+			key: "description",
+			label: "Description",
+			value: (acl) => acl.description || undefined,
+		},
+		{
+			key: "rules",
+			label: "Rules",
+			value: (acl) => (acl.ingress?.length ?? 0) + (acl.egress?.length ?? 0),
+			align: "right",
+		},
+		{ key: "project", label: "Project", value: (acl) => acl.project },
+		{
+			key: "used",
+			label: "Used by",
+			value: (acl) => acl.used_by?.length ?? 0,
+			align: "right",
+		},
+	];
+	return (
+		<ResourcePage<Acl>
+			title="ACLs"
+			read={readAcls}
+			columns={columns}
+			rowKey={(acl) => `${acl.project}/${acl.name}`}
+			rowLabel={(acl) => acl.name}
+			full
+			details={(acl) => [["Project", acl.project]]}
+			usedBy={(acl) => acl.used_by}
+			remove={removeScoped("network-acls")}
+			removable={(acl) => !acl.used_by?.length}
+			editor={(acl, { refresh, open }) => {
+				const url = path(["network-acls", acl.name], { project: acl.project });
+				return (
+					<div className="space-y-5">
+						{!acl.used_by?.length && (
+							<Rename
+								url={url}
+								name={acl.name}
+								done={(next) => {
+									refresh();
+									open(`${acl.project}/${next}`);
+								}}
+							/>
+						)}
+						<Tabs
+							tabs={[
+								{
+									label: "Configuration",
+									content: (
+										<Definition<Acl>
+											url={url}
+											writable={["description", "config", "ingress", "egress"]}
+											keys={keys}
+											onSaved={refresh}
+										>
+											{(draft, change) => (
+												<>
+													<RowsEditor
+														label="Ingress rules"
+														noun="Rule"
+														specs={ruleSpecs}
+														value={draft.ingress}
+														blank={{ action: "allow", state: "enabled" }}
+														onChange={(ingress) =>
+															change({ ingress: rules(ingress) })
+														}
+													/>
+													<RowsEditor
+														label="Egress rules"
+														noun="Rule"
+														specs={ruleSpecs}
+														value={draft.egress}
+														blank={{ action: "allow", state: "enabled" }}
+														onChange={(egress) =>
+															change({ egress: rules(egress) })
+														}
+													/>
+												</>
+											)}
+										</Definition>
+									),
+								},
+								{
+									label: "Log",
+									content: (
+										<Log
+											url={path(["network-acls", acl.name, "log"], {
+												project: acl.project,
+											})}
+										/>
+									),
+								},
+							]}
+						/>
+					</div>
+				);
+			}}
+		/>
+	);
+}
+
+interface AddressSet {
+	name: string;
+	project: string;
+	description: string;
+	config: Record<string, string> | null;
+	addresses: string[] | null;
+	used_by: string[] | null;
+}
+
+export function AddressSetsPage() {
+	const keys = useKeys("network_address_set");
+	const columns: Column<AddressSet>[] = [
+		{ key: "name", label: "Name", value: (set) => set.name },
+		{
+			key: "description",
+			label: "Description",
+			value: (set) => set.description || undefined,
+		},
+		{
+			key: "addresses",
+			label: "Addresses",
+			value: (set) => set.addresses?.length ?? 0,
+			align: "right",
+		},
+		{ key: "project", label: "Project", value: (set) => set.project },
+	];
+	return (
+		<ResourcePage<AddressSet>
+			title="Address sets"
+			read={readAddressSets}
+			columns={columns}
+			rowKey={(set) => `${set.project}/${set.name}`}
+			rowLabel={(set) => set.name}
+			full
+			details={(set) => [["Project", set.project]]}
+			usedBy={(set) => set.used_by}
+			remove={removeScoped("network-address-sets")}
+			removable={(set) => !set.used_by?.length}
+			editor={(set, { refresh }) => {
+				const url = path(["network-address-sets", set.name], {
+					project: set.project,
+				});
+				return (
+					<Definition<AddressSet>
+						url={url}
+						writable={["description", "config", "addresses"]}
+						keys={keys}
+						onSaved={refresh}
+					>
+						{(draft, change) => (
+							<label className="block">
+								<Label>Addresses</Label>
+								<textarea
+									spellCheck={false}
+									rows={Math.max(3, draft.addresses?.length ?? 0)}
+									className="input font-mono"
+									placeholder="One address or CIDR per line"
+									value={(draft.addresses ?? []).join("\n")}
+									onChange={(event) =>
+										change({
+											addresses: event.target.value
+												.split("\n")
+												.map((line) => line.trim())
+												.filter(Boolean),
+										})
+									}
+								/>
+							</label>
+						)}
+					</Definition>
+				);
+			}}
+		/>
+	);
+}
+
+interface Zone {
+	name: string;
+	project: string;
+	description: string;
+	config: Record<string, string> | null;
+	used_by: string[] | null;
+}
+
+interface Entry {
+	type: string;
+	value: string;
+	ttl?: number;
+}
+
+interface ZoneRecord {
+	name: string;
+	description: string;
+	config: Record<string, string> | null;
+	entries: Entry[] | null;
+}
+
+const dnsTypes = [
+	"A",
+	"AAAA",
+	"CAA",
+	"CNAME",
+	"DNSKEY",
+	"HTTPS",
+	"MX",
+	"NAPTR",
+	"NS",
+	"PTR",
+	"SRV",
+	"SVCB",
+	"TXT",
+];
+
+const entrySpecs: Spec[] = [
+	{ key: "type", label: "Type", options: dnsTypes, required: true },
+	{ key: "value", label: "Value", required: true },
+	{ key: "ttl", label: "TTL", kind: "number", placeholder: "Default" },
+];
+
+const readZones = (scope: ResourceScope, signal: AbortSignal) => {
+	const query = new URLSearchParams({ recursion: "1" });
+	if (scope.allProjects) query.set("all-projects", "true");
+	else if (scope.project) query.set("project", scope.project);
+	return list<Zone>(`/1.0/network-zones?${query}`, signal);
+};
+
+const recordColumns: Column<ZoneRecord>[] = [
+	{ key: "name", label: "Name", value: (record) => record.name },
+	{
+		key: "type",
+		label: "Type",
+		value: (record) =>
+			[...new Set((record.entries ?? []).map(({ type }) => type))].join(", ") ||
+			undefined,
+	},
+	{
+		key: "value",
+		label: "Value",
+		value: (record) =>
+			(record.entries ?? []).map(({ value }) => value).join(", ") || undefined,
+	},
+	{
+		key: "description",
+		label: "Description",
+		value: (record) => record.description || undefined,
+	},
+];
+
+function Records({ zone }: { zone: Zone }) {
+	const url = path(["network-zones", zone.name, "records"], {
+		project: zone.project,
+	});
+	const [base, query] = url.split("?");
+	return (
+		<Collection<ZoneRecord>
+			label="Records"
+			noun="Record"
+			url={url}
+			columns={recordColumns}
+			id={(record) => record.name}
+			create={{
+				fields: (
+					<label className="block">
+						<Label>Name</Label>
+						<input name="name" required spellCheck={false} className="input" />
+					</label>
+				),
+				body: (form) => ({ name: String(form.get("name")), entries: [] }),
+			}}
+			editor={(record, refresh) => (
+				<Definition<ZoneRecord>
+					url={`${base}/${encodeURIComponent(record.name)}${query ? `?${query}` : ""}`}
+					writable={["description", "config", "entries"]}
+					onSaved={refresh}
+				>
+					{(draft, change) => (
+						<RowsEditor
+							label="Entries"
+							noun="Entry"
+							specs={entrySpecs}
+							value={draft.entries}
+							blank={{ type: "A", value: "" }}
+							onChange={(entries) => change({ entries })}
+						/>
+					)}
+				</Definition>
+			)}
+		/>
+	);
+}
+
+export function ZonesPage() {
+	const keys = useKeys("network_zone");
+	const columns: Column<Zone>[] = [
+		{ key: "name", label: "Name", value: (zone) => zone.name },
+		{
+			key: "description",
+			label: "Description",
+			value: (zone) => zone.description || undefined,
+		},
+		{ key: "project", label: "Project", value: (zone) => zone.project },
+		{
+			key: "used",
+			label: "Used by",
+			value: (zone) => zone.used_by?.length ?? 0,
+			align: "right",
+		},
+	];
+	return (
+		<ResourcePage<Zone>
+			title="Zones"
+			read={readZones}
+			columns={columns}
+			rowKey={(zone) => `${zone.project}/${zone.name}`}
+			rowLabel={(zone) => zone.name}
+			full
+			details={(zone) => [["Project", zone.project]]}
+			usedBy={(zone) => zone.used_by}
+			remove={removeScoped("network-zones")}
+			removable={(zone) => !zone.used_by?.length}
+			editor={(zone, { refresh }) => (
+				<Tabs
+					tabs={[
+						{
+							label: "Configuration",
+							content: (
+								<Definition<Zone>
+									url={path(["network-zones", zone.name], {
+										project: zone.project,
+									})}
+									writable={["description", "config"]}
+									keys={keys}
+									onSaved={refresh}
+								/>
+							),
+						},
+						{ label: "Records", content: <Records zone={zone} /> },
+					]}
+				/>
+			)}
+		/>
+	);
+}
+
+interface Integration {
+	name: string;
+	type: string;
+	description: string;
+	config: Record<string, string> | null;
+	used_by: string[] | null;
+}
+
+const readIntegrations = (signal: AbortSignal) =>
+	list<Integration>("/1.0/network-integrations?recursion=1", signal);
+
+export function IntegrationsPage() {
+	const keys = useKeys("network_integration");
+	const columns: Column<Integration>[] = [
+		{ key: "name", label: "Name", value: (item) => item.name },
+		{ key: "type", label: "Type", value: (item) => item.type },
+		{
+			key: "description",
+			label: "Description",
+			value: (item) => item.description || undefined,
+		},
+		{
+			key: "used",
+			label: "Used by",
+			value: (item) => item.used_by?.length ?? 0,
+			align: "right",
+		},
+	];
+	return (
+		<ResourcePage<Integration>
+			title="Integrations"
+			read={(_scope, signal) => readIntegrations(signal)}
+			columns={columns}
+			rowKey={(item) => item.name}
+			rowLabel={(item) => item.name}
+			full
+			details={(item) => [["Type", item.type]]}
+			usedBy={(item) => item.used_by}
+			remove={(item) => destroy(path(["network-integrations", item.name]))}
+			removable={(item) => !item.used_by?.length}
+			editor={(item, { refresh }) => (
+				<Definition<Integration>
+					url={path(["network-integrations", item.name])}
+					writable={["description", "config"]}
+					keys={keys}
+					onSaved={refresh}
+				/>
+			)}
+		/>
+	);
+}
+
+interface Allocation {
+	addresses: string;
+	hwaddr: string;
+	nat: boolean;
+	type: string;
+	used_by: string;
+	network: string;
+	project: string;
+}
+
+const allocationColumns: Column<Allocation>[] = [
+	{ key: "network", label: "Network", value: (item) => item.network },
+	{ key: "project", label: "Project", value: (item) => item.project },
+	{ key: "type", label: "Type", value: (item) => item.type },
+	{
+		key: "addresses",
+		label: "Address",
+		value: (item) => item.addresses,
+		cell: (item) => (
+			<span className="inline-flex gap-2">
+				{item.addresses
+					.split(",")
+					.filter(Boolean)
+					.map((address) => (
+						<Copy key={address} value={address} />
+					))}
+			</span>
+		),
+	},
+	{
+		key: "hwaddr",
+		label: "MAC",
+		value: (item) => item.hwaddr || undefined,
+	},
+	{ key: "nat", label: "NAT", value: (item) => (item.nat ? "Yes" : "No") },
+	{
+		key: "used_by",
+		label: "Used by",
+		value: (item) => item.used_by,
+		cell: (item) => (
+			<span className="text-muted-foreground">
+				{item.used_by.replace("/1.0/", "")}
+			</span>
+		),
+	},
+];
+
+const readAllocations = (scope: ResourceScope, signal: AbortSignal) => {
+	const query = new URLSearchParams();
+	if (scope.allProjects) query.set("all-projects", "true");
+	else if (scope.project) query.set("project", scope.project);
+	return list<Allocation>(`/1.0/network-allocations?${query}`, signal);
+};
+
+export function AllocationsPage() {
+	const { data, error, refresh } = useResource(readAllocations);
+	return (
+		<>
+			<PageHeader title="Allocations">
+				<RefreshButton onRefresh={refresh} />
+			</PageHeader>
+			<div className="space-y-4">
+				{error && (
+					<LoadError message={error} stale={!!data} onRetry={refresh} />
+				)}
+				<DataTable
+					label="Allocations"
+					loading={!data}
+					rows={data ?? []}
+					columns={allocationColumns}
+					rowKey={(item) =>
+						[
+							item.network,
+							item.project,
+							item.addresses,
+							item.hwaddr,
+							item.used_by,
+						].join("/")
+					}
+					rowLabel={(item) => item.addresses}
+					empty={<Empty>No allocations yet</Empty>}
+				/>
+			</div>
+		</>
+	);
+}

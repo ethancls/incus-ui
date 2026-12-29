@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createFileRoute } from "@tanstack/react-router";
-import { NetworksPage } from "@/resources/networks";
+import { AclsPage } from "@/resources/advanced-network";
 
-export const Route = createFileRoute("/_ui/networks")({
-	component: NetworksPage,
+export const Route = createFileRoute("/_ui/networks/acls")({
+	component: AclsPage,
 });

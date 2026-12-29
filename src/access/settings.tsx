@@ -1,0 +1,445 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import { Skeleton } from "@hyecompany/vem-ui";
+import { type FormEvent, useState } from "react";
+import { message } from "@/instance/api";
+import { Info, Select, type SelectOption } from "@/layout/controls";
+import { PageHeader } from "@/layout/page-header";
+import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
+import { readServerSettings, type ServerState, saveServerConfig } from "./api";
+import { ConfirmDialog, Field, Input, TextArea } from "./ui";
+import { useLoaded } from "./use-loaded";
+
+interface FieldInfo {
+	key: string;
+	label: string;
+	description: string;
+	doc: string;
+}
+
+interface RouteField extends FieldInfo {
+	options: SelectOption[];
+}
+
+const oidcFields: FieldInfo[] = [
+	{
+		key: "oidc.issuer",
+		label: "Issuer",
+		description: "Discovery URL of the OpenID Connect provider.",
+		doc: "server_config/#server-oidc:oidc.issuer",
+	},
+	{
+		key: "oidc.client.id",
+		label: "Client ID",
+		description:
+			"Client ID registered for Incus at the provider. It must not be shared with another application.",
+		doc: "server_config/#server-oidc:oidc.client.id",
+	},
+	{
+		key: "oidc.audience",
+		label: "Audience",
+		description:
+			"Expected audience value. When set, opaque access tokens are rejected because their audience cannot be verified.",
+		doc: "server_config/#server-oidc:oidc.audience",
+	},
+	{
+		key: "oidc.scopes",
+		label: "Scopes",
+		description: "Comma-separated list of scopes requested from the provider.",
+		doc: "server_config/#server-oidc:oidc.scopes",
+	},
+	{
+		key: "oidc.claim",
+		label: "Claim",
+		description:
+			"Token claim used as the user name. It must be present in the access token, or in the ID token for opaque tokens.",
+		doc: "server_config/#server-oidc:oidc.claim",
+	},
+];
+
+const builtInOptions: SelectOption[] = [
+	{ value: "", label: "Built-in" },
+	{ value: "allow", label: "Allow" },
+	{ value: "deny", label: "Deny" },
+	{ value: "openfga", label: "OpenFGA" },
+	{ value: "scriptlet", label: "Scriptlet" },
+];
+
+const inheritOptions: SelectOption[] = [
+	{ value: "", label: "Inherit" },
+	{ value: "allow", label: "Allow" },
+	{ value: "deny", label: "Deny" },
+	{ value: "openfga", label: "OpenFGA" },
+	{ value: "scriptlet", label: "Scriptlet" },
+];
+
+const restrictedOptions: SelectOption[] = [
+	{ value: "", label: "Inherit" },
+	{ value: "tls", label: "TLS" },
+	{ value: "allow", label: "Allow" },
+	{ value: "deny", label: "Deny" },
+	{ value: "openfga", label: "OpenFGA" },
+	{ value: "scriptlet", label: "Scriptlet" },
+];
+
+const routingFields: RouteField[] = [
+	{
+		key: "authorization.client.tls",
+		label: "TLS",
+		description:
+			"Authorization driver for clients using an unrestricted TLS certificate.",
+		doc: "server_config/#server-authorization:authorization.client.tls",
+		options: inheritOptions,
+	},
+	{
+		key: "authorization.client.tls-restricted",
+		label: "Restricted TLS",
+		description:
+			"Authorization driver for clients using a restricted, project-scoped certificate. Keep TLS unless the other driver enforces the same project restrictions.",
+		doc: "server_config/#server-authorization:authorization.client.tls-restricted",
+		options: restrictedOptions,
+	},
+	{
+		key: "authorization.client.oidc",
+		label: "OpenID Connect",
+		description:
+			"Authorization driver for clients signed in with OpenID Connect.",
+		doc: "server_config/#server-authorization:authorization.client.oidc",
+		options: inheritOptions,
+	},
+	{
+		key: "authorization.client.unix",
+		label: "Unix socket",
+		description:
+			"Authorization driver for local clients connecting over the Unix socket.",
+		doc: "server_config/#server-authorization:authorization.client.unix",
+		options: inheritOptions,
+	},
+	{
+		key: "authorization.client.default",
+		label: "Default",
+		description:
+			"Authorization driver for every client class not set above. When unset, each class uses its built-in route; classes with no route are denied.",
+		doc: "server_config/#server-authorization:authorization.client.default",
+		options: builtInOptions,
+	},
+];
+
+const openfgaFields: FieldInfo[] = [
+	{
+		key: "authorization.openfga.api.url",
+		label: "API URL",
+		description: "URL of the OpenFGA server.",
+		doc: "server_config/#server-authorization:authorization.openfga.api.url",
+	},
+	{
+		key: "authorization.openfga.store.id",
+		label: "Store ID",
+		description: "Identifier of the OpenFGA permission store.",
+		doc: "server_config/#server-authorization:authorization.openfga.store.id",
+	},
+	{
+		key: "authorization.openfga.api.token",
+		label: "API token",
+		description: "Token used to authenticate with the OpenFGA server.",
+		doc: "server_config/#server-authorization:authorization.openfga.api.token",
+	},
+];
+
+const identifierField: FieldInfo = {
+	key: "authorization.openfga.tls.identifier",
+	label: "TLS identifier",
+	description:
+		"Certificate attribute used as the OpenFGA user for TLS clients. Defaults to the certificate name.",
+	doc: "server_config/#server-authorization:authorization.openfga.tls.identifier",
+};
+
+const identifierOptions: SelectOption[] = [
+	{ value: "", label: "Default" },
+	{ value: "name", label: "Name" },
+	{ value: "fingerprint", label: "Fingerprint" },
+];
+
+const scriptletField: FieldInfo = {
+	key: "authorization.scriptlet",
+	label: "Scriptlet",
+	description:
+		"Starlark scriptlet that decides whether each request is allowed.",
+	doc: "server_config/#server-authorization:authorization.scriptlet",
+};
+
+const allFields: FieldInfo[] = [
+	...oidcFields,
+	...routingFields,
+	...openfgaFields,
+	identifierField,
+	scriptletField,
+];
+
+const allKeys = allFields.map(({ key }) => key);
+
+function OnOff({ on }: { on: boolean }) {
+	return (
+		<Status status={on ? "Online" : "Disabled"}>{on ? "On" : "Off"}</Status>
+	);
+}
+
+function InfoButton({ field }: { field: FieldInfo }) {
+	return (
+		<Info about={field.label} page={field.doc}>
+			{field.description}
+		</Info>
+	);
+}
+
+function SettingsForm({
+	server,
+	etag,
+	onReload,
+}: {
+	server: ServerState;
+	etag: string;
+	onReload(): void;
+}) {
+	const saved = server.config ?? {};
+	const [draft, setDraft] = useState<Record<string, string>>(() =>
+		Object.fromEntries(allKeys.map((key) => [key, saved[key] ?? ""])),
+	);
+	const [confirming, setConfirming] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string>();
+	const value = (key: string) => draft[key] ?? "";
+	const change = (key: string, next: string) =>
+		setDraft((current) => ({ ...current, [key]: next }));
+	const dirty = allKeys.some((key) => value(key) !== (saved[key] ?? ""));
+	const oidcOn = Boolean(saved["oidc.issuer"] && saved["oidc.client.id"]);
+	const openfgaOn = Boolean(
+		saved["authorization.openfga.api.url"] &&
+			saved["authorization.openfga.store.id"] &&
+			saved["authorization.openfga.api.token"],
+	);
+	const scriptletOn = Boolean(saved["authorization.scriptlet"]);
+	const submit = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		if (!dirty || busy) return;
+		setConfirming(true);
+	};
+	const apply = async () => {
+		setBusy(true);
+		setError(undefined);
+		try {
+			const next = { ...saved };
+			for (const key of allKeys) {
+				const nextValue = draft[key] ?? "";
+				if (nextValue === (saved[key] ?? "")) continue;
+				if (nextValue === "") delete next[key];
+				else next[key] = nextValue;
+			}
+			await saveServerConfig(next, etag);
+			onReload();
+		} catch (cause) {
+			setError(message(cause));
+			setBusy(false);
+		}
+	};
+	const discard = () =>
+		setDraft(Object.fromEntries(allKeys.map((key) => [key, saved[key] ?? ""])));
+	return (
+		<>
+			<form className="space-y-8 px-3 pb-4" onSubmit={submit}>
+				<section className="space-y-4">
+					<div className="flex items-center gap-3">
+						<h2 className="text-sm font-medium">OpenID Connect</h2>
+						<OnOff on={oidcOn} />
+					</div>
+					<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+						{oidcFields.map((field) => (
+							<Field
+								key={field.key}
+								label={field.label}
+								info={<InfoButton field={field} />}
+							>
+								<Input
+									aria-label={field.label}
+									value={value(field.key)}
+									onChange={(event) => change(field.key, event.target.value)}
+								/>
+							</Field>
+						))}
+					</div>
+				</section>
+				<section className="space-y-8">
+					<h2 className="text-sm font-medium">Authorization</h2>
+					<div className="space-y-4">
+						<h3 className="text-sm font-medium">Client routing</h3>
+						<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+							{routingFields.map((field) => (
+								<Field
+									key={field.key}
+									label={field.label}
+									info={<InfoButton field={field} />}
+								>
+									<Select
+										label={field.label}
+										value={value(field.key)}
+										options={field.options}
+										onChange={(next) => change(field.key, next)}
+									/>
+								</Field>
+							))}
+						</div>
+					</div>
+					<div className="space-y-4">
+						<div className="flex items-center gap-3">
+							<h3 className="text-sm font-medium">OpenFGA</h3>
+							<OnOff on={openfgaOn} />
+						</div>
+						<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+							{openfgaFields.map((field) => (
+								<Field
+									key={field.key}
+									label={field.label}
+									info={<InfoButton field={field} />}
+								>
+									<Input
+										aria-label={field.label}
+										type={
+											field.key === "authorization.openfga.api.token"
+												? "password"
+												: "text"
+										}
+										value={value(field.key)}
+										onChange={(event) => change(field.key, event.target.value)}
+									/>
+								</Field>
+							))}
+							<Field
+								label={identifierField.label}
+								info={<InfoButton field={identifierField} />}
+							>
+								<Select
+									label={identifierField.label}
+									value={value(identifierField.key)}
+									options={identifierOptions}
+									onChange={(next) => change(identifierField.key, next)}
+								/>
+							</Field>
+						</div>
+					</div>
+					<div className="space-y-4">
+						<div className="flex items-center gap-3">
+							<h3 className="text-sm font-medium">Scriptlet authorization</h3>
+							<OnOff on={scriptletOn} />
+						</div>
+						<Field
+							label={scriptletField.label}
+							info={<InfoButton field={scriptletField} />}
+						>
+							<TextArea
+								aria-label={scriptletField.label}
+								rows={5}
+								className="min-h-32"
+								value={value(scriptletField.key)}
+								onChange={(event) =>
+									change(scriptletField.key, event.target.value)
+								}
+							/>
+						</Field>
+					</div>
+				</section>
+				{error && (
+					<div
+						role="alert"
+						className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
+					>
+						<p className="break-words">{error}</p>
+						<button
+							type="button"
+							className="control"
+							onClick={() => {
+								setError(undefined);
+								onReload();
+							}}
+						>
+							Reload
+						</button>
+					</div>
+				)}
+				{dirty && (
+					<div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background py-3">
+						<button type="button" className="control" onClick={discard}>
+							Discard
+						</button>
+						<button
+							type="submit"
+							disabled={busy}
+							className="primary disabled:opacity-50"
+						>
+							<span className={busy ? "animate-pulse" : ""}>Save</span>
+						</button>
+					</div>
+				)}
+			</form>
+			{confirming && (
+				<ConfirmDialog
+					title="Change sign-in settings?"
+					submit="Save changes"
+					onClose={() => setConfirming(false)}
+					onConfirm={apply}
+				>
+					<p>
+						A wrong setting can stop everyone from signing in, including you.
+						Root access on the server's Unix socket remains available for
+						recovery.
+					</p>
+				</ConfirmDialog>
+			)}
+		</>
+	);
+}
+
+function SettingsSkeleton() {
+	return (
+		<div className="space-y-6 px-3">
+			{["openid", "authorization"].map((section) => (
+				<div key={section} className="space-y-4">
+					<Skeleton className="h-4 w-36" />
+					<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+						{["w-24", "w-32", "w-20", "w-28", "w-24"].map((width) => (
+							<div key={width} className="space-y-2">
+								<Skeleton className={`h-3.5 ${width}`} />
+								<Skeleton className="h-9 w-full" />
+							</div>
+						))}
+					</div>
+				</div>
+			))}
+		</div>
+	);
+}
+
+export function SignInSettings() {
+	const { data, error, refresh } = useLoaded(readServerSettings);
+	return (
+		<>
+			<PageHeader title="Sign-in settings">
+				<RefreshButton onRefresh={refresh} />
+			</PageHeader>
+			<div className="space-y-4">
+				{error && (
+					<LoadError message={error} stale={!!data} onRetry={refresh} />
+				)}
+				{!data && !error && <SettingsSkeleton />}
+				{data && (
+					<SettingsForm
+						key={data.etag}
+						server={data.data}
+						etag={data.etag}
+						onReload={refresh}
+					/>
+				)}
+			</div>
+		</>
+	);
+}

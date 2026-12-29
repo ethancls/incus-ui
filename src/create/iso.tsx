@@ -6,6 +6,7 @@ import { scopedKey } from "../resources/columns.tsx";
 import { path, upload } from "./api.ts";
 import { useLead, usePools } from "./common.ts";
 import { Choose, Field, FileDrop, Form, Input, useProject } from "./form.tsx";
+import { useCreatePresets } from "./store.ts";
 
 const VOLUME_NAME = "[a-zA-Z0-9._+\\-]+";
 
@@ -14,7 +15,8 @@ export function IsoForm() {
 	const { project, field: projectField } = useProject();
 	const [file, setFile] = useState<File>();
 	const [name, setName] = useState("");
-	const [chosen, setPool] = useState("");
+	const presetPool = useCreatePresets()?.pool;
+	const [chosen, setPool] = useState(presetPool ?? "");
 	const pools = usePools().data;
 	const pool = chosen || (pools?.[0]?.name ?? "");
 

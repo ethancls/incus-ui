@@ -7,19 +7,25 @@ import { ViewHeader } from "./view";
 
 /** Pages grouped under another one in the sidebar. */
 const parents = [
+	{ prefix: "/access/", title: "Access", to: "/access" },
 	{ prefix: "/instances/", title: "Instances", to: "/instances" },
+	{ prefix: "/networks/", title: "Networks", to: "/networks" },
 	{ prefix: "/storage/", title: "Storage Pools", to: "/storage-pools" },
 ];
 
 export function PageHeader({
 	title,
+	parent: given,
 	children,
 }: {
 	title: string;
+	/** For a page opened by a search parameter, which the path cannot name. */
+	parent?: { title: string; to: string };
 	children?: ReactNode;
 }) {
 	const { pathname } = useLocation();
-	const parent = parents.find(({ prefix }) => pathname.startsWith(prefix));
+	const parent =
+		given ?? parents.find(({ prefix }) => pathname.startsWith(prefix));
 	return (
 		<ViewHeader>
 			<div className="flex items-center gap-2">

@@ -115,17 +115,17 @@ export function Events() {
 					<EntityLink path={event.source.split(" ")[0] as string} />
 				) : (
 					<span className="block max-w-sm truncate text-muted-foreground">
-						{event.source || "–"}
+						{event.source || "None"}
 					</span>
 				),
 		},
-		{ key: "by", label: "By", cell: (event) => who(event) ?? "–" },
+		{ key: "by", label: "By", cell: (event) => who(event) ?? "None" },
 		...(scope.allProjects
 			? [
 					{
 						key: "project",
 						label: "Project",
-						cell: ({ project }: LiveEvent) => project ?? "–",
+						cell: ({ project }: LiveEvent) => project ?? "None",
 					},
 				]
 			: []),

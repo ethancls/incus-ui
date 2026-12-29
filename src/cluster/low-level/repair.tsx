@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { type InstanceDetail, instancePath, json, run } from "@/instance/api";
-import { FormDialog } from "../form.tsx";
+import { Confirm } from "../form.tsx";
 
 const actions = [
 	{
@@ -40,7 +40,7 @@ export function Repair({ instance }: { instance: InstanceDetail }) {
 				))}
 			</div>
 			{open && (
-				<FormDialog
+				<Confirm
 					title={`${open.label}?`}
 					submit="Run"
 					danger
@@ -53,7 +53,7 @@ export function Repair({ instance }: { instance: InstanceDetail }) {
 					}
 				>
 					<p className="text-muted-foreground">{open.effect}</p>
-				</FormDialog>
+				</Confirm>
 			)}
 		</>
 	);

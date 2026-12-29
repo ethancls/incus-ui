@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { updateCertificate } from "./api.ts";
-import { DropFile, FormDialog } from "./form.tsx";
+import { DrawerForm, DropFile } from "./form.tsx";
 
 const read = async (data: FormData, field: string) =>
 	(data.get(field) as File).text();
 
 export function CertificateDialog({ onClose }: { onClose(): void }) {
 	return (
-		<FormDialog
+		<DrawerForm
 			title="Replace cluster certificate"
 			submit="Replace"
 			danger
@@ -26,6 +26,6 @@ export function CertificateDialog({ onClose }: { onClose(): void }) {
 			<p className="text-muted-foreground">
 				Clients that trust the current certificate have to accept the new one.
 			</p>
-		</FormDialog>
+		</DrawerForm>
 	);
 }

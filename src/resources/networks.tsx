@@ -55,6 +55,7 @@ export function NetworksPage() {
 				],
 			]}
 			usedBy={(network) => network.used_by}
+			full
 			creates="network"
 			remove={deleteNetwork}
 			editor={(network, { refresh, open }) => (

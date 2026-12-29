@@ -79,6 +79,7 @@ export function VolumesPage() {
 			details={details}
 			usedBy={usedBy}
 			creates="volume"
+			full
 			remove={deleteVolume}
 			editor={(volume, { refresh, open }) => (
 				<VolumeEditor volume={volume} refresh={refresh} open={open} />

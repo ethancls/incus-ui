@@ -353,7 +353,7 @@ export function InstanceOverview() {
 							</Row>
 						))
 					) : (
-						<Row label="Network">–</Row>
+						<Row label="Network">None</Row>
 					)}
 				</Group>
 				<Group title="Details">
@@ -371,13 +371,13 @@ export function InstanceOverview() {
 								{image}
 							</Link>
 						) : (
-							image || "–"
+							image || "None"
 						)}
 					</Row>
 					<Row label="Architecture">{instance.architecture}</Row>
 					<Row label="Created">{formatDate(instance.created_at)}</Row>
 					<Row label="Last started">{formatDate(instance.last_used_at)}</Row>
-					<Row label="Profiles">{instance.profiles.join(", ") || "–"}</Row>
+					<Row label="Profiles">{instance.profiles.join(", ") || "None"}</Row>
 					{instance.location && instance.location !== "none" && (
 						<Row label="Location">{instance.location}</Row>
 					)}

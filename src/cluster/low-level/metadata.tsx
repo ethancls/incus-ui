@@ -17,7 +17,7 @@ import { DeleteIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
-import { FormDialog, Labelled } from "../form.tsx";
+import { Confirm, DrawerForm, Labelled } from "../form.tsx";
 
 const templatePath = (instance: InstanceDetail, name?: string) =>
 	instancePath(
@@ -53,11 +53,10 @@ function TemplateDialog({
 	onDone(): void;
 }) {
 	return (
-		<FormDialog
+		<DrawerForm
 			title={template.name ?? "New template"}
 			submit="Save"
 			whenChanged={!!template.name}
-			size="large"
 			onClose={onClose}
 			onSubmit={async (data) => {
 				await run(
@@ -92,7 +91,7 @@ function TemplateDialog({
 					className="input font-mono"
 				/>
 			</Labelled>
-		</FormDialog>
+		</DrawerForm>
 	);
 }
 
@@ -203,7 +202,7 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 				/>
 			)}
 			{removing && (
-				<FormDialog
+				<Confirm
 					title={`Delete ${removing}?`}
 					submit="Delete"
 					danger

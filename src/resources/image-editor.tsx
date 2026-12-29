@@ -27,8 +27,8 @@ import {
 	Failure,
 	Field,
 	IconAction,
+	InlineForm,
 	Lines,
-	Modal,
 } from "./editing/ui.tsx";
 
 interface Definable {
@@ -102,7 +102,7 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 				<AddButton onClick={() => setOpen({})}>Alias</AddButton>
 			)}
 			{open?.remove && open.alias && (
-				<Modal
+				<InlineForm
 					title={`Delete ${open.alias.name}?`}
 					submit="Delete"
 					danger
@@ -114,7 +114,7 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 				/>
 			)}
 			{open && !open.remove && (
-				<Modal
+				<InlineForm
 					title={open.alias ? `Edit ${open.alias.name}` : "New alias"}
 					submit={open.alias ? "Save" : "Create"}
 					onClose={() => setOpen(undefined)}
@@ -155,7 +155,7 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 							className="input"
 						/>
 					</Field>
-				</Modal>
+				</InlineForm>
 			)}
 		</div>
 	);

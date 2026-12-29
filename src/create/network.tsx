@@ -109,7 +109,6 @@ export function NetworkForm() {
 		>
 			<Field label="Name">
 				<Input
-					autoFocus
 					required
 					maxLength={bridged ? 15 : 63}
 					pattern="[a-zA-Z][a-zA-Z0-9_.\-]*"

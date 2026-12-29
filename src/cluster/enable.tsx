@@ -10,7 +10,7 @@ import {
 	forgetClustering,
 	readClustering,
 } from "./api.ts";
-import { FormDialog } from "./form.tsx";
+import { DrawerForm } from "./form.tsx";
 
 /** Offered only on a single server that already listens on one address, so the API stays reachable. */
 export function EnableClustering() {
@@ -23,7 +23,7 @@ export function EnableClustering() {
 				Enable clustering
 			</button>
 			{open && (
-				<FormDialog
+				<DrawerForm
 					title="Enable clustering"
 					submit="Enable"
 					onClose={() => setOpen(false)}
@@ -45,7 +45,7 @@ export function EnableClustering() {
 						Members reach this server at {data.address}. Leaving a cluster later
 						resets the server.
 					</p>
-				</FormDialog>
+				</DrawerForm>
 			)}
 		</>
 	);

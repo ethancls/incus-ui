@@ -4,7 +4,7 @@
 const UNITS = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
 
 export function formatBytes(value: number | undefined): string {
-	if (value === undefined) return "–";
+	if (value === undefined) return "None";
 	let amount = value;
 	let unit = 0;
 	while (amount >= 1024 && unit < UNITS.length - 1) {
@@ -16,10 +16,10 @@ export function formatBytes(value: number | undefined): string {
 }
 
 export const formatRate = (value: number | undefined) =>
-	value === undefined ? "–" : `${formatBytes(value)}/s`;
+	value === undefined ? "None" : `${formatBytes(value)}/s`;
 
 export function formatPercent(value: number | undefined): string {
-	if (value === undefined) return "–";
+	if (value === undefined) return "None";
 	const digits = value >= 10 ? 0 : value < 1 ? 2 : 1;
 	return `${Number(value.toFixed(digits))}%`;
 }

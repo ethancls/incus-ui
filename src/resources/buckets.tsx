@@ -34,6 +34,7 @@ export function BucketsPage() {
 				["Project", bucket.project],
 				["S3 URL", bucket.s3_url && <Copy key="url" value={bucket.s3_url} />],
 			]}
+			full
 			creates="bucket"
 			remove={deleteBucket}
 			editor={(bucket, { refresh }) => (

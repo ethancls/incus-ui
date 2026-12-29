@@ -1,7 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+	createContext,
+	createElement,
+	type ReactNode,
+	useContext,
+	useEffect,
+	useRef,
+} from "react";
+import { getRouter } from "@/router";
 
 export type CreateKind =
 	| "instance"
@@ -17,27 +25,72 @@ export type CreateKind =
 export interface CreateRequest {
 	kind: CreateKind;
 	type?: "container" | "virtual-machine";
+	pool?: string;
+	project?: string;
 }
 
-let current: CreateRequest | undefined;
-const listeners = new Set<() => void>();
-const created = new Set<() => void>();
-
-function set(next: CreateRequest | undefined) {
-	current = next;
-	for (const listener of listeners) listener();
+export interface CreatePresets {
+	type?: "container" | "virtual-machine";
+	pool?: string;
+	project?: string;
 }
 
-const subscribe = (listener: () => void) => {
-	listeners.add(listener);
-	return () => listeners.delete(listener);
+/** The route path of each kind on /new. */
+export const kindSlug: Record<CreateKind, string> = {
+	instance: "instance",
+	image: "image",
+	profile: "profile",
+	network: "network",
+	pool: "storage-pool",
+	volume: "volume",
+	bucket: "bucket",
+	iso: "iso",
+	project: "project",
 };
 
-export const openCreate = (request: CreateRequest) => set(request);
-export const closeCreate = () => set(undefined);
-export const isCreating = () => !!current;
-export const useCreateRequest = () =>
-	useSyncExternalStore(subscribe, () => current);
+export const kindOf = (slug: string): CreateKind | undefined =>
+	Object.entries(kindSlug).find(([, value]) => value === slug)?.[0] as
+		| CreateKind
+		| undefined;
+
+/** Takes the person to the creation page for one kind. */
+export function openCreate(request: CreateRequest): void {
+	void getRouter().navigate({
+		to: "/new/$kind",
+		params: { kind: kindSlug[request.kind] },
+		search: {
+			type: request.type,
+			pool: request.pool,
+			project: request.project,
+		},
+	});
+}
+
+/** Where Cancel and Escape lead; the creation page sets it while mounted. */
+let onCancelCreate: (() => void) | undefined;
+
+export const setCreateCancel = (action: (() => void) | undefined) => {
+	onCancelCreate = action;
+};
+
+export const cancelCreate = () => onCancelCreate?.();
+
+/** Values carried in the URL, such as /new/volume?pool=default. */
+const PresetContext = createContext<CreatePresets | undefined>(undefined);
+
+export const useCreatePresets = () => useContext(PresetContext);
+
+export function CreatePresetProvider({
+	presets,
+	children,
+}: {
+	presets: CreatePresets;
+	children: ReactNode;
+}) {
+	return createElement(PresetContext, { value: presets }, children);
+}
+
+const created = new Set<() => void>();
 
 /** Tells mounted lists that Incus has something new. */
 export function announceCreated() {

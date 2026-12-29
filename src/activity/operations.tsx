@@ -132,7 +132,7 @@ export function Operations() {
 						))}
 					</span>
 				) : (
-					"–"
+					"None"
 				);
 			},
 		},

@@ -106,7 +106,7 @@ export function History() {
 								<dd className="tabular-nums">{formatBytes(status.memory)}</dd>
 								<dt className="text-muted-foreground">Last sample</dt>
 								<dd className="tabular-nums">
-									{status.sampled ? formatTime(status.sampled) : "–"}
+									{status.sampled ? formatTime(status.sampled) : "None"}
 								</dd>
 								<dt className="text-muted-foreground">Kept</dt>
 								<dd>7 days</dd>

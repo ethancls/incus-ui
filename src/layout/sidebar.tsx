@@ -23,11 +23,14 @@ import { useState } from "react";
 import { FailureBell } from "@/activity/parts";
 import logo from "@/assets/logo.svg";
 import { useClustered } from "@/cluster/api";
-import { NewMenu } from "@/create/button";
-import { CreatePanel } from "@/create/panel";
+import { NewButton } from "@/create/button";
 import { useMonitor } from "@/monitoring/monitor";
 import {
+	AccessIcon,
+	AclIcon,
 	ActivityIcon,
+	AddressSetsIcon,
+	AllocationsIcon,
 	BucketsIcon,
 	ClusterIcon,
 	ContainersIcon,
@@ -36,13 +39,16 @@ import {
 	GithubIcon,
 	ImagesIcon,
 	InstancesIcon,
+	IntegrationsIcon,
 	MachineIcon,
 	NetworksIcon,
 	OverviewIcon,
 	ProfilesIcon,
+	ProjectIcon,
 	ServerIcon,
 	StorageIcon,
 	VolumesIcon,
+	ZonesIcon,
 } from "./icons";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -88,7 +94,30 @@ const groups: { label?: string; items: NavigationItem[] }[] = [
 	{
 		label: "Infrastructure",
 		items: [
-			{ title: "Networks", route: "/networks", icon: NetworksIcon },
+			{
+				title: "Networks",
+				route: "/networks",
+				icon: NetworksIcon,
+				subItems: [
+					{ title: "ACLs", route: "/networks/acls", icon: AclIcon },
+					{
+						title: "Address sets",
+						route: "/networks/address-sets",
+						icon: AddressSetsIcon,
+					},
+					{ title: "Zones", route: "/networks/zones", icon: ZonesIcon },
+					{
+						title: "Allocations",
+						route: "/networks/allocations",
+						icon: AllocationsIcon,
+					},
+					{
+						title: "Integrations",
+						route: "/networks/integrations",
+						icon: IntegrationsIcon,
+					},
+				],
+			},
 			{
 				title: "Storage Pools",
 				route: "/storage-pools",
@@ -99,8 +128,10 @@ const groups: { label?: string; items: NavigationItem[] }[] = [
 					{ title: "ISOs", route: "/storage/isos", icon: DiscIcon },
 				],
 			},
+			{ title: "Projects", route: "/projects", icon: ProjectIcon },
 			{ title: "Cluster", route: "/cluster", icon: ClusterIcon },
 			{ title: "Server", route: "/settings", icon: ServerIcon },
+			{ title: "Access", route: "/access", icon: AccessIcon },
 		],
 	},
 ];
@@ -189,72 +220,65 @@ export function UiSidebar() {
 	const clustered = useClustered();
 	const { isMobile, setOpenMobile } = useSidebar();
 	return (
-		<>
-			{/* Outside the sidebar, which unmounts when closed on a phone. */}
-			<CreatePanel />
-			<Sidebar collapsible="icon" variant="inset" className="app-sidebar">
-				<SidebarHeader className="px-4 pt-5 pb-6 group-data-[collapsible=icon]:px-0">
-					<div className="flex w-full items-center group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-4">
-						<img
-							src={logo}
-							alt="Linux Containers logo"
-							className="w-10 shrink-0 transition-[width] duration-200 group-data-[collapsible=icon]:w-8"
-						/>
-						{server && (
-							<Link
-								to="/settings"
-								className="my-auto ml-3 min-w-0 rounded-sm leading-tight outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 group-data-[collapsible=icon]:hidden"
-							>
-								<span className="block truncate text-sm font-medium text-foreground">
-									{server.name}
-								</span>
-								<span className="block text-xs">Incus {server.version}</span>
-							</Link>
-						)}
-						<div className="ml-auto pl-2 group-data-[collapsible=icon]:m-0 group-data-[collapsible=icon]:p-0">
-							<NewMenu
-								side={isMobile ? "bottom" : "right"}
-								onPick={() => isMobile && setOpenMobile(false)}
-							/>
-						</div>
+		<Sidebar collapsible="icon" variant="inset" className="app-sidebar">
+			<SidebarHeader className="px-4 pt-5 pb-6 group-data-[collapsible=icon]:px-0">
+				<div className="flex w-full items-center group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-4">
+					<img
+						src={logo}
+						alt="Linux Containers logo"
+						className="w-10 shrink-0 transition-[width] duration-200 group-data-[collapsible=icon]:w-8"
+					/>
+					{server && (
+						<Link
+							to="/settings"
+							className="my-auto ml-3 min-w-0 rounded-sm leading-tight outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 group-data-[collapsible=icon]:hidden"
+						>
+							<span className="block truncate text-sm font-medium text-foreground">
+								{server.name}
+							</span>
+							<span className="block text-xs">Incus {server.version}</span>
+						</Link>
+					)}
+					<div className="ml-auto pl-2 group-data-[collapsible=icon]:m-0 group-data-[collapsible=icon]:p-0">
+						<NewButton onPick={() => isMobile && setOpenMobile(false)} />
 					</div>
-				</SidebarHeader>
-				<SidebarContent>
-					{groups.map(({ label, items }) => (
-						<SidebarGroup key={label ?? "main"} className="not-first:pt-4">
-							{label && (
-								<SidebarGroupLabel className="font-normal">
-									{label}
-								</SidebarGroupLabel>
-							)}
-							<nav aria-label={label ?? "Main navigation"}>
-								<SidebarMenu>
-									{items
-										.filter((item) => clustered || item.route !== "/cluster")
-										.map((item) => (
-											<NavigationEntry key={item.route} item={item} />
-										))}
-								</SidebarMenu>
-							</nav>
-						</SidebarGroup>
-					))}
-				</SidebarContent>
-				<SidebarFooter className="p-0">
-					<SidebarGroup>
-						<SidebarNavigation
-							aria-label="Resources"
-							items={links.map((link) => ({
-								key: link.href,
-								label: link.title,
-								icon: <link.icon />,
-								// biome-ignore lint/a11y/useAnchorContent: SidebarNavigation supplies the label.
-								render: <a href={link.href} target="_blank" rel="noreferrer" />,
-							}))}
-						/>
-						<ThemeSwitch />
+				</div>
+			</SidebarHeader>
+			<SidebarContent>
+				{groups.map(({ label, items }) => (
+					<SidebarGroup key={label ?? "main"} className="not-first:pt-4">
+						{label && (
+							<SidebarGroupLabel className="font-normal">
+								{label}
+							</SidebarGroupLabel>
+						)}
+						<nav aria-label={label ?? "Main navigation"}>
+							<SidebarMenu>
+								{items
+									.filter((item) => clustered || item.route !== "/cluster")
+									.map((item) => (
+										<NavigationEntry key={item.route} item={item} />
+									))}
+							</SidebarMenu>
+						</nav>
 					</SidebarGroup>
-				</SidebarFooter>
-			</Sidebar>
-		</>
+				))}
+			</SidebarContent>
+			<SidebarFooter className="p-0">
+				<SidebarGroup>
+					<SidebarNavigation
+						aria-label="Resources"
+						items={links.map((link) => ({
+							key: link.href,
+							label: link.title,
+							icon: <link.icon />,
+							// biome-ignore lint/a11y/useAnchorContent: SidebarNavigation supplies the label.
+							render: <a href={link.href} target="_blank" rel="noreferrer" />,
+						}))}
+					/>
+					<ThemeSwitch />
+				</SidebarGroup>
+			</SidebarFooter>
+		</Sidebar>
 	);
 }

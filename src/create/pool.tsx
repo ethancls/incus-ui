@@ -65,7 +65,6 @@ export function PoolForm() {
 		>
 			<Field label="Name">
 				<Input
-					autoFocus
 					required
 					pattern="[a-zA-Z0-9._\-]+"
 					data-hint="Letters, digits, dots, hyphens and underscores"

@@ -112,4 +112,4 @@ export const formatDate = (value: string | undefined) =>
 				dateStyle: "medium",
 				timeStyle: "short",
 			})
-		: "–";
+		: "None";

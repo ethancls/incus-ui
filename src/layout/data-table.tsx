@@ -202,7 +202,7 @@ export function DataTable<T>({
 								)}
 								{columns.map(({ key: column, value, cell, align }) => (
 									<td key={column} data-align={align}>
-										{cell ? cell(row) : (value?.(row) ?? "–")}
+										{cell ? cell(row) : (value?.(row) ?? "None")}
 									</td>
 								))}
 								{actions && <td data-align="right">{actions(row)}</td>}
@@ -225,7 +225,7 @@ export function Ring({
 	label: string;
 	color?: string;
 }) {
-	if (value === undefined) return "–";
+	if (value === undefined) return "None";
 	const share = Math.min(100, Math.max(0, value));
 	return (
 		<span

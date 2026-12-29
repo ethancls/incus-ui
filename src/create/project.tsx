@@ -47,7 +47,6 @@ export function ProjectForm() {
 		>
 			<Field label="Name">
 				<Input
-					autoFocus
 					required
 					pattern="[a-zA-Z0-9\-]+"
 					data-hint="Letters, digits and hyphens"

@@ -35,7 +35,7 @@ const leaseColumns: Column<Lease>[] = [
 		key: "mac",
 		label: "MAC",
 		value: (l) => l.hwaddr || undefined,
-		cell: (l) => (l.hwaddr ? <Copy value={l.hwaddr} /> : "–"),
+		cell: (l) => (l.hwaddr ? <Copy value={l.hwaddr} /> : "None"),
 	},
 	{ key: "type", label: "Type", value: (l) => l.type },
 ];
@@ -102,7 +102,7 @@ function State({ url }: { url: string }) {
 			{fields.map(([label, value]) => (
 				<div key={label}>
 					<dt className="text-[13px] text-muted-foreground">{label}</dt>
-					<dd className="mt-1 break-all tabular-nums">{value || "–"}</dd>
+					<dd className="mt-1 break-all tabular-nums">{value || "None"}</dd>
 				</div>
 			))}
 		</dl>

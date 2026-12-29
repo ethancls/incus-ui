@@ -97,7 +97,7 @@ export function Warnings({
 			label: "Entity",
 			value: ({ entity_url }) => entity_url,
 			cell: ({ entity_url }) =>
-				entity_url ? <EntityLink path={entity_url} /> : "–",
+				entity_url ? <EntityLink path={entity_url} /> : "None",
 		},
 		{ key: "status", label: "Status", value: ({ status }) => status },
 		{ key: "count", label: "Count", value: ({ count }) => count },

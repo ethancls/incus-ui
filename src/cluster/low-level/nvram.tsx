@@ -11,7 +11,7 @@ import { DeleteIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
-import { FormDialog, Labelled } from "../form.tsx";
+import { Confirm, DrawerForm, Labelled } from "../form.tsx";
 
 interface Variable {
 	guid: string;
@@ -98,11 +98,10 @@ function Editor({
 	const structured = variable?.data !== undefined;
 	const held = variable?.attributes ?? usual;
 	return (
-		<FormDialog
+		<DrawerForm
 			title={variable?.name ?? "New variable"}
 			submit="Save"
 			whenChanged={!!variable}
-			size="medium"
 			onClose={onClose}
 			onSubmit={async (form) => {
 				const value = String(form.get("value"));
@@ -176,7 +175,7 @@ function Editor({
 					))}
 				</div>
 			</Labelled>
-		</FormDialog>
+		</DrawerForm>
 	);
 }
 
@@ -238,7 +237,7 @@ export function Nvram({ instance }: { instance: InstanceDetail }) {
 				/>
 			)}
 			{removing && (
-				<FormDialog
+				<Confirm
 					title={`Delete ${removing.name}?`}
 					submit="Delete"
 					danger

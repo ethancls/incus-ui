@@ -91,7 +91,7 @@ function Form<T extends object>({
 			)}
 			{error && <Failure>{error}</Failure>}
 			{dirty ? (
-				<div className="sticky -bottom-6 flex justify-end gap-2 bg-popover py-3">
+				<div className="sticky -bottom-6 flex justify-end gap-2 bg-(--surface,var(--background)) py-3">
 					<button type="button" className="control" onClick={onReload}>
 						Discard
 					</button>

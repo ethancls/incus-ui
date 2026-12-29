@@ -15,6 +15,7 @@ import {
 	NumberInput,
 	useProject,
 } from "./form.tsx";
+import { useCreatePresets } from "./store.ts";
 
 export function VolumeForm() {
 	const lead = useLead();
@@ -23,7 +24,8 @@ export function VolumeForm() {
 	const [content, setContent] = useState<"filesystem" | "block">("filesystem");
 	const [size, setSize] = useState("");
 	const [description, setDescription] = useState("");
-	const [chosen, setPool] = useState("");
+	const presetPool = useCreatePresets()?.pool;
+	const [chosen, setPool] = useState(presetPool ?? "");
 	const pools = usePools().data;
 	const pool = chosen || (pools?.[0]?.name ?? "");
 
@@ -49,7 +51,6 @@ export function VolumeForm() {
 		>
 			<Field label="Name">
 				<Input
-					autoFocus
 					required
 					pattern="[^\/\s]+"
 					data-hint="No spaces or slashes"

@@ -15,7 +15,7 @@ import {
 	updateGroup,
 } from "./api.ts";
 import { formatConfig, parseConfig } from "./config.ts";
-import { FormDialog } from "./form.tsx";
+import { Confirm, DrawerForm } from "./form.tsx";
 
 const columns = (onOpen: (target: GroupTarget) => void): Column<Group>[] => [
 	{
@@ -93,7 +93,7 @@ export function GroupDialog({
 	const [initial] = useState(group);
 	if (initial && remove)
 		return (
-			<FormDialog
+			<Confirm
 				title={`Delete ${initial.name}?`}
 				submit="Delete"
 				danger
@@ -105,7 +105,7 @@ export function GroupDialog({
 			/>
 		);
 	return (
-		<FormDialog
+		<DrawerForm
 			title={initial ? `Edit ${initial.name}` : "New cluster group"}
 			submit={initial ? "Save" : "Create"}
 			whenChanged={!!initial}
@@ -163,6 +163,6 @@ export function GroupDialog({
 					className="input font-mono"
 				/>
 			</Field>
-		</FormDialog>
+		</DrawerForm>
 	);
 }

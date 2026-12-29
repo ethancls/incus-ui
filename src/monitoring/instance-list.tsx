@@ -6,7 +6,7 @@ import { type ReactNode, useState } from "react";
 import { useClustered } from "@/cluster/api";
 import { locationColumn } from "@/cluster/location";
 import { useOnCreated } from "@/create/store";
-import { Copy, Glyph } from "@/layout/controls";
+import { Copy, Glyph, Hint } from "@/layout/controls";
 import { type Column, DataTable, Ring, SearchField } from "@/layout/data-table";
 import {
 	ContainersIcon,
@@ -24,6 +24,7 @@ import {
 	type InstanceAction,
 } from "./api.ts";
 import { formatBytes } from "./format.ts";
+import { QuickActions } from "./instance-actions.tsx";
 import { instanceKey, isRunning, useMonitor } from "./monitor.ts";
 import {
 	Empty,
@@ -106,7 +107,7 @@ function DeviceLinks({
 	option: string;
 	names: string[];
 }) {
-	if (!names.length) return "–";
+	if (!names.length) return "None";
 	return (
 		<span className="flex gap-2">
 			{names.map((name) => (
@@ -134,20 +135,21 @@ function Actions({
 			] as const)
 		: ([["start", "Start", StartIcon]] as const);
 	return (
-		<div className="flex justify-end">
+		<div className="flex items-center justify-end">
 			{actions.map(([action, label, Icon]) => (
-				<button
-					key={action}
-					type="button"
-					className="icon-button pointer-coarse:size-11"
-					disabled={!!pending}
-					title={label}
-					aria-label={`${label} ${instance.name}`}
-					onClick={() => onAction(action)}
-				>
-					<Icon className="size-4" />
-				</button>
+				<Hint key={action} text={label}>
+					<button
+						type="button"
+						className="icon-button pointer-coarse:size-11"
+						disabled={!!pending}
+						aria-label={`${label} ${instance.name}`}
+						onClick={() => onAction(action)}
+					>
+						<Icon className="size-4" />
+					</button>
+				</Hint>
 			))}
+			<QuickActions instance={instance} pending={pending} onAction={onAction} />
 		</div>
 	);
 }
@@ -272,7 +274,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 			value: address,
 			cell: (instance) => {
 				const ip = address(instance);
-				return ip ? <Copy value={ip} /> : "–";
+				return ip ? <Copy value={ip} /> : "None";
 			},
 		},
 		{
@@ -287,7 +289,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						{name}
 					</ItemLink>
 				) : (
-					(name ?? "–")
+					(name ?? "None")
 				);
 			},
 		},
@@ -328,13 +330,13 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 			label: "Memory",
 			value: (instance) => usageOf(instance)?.memoryLoad,
 			cell: (instance) => (
-				<span title={formatBytes(usageOf(instance)?.memory)}>
+				<Hint text={`Memory, ${formatBytes(usageOf(instance)?.memory)}`}>
 					<Ring
 						label="Memory"
 						color="var(--series-2)"
 						value={usageOf(instance)?.memoryLoad}
 					/>
-				</span>
+				</Hint>
 			),
 		},
 	];

@@ -14,7 +14,7 @@ import {
 	expiresAt,
 	Field,
 	IconAction,
-	Modal,
+	InlineForm,
 } from "./editing/ui.tsx";
 
 interface Backup {
@@ -106,7 +106,7 @@ export function Backups({
 				)}
 			/>
 			{renaming && (
-				<Modal
+				<InlineForm
 					title={`Rename ${short(renaming.backup)}`}
 					submit="Rename"
 					onClose={() => setRenaming(undefined)}
@@ -125,7 +125,7 @@ export function Backups({
 							className="input"
 						/>
 					</Field>
-				</Modal>
+				</InlineForm>
 			)}
 		</>
 	);

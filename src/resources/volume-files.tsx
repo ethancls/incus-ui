@@ -19,8 +19,8 @@ import {
 	Failure,
 	Field,
 	IconAction,
+	InlineForm,
 	Lines,
-	Modal,
 } from "./editing/ui.tsx";
 
 interface Entry {
@@ -197,7 +197,7 @@ export function VolumeFiles({ base }: { base: string }) {
 				</ul>
 			)}
 			{creating && (
-				<Modal
+				<InlineForm
 					title="New folder"
 					submit="Create"
 					onClose={() => setCreating(false)}
@@ -212,10 +212,10 @@ export function VolumeFiles({ base }: { base: string }) {
 					<Field label="Name">
 						<input name="name" required pattern="[^\/]+" className="input" />
 					</Field>
-				</Modal>
+				</InlineForm>
 			)}
 			{removing && (
-				<Modal
+				<InlineForm
 					title={`Delete ${removing.name}?`}
 					submit="Delete"
 					danger
@@ -233,7 +233,7 @@ export function VolumeFiles({ base }: { base: string }) {
 							Everything inside is deleted too.
 						</p>
 					)}
-				</Modal>
+				</InlineForm>
 			)}
 		</div>
 	);

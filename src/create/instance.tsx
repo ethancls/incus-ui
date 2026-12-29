@@ -116,6 +116,13 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 		setImage("");
 		if (next === "container" && source === "iso") setSource("remote");
 	};
+	useEffect(() => {
+		if (!initialType) return;
+		setType(initialType);
+		setImage("");
+		if (initialType === "container")
+			setSource((current) => (current === "iso" ? "remote" : current));
+	}, [initialType]);
 
 	const picked = options?.find((item) => item.id === image);
 	const summary: [string, string | undefined][] = [
@@ -146,7 +153,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 					{summary.map(([label, value]) => (
 						<div key={label} className="flex justify-between gap-3">
 							<dt className="text-muted-foreground">{label}</dt>
-							<dd className="min-w-0 truncate text-right">{value || "–"}</dd>
+							<dd className="min-w-0 truncate text-right">{value || "None"}</dd>
 						</div>
 					))}
 				</dl>
@@ -214,7 +221,6 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 		>
 			<Field label="Name">
 				<Input
-					autoFocus
 					required
 					pattern={NAME}
 					data-hint={NAME_HINT}

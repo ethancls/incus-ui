@@ -4,7 +4,7 @@
 import type { Column } from "@/layout/data-table";
 
 export const muted = (value: string) => (
-	<span className="text-muted-foreground">{value || "–"}</span>
+	<span className="text-muted-foreground">{value || "None"}</span>
 );
 
 export const scopedKey = (row: {

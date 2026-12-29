@@ -1,0 +1,227 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import { list } from "@/instance/api";
+import { useLoad } from "@/instance/use-load";
+import { Copy } from "@/layout/controls";
+import type { Column } from "@/layout/data-table";
+import { request } from "@/monitoring/api";
+import { formatBytes } from "@/monitoring/format";
+import type { ResourceScope } from "../../shared/data/src/index.ts";
+import type { Config } from "./editing/api.ts";
+import { destroy } from "./editing/api.ts";
+import { Definition } from "./editing/definition.tsx";
+import { useKeys } from "./editing/keys.ts";
+import { Tabs } from "./editing/parts.tsx";
+import { Failure, Lines, ListTab } from "./editing/ui.tsx";
+import { Rename } from "./rename.tsx";
+import { ResourcePage } from "./resource-page.tsx";
+
+interface Project {
+	name: string;
+	description: string;
+	config: Config | null;
+	used_by: string[] | null;
+}
+
+interface Resource {
+	limit: number;
+	usage: number;
+}
+
+interface AccessEntry {
+	identifier: string;
+	provider: string;
+	role: string;
+}
+
+const readProjects = (_scope: ResourceScope, signal: AbortSignal) =>
+	list<Project>("/1.0/projects?recursion=1", signal);
+
+const columns: Column<Project>[] = [
+	{ key: "name", label: "Name", value: (project) => project.name },
+	{
+		key: "description",
+		label: "Description",
+		value: (project) => project.description || undefined,
+		cell: (project) => (
+			<span className="text-muted-foreground">
+				{project.description || "None"}
+			</span>
+		),
+	},
+	{
+		key: "used",
+		label: "Used by",
+		value: (project) => project.used_by?.length ?? 0,
+		align: "right",
+	},
+];
+
+const sizes = new Set(["memory", "disk"]);
+const label = (name: string) =>
+	name
+		.split(/[-_]/)
+		.map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+		.join(" ");
+
+function State({ url }: { url: string }) {
+	const { data, error } = useLoad(
+		url,
+		async (signal) =>
+			(
+				await request<{ resources?: Record<string, Resource> | null }>(url, {
+					signal,
+				})
+			).metadata.resources ?? {},
+		10_000,
+	);
+	const rows = Object.entries(data ?? {}).map(([name, value]) => ({
+		name,
+		...value,
+	}));
+	const shown = (name: string, value: number) =>
+		sizes.has(name) ? formatBytes(value) : value.toLocaleString();
+	const cols: Column<(typeof rows)[number]>[] = [
+		{ key: "name", label: "Resource", value: (row) => label(row.name) },
+		{
+			key: "usage",
+			label: "Used",
+			value: (row) => row.usage,
+			cell: (row) => (
+				<span className="tabular-nums">{shown(row.name, row.usage)}</span>
+			),
+			align: "right",
+		},
+		{
+			key: "limit",
+			label: "Limit",
+			value: (row) => row.limit,
+			cell: (row) => (
+				<span className="tabular-nums">
+					{row.limit < 0 ? "Unlimited" : shown(row.name, row.limit)}
+				</span>
+			),
+			align: "right",
+		},
+	];
+	return (
+		<>
+			{error && <Failure>{error}</Failure>}
+			{!data && !error && <Lines />}
+			{data && (
+				<div className="overflow-x-auto">
+					<table aria-label="Project usage" className="data-table">
+						<thead>
+							<tr>
+								{cols.map(({ key, label: name, align }) => (
+									<th key={key} scope="col" data-align={align}>
+										{name}
+									</th>
+								))}
+							</tr>
+						</thead>
+						<tbody>
+							{rows.map((row) => (
+								<tr key={row.name}>
+									{cols.map(({ key, cell, value, align }) => (
+										<td key={key} data-align={align}>
+											{cell ? cell(row) : value?.(row)}
+										</td>
+									))}
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			)}
+		</>
+	);
+}
+
+const accessColumns: Column<AccessEntry>[] = [
+	{
+		key: "identifier",
+		label: "Identifier",
+		value: (entry) => entry.identifier,
+		cell: (entry) => <Copy value={entry.identifier} />,
+	},
+	{ key: "provider", label: "Provider", value: (entry) => entry.provider },
+	{ key: "role", label: "Role", value: (entry) => entry.role },
+];
+
+function Access({ url }: { url: string }) {
+	const { data, error } = useLoad(url, (signal) =>
+		list<AccessEntry>(url, signal),
+	);
+	return (
+		<ListTab
+			label="Access"
+			rows={data}
+			error={error}
+			columns={accessColumns}
+			rowKey={(entry) => `${entry.provider}/${entry.identifier}`}
+		/>
+	);
+}
+
+export function ProjectsPage() {
+	const keys = useKeys("project");
+	return (
+		<ResourcePage<Project>
+			title="Projects"
+			read={readProjects}
+			columns={columns}
+			rowKey={(project) => project.name}
+			rowLabel={(project) => project.name}
+			full
+			creates="project"
+			details={() => []}
+			usedBy={(project) => project.used_by}
+			remove={(project) =>
+				destroy(`/1.0/projects/${encodeURIComponent(project.name)}`)
+			}
+			removable={(project) => project.name !== "default"}
+			editor={(project, { refresh, open }) => {
+				const { name } = project;
+				const url = `/1.0/projects/${encodeURIComponent(name)}`;
+				return (
+					<div className="space-y-5">
+						{name !== "default" && (
+							<Rename
+								url={url}
+								name={name}
+								done={(next) => {
+									refresh();
+									open(next);
+								}}
+							/>
+						)}
+						<Tabs
+							tabs={[
+								{
+									label: "Configuration",
+									content: (
+										<Definition<Project>
+											url={url}
+											writable={["description", "config"]}
+											keys={keys}
+										/>
+									),
+								},
+								{
+									label: "State",
+									content: <State url={`${url}/state`} />,
+								},
+								{
+									label: "Access",
+									content: <Access url={`${url}/access`} />,
+								},
+							]}
+						/>
+					</div>
+				);
+			}}
+		/>
+	);
+}

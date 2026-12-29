@@ -186,6 +186,12 @@ export function Bitmaps({ instance }: { instance: InstanceDetail }) {
 		(device) => device.type === "disk" && device.path === "/",
 	)?.pool;
 	if (!pool) return null;
+	if (instance.status !== "Running")
+		return (
+			<p className="text-sm text-muted-foreground">
+				Start the instance to manage its bitmaps.
+			</p>
+		);
 	return (
 		<VolumeBitmaps
 			pool={pool}

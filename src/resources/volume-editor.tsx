@@ -25,8 +25,8 @@ import {
 	expiresAt,
 	Field,
 	IconAction,
+	InlineForm,
 	Label,
-	Modal,
 } from "./editing/ui.tsx";
 import { Rename } from "./rename.tsx";
 import { VolumeFiles } from "./volume-files.tsx";
@@ -121,7 +121,7 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 				)}
 			/>
 			{open?.kind === "restore" && (
-				<Modal
+				<InlineForm
 					title={`Restore ${short(open.snapshot)}?`}
 					submit="Restore"
 					danger
@@ -131,10 +131,10 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 					<p className="text-muted-foreground">
 						Changes made to {volume} since this snapshot are lost.
 					</p>
-				</Modal>
+				</InlineForm>
 			)}
 			{open?.kind === "rename" && (
-				<Modal
+				<InlineForm
 					title={`Rename ${short(open.snapshot)}`}
 					submit="Rename"
 					onClose={() => setOpen(undefined)}
@@ -151,7 +151,7 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 							className="input"
 						/>
 					</Field>
-				</Modal>
+				</InlineForm>
 			)}
 		</>
 	);
@@ -185,7 +185,7 @@ function Transfer({
 				{label}
 			</button>
 			{open && pools && projects && (
-				<Modal
+				<InlineForm
 					title={`${label} ${volume.name}`}
 					submit={label}
 					onClose={() => setOpen(false)}
@@ -240,7 +240,7 @@ function Transfer({
 							defaultChecked
 						/>
 					)}
-				</Modal>
+				</InlineForm>
 			)}
 		</>
 	);

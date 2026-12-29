@@ -2,18 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Skeleton } from "@hyecompany/vem-ui";
-import { type ComponentType, type ReactNode, useId, useState } from "react";
+import { type ComponentType, type ReactNode, useState } from "react";
 import { formatDate, message } from "@/instance/api";
-import { Dialog, Hint, Select } from "@/layout/controls";
+import { Hint, Select } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
 import { Empty } from "@/monitoring/panels";
 
-/** A form in a window that stays open with Incus's own message when Incus refuses. */
-export function Modal({
+/** A short form opened in place, which stays with Incus's own message when Incus refuses. */
+export function InlineForm({
 	title,
 	submit,
 	danger = false,
-	size,
 	onSubmit,
 	onClose,
 	children,
@@ -21,61 +20,101 @@ export function Modal({
 	title: string;
 	submit: string;
 	danger?: boolean;
-	size?: "small" | "medium";
 	onSubmit(data: FormData): Promise<unknown>;
 	onClose(): void;
 	children?: ReactNode;
 }) {
-	const form = useId();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
 	return (
-		<Dialog
-			title={title}
-			size={size}
-			onClose={onClose}
-			keepOnOutsidePress
-			footer={
-				<>
-					<button type="button" className="control" onClick={onClose}>
-						Cancel
-					</button>
-					<button
-						type="submit"
-						form={form}
-						disabled={busy}
-						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
-					>
-						<span className={busy ? "animate-pulse" : ""}>{submit}</span>
-					</button>
-				</>
-			}
+		<form
+			aria-label={title}
+			className="w-full basis-full space-y-3 rounded-xl border p-4"
+			ref={(form) => {
+				if (!form || form.contains(document.activeElement)) return;
+				form.querySelector<HTMLElement>("input, button")?.focus();
+				form.scrollIntoView({ block: "nearest" });
+			}}
+			// Escape leaves this form, not the drawer around it.
+			onKeyDown={(event) => {
+				if (event.key !== "Escape") return;
+				event.stopPropagation();
+				onClose();
+			}}
+			onSubmit={async (event) => {
+				event.preventDefault();
+				event.stopPropagation();
+				setBusy(true);
+				setError(undefined);
+				try {
+					await onSubmit(new FormData(event.currentTarget));
+					onClose();
+				} catch (cause) {
+					setError(message(cause));
+					setBusy(false);
+				}
+			}}
 		>
-			<form
-				id={form}
-				className="space-y-3"
-				onSubmit={async (event) => {
-					event.preventDefault();
-					event.stopPropagation();
-					setBusy(true);
-					setError(undefined);
-					try {
-						await onSubmit(new FormData(event.currentTarget));
-						onClose();
-					} catch (cause) {
-						setError(message(cause));
-						setBusy(false);
-					}
+			<h4 className="font-medium break-words">{title}</h4>
+			{children}
+			{error && (
+				<p role="alert" className="break-words text-destructive">
+					{error}
+				</p>
+			)}
+			<div className="flex justify-end gap-2">
+				<button type="button" className="control" onClick={onClose}>
+					Cancel
+				</button>
+				<button
+					type="submit"
+					disabled={busy}
+					className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
+				>
+					<span className={busy ? "animate-pulse" : ""}>{submit}</span>
+				</button>
+			</div>
+		</form>
+	);
+}
+
+/** Deleting asks once more, where the button is. */
+export function ConfirmButton({
+	label,
+	busy,
+	onConfirm,
+}: {
+	label: string;
+	busy?: boolean;
+	onConfirm(): void;
+}) {
+	const [asked, setAsked] = useState(false);
+	return asked ? (
+		<div className="flex items-center gap-2">
+			<button type="button" className="control" onClick={() => setAsked(false)}>
+				Cancel
+			</button>
+			<button
+				type="button"
+				disabled={busy}
+				className="control text-destructive! disabled:opacity-50"
+				onClick={() => {
+					setAsked(false);
+					onConfirm();
 				}}
 			>
-				{children}
-				{error && (
-					<p role="alert" className="break-words text-destructive">
-						{error}
-					</p>
-				)}
-			</form>
-		</Dialog>
+				Confirm {label.toLowerCase()}
+			</button>
+		</div>
+	) : (
+		<button
+			type="button"
+			disabled={busy}
+			className="control text-destructive! disabled:opacity-50"
+			onClick={() => setAsked(true)}
+		>
+			{label}
+		</button>
 	);
 }
 
@@ -304,7 +343,7 @@ export function Facts({
 			{fields.map(([label, value]) => (
 				<div key={label} className="min-w-0">
 					<dt className="text-[13px] text-muted-foreground">{label}</dt>
-					<dd className="mt-1 break-words">{value || "–"}</dd>
+					<dd className="mt-1 break-words">{value || "None"}</dd>
 				</div>
 			))}
 		</dl>

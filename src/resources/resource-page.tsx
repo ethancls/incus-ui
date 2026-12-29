@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { type CreateKind, openCreate, useOnCreated } from "@/create/store";
-import { AddButton, Dialog } from "@/layout/controls";
+import { AddButton, Drawer } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { SearchIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
@@ -13,7 +13,7 @@ import type { ResourceScope } from "../../shared/data/src/index.ts";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { ConfirmDelete } from "./confirm-delete.tsx";
 import type { Field } from "./details.tsx";
-import { Facts, Lines, UsedBy } from "./editing/ui.tsx";
+import { ConfirmButton, Facts, Lines, UsedBy } from "./editing/ui.tsx";
 import { useResource } from "./use-resource.ts";
 
 export function ResourcePage<T>({
@@ -34,6 +34,7 @@ export function ResourcePage<T>({
 	action,
 	creates,
 	create,
+	full = false,
 }: {
 	title: string;
 	read(scope: ResourceScope, signal: AbortSignal): Promise<T[]>;
@@ -61,6 +62,8 @@ export function ResourcePage<T>({
 	creates?: CreateKind;
 	/** Or how this page creates its own items. */
 	create?(): void;
+	/** Opens a row on a page of its own, for what a drawer cannot hold. */
+	full?: boolean;
 }) {
 	const { data, error, refresh } = useResource(read);
 	const { scope } = useProjectScope();
@@ -70,6 +73,7 @@ export function ResourcePage<T>({
 	const [deleting, setDeleting] = useState(false);
 	const [failures, setFailures] = useState<string[]>([]);
 	const params: Record<string, unknown> = useSearch({ strict: false });
+	const { pathname } = useLocation();
 	const navigate = useNavigate();
 	const openId =
 		params[param] === undefined ? undefined : String(params[param]);
@@ -101,7 +105,7 @@ export function ResourcePage<T>({
 					onClick={() => open(itemId(row))}
 					className="item-link text-left"
 				>
-					{first.cell ? first.cell(row) : (first.value?.(row) ?? "–")}
+					{first.cell ? first.cell(row) : (first.value?.(row) ?? "None")}
 				</button>
 			),
 		},
@@ -143,6 +147,56 @@ export function ResourcePage<T>({
 		/>
 	);
 
+	const remover = opened && removable(opened) && (
+		<ConfirmButton
+			key={rowKey(opened)}
+			label="Delete"
+			busy={deleting}
+			onConfirm={() => void destroy([opened])}
+		/>
+	);
+	const problems = failures.length > 0 && (
+		<ul role="alert" className="rounded-xl border px-4 py-3 text-sm">
+			{failures.map((failure) => (
+				<li key={failure}>{failure}</li>
+			))}
+		</ul>
+	);
+	const item = opened ? (
+		<div key={rowKey(opened)} className="space-y-6">
+			{problems}
+			<Facts fields={details(opened)} />
+			{editor?.(opened, { refresh, open })}
+			<UsedBy paths={usedBy?.(opened)} />
+		</div>
+	) : !data && !error ? (
+		<Lines />
+	) : (
+		// One project's list cannot tell whether the server still has the item.
+		<p className="text-muted-foreground">
+			{(scope.allProjects && missing) || "Not found in this project"}
+		</p>
+	);
+
+	if (full && openId !== undefined)
+		return (
+			<>
+				<PageHeader
+					title={opened ? rowLabel(opened) : openId}
+					parent={{ title, to: pathname }}
+				>
+					<RefreshButton onRefresh={refresh} />
+					{remover}
+				</PageHeader>
+				<div className="max-w-4xl space-y-4 pb-6 text-sm">
+					{error && (
+						<LoadError message={error} stale={!!data} onRetry={refresh} />
+					)}
+					{item}
+				</div>
+			</>
+		);
+
 	return (
 		<>
 			<PageHeader title={title}>
@@ -153,13 +207,7 @@ export function ResourcePage<T>({
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
-				{failures.length > 0 && (
-					<ul role="alert" className="rounded-xl border px-4 py-3 text-sm">
-						{failures.map((failure) => (
-							<li key={failure}>{failure}</li>
-						))}
-					</ul>
-				)}
+				{openId === undefined && problems}
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					{chosen.length > 0 ? (
 						<div className="flex items-center gap-1 text-sm">
@@ -216,44 +264,15 @@ export function ResourcePage<T>({
 					/>
 				)}
 			</div>
-			{openId !== undefined && (
-				<Dialog
-					title={opened ? rowLabel(opened) : openId}
-					size="large"
-					keepOnOutsidePress
-					onClose={() => open(undefined)}
-					footer={
-						opened &&
-						removable(opened) && (
-							<button
-								type="button"
-								disabled={deleting}
-								onClick={() => setConfirming([opened])}
-								className="control mr-auto text-destructive!"
-							>
-								Delete
-							</button>
-						)
-					}
-				>
-					{opened ? (
-						<div key={rowKey(opened)} className="space-y-6">
-							<Facts fields={details(opened)} />
-							{editor?.(opened, { refresh, open })}
-							<UsedBy paths={usedBy?.(opened)} />
-						</div>
-					) : !data && !error ? (
-						<Lines />
-					) : (
-						// One project's list cannot tell whether the server still has the item.
-						<p className="text-muted-foreground">
-							{(scope.allProjects && missing) || "Not found in this project"}
-						</p>
-					)}
-					{confirmation}
-				</Dialog>
-			)}
-			{openId === undefined && confirmation}
+			<Drawer
+				title={opened ? rowLabel(opened) : (openId ?? "")}
+				open={openId !== undefined}
+				actions={remover}
+				onClose={() => open(undefined)}
+			>
+				<div className="[--surface:var(--popover)]">{item}</div>
+			</Drawer>
+			{confirmation}
 		</>
 	);
 }

@@ -1228,12 +1228,7 @@
     color: var(--announce-fg);
     opacity: 0.75;
     }
-  /* The same Documentation link as the info popups, in the ink of the solid tone. */
-  .announcement-strip .info-doc {
-    margin-top: 0;
-    color: var(--announce-fg);
-    }
-  .announcement-strip :is(.control, .announcement-toggle, .info-doc):focus-visible {
+  .announcement-strip :is(.control, .announcement-toggle):focus-visible {
     outline: 2px solid var(--announce-fg);
     outline-offset: 1px;
     }

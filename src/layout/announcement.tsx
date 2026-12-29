@@ -4,7 +4,7 @@
 import { type ComponentType, type ReactNode, useId, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { Glyph } from "./controls";
-import { ErrorIcon, InfoIcon, WarningIcon } from "./icons";
+import { DocsIcon, ErrorIcon, InfoIcon, WarningIcon } from "./icons";
 
 interface AnnouncementProps {
 	title: string;
@@ -89,10 +89,10 @@ function Strip({
 								href={docs}
 								target="_blank"
 								rel="noreferrer"
-								className="info-doc"
+								className="control"
 							>
+								<DocsIcon className="size-4" />
 								{t("Documentation")}
-								<Glyph name="open" />
 							</a>
 						)}
 						{actions}

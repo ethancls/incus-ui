@@ -1,7 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { createContext, type ReactNode, useContext, useEffect } from "react";
+import {
+	createContext,
+	type ReactNode,
+	useCallback,
+	useContext,
+	useEffect,
+} from "react";
 import { setPreference, usePreference } from "@/layout/preferences";
 import type { MessageKey } from "./en";
 import { fr } from "./fr";
@@ -27,14 +33,22 @@ let activeLocale: Locale = defaultLocale();
 
 export const getLocale = (): Locale => activeLocale;
 
-/** Translates outside React; subscribers re-render through the provider. */
-export function translate(key: string, params?: TranslateParams): string {
-	const template = activeLocale === "fr" ? (fr[key as MessageKey] ?? key) : key;
+function translateFor(
+	locale: Locale,
+	key: string,
+	params?: TranslateParams,
+): string {
+	const template = locale === "fr" ? (fr[key as MessageKey] ?? key) : key;
 	if (!params) return template;
 	return template.replace(/\{(\w+)\}/g, (match, name: string) => {
 		const value = params[name];
 		return value === undefined || value === null ? match : String(value);
 	});
+}
+
+/** Translates outside React; subscribers re-render through the provider. */
+export function translate(key: string, params?: TranslateParams): string {
+	return translateFor(activeLocale, key, params);
 }
 
 export function setLocale(locale: Locale): void {
@@ -61,8 +75,12 @@ export function useLocale(): Locale {
 
 /** Returns the translator and subscribes the component to locale changes. */
 export function useT(): Translate {
-	useLocale();
-	return translate;
+	const locale = useLocale();
+	return useCallback(
+		(key: string, params?: TranslateParams) =>
+			translateFor(locale, key, params),
+		[locale],
+	);
 }
 
 export function formatNumber(
@@ -136,6 +154,9 @@ const statusMessages: Record<string, MessageKey> = {
 	Refreshing: "Refreshing",
 	Renaming: "Renaming",
 	Rebuilding: "Rebuilding",
+	new: "New",
+	acknowledged: "Acknowledged",
+	resolved: "Resolved",
 };
 
 /** Translates a known Incus status word; anything else is shown as served. */

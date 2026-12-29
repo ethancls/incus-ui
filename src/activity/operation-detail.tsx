@@ -129,7 +129,7 @@ export function OperationDetail({
 								))}
 							</span>
 						) : (
-							"None"
+							t("None")
 						)}
 					</Row>
 				</dl>

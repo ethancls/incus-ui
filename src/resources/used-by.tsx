@@ -409,7 +409,7 @@ export function UsedByCell({
 				<button
 					type="button"
 					aria-label={
-						label ? t("Used by {label}", { label: label }) : "Used by"
+						label ? t("Used by {label}", { label: label }) : t("Used by")
 					}
 					className="icon-button pointer-coarse:size-11"
 					onClick={() => setOpen(true)}

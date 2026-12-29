@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { translate, useT } from "@/i18n";
+import { statusLabel, translate, useT } from "@/i18n";
 import type { Column } from "@/layout/data-table";
 import { Status } from "@/monitoring/panels";
 import { deleteNetwork, type Network, readNetworks } from "./api.ts";
@@ -31,7 +31,12 @@ const columns: Column<Network>[] = [
 	{ key: "ipv6", label: "IPv6", value: (n) => address(n, "ipv6") },
 	projectColumn(),
 	usedColumn(),
-	{ key: "state", label: "State", value: (n) => n.status || undefined },
+	{
+		key: "state",
+		label: "State",
+		value: (n) => n.status || undefined,
+		cell: (n) => statusLabel(n.status ?? ""),
+	},
 ];
 
 export function NetworksPage() {

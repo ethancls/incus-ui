@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { useT } from "@/i18n";
+import { statusLabel, useT } from "@/i18n";
 import { Hint } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { CheckIcon, DeleteIcon } from "@/layout/icons";
@@ -112,7 +112,12 @@ export function Warnings({
 			cell: ({ entity_url }) =>
 				entity_url ? <EntityLink path={entity_url} /> : t("None"),
 		},
-		{ key: "status", label: "Status", value: ({ status }) => status },
+		{
+			key: "status",
+			label: "Status",
+			value: ({ status }) => status,
+			cell: ({ status }) => statusLabel(status),
+		},
 		{ key: "count", label: "Count", value: ({ count }) => count },
 		{
 			key: "seen",

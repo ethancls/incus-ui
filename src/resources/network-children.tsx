@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { translate, useT } from "@/i18n";
+import { statusLabel, translate, useT } from "@/i18n";
 import { useLoad } from "@/instance/use-load";
 import type { Column } from "@/layout/data-table";
 import { request } from "@/monitoring/api";
@@ -291,7 +291,12 @@ const peerColumns: Column<Peer>[] = [
 			[p.target_project, p.target_network].filter(Boolean).join("/") ||
 			undefined,
 	},
-	{ key: "status", label: "Status", value: (p) => p.status || undefined },
+	{
+		key: "status",
+		label: "Status",
+		value: (p) => p.status || undefined,
+		cell: (p) => statusLabel(p.status ?? ""),
+	},
 ];
 
 export function Peers({ url }: { url: string }) {

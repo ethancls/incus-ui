@@ -300,7 +300,7 @@ export function Form({
 				<div aria-live="polite" className="space-y-2">
 					<p className="flex items-center gap-2 text-[13px] text-muted-foreground">
 						{progress.percent === undefined && <Spinner />}
-						<span className="truncate tabular-nums">{progress.label}</span>
+						<span className="truncate tabular-nums">{t(progress.label)}</span>
 					</p>
 					{progress.percent !== undefined && (
 						<div

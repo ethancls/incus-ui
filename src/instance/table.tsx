@@ -48,7 +48,7 @@ export function ListTab<T>({
 						empty={
 							empty ?? (
 								<Empty icon={emptyIcon}>
-									{t("No")} {label.toLowerCase()} {t("yet")}
+									{t("No {noun} yet", { noun: t(label).toLowerCase() })}
 								</Empty>
 							)
 						}

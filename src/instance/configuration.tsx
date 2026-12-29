@@ -614,7 +614,7 @@ function Form({
 								className="control primary disabled:opacity-40"
 								disabled={!dirty || saving}
 							>
-								{saving ? "Saving" : "Save"}
+								{saving ? t("Saving") : t("Save")}
 							</button>
 						</div>
 					</div>

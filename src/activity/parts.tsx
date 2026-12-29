@@ -18,7 +18,7 @@ const pages: Record<string, { page: string; search?: string }> = {
 export function EntityLink({ path }: { path: string }) {
 	const url = new URL(path, "http://incus");
 	const [, , kind = "", name, ...rest] = url.pathname.split("/");
-	if (!name) return <span>{kind || "None"}</span>;
+	if (!name) return <span>{kind || translate("None")}</span>;
 	const label = decodeURIComponent([name, ...rest].join("/"));
 	const content = (
 		<>

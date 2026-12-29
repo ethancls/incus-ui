@@ -111,7 +111,8 @@ function DeviceLinks({
 	option: string;
 	names: string[];
 }) {
-	if (!names.length) return "None";
+	const t = useT();
+	if (!names.length) return t("None");
 	return (
 		<span className="flex gap-2">
 			{names.map((name) => (
@@ -250,7 +251,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 			cell: (instance) => {
 				const container = instance.type === "container";
 				const Icon = container ? ContainersIcon : MachineIcon;
-				const kind = container ? "Container" : "Virtual machine";
+				const kind = container ? t("Container") : t("Virtual machine");
 				return (
 					<span className="flex items-center gap-3" title={kind}>
 						<Icon
@@ -291,7 +292,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 			value: address,
 			cell: (instance) => {
 				const ip = address(instance);
-				return ip ? <Copy value={ip} /> : "None";
+				return ip ? <Copy value={ip} /> : t("None");
 			},
 		},
 		{
@@ -306,7 +307,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						{name}
 					</ItemLink>
 				) : (
-					(name ?? "None")
+					(name ?? t("None"))
 				);
 			},
 		},
@@ -440,7 +441,9 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						loading={!instances}
 						empty={
 							<Empty icon={instances?.length ? SearchIcon : InstancesIcon}>
-								{instances?.length ? "Nothing matches" : "No instances yet"}
+								{instances?.length
+									? t("Nothing matches")
+									: t("No instances yet")}
 							</Empty>
 						}
 						rows={rows}

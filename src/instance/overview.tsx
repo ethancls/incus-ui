@@ -386,7 +386,7 @@ export function InstanceOverview() {
 								{image}
 							</Link>
 						) : (
-							image || "None"
+							image || t("None")
 						)}
 					</Row>
 					<Row label={t("Architecture")}>{instance.architecture}</Row>
@@ -395,7 +395,7 @@ export function InstanceOverview() {
 						{formatDate(instance.last_used_at)}
 					</Row>
 					<Row label={t("Profiles")}>
-						{instance.profiles.join(", ") || "None"}
+						{instance.profiles.join(", ") || t("None")}
 					</Row>
 					{instance.location && instance.location !== "none" && (
 						<Row label={t("Location")}>{instance.location}</Row>

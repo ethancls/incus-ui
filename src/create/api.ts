@@ -76,7 +76,7 @@ export async function create<T = Record<string, unknown>>(
 	body: unknown,
 	report: Report,
 ): Promise<T> {
-	report({ label: "Sending" });
+	report({ label: translate("Sending") });
 	const { metadata, operation } = await request<T>(url, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },

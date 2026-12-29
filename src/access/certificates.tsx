@@ -606,7 +606,9 @@ function certificateColumns(
 			key: "projects",
 			label: "Projects",
 			value: ({ restricted, projects }) =>
-				restricted ? projects?.join(", ") || "None" : "All",
+				restricted
+					? projects?.join(", ") || translate("None")
+					: translate("All"),
 			cell: ({ restricted, projects }) => {
 				if (!restricted)
 					return (

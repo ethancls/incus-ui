@@ -195,8 +195,10 @@ export function PortForwardDrawer({
 			);
 		},
 	);
-	const target = port.trim() ? `${address.trim()}:${port.trim()}` : "<target>";
-	const listen = localPort.trim() ? localPort.trim() : "<local port>";
+	const target = port.trim()
+		? `${address.trim()}:${port.trim()}`
+		: t("<target>");
+	const listen = localPort.trim() ? localPort.trim() : t("<local port>");
 	const command = `incus --project ${instance.project} port-forward ${instance.name} ${target} ${listen}`;
 	const body = attempt ? JSON.stringify(attempt) : "";
 	const dirty = address !== "127.0.0.1" || port !== "" || localPort !== "";

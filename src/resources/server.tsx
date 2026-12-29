@@ -92,7 +92,16 @@ const poolColumns: Column<Pool>[] = [
 
 const certificateColumns: Column<Certificate>[] = [
 	nameColumn(),
-	{ key: "type", label: "Type", value: (item) => item.type },
+	{
+		key: "type",
+		label: "Type",
+		value: (item) => item.type,
+		cell: (item) =>
+			translate(
+				{ server: "Server", client: "Client", metrics: "Metrics" }[item.type] ??
+					item.type,
+			),
+	},
 	{
 		key: "restricted",
 		label: "Restricted",

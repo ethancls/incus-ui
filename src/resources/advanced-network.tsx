@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { path } from "@/create/api";
-import { useT } from "@/i18n";
+import { translate, useT } from "@/i18n";
 import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import { Copy } from "@/layout/controls";
@@ -95,6 +95,7 @@ const removeScoped =
 		destroy(path([kind, name], { project }));
 
 function Log({ url }: { url: string }) {
+	const t = useT();
 	const { data, error, refresh } = useLoad(url, (signal) =>
 		readText(url, signal),
 	);
@@ -105,7 +106,9 @@ function Log({ url }: { url: string }) {
 			</div>
 			{error && <Failure>{error}</Failure>}
 			{!data && !error && <Lines />}
-			{data && <pre className="log">{data.trim() || "No log entries yet"}</pre>}
+			{data && (
+				<pre className="log">{data.trim() || t("No log entries yet")}</pre>
+			)}
 		</div>
 	);
 }
@@ -595,7 +598,11 @@ const allocationColumns: Column<Allocation>[] = [
 		label: "MAC",
 		value: (item) => item.hwaddr || undefined,
 	},
-	{ key: "nat", label: "NAT", value: (item) => (item.nat ? "Yes" : "No") },
+	{
+		key: "nat",
+		label: "NAT",
+		value: (item) => (item.nat ? translate("Yes") : translate("No")),
+	},
 	{
 		key: "used_by",
 		label: "Used by",

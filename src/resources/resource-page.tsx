@@ -114,7 +114,7 @@ export function ResourcePage<T>({
 					onClick={() => open(itemId(row))}
 					className="item-link text-left"
 				>
-					{first.cell ? first.cell(row) : (first.value?.(row) ?? "None")}
+					{first.cell ? first.cell(row) : (first.value?.(row) ?? t("None"))}
 				</button>
 			),
 		},

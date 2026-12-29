@@ -176,6 +176,7 @@ export function StartButton({
 	instance?: { project: string; name: string; status: string };
 	onStart?(): void;
 } = {}) {
+	const t = useT();
 	const context = useContext(InstanceContext);
 	const instance = given ?? context?.instance;
 	const refresh = context?.refresh;
@@ -207,7 +208,7 @@ export function StartButton({
 			>
 				<StartIcon className="size-4" />
 				<span className={busy ? "animate-pulse" : ""}>
-					{frozen ? "Resume" : "Start"}
+					{frozen ? t("Resume") : t("Start")}
 				</span>
 			</button>
 			{error && <p role="alert">{error}</p>}

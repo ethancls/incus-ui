@@ -149,7 +149,7 @@ export function VolumeFiles({
 				}}
 			>
 				<UploadIcon className="size-4 text-primary" />
-				{busy ? t("Uploading {busy}", { busy: busy }) : "Upload files"}
+				{busy ? t("Uploading {busy}", { busy: busy }) : t("Upload files")}
 				<input
 					type="file"
 					aria-label={t("Files to upload")}

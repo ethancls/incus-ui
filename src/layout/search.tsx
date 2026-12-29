@@ -11,7 +11,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { useT } from "@/i18n";
+import { statusLabel, useT } from "@/i18n";
 import { Empty } from "@/monitoring/panels";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { Glyph, Hint } from "./controls";
@@ -220,7 +220,10 @@ function SearchPanel({
 									{group.items.map((entry, itemIndex) => {
 										const index = offsets[groupIndex] + itemIndex;
 										const Icon = icons[entry.icon] ?? SearchIcon;
-										const meta = [t(entry.kind), entry.detail]
+										const meta = [
+											t(entry.kind),
+											entry.detail && statusLabel(entry.detail),
+										]
 											.filter(Boolean)
 											.join(" · ");
 										return (

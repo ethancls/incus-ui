@@ -352,7 +352,7 @@ export function Overview() {
 										<span className="truncate">{name}</span>
 										<span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
 											{used === undefined
-												? "None"
+												? t("None")
 												: t("{used} of {total}", {
 														used: formatBytes(used),
 														total: formatBytes(total),

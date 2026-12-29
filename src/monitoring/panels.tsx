@@ -66,7 +66,9 @@ export function Status({
 			aria-live="polite"
 			className={`transition-colors duration-300 ${busy ? "animate-pulse text-muted-foreground motion-reduce:animate-none" : statusTone(status)}`}
 		>
-			{children ?? statusLabel(status)}
+			{typeof children === "string"
+				? statusLabel(children)
+				: (children ?? statusLabel(status))}
 		</span>
 	);
 }

@@ -74,7 +74,7 @@ export function InlineForm({
 	return (
 		<>
 			<form
-				aria-label={title}
+				aria-label={t(title)}
 				className="w-full basis-full space-y-3 rounded-xl border p-4"
 				ref={(node) => {
 					if (!node) return;
@@ -99,7 +99,7 @@ export function InlineForm({
 					void send(new FormData(event.currentTarget));
 				}}
 			>
-				<h4 className="font-medium break-words">{title}</h4>
+				<h4 className="font-medium break-words">{t(title)}</h4>
 				{children}
 				{error && (
 					<p role="alert" className="break-words text-destructive">
@@ -115,7 +115,7 @@ export function InlineForm({
 						disabled={busy}
 						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
 					>
-						<span className={busy ? "animate-pulse" : ""}>{submit}</span>
+						<span className={busy ? "animate-pulse" : ""}>{t(submit)}</span>
 					</button>
 				</div>
 				<UnsavedGuard

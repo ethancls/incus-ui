@@ -15,9 +15,13 @@ export { BellIcon } from "@solar-icons/react/bold-duotone/bell";
 export { Book2Icon as DocsIcon } from "@solar-icons/react/bold-duotone/book-2";
 export { BoxIcon as InstancesIcon } from "@solar-icons/react/bold-duotone/box";
 export { CameraIcon as SnapshotsIcon } from "@solar-icons/react/bold-duotone/camera";
+export { ChartIcon } from "@solar-icons/react/bold-duotone/chart";
 export { CheckIcon as CheckMarkIcon } from "@solar-icons/react/bold-duotone/check";
 export { CheckCircleIcon as CheckIcon } from "@solar-icons/react/bold-duotone/check-circle";
-export { ClockCircleIcon as ExpiryIcon } from "@solar-icons/react/bold-duotone/clock-circle";
+export {
+	ClockCircleIcon as ExpiryIcon,
+	ClockCircleIcon as ClockChartIcon,
+} from "@solar-icons/react/bold-duotone/clock-circle";
 export { CloseCircleIcon as RemoveIcon } from "@solar-icons/react/bold-duotone/close-circle";
 export { CodeSquareIcon as TerminalIcon } from "@solar-icons/react/bold-duotone/code-square";
 export { ContainerIcon as ContainersIcon } from "@solar-icons/react/bold-duotone/container";
@@ -56,6 +60,7 @@ export { MinusIcon } from "@solar-icons/react/bold-duotone/minus";
 export { MoonIcon } from "@solar-icons/react/bold-duotone/moon";
 export { PauseIcon as FreezeIcon } from "@solar-icons/react/bold-duotone/pause";
 export { PenIcon as RenameIcon } from "@solar-icons/react/bold-duotone/pen";
+export { PieChartIcon as RingChartIcon } from "@solar-icons/react/bold-duotone/pie-chart";
 export { PlayIcon as StartIcon } from "@solar-icons/react/bold-duotone/play";
 export { PlugIcon } from "@solar-icons/react/bold-duotone/plug";
 export { PlugCircleIcon as IntegrationsIcon } from "@solar-icons/react/bold-duotone/plug-circle";

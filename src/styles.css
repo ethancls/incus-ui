@@ -318,6 +318,15 @@
     background: conic-gradient(var(--series, var(--primary)) var(--share), var(--track) 0);
     mask: radial-gradient(closest-side, transparent 58%, #000 62%);
     }
+  .usage-clock {
+    touch-action: pan-y;
+    }
+  .usage-clock-slot {
+    transition: opacity 150ms var(--ease);
+    }
+  .usage-clock-slot[data-dim] {
+    opacity: 0.35;
+    }
   .item-link {
     @apply inline-flex items-center gap-1 rounded-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
     }
@@ -405,11 +414,11 @@
     }
   .tick-gauge {
     @apply h-6;
-    background: linear-gradient(to right, var(--primary) var(--share), var(--track) 0);
+    background: linear-gradient(to right, var(--series-3) var(--share), var(--track) 0);
     mask: repeating-linear-gradient(to right, #000 0 3px, transparent 3px 7px);
     }
   .tick-gauge[data-full] {
-    --primary: var(--destructive);
+    --series-3: var(--destructive);
     }
   @media (prefers-reduced-motion: reduce) {
     .usage-slot span {

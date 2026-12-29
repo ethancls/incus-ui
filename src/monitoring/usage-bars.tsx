@@ -46,7 +46,7 @@ export const timeRanges = [
 	},
 ] as const satisfies readonly TimeRange[];
 
-const formatSlot = (time: number, width: number) =>
+export const formatSlot = (time: number, width: number) =>
 	formatTime(time, {
 		hour: "2-digit",
 		minute: "2-digit",
@@ -80,7 +80,7 @@ export function toBars(
 	);
 }
 
-const sum = (bar: Bar | undefined) =>
+export const sum = (bar: Bar | undefined) =>
 	bar?.values.reduce((total, value) => total + value, 0) ?? 0;
 
 /** The next round figure above a value, in the unit it is read in. */

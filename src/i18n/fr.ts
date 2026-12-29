@@ -836,6 +836,11 @@ export const fr: Record<MessageKey, string> = {
 	"Share secret": "Partager le secret",
 	"Shares the host kernel. Light, starts in a second, and runs programs directly.":
 		"Partage le noyau de l'hôte. Léger, démarre en une seconde et exécute directement les programmes.",
+	"Full bar: {value}": "Barre pleine : {value}",
+	"Show as charts": "Afficher en graphes",
+	"Show as a clock": "Afficher en horloge",
+	"Show as a ring": "Afficher en anneau",
+	"Show as bars": "Afficher en barres",
 	"Show suggestions": "Afficher les suggestions",
 	"Shown only once": "Affiché une seule fois",
 	"Sign-in settings": "Paramètres de connexion",

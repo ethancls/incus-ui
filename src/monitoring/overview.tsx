@@ -8,7 +8,14 @@ import { usePast } from "@/activity/past";
 import { useT } from "@/i18n";
 import { Glyph, Hint } from "@/layout/controls";
 import { Ring } from "@/layout/data-table";
-import { ContainersIcon, InstancesIcon, MachineIcon } from "@/layout/icons";
+import {
+	ChartIcon,
+	ClockChartIcon,
+	ContainersIcon,
+	InstancesIcon,
+	MachineIcon,
+	RingChartIcon,
+} from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { usePreference } from "@/layout/preferences";
 import { formatBytes, formatPercent, formatRate } from "./format.ts";
@@ -25,6 +32,7 @@ import {
 } from "./monitor.ts";
 import { Empty, LoadError, RefreshButton, statusTone } from "./panels.tsx";
 import { Tween, timeRanges, toBars, UsageBars } from "./usage-bars.tsx";
+import { TickRing, UsageClock } from "./usage-clock.tsx";
 
 type Measured = Pick<MinuteAverage, "cpu" | "memory" | "received" | "sent">;
 
@@ -78,7 +86,7 @@ function Section({
 }) {
 	return (
 		<section aria-label={title} className={`min-w-0 ${className}`}>
-			<div className="mb-2 flex items-baseline justify-between text-sm">
+			<div className="mb-2 flex min-h-8 items-center justify-between text-sm">
 				<h2 className="font-medium">
 					<Link to={to} className="item-link">
 						{title}
@@ -91,6 +99,30 @@ function Section({
 			</div>
 			{children}
 		</section>
+	);
+}
+
+/** Switches a chart to its other form, whose icon it shows. */
+function ViewButton({
+	label,
+	icon: ViewIcon,
+	onClick,
+}: {
+	label: string;
+	icon: typeof ChartIcon;
+	onClick(): void;
+}) {
+	return (
+		<Hint text={label}>
+			<button
+				type="button"
+				aria-label={label}
+				onClick={onClick}
+				className="icon-button size-8! pointer-coarse:size-11!"
+			>
+				<ViewIcon className="size-[18px]" />
+			</button>
+		</Hint>
 	);
 }
 
@@ -121,6 +153,17 @@ export function Overview() {
 	const [selected, setSelected] = usePreference<
 		(typeof metrics)[number]["key"]
 	>("overview.metric", "cpu");
+	const [view, setView] = usePreference("overview.view", "charts", [
+		"charts",
+		"clock",
+	]);
+	const clock = view === "clock";
+	const [storageView, setStorageView] = usePreference(
+		"overview.storage",
+		"bars",
+		["bars", "rings"],
+	);
+	const storageRings = storageView === "rings";
 	const [active, setActive] = useState<number>();
 	const [wide, setWide] = useState(false);
 	const measured = useCallback((element: HTMLElement) => {
@@ -186,7 +229,8 @@ export function Overview() {
 					<section
 						ref={measured}
 						aria-label={t("Usage")}
-						className={`grid grid-cols-3 gap-y-6 ${wide ? "gap-x-10" : "gap-x-4"}`}
+						hidden={clock}
+						className={`${clock ? "hidden!" : ""} grid grid-cols-3 gap-y-6 ${wide ? "gap-x-10" : "gap-x-4"}`}
 					>
 						{charts.map(({ key, title, format, value, color }) => {
 							const Heading = wide ? "div" : "button";
@@ -248,8 +292,21 @@ export function Overview() {
 								</div>
 							))}
 					</section>
+					{clock && (
+						<section aria-label={t("Usage")}>
+							<UsageClock
+								series={charts.map((chart) => ({
+									...chart,
+									note: notes[chart.key],
+								}))}
+								range={range}
+								active={active}
+								onActive={setActive}
+							/>
+						</section>
+					)}
 					<fieldset
-						className={`flex justify-end gap-1 ${wide ? "absolute -top-1 right-0 z-1" : "mt-3"}`}
+						className={`flex justify-end gap-1 ${wide || clock ? "absolute -top-1 right-0 z-1" : "mt-3"}`}
 					>
 						<legend className="sr-only">{t("Time range")}</legend>
 						{timeRanges.map((option) => (
@@ -267,6 +324,11 @@ export function Overview() {
 								{option.label}
 							</button>
 						))}
+						<ViewButton
+							label={clock ? t("Show as charts") : t("Show as a clock")}
+							icon={clock ? ChartIcon : ClockChartIcon}
+							onClick={() => setView(clock ? "charts" : "clock")}
+						/>
 					</fieldset>
 				</div>
 				<div className="grid gap-10 lg:grid-cols-3">
@@ -378,12 +440,28 @@ export function Overview() {
 							})}
 						</ul>
 					</Section>
-					<Section title={t("Storage")} to="/storage-pools">
+					<Section
+						title={t("Storage")}
+						to="/storage-pools"
+						note={
+							<ViewButton
+								label={storageRings ? t("Show as bars") : t("Show as a ring")}
+								icon={storageRings ? ChartIcon : RingChartIcon}
+								onClick={() => setStorageView(storageRings ? "bars" : "rings")}
+							/>
+						}
+					>
 						{!pools && !latest && !error && <Lines />}
-						<ul className="space-y-6 pt-2">
+						<ul
+							className={
+								storageRings && pools && pools.length > 1
+									? "grid grid-cols-2 gap-6 pt-2"
+									: "space-y-6 pt-2"
+							}
+						>
 							{pools?.map(({ name, used, total }) => (
-								<li key={name}>
-									<div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
+								<li key={name} className="min-w-0">
+									<div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
 										<span className="truncate">{name}</span>
 										<span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
 											{used === undefined
@@ -394,20 +472,40 @@ export function Overview() {
 													})}
 										</span>
 									</div>
-									<div
-										aria-hidden="true"
-										className="tick-gauge"
-										data-full={
-											used !== undefined && total && used / total >= 0.9
-												? ""
-												: undefined
-										}
-										style={
-											{
-												"--share": `${used !== undefined && total ? (used / total) * 100 : 0}%`,
-											} as React.CSSProperties
-										}
-									/>
+									{storageRings ? (
+										<TickRing
+											share={
+												used !== undefined && total
+													? (used / total) * 100
+													: undefined
+											}
+											label={
+												used !== undefined && total
+													? formatPercent((used / total) * 100)
+													: t("None")
+											}
+											color={
+												used !== undefined && total && used / total >= 0.9
+													? "var(--destructive)"
+													: "var(--series-3)"
+											}
+										/>
+									) : (
+										<div
+											aria-hidden="true"
+											className="tick-gauge"
+											data-full={
+												used !== undefined && total && used / total >= 0.9
+													? ""
+													: undefined
+											}
+											style={
+												{
+													"--share": `${used !== undefined && total ? (used / total) * 100 : 0}%`,
+												} as React.CSSProperties
+											}
+										/>
+									)}
 								</li>
 							))}
 						</ul>

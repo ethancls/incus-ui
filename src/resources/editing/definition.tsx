@@ -1,14 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import { useDrawerGuard } from "@/layout/controls";
+import { CheckMarkIcon } from "@/layout/icons";
+import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
 import { UnsavedGuard } from "@/layout/unsaved";
-import { type Config, put, readTagged } from "./api.ts";
+import { type Config, patch, put, readTagged } from "./api.ts";
 import type { KeyInfo } from "./keys.ts";
+import { partial } from "./partial.ts";
 import { ConfigEditor } from "./parts.tsx";
 import { Failure, Label, Lines } from "./ui.tsx";
 
@@ -22,6 +25,8 @@ interface Props<T> {
 	hidden?(key: string): boolean;
 	description?: boolean;
 	config?: boolean;
+	/** Sends only what changed; not for zone records and peers, whose PATCH loses config. */
+	partial?: boolean;
 	onSaved?(): void;
 	children?(draft: T, change: Change<T>): ReactNode;
 }
@@ -54,10 +59,13 @@ function Form<T extends object>({
 		setSaving(true);
 		setError(undefined);
 		try {
-			const body = Object.fromEntries(
-				props.writable.map((key) => [key, draft[key]]),
-			);
-			await put(props.url, body, etag);
+			const pick = (from: T) =>
+				Object.fromEntries(props.writable.map((key) => [key, from[key]]));
+			const body = pick(draft);
+			const changes = props.partial && partial(pick(data), body);
+			await (changes
+				? patch(props.url, changes, etag)
+				: put(props.url, body, etag));
 			onDone();
 		} catch (cause) {
 			const reason = message(cause);
@@ -75,8 +83,11 @@ function Form<T extends object>({
 		}
 	};
 	useDrawerGuard(dirty, attempt);
+	const form = useRef<HTMLFormElement>(null);
+	useSaveShortcut(form, dirty && !saving);
 	return (
 		<form
+			ref={form}
 			className="space-y-6"
 			onSubmit={(event) => {
 				event.preventDefault();
@@ -106,7 +117,8 @@ function Form<T extends object>({
 			)}
 			{error && <Failure>{error}</Failure>}
 			{dirty ? (
-				<div className="sticky -bottom-6 flex justify-end gap-2 bg-(--surface,var(--background)) py-3">
+				<div className="enter sticky -bottom-6 flex justify-end gap-2 bg-(--surface,var(--background)) py-3">
+					<SaveKeys />
 					<button type="button" className="control" onClick={onReload}>
 						{t("Discard")}
 					</button>
@@ -120,7 +132,10 @@ function Form<T extends object>({
 				</div>
 			) : (
 				saved && (
-					<output className="block text-muted-foreground">{t("Saved")}</output>
+					<output className="enter flex items-center gap-1.5 text-muted-foreground">
+						<CheckMarkIcon className="size-4 text-(--positive-text)" />
+						{t("Saved")}
+					</output>
 				)
 			)}
 			<UnsavedGuard dirty={dirty} onSave={attempt} />

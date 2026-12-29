@@ -188,6 +188,7 @@ export function Warnings({
 				rowLabel={({ type }) => type}
 				selected={selected}
 				onSelect={setSelected}
+				reveal
 				actions={(warning) => (
 					<div className="flex justify-end">
 						{warning.status === "new" && (

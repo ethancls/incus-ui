@@ -195,7 +195,7 @@ export function ImageEditor({
 					})}
 					download
 				>
-					<DownloadIcon className="size-4 text-primary" />
+					<DownloadIcon className="size-4 text-muted-foreground" />
 					{t("Export")}
 				</a>
 				<ActionButton
@@ -217,7 +217,7 @@ export function ImageEditor({
 					className="control"
 					onClick={() => setDrawer("push")}
 				>
-					<UploadIcon className="size-4 text-primary" />
+					<UploadIcon className="size-4 text-muted-foreground" />
 					{t("Push to server")}
 				</button>
 				<button
@@ -225,7 +225,7 @@ export function ImageEditor({
 					className="control"
 					onClick={() => setDrawer("secret")}
 				>
-					<CopyIcon className="size-4 text-primary" />
+					<CopyIcon className="size-4 text-muted-foreground" />
 					{t("Share secret")}
 				</button>
 				<ActionButton

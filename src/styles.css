@@ -98,6 +98,9 @@
     --track: #ececee;
     --grid: #f0f0f1;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    /* One chart leads in the accent; the others stay in ink. */
+    --chart-lead: var(--primary);
+    --chart-quiet: color-mix(in oklab, var(--foreground) 58%, var(--background));
 }
 
 .dark {
@@ -219,6 +222,20 @@
   .app-sidebar [data-slot="sidebar-menu-button"] {
     @apply text-sm font-normal transition-colors;
     }
+  .app-sidebar :is([data-slot="sidebar-menu"], [data-slot="sidebar-menu-sub"]) {
+    @apply gap-0.5;
+    }
+  .app-sidebar [data-slot="sidebar-menu-button"]:active {
+    background-color: var(--sidebar-accent);
+    }
+  /* The list fades out at the bottom while there is more of it to scroll. */
+  .app-sidebar [data-slot="sidebar-content"] {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--more)), transparent);
+    animation: more-below linear;
+    animation-timeline: scroll(self);
+    animation-range: calc(100% - 1.5rem) 100%;
+    animation-fill-mode: both;
+    }
   [data-state="expanded"] .app-sidebar :is([data-slot="sidebar-menu-button"], .vem-sidebar-branch-row, .vem-sidebar-branch-disclosure) {
     height: 2.25rem;
     }
@@ -317,35 +334,49 @@
   .metric-tab[aria-pressed="true"] {
     color: var(--primary);
     }
+  /* Charts: a ruled scale, bars that stand on it and a tick for every slot. */
+  .usage {
+    @apply relative pt-5;
+    }
+  .usage-scale {
+    @apply absolute top-0 right-0 text-[11px] leading-4 text-muted-foreground tabular-nums;
+    }
   .usage-bars {
-    @apply relative mb-6 flex h-56 2xl:h-72;
+    @apply relative flex h-48 2xl:h-64;
+    background: linear-gradient(var(--grid), var(--grid)) top / 100% 1px no-repeat, linear-gradient(var(--grid), var(--grid)) center / 100% 1px no-repeat;
+    box-shadow: 0 1px 0 var(--border);
     }
   .usage-slot {
-    @apply relative flex h-full min-w-0 flex-1 flex-col-reverse gap-0.5 px-px transition-opacity duration-150 sm:px-[2px];
+    @apply relative h-full min-w-0 flex-1 overflow-hidden transition-opacity duration-150;
     }
-  .usage-slot::before {
-    @apply absolute inset-x-px inset-y-0 rounded-[4px] sm:inset-x-[2px];
-    content: "";
-    background: color-mix(in srgb, var(--track) 50%, transparent);
+  .usage-slot[data-active] {
+    background: color-mix(in srgb, var(--track) 55%, transparent);
     }
   .usage-slot span {
-    @apply relative min-h-1 w-full shrink-0 rounded-[4px];
-    background: linear-gradient(to top, color-mix(in srgb, var(--series) 25%, transparent), var(--series));
-    transition: height 500ms var(--ease);
+    @apply absolute inset-y-0 right-px left-px z-1 rounded-t-[2px];
+    background: var(--series);
+    transform: translateY(min(var(--offset), calc(100% - 3px)));
+    transition: transform 500ms var(--ease);
+    @starting-style {
+      transform: translateY(100%);
+      }
+    }
+  .usage-slot span[data-part="0"] {
+    box-shadow: 0 -1px 0 var(--background);
     }
   .usage-slot span[data-part="1"] {
-    background: color-mix(in srgb, var(--series) 35%, transparent);
+    @apply z-0;
+    background: color-mix(in oklab, var(--series) 40%, var(--background));
     }
   .usage-bars[data-inspecting] .usage-slot:not([data-active]) {
     @apply opacity-35;
     }
   .usage-level {
-    @apply pointer-events-none absolute inset-x-0 border-t border-dashed;
-    border-color: var(--series);
-    transition: bottom 150ms var(--ease);
+    @apply pointer-events-none absolute inset-x-0 z-2 border-t border-dashed;
+    border-color: color-mix(in srgb, var(--foreground) 45%, transparent);
     }
   .usage-level span {
-    @apply absolute bottom-1.5 rounded-md bg-foreground px-2 py-0.5 text-xs font-medium whitespace-nowrap text-background tabular-nums;
+    @apply absolute bottom-1 rounded-md bg-foreground px-2 py-0.5 text-xs font-medium whitespace-nowrap text-background tabular-nums;
     }
   .usage-level span[data-side="left"] {
     left: 0;
@@ -353,13 +384,27 @@
   .usage-level span[data-side="right"] {
     right: 0;
     }
+  .usage-ruler {
+    @apply mt-px h-1.5;
+    --tick: color-mix(in srgb, var(--foreground) 16%, transparent);
+    background-image: linear-gradient(to right, transparent calc(100% - 50% / var(--major) - 0.5px), var(--tick) 0 calc(100% - 50% / var(--major) + 0.5px), transparent 0), linear-gradient(to right, transparent calc(50% - 0.5px), var(--tick) 0 calc(50% + 0.5px), transparent 0);
+    background-position: right top;
+    background-size: calc(100% / var(--slots) * var(--major)) 100%, calc(100% / var(--slots)) 50%;
+    background-repeat: repeat-x;
+    }
+  .usage-axis {
+    @apply relative mt-1 flex h-4 justify-between text-[11px] leading-4 text-muted-foreground tabular-nums;
+    }
   .usage-time {
-    @apply pointer-events-none absolute top-full mt-1.5 -translate-x-1/2 text-xs whitespace-nowrap font-medium tabular-nums;
+    @apply pointer-events-none absolute top-0 -translate-x-1/2 font-medium whitespace-nowrap text-foreground;
     }
   .tick-gauge {
     @apply h-6;
     background: linear-gradient(to right, var(--primary) var(--share), var(--track) 0);
     mask: repeating-linear-gradient(to right, #000 0 3px, transparent 3px 7px);
+    }
+  .tick-gauge[data-full] {
+    --primary: var(--destructive);
     }
   @media (prefers-reduced-motion: reduce) {
     .usage-slot span {
@@ -558,38 +603,6 @@
   .dialog-window:is([data-starting-style], [data-ending-style]) {
     scale: 0.97;
     }
-  .theme-switch {
-    @apply relative mt-3 grid grid-cols-3 rounded-lg p-0.5;
-    background-color: var(--sidebar-accent);
-    }
-  .theme-switch::before {
-    @apply absolute inset-y-0.5 left-0.5 rounded-md bg-card shadow-xs;
-    content: "";
-    width: calc((100% - 0.25rem) / 3);
-    transform: translateX(calc(var(--active) * 100%));
-    transition: transform 200ms var(--ease);
-    }
-  .theme-switch label {
-    @apply relative grid h-7 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors;
-    }
-  .theme-switch label:is(:hover, :has(:checked)) {
-    color: var(--foreground);
-    }
-  .theme-switch label:has(:focus-visible) {
-    @apply ring-2 ring-ring/60;
-    }
-  [data-collapsible="icon"] .theme-switch {
-    @apply grid-cols-1;
-    }
-  [data-collapsible="icon"] .theme-switch::before {
-    @apply inset-x-0.5 top-0.5 bottom-auto h-7 w-auto;
-    transform: translateY(calc(var(--active) * 100%));
-    }
-  @media (prefers-reduced-motion: reduce) {
-    .theme-switch::before {
-      transition: none;
-      }
-    }
   .segmented-switch {
     @apply relative mt-3 grid rounded-lg p-0.5;
     grid-template-columns: repeat(var(--count, 3), minmax(0, 1fr));
@@ -614,8 +627,27 @@
   .segmented-short {
     display: none;
     }
+  /* Theme and language share one row at the foot of the sidebar. */
+  .sidebar-switches {
+    @apply mt-3 flex gap-2;
+    }
+  .sidebar-switches .segmented-switch {
+    @apply mt-0;
+    }
+  .sidebar-switches .segmented-switch:first-child {
+    flex: 3;
+    }
   .locale-switch {
-    @apply mt-2;
+    flex: 2;
+    }
+  .locale-switch .segmented-label {
+    display: none;
+    }
+  .locale-switch .segmented-short {
+    display: inline;
+    }
+  [data-collapsible="icon"] .sidebar-switches {
+    @apply flex-col;
     }
   [data-collapsible="icon"] .segmented-switch {
     grid-template-columns: 1fr;
@@ -634,6 +666,21 @@
     .segmented-switch::before {
       transition: none;
       }
+    }
+}
+
+@property --more {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes more-below {
+    from {
+        --more: 1.5rem;
+    }
+    to {
+        --more: 0px;
     }
 }
 
@@ -681,7 +728,7 @@
 
 @layer utilities {
   .small-charts .usage-bars {
-    @apply mb-5 h-20 lg:h-28;
+    @apply h-20 lg:h-28;
     }
 }
 
@@ -715,5 +762,103 @@
     }
   .key-option-info .info-button {
     @apply size-7;
+    }
+}
+/* Resource and settings screens */
+@layer components {
+  .data-table {
+    font-variant-numeric: tabular-nums;
+    }
+  .data-table tbody tr {
+    transition: background-color 150ms var(--ease), opacity 200ms var(--ease);
+    @starting-style {
+      opacity: 0;
+      }
+    }
+  @media (hover: hover) {
+    .data-table[data-reveal] td[data-actions] > * {
+      transition: opacity 150ms var(--ease);
+      }
+    .data-table[data-reveal] tbody tr:not(:hover, :focus-within) td[data-actions] > * {
+      opacity: 0;
+      }
+    }
+  .enter {
+    transition: opacity 200ms var(--ease), translate 200ms var(--ease);
+    @starting-style {
+      opacity: 0;
+      translate: 0 6px;
+      }
+    }
+  .ident {
+    @apply font-mono text-[13px];
+    }
+  .close-button {
+    @apply grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-lg text-muted-foreground outline-none transition-[background-color,color,transform] duration-150 hover:bg-(--hover) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-95 pointer-coarse:size-11;
+    }
+  .add-button:active {
+    scale: 0.98;
+    }
+  .used-link {
+    @apply -mx-2 flex min-h-8 items-center gap-2 rounded-lg px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
+    }
+  a.used-link:hover {
+    background-color: var(--hover);
+    }
+  .used-link .glyph {
+    @apply ml-auto text-(--faint) opacity-0 transition-opacity duration-150;
+    }
+  a.used-link:is(:hover, :focus-visible) .glyph {
+    opacity: 1;
+    }
+  @media (prefers-reduced-motion: reduce) {
+    .enter, .data-table tbody tr {
+      transition: none;
+      }
+    }
+}
+
+/* Shell and instance screens */
+@layer components {
+  .view-body > * {
+    transition: opacity 220ms var(--ease), translate 220ms var(--ease);
+    @starting-style {
+      opacity: 0;
+      translate: 0 6px;
+      }
+    }
+  button.row:active:not(:disabled) {
+    scale: 0.97;
+    }
+  /* A row of tabs that scrolls fades out where more of it waits. */
+  .tabs {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--more)), transparent);
+    animation: more-below linear;
+    animation-timeline: scroll(self inline);
+    animation-range: calc(100% - 1.5rem) 100%;
+    animation-fill-mode: both;
+    }
+  /* On narrow screens the name stays while the other columns slide under it. */
+  @media (max-width: 40rem) {
+    :where(.sticky-lead .data-table) tr {
+      background-color: var(--background);
+      }
+    .sticky-lead .data-table tbody tr[data-selected] {
+      background-color: color-mix(in srgb, var(--primary) 7%, var(--background));
+      }
+    .sticky-lead .data-table :is(th, td):nth-child(-n + 2) {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background-color: inherit;
+      }
+    .sticky-lead .data-table :is(th, td):nth-child(1) {
+      width: 2.5rem;
+      min-width: 2.5rem;
+      }
+    .sticky-lead .data-table :is(th, td):nth-child(2) {
+      left: 2.5rem;
+      box-shadow: 1px 0 0 var(--border);
+      }
     }
 }

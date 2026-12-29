@@ -290,7 +290,14 @@ export function Expiry({
 				onChange?.(toDate(next));
 			}}
 			values={[
-				...(current ? [{ value: current, label: formatDate(current) }] : []),
+				...(current
+					? [
+							{
+								value: current,
+								label: formatDate(current),
+							},
+						]
+					: []),
 				{ value: "", label: "Never" },
 				...lifetimes.map(([label]) => ({
 					value: label,
@@ -422,6 +429,7 @@ export function ListTab<T>({
 					rowKey={rowKey}
 					rowLabel={rowKey}
 					actions={actions}
+					reveal
 				/>
 			)}
 		</div>

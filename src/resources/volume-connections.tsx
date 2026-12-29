@@ -2,69 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { translate, useT } from "@/i18n";
+import { useT } from "@/i18n";
 import { message } from "@/instance/api";
-import { useLoad } from "@/instance/use-load";
-import { Checkbox, Copy, Dialog, Drawer } from "@/layout/controls";
+import { CheckedConnection } from "@/instance/connection-details";
+import { Checkbox, Dialog, Drawer } from "@/layout/controls";
 import { RebuildIcon } from "@/layout/icons";
 import { post } from "./editing/api.ts";
 import { Failure } from "./editing/ui.tsx";
 
-/** Incus answers a plain GET when the request lacks the protocol upgrade it expects. */
-const UPGRADE_REFUSAL = "Missing or invalid upgrade header";
-
-/** Checks that the endpoint is reachable and allowed without completing the upgrade. */
-async function probe(url: string, signal: AbortSignal): Promise<true> {
-	const response = await fetch(url, {
-		credentials: "include",
-		cache: "no-store",
-		signal,
-	});
-	if (response.ok) return true;
-	const body = await response.json().catch(() => undefined);
-	const reason =
-		body?.error ||
-		translate("Incus answered {status}.", { status: response.status });
-	if (reason === UPGRADE_REFUSAL) return true;
-	throw new Error(reason);
-}
-
-function ConnectionDetails({
-	url,
-	protocol,
-}: {
+interface ConnectionAction {
 	url: string;
-	protocol: "nbd" | "sftp";
-}) {
-	const t = useT();
-	const { error } = useLoad(url, (signal) => probe(url, signal));
-	const absolute =
-		typeof window === "undefined" ? url : `${window.location.origin}${url}`;
-	return (
-		<div className="space-y-4 text-sm">
-			{error && <Failure>{error}</Failure>}
-			<div>
-				<p className="text-[13px] text-muted-foreground">{t("Connection")}</p>
-				<div className="mt-1">
-					<Copy value={absolute} />
-				</div>
-			</div>
-			<div>
-				<p className="text-[13px] text-muted-foreground">
-					{t("Required header")}
-				</p>
-				<div className="mt-1">
-					<Copy value={t("Upgrade: {protocol}", { protocol: protocol })} />
-				</div>
-			</div>
-			<p className="text-[13px] text-muted-foreground">
-				{t("Incus upgrades this connection to")} {protocol.toUpperCase()}.
-			</p>
-		</div>
-	);
+	name: string;
+	/** The command that opens the same connection. */
+	command: string;
 }
 
-export function NbdAction({ url, name }: { url: string; name: string }) {
+export function NbdAction({ url, name, command }: ConnectionAction) {
 	const t = useT();
 	const [open, setOpen] = useState(false);
 	const [writable, setWritable] = useState(false);
@@ -88,7 +41,11 @@ export function NbdAction({ url, name }: { url: string; name: string }) {
 							checked={writable}
 							onChange={setWritable}
 						/>
-						<ConnectionDetails url={endpoint} protocol="nbd" />
+						<CheckedConnection
+							url={endpoint}
+							protocol="nbd"
+							command={writable ? `${command} --writable` : command}
+						/>
 					</div>
 				</Drawer>
 			)}
@@ -96,7 +53,7 @@ export function NbdAction({ url, name }: { url: string; name: string }) {
 	);
 }
 
-export function SftpAction({ url, name }: { url: string; name: string }) {
+export function SftpAction({ url, name, command }: ConnectionAction) {
 	const t = useT();
 	const [open, setOpen] = useState(false);
 	return (
@@ -110,7 +67,7 @@ export function SftpAction({ url, name }: { url: string; name: string }) {
 					open
 					onClose={() => setOpen(false)}
 				>
-					<ConnectionDetails url={url} protocol="sftp" />
+					<CheckedConnection url={url} protocol="sftp" command={command} />
 				</Drawer>
 			)}
 		</>
@@ -133,7 +90,7 @@ export function RebuildAction({
 	return (
 		<>
 			<button type="button" className="control" onClick={() => setOpen(true)}>
-				<RebuildIcon className="size-4 text-primary" />
+				<RebuildIcon className="size-4 text-muted-foreground" />
 				{t("Rebuild")}
 			</button>
 			{open && (

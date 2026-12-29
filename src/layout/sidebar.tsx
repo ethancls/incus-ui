@@ -241,9 +241,10 @@ function NewEntry() {
 		<SidebarMenuItem>
 			<SidebarMenuButton
 				role="link"
-				className="primary new-entry w-full text-primary-foreground! group-data-[collapsible=icon]:size-9! [&_svg]:text-primary-foreground!"
+				className="primary new-entry w-full justify-start! gap-0! px-2.5! text-primary-foreground! group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center! [&_svg]:text-primary-foreground!"
 				isActive={active}
 				aria-current={active ? "page" : undefined}
+				aria-label={t("New")}
 				tooltip={t("New")}
 				render={
 					<Link
@@ -265,6 +266,11 @@ function NewEntry() {
 			>
 				<PlusIcon />
 				<span className="group-data-[collapsible=icon]:hidden">{t("New")}</span>
+				<kbd
+					className="ml-auto grid size-5 place-items-center rounded-[5px] border border-white/35 font-sans text-[11px] leading-none group-data-[collapsible=icon]:hidden pointer-coarse:hidden"
+				>
+					N
+				</kbd>
 			</SidebarMenuButton>
 		</SidebarMenuItem>
 	);
@@ -276,7 +282,7 @@ export function UiSidebar() {
 	const clustered = useClustered();
 	return (
 		<Sidebar collapsible="icon" variant="inset" className="app-sidebar">
-			<SidebarHeader className="px-4 pt-5 pb-6 group-data-[collapsible=icon]:px-0">
+			<SidebarHeader className="px-4 pt-4 pb-3 group-data-[collapsible=icon]:px-0">
 				<div className="flex w-full items-center group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-4">
 					<img
 						src={logo}
@@ -299,7 +305,7 @@ export function UiSidebar() {
 			<SidebarSearch />
 			<SidebarContent>
 				{groups.map(({ label, items }, index) => (
-					<SidebarGroup key={label ?? "main"} className="not-first:pt-4">
+					<SidebarGroup key={label ?? "main"} className="not-first:pt-2">
 						{label && (
 							<SidebarGroupLabel className="font-normal">
 								{t(label)}

@@ -30,13 +30,14 @@ const leaseColumns: Column<Lease>[] = [
 		key: "address",
 		label: "Address",
 		value: (l) => l.address,
-		cell: (l) => <Copy value={l.address} />,
+		cell: (l) => <Copy mono value={l.address} />,
 	},
 	{
 		key: "mac",
 		label: "MAC",
 		value: (l) => l.hwaddr || undefined,
-		cell: (l) => (l.hwaddr ? <Copy value={l.hwaddr} /> : translate("None")),
+		cell: (l) =>
+			l.hwaddr ? <Copy mono value={l.hwaddr} /> : translate("None"),
 	},
 	{ key: "type", label: "Type", value: (l) => l.type },
 ];
@@ -91,13 +92,13 @@ function State({ url }: { url: string }) {
 	const fields = [
 		["State", data.state],
 		["Type", data.type],
-		["MAC", data.hwaddr && <Copy key="mac" value={data.hwaddr} />],
+		["MAC", data.hwaddr && <Copy mono key="mac" value={data.hwaddr} />],
 		["MTU", data.mtu],
 		[
 			"Addresses",
 			data.addresses?.map((a) => (
 				<span key={a.address} className="mr-3 inline-block">
-					<Copy value={`${a.address}/${a.netmask}`} />
+					<Copy mono value={`${a.address}/${a.netmask}`} />
 				</span>
 			)),
 		],
@@ -153,6 +154,7 @@ export function NetworkEditor({
 						content: (
 							<Definition<Pick<Network, "description" | "config">>
 								url={url}
+								partial
 								writable={["description", "config"]}
 								keys={keys}
 								onSaved={refresh}

@@ -61,6 +61,29 @@ const snapshotColumns: Column<Snapshot>[] = [
 	},
 ];
 
+function SnapshotSize({ url }: { url: string }) {
+	const t = useT();
+	const { data, error } = useLoad(url, async (signal) => {
+		const { metadata } = await request<{ usage?: { used?: number } }>(url, {
+			signal,
+		});
+		return metadata.usage?.used ?? null;
+	});
+	return (
+		<div>
+			<Label>{t("Size")}</Label>
+			<p className="break-words tabular-nums">
+				{error ??
+					(data === undefined
+						? t("Loading")
+						: data === null
+							? t("Not measured on this pool")
+							: formatBytes(data))}
+			</p>
+		</div>
+	);
+}
+
 function Snapshots({ url, volume }: { url: string; volume: string }) {
 	const t = useT();
 	const [base, query] = url.split("?");
@@ -69,8 +92,8 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 		snapshot: Snapshot;
 		refresh(): void;
 	}>();
-	const one = (snapshot: Snapshot) =>
-		`${base}/snapshots/${encodeURIComponent(short(snapshot))}?${query}`;
+	const one = (snapshot: Snapshot, sub = "") =>
+		`${base}/snapshots/${encodeURIComponent(short(snapshot))}${sub}?${query}`;
 	return (
 		<>
 			<Collection<Snapshot>
@@ -118,15 +141,19 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 				editor={(snapshot, refresh) => (
 					<Definition<Snapshot>
 						url={one(snapshot)}
+						partial
 						writable={["description", "expires_at"]}
 						config={false}
 						onSaved={refresh}
 					>
 						{(draft, change) => (
-							<Expiry
-								value={draft.expires_at}
-								onChange={(expires_at) => change({ expires_at })}
-							/>
+							<>
+								<Expiry
+									value={draft.expires_at}
+									onChange={(expires_at) => change({ expires_at })}
+								/>
+								<SnapshotSize url={one(snapshot, "/state")} />
+							</>
 						)}
 					</Definition>
 				)}
@@ -197,7 +224,7 @@ function Transfer({
 	return (
 		<>
 			<button type="button" className="control" onClick={() => setOpen(true)}>
-				<Icon className="size-4 text-primary" />
+				<Icon className="size-4 text-muted-foreground" />
 				{label}
 			</button>
 			{open && pools && projects && (
@@ -348,7 +375,13 @@ export function VolumeEditor({
 					<Transfer volume={volume} url={url} copy={false} done={moved} />
 					<Transfer volume={volume} url={url} copy done={moved} />
 					<RebuildAction url={sub("rebuild")} name={name} onDone={refresh} />
-					{content === "block" && <NbdAction url={sub("nbd")} name={name} />}
+					{content === "block" && (
+						<NbdAction
+							url={sub("nbd")}
+							name={name}
+							command={`incus storage volume nbd ${pool} ${name} --project ${project}`}
+						/>
+					)}
 				</div>
 			)}
 			<Tabs
@@ -358,6 +391,7 @@ export function VolumeEditor({
 						content: (
 							<Definition<Pick<Volume, "description" | "config">>
 								url={url}
+								partial={type === "custom"}
 								writable={["description", "config"]}
 								keys={keys.filter((key) => key.name !== "size")}
 								hidden={(key) => key === "size" || key.startsWith("volatile.")}
@@ -402,8 +436,15 @@ export function VolumeEditor({
 							content: (
 								<VolumeFiles
 									base={sub("files")}
-									sftp={sub("sftp")}
-									name={name}
+									sftp={{
+										// Incus finds the member itself and refuses another target here.
+										url: path(
+											["storage-pools", pool, "volumes", type, name, "sftp"],
+											{ project },
+										),
+										name,
+										command: `incus storage volume file mount ${pool} ${name} --project ${project}`,
+									}}
 								/>
 							),
 						},

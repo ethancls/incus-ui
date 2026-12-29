@@ -67,6 +67,7 @@ export function Groups({
 		<DataTable
 			label={t("Cluster groups")}
 			empty={<Empty>{t("No group yet")}</Empty>}
+			reveal
 			loading={loading}
 			rows={groups}
 			columns={columns(onOpen)}

@@ -127,8 +127,10 @@ function CreateSnapshot({ onDone }: { onDone(): void }) {
 				label={t("Expires")}
 				value={expires}
 				onChange={setExpires}
-				options={lifetimeOptions}
-				className="w-36!"
+				options={lifetimeOptions.map((option) =>
+					option.value ? option : { ...option, label: "Never expires" },
+				)}
+				className="w-44!"
 			/>
 			{instance.status === "Running" && instance.type === "virtual-machine" && (
 				<Checkbox

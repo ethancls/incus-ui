@@ -48,6 +48,6 @@ export const dateColumn = <T,>(
 	value: (row) => Date.parse(date(row)) || undefined,
 	cell: (row) => {
 		const time = Date.parse(date(row));
-		return muted(time > 0 ? formatDate(time) : "");
+		return muted(time > 0 ? formatDate(time, { dateStyle: "medium" }) : "");
 	},
 });

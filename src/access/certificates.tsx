@@ -100,10 +100,12 @@ function Identity({
 				<span className="truncate">{methodLine(server.auth_user_method)}</span>
 			</span>
 			{user && (
-				<span className="text-muted-foreground">
+				<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
 					{t("User")}
 					{isFingerprint(user) ? (
-						<Copy value={user}>{short(user)}</Copy>
+						<Copy mono value={user}>
+							{short(user)}
+						</Copy>
 					) : (
 						<span className="break-all">{user}</span>
 					)}
@@ -599,7 +601,9 @@ function certificateColumns(
 			label: "Fingerprint",
 			value: ({ fingerprint }) => fingerprint,
 			cell: ({ fingerprint }) => (
-				<Copy value={fingerprint}>{short(fingerprint)}</Copy>
+				<Copy mono value={fingerprint}>
+					{short(fingerprint)}
+				</Copy>
 			),
 		},
 		{
@@ -684,6 +688,7 @@ export function AccessPage() {
 					<DataTable
 						label={t("Certificates")}
 						loading={!data}
+						reveal
 						empty={
 							<Empty
 								icon={CertificateIcon}

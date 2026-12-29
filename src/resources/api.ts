@@ -66,6 +66,7 @@ export interface Volume {
 	description: string;
 	config: Record<string, string> | null;
 	created_at: string;
+	location?: string;
 	used_by: string[] | null;
 }
 
@@ -138,7 +139,7 @@ export async function readStoragePools(
 
 /** Incus lists volumes and buckets one pool at a time; a failing pool does not hide the others. */
 async function perPool<T>(
-	kind: "volumes" | "buckets",
+	kind: "volumes" | "volumes/custom" | "buckets",
 	scope: ResourceScope,
 	signal: AbortSignal,
 ): Promise<(T & { pool: string })[]> {
@@ -166,7 +167,7 @@ export const readVolumes = async (scope: ResourceScope, signal: AbortSignal) =>
 	);
 
 export const readIsos = async (scope: ResourceScope, signal: AbortSignal) =>
-	(await perPool<Volume>("volumes", scope, signal)).filter(
+	(await perPool<Volume>("volumes/custom", scope, signal)).filter(
 		(volume) => volume.content_type === "iso",
 	);
 

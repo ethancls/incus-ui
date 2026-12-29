@@ -45,6 +45,7 @@ export function ListTab<T>({
 						rowKey={rowKey}
 						rowLabel={rowKey}
 						actions={actions}
+						reveal
 						empty={
 							empty ?? (
 								<Empty icon={emptyIcon}>

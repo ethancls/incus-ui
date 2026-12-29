@@ -246,15 +246,17 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 									{config.member_config?.length ? (
 										<ul className="space-y-1">
 											{config.member_config.map((entry) => (
-												<li key={`${entry.entity}/${entry.name}/${entry.key}`}>
-													{entry.entity} {entry.name}: {entry.key}
+												<li
+													key={`${entry.entity}/${entry.name}/${entry.key}`}
+													title={entry.description}
+													className="ident"
+												>
+													<span className="text-muted-foreground">
+														{entry.entity} {entry.name}
+													</span>{" "}
+													{entry.key}
 													{entry.value &&
 														t(" = {value}", { value: entry.value })}
-													{entry.description && (
-														<span className="block text-muted-foreground">
-															{entry.description}
-														</span>
-													)}
 												</li>
 											))}
 										</ul>
@@ -289,6 +291,7 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 							rowKey={(member) => member.server_name}
 							rowLabel={(member) => member.server_name}
 							load={(member) => Math.max(cpu(member) ?? 0, memory(member) ?? 0)}
+							reveal
 							actions={(member) => {
 								const name = member.server_name;
 								const evacuated = member.status === "Evacuated";

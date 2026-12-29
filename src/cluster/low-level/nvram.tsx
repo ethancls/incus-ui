@@ -273,7 +273,7 @@ function NamespaceView({
 							onClick={() => setRemovingMany(chosen)}
 							className="row inline-flex h-9 items-center gap-2 px-3 text-sm"
 						>
-							<DeleteIcon className="size-4 text-primary" />
+							<DeleteIcon className="size-4 text-muted-foreground" />
 							{t("Delete")} {chosen.length}
 						</button>
 					)}

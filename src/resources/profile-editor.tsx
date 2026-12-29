@@ -35,6 +35,7 @@ export function ProfileEditor({
 			)}
 			<Definition<Pick<Profile, "description" | "config" | "devices">>
 				url={url}
+				partial
 				writable={["description", "config", "devices"]}
 				keys={keys}
 				hidden={(key) => key.startsWith("volatile.")}

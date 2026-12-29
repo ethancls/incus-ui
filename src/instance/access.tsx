@@ -21,7 +21,7 @@ const columns: Column<AccessEntry>[] = [
 		key: "identifier",
 		label: "Identifier",
 		value: (entry) => entry.identifier,
-		cell: (entry) => <Copy value={entry.identifier} />,
+		cell: (entry) => <Copy mono value={entry.identifier} />,
 	},
 	{ key: "provider", label: "Provider", value: (entry) => entry.provider },
 	{ key: "role", label: "Role", value: (entry) => entry.role },

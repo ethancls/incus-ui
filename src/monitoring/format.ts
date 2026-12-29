@@ -15,7 +15,6 @@ export function formatBytes(value: number | undefined): string {
 	}
 	const digits = unit === 0 || amount >= 100 ? 0 : 1;
 	return `${formatNumber(amount, {
-		minimumFractionDigits: digits,
 		maximumFractionDigits: digits,
 	})} ${translate(UNITS[unit] ?? "B")}`;
 }

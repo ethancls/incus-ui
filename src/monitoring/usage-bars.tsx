@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useEffect, useRef, useState } from "react";
 import { formatTime } from "@/i18n";
 
 export interface Bar {
@@ -16,6 +17,8 @@ export interface TimeRange {
 	/** Length of one bar. */
 	width: number;
 	count: number;
+	/** Bars between two long ticks of the ruler. */
+	major: number;
 }
 
 const MINUTE_MS = 60_000;
@@ -25,18 +28,21 @@ export const timeRanges = [
 		title: "Last 5 minutes",
 		width: 10_000,
 		count: 30,
+		major: 6,
 	},
 	{
 		label: "1 h",
 		title: "Last hour",
 		width: 2 * MINUTE_MS,
 		count: 30,
+		major: 5,
 	},
 	{
 		label: "24 h",
 		title: "Last 24 hours",
 		width: 30 * MINUTE_MS,
 		count: 48,
+		major: 12,
 	},
 ] as const satisfies readonly TimeRange[];
 
@@ -77,13 +83,61 @@ export function toBars(
 const sum = (bar: Bar | undefined) =>
 	bar?.values.reduce((total, value) => total + value, 0) ?? 0;
 
+/** The next round figure above a value, in the unit it is read in. */
+export function ceiling(value: number, binary: boolean) {
+	const unit = binary
+		? 1024 ** Math.floor(Math.log(value) / Math.log(1024))
+		: 10 ** Math.floor(Math.log10(value));
+	const steps = binary
+		? [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
+		: [1, 2, 5, 10];
+	return unit * (steps.find((step) => step * unit >= value) ?? 1024);
+}
+
+/** A figure that runs to its new value instead of jumping. */
+export function Tween({
+	value,
+	format,
+}: {
+	value: number | undefined;
+	format(value: number | undefined): string;
+}) {
+	const [shown, setShown] = useState(value);
+	const last = useRef(value);
+	useEffect(() => {
+		const from = last.current;
+		if (
+			from === undefined ||
+			value === undefined ||
+			from === value ||
+			window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+		) {
+			last.current = value;
+			setShown(value);
+			return;
+		}
+		const began = performance.now();
+		let frame = requestAnimationFrame(function step(now) {
+			const passed = Math.min(1, Math.max(0, (now - began) / 400));
+			last.current =
+				passed === 1 ? value : from + (value - from) * (1 - (1 - passed) ** 3);
+			setShown(last.current);
+			if (passed < 1) frame = requestAnimationFrame(step);
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [value]);
+	return format(value === undefined ? undefined : (shown ?? value));
+}
+
 export function UsageBars({
 	label,
 	bars,
 	range,
 	color,
 	minimumTop,
+	binary = false,
 	format,
+	formatScale,
 	active,
 	onActive,
 }: {
@@ -93,44 +147,68 @@ export function UsageBars({
 	color: string;
 	/** Keeps idle noise from filling the chart. */
 	minimumTop: number;
+	/** The scale steps by 1024, for bytes. */
+	binary?: boolean;
 	format(values: number[]): string;
+	/** Writes the figure at the top of the scale. */
+	formatScale(value: number): string;
 	/** Bar being inspected; share it to inspect several charts at once. */
 	active?: number;
 	onActive(index: number | undefined): void;
 }) {
-	const top = Math.max(minimumTop, ...bars.map(sum)) * 1.12;
+	const top = ceiling(Math.max(minimumTop, ...bars.map(sum)), binary);
 	const inspected = active === undefined ? undefined : bars[active];
 	const center = (((active ?? 0) + 0.5) / bars.length) * 100;
+	const measured = bars.findIndex((bar) => bar);
+	const first =
+		measured < 0
+			? undefined
+			: (bars[measured]?.time ?? 0) - measured * range.width;
 	return (
-		<div
-			role="img"
-			aria-label={label}
-			className="usage-bars"
-			style={{ "--series": color } as React.CSSProperties}
-			data-inspecting={inspected ? "" : undefined}
-			onPointerLeave={() => onActive(undefined)}
-		>
-			{bars.map((bar, index) => (
-				<div
-					// biome-ignore lint/suspicious/noArrayIndexKey: A slot is its position.
-					key={index}
-					className="usage-slot"
-					data-active={inspected && active === index ? "" : undefined}
-					onPointerEnter={() => onActive(bar ? index : undefined)}
-				>
-					{bar?.values.map((value, part) => (
-						<span
-							// biome-ignore lint/suspicious/noArrayIndexKey: Parts keep their order.
-							key={part}
-							data-part={part}
-							hidden={value === 0}
-							style={{ height: `${(value / top) * 100}%` }}
-						/>
-					))}
-				</div>
-			))}
-			{inspected && (
-				<>
+		<div className="usage" style={{ "--series": color } as React.CSSProperties}>
+			<span aria-hidden="true" className="usage-scale">
+				{formatScale(top)}
+			</span>
+			<div
+				role="img"
+				aria-label={label}
+				className="usage-bars"
+				data-inspecting={inspected ? "" : undefined}
+				onPointerLeave={(event) => {
+					// A tap keeps its reading until another place is tapped.
+					if (event.pointerType !== "touch") onActive(undefined);
+				}}
+			>
+				{bars.map((bar, index) => {
+					let stacked = 0;
+					return (
+						<div
+							// biome-ignore lint/suspicious/noArrayIndexKey: A slot is its position.
+							key={index}
+							className="usage-slot"
+							data-active={inspected && active === index ? "" : undefined}
+							onPointerEnter={() => onActive(bar ? index : undefined)}
+						>
+							{bar?.values.map((value, part) => {
+								stacked += value;
+								return (
+									<span
+										// biome-ignore lint/suspicious/noArrayIndexKey: Parts keep their order.
+										key={part}
+										data-part={part}
+										hidden={value === 0}
+										style={
+											{
+												"--offset": `${(1 - stacked / top) * 100}%`,
+											} as React.CSSProperties
+										}
+									/>
+								);
+							})}
+						</div>
+					);
+				})}
+				{inspected && (
 					<div
 						className="usage-level"
 						style={{ bottom: `${(sum(inspected) / top) * 100}%` }}
@@ -139,14 +217,40 @@ export function UsageBars({
 							{format(inspected.values)}
 						</span>
 					</div>
+				)}
+			</div>
+			<div
+				aria-hidden="true"
+				className="usage-ruler"
+				style={
+					{
+						"--slots": bars.length,
+						"--major": range.major,
+					} as React.CSSProperties
+				}
+			/>
+			<div aria-hidden="true" className="usage-axis">
+				{inspected ? (
 					<span
 						className="usage-time"
-						style={{ left: `clamp(2.5rem, ${center}%, calc(100% - 2.5rem))` }}
+						style={{ left: `clamp(2.25rem, ${center}%, calc(100% - 2.25rem))` }}
 					>
 						{formatSlot(inspected.time, range.width)}
 					</span>
-				</>
-			)}
+				) : (
+					first !== undefined && (
+						<>
+							<span>{formatSlot(first, range.width)}</span>
+							<span>
+								{formatSlot(
+									first + (bars.length - 1) * range.width,
+									range.width,
+								)}
+							</span>
+						</>
+					)
+				)}
+			</div>
 		</div>
 	);
 }

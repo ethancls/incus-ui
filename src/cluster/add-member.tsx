@@ -12,7 +12,7 @@ function Command({ label, value }: { label: string; value: string }) {
 	return (
 		<Labelled label={label}>
 			<div className="max-h-32 overflow-y-auto font-mono text-[13px]">
-				<Copy value={value} />
+				<Copy mono value={value} />
 			</div>
 		</Labelled>
 	);

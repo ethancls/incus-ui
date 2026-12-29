@@ -8,7 +8,7 @@ import { usePast } from "@/activity/past";
 import { useT } from "@/i18n";
 import { Glyph, Hint } from "@/layout/controls";
 import { Ring } from "@/layout/data-table";
-import { ContainersIcon, MachineIcon } from "@/layout/icons";
+import { ContainersIcon, InstancesIcon, MachineIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { usePreference } from "@/layout/preferences";
 import { formatBytes, formatPercent, formatRate } from "./format.ts";
@@ -24,14 +24,15 @@ import {
 	useMonitor,
 } from "./monitor.ts";
 import { Empty, LoadError, RefreshButton, statusTone } from "./panels.tsx";
-import { timeRanges, toBars, UsageBars } from "./usage-bars.tsx";
+import { Tween, timeRanges, toBars, UsageBars } from "./usage-bars.tsx";
 
 type Measured = Pick<MinuteAverage, "cpu" | "memory" | "received" | "sent">;
 
 const metrics = [
 	{
 		key: "cpu",
-		color: "var(--primary)",
+		color: "var(--chart-lead)",
+		binary: false,
 		title: "Processor",
 		read: ({ cpu }: Measured) => [cpu],
 		format: formatPercent,
@@ -39,7 +40,8 @@ const metrics = [
 	},
 	{
 		key: "memory",
-		color: "var(--series-2)",
+		color: "var(--chart-quiet)",
+		binary: true,
 		title: "Memory",
 		read: ({ memory }: Measured) => [memory],
 		format: formatBytes,
@@ -47,7 +49,8 @@ const metrics = [
 	},
 	{
 		key: "network",
-		color: "var(--positive)",
+		color: "var(--chart-quiet)",
+		binary: true,
 		title: "Network",
 		read: ({ received, sent }: Measured) => [received, sent],
 		format: formatRate,
@@ -185,7 +188,7 @@ export function Overview() {
 						aria-label={t("Usage")}
 						className={`grid grid-cols-3 gap-y-6 ${wide ? "gap-x-10" : "gap-x-4"}`}
 					>
-						{charts.map(({ key, title, format, value, color }) => {
+						{charts.map(({ key, title, format, value }) => {
 							const Heading = wide ? "div" : "button";
 							return (
 								<Heading
@@ -196,18 +199,17 @@ export function Overview() {
 										onClick: () => setSelected(key),
 									})}
 									className={wide ? "min-w-0" : "metric-tab min-w-0"}
-									style={{ "--series": color } as React.CSSProperties}
 								>
 									<span className="block text-[13px]">{t(title)}</span>
 									<span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
 										<span className="text-xl leading-9 font-medium tracking-tight whitespace-nowrap sm:text-[28px]">
 											{latest ? (
-												format(value)
+												<Tween value={value} format={format} />
 											) : (
 												<Skeleton className="inline-block h-6 w-20" />
 											)}
 										</span>
-										<span className="text-[13px] text-(--faint)">
+										<span className="text-[13px] text-muted-foreground">
 											{notes[key]}
 										</span>
 									</span>
@@ -228,6 +230,8 @@ export function Overview() {
 										bars={chart.bars}
 										color={chart.color}
 										minimumTop={chart.minimumTop}
+										binary={chart.binary}
+										formatScale={format}
 										range={range}
 										format={(values) =>
 											values.length > 1
@@ -244,7 +248,7 @@ export function Overview() {
 							))}
 					</section>
 					<fieldset
-						className={`flex justify-end gap-1 ${wide ? "absolute -top-1 right-0 z-1" : "mt-4"}`}
+						className={`flex justify-end gap-1 ${wide ? "absolute -top-1 right-0 z-1" : "mt-3"}`}
 					>
 						<legend className="sr-only">{t("Time range")}</legend>
 						{timeRanges.map((option) => (
@@ -278,7 +282,31 @@ export function Overview() {
 						}
 					>
 						{!instances && !error && <Lines />}
-						{instances?.length === 0 && <Empty>{t("No instances yet")}</Empty>}
+						{instances?.length === 0 && (
+							<Empty
+								icon={InstancesIcon}
+								action={
+									<Link
+										to="/new/$kind"
+										params={{ kind: "instance" }}
+										className="control"
+									>
+										{t("New instance")}
+									</Link>
+								}
+							>
+								{t("No instances yet")}
+							</Empty>
+						)}
+						{!!instances?.length && (
+							<div
+								aria-hidden="true"
+								className="-mx-3 grid grid-cols-[1rem_minmax(0,1fr)_3.75rem_3.75rem_2.25rem] sm:grid-cols-[1rem_minmax(0,1fr)_4.5rem_4.5rem_2.25rem] gap-3 px-3 pb-1 text-xs text-muted-foreground"
+							>
+								<span className="col-start-3 truncate">{t("Processor")}</span>
+								<span className="truncate">{t("Memory")}</span>
+							</div>
+						)}
 						<ul className="striped -mx-3">
 							{busiest.slice(0, 6).map((instance) => {
 								const key = instanceKey(instance);
@@ -288,7 +316,7 @@ export function Overview() {
 								return (
 									<li
 										key={key}
-										className="grid h-12 rounded-lg px-3 transition-colors duration-150 grid-cols-[1rem_minmax(0,1fr)_4rem_4rem_2rem] items-center gap-3 text-sm"
+										className="grid h-12 grid-cols-[1rem_minmax(0,1fr)_3.75rem_3.75rem_2.25rem] sm:grid-cols-[1rem_minmax(0,1fr)_4.5rem_4.5rem_2.25rem] items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-150"
 									>
 										<Icon
 											className={`size-4 transition-colors duration-300 ${statusTone(instance.status)}`}
@@ -316,7 +344,7 @@ export function Overview() {
 											)}
 										</span>
 										<Hint text={t("Processor")}>
-											<span>
+											<span className="flex items-center">
 												<Ring label={t("Processor")} value={usage?.cpuLoad} />
 											</span>
 										</Hint>
@@ -325,10 +353,10 @@ export function Overview() {
 												memory: formatBytes(usage?.memory),
 											})}
 										>
-											<span>
+											<span className="flex items-center">
 												<Ring
 													label={t("Memory")}
-													color="var(--series-2)"
+													color="var(--chart-quiet)"
 													value={usage?.memoryLoad}
 												/>
 											</span>
@@ -362,6 +390,11 @@ export function Overview() {
 									<div
 										aria-hidden="true"
 										className="tick-gauge"
+										data-full={
+											used !== undefined && total && used / total >= 0.9
+												? ""
+												: undefined
+										}
 										style={
 											{
 												"--share": `${used !== undefined && total ? (used / total) * 100 : 0}%`,

@@ -71,3 +71,22 @@ export function ShortcutButton({
 		</Tooltip>
 	);
 }
+
+/** Saves a form with Command or Control and S, as its Save button would. */
+export function useSaveShortcut(
+	form: { current: HTMLFormElement | null },
+	dirty: boolean,
+) {
+	useShortcut("mod+s", () => {
+		if (dirty) form.current?.requestSubmit();
+	});
+}
+
+/** The keycap shown beside a Save button on devices with a keyboard. */
+export function SaveKeys() {
+	return (
+		<kbd className="mr-auto hidden items-center self-center font-sans text-[12px] text-muted-foreground pointer-fine:flex">
+			{mac() ? "⌘ S" : "Ctrl S"}
+		</kbd>
+	);
+}

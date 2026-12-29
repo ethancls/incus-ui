@@ -80,7 +80,7 @@ export function ActionButton({
 					setBusy(false);
 				}}
 			>
-				{Icon && <Icon className="size-4 text-primary" />}
+				{Icon && <Icon className="size-4 text-muted-foreground" />}
 				<span className={busy ? "animate-pulse" : ""}>{children}</span>
 			</button>
 			{error && (
@@ -263,8 +263,11 @@ export function ConfigEditor({
 					(other) => other.id !== row.id && other.key.trim() === row.key.trim(),
 				);
 				return (
-					<div key={row.id} className="group/pair flex items-start gap-2">
-						<div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+					<div
+						key={row.id}
+						className="enter group/pair flex items-start gap-2 max-sm:not-first-of-type:pt-2"
+					>
+						<div className="grid min-w-0 flex-1 gap-1 sm:grid-cols-2 sm:gap-2">
 							<div className="flex min-w-0 items-center gap-1">
 								<KeyInput
 									value={row.key}
@@ -278,10 +281,14 @@ export function ConfigEditor({
 									invalid={twice && !!row.key}
 									onChange={(key) => edit({ key })}
 								/>
-								{known && (
-									<Info about={known.name} page={known.page}>
-										<KeyInfoDetails info={known} />
-									</Info>
+								{keys.length > 0 && (
+									<span className="flex w-5 shrink-0 justify-center">
+										{known && (
+											<Info about={known.name} page={known.page}>
+												<KeyInfoDetails info={known} />
+											</Info>
+										)}
+									</span>
 								)}
 							</div>
 							<textarea

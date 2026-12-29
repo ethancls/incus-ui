@@ -312,7 +312,7 @@ function EntryLink({
 				to="/instances/$project/$name"
 				params={entry.instance}
 				title={entry.title}
-				className="item-link"
+				className="used-link"
 				onClick={onNavigate}
 			>
 				<EntryName entry={entry} />
@@ -326,14 +326,18 @@ function EntryLink({
 				params={{ _splat: entry.page }}
 				search={(entry.search ?? {}) as never}
 				title={entry.title}
-				className="item-link"
+				className="used-link"
 				onClick={onNavigate}
 			>
 				<EntryName entry={entry} />
 				<Glyph name="open" />
 			</Link>
 		);
-	return <EntryName entry={entry} />;
+	return (
+		<span className="used-link">
+			<EntryName entry={entry} />
+		</span>
+	);
 }
 
 /** Incus used_by entries grouped by object type, each entry linking to its page. */
@@ -356,7 +360,7 @@ export function UsedByList({
 						<span>{t(label)}</span>
 						<span className="tabular-nums">{entries.length}</span>
 					</h4>
-					<ul className="mt-1.5 space-y-1.5 pl-6">
+					<ul className="mt-1 pl-6">
 						{entries.map((entry) => (
 							<li key={entry.path}>
 								<EntryLink entry={entry} onNavigate={onNavigate} />

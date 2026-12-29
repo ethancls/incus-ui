@@ -4,7 +4,6 @@
 import { useState } from "react";
 import { useT } from "@/i18n";
 import { Checkbox, Info } from "@/layout/controls";
-import { create, path } from "./api.ts";
 import { compact, useLead, useNetworks } from "./common.ts";
 import {
 	Advanced,
@@ -15,6 +14,7 @@ import {
 	NumberInput,
 	useProject,
 } from "./form.tsx";
+import { createOnMembers } from "./members.ts";
 
 const types = ["bridge", "macvlan", "physical", "sriov", "ovn"] as const;
 type NetworkType = (typeof types)[number];
@@ -91,8 +91,8 @@ export function NetworkForm() {
 					throw new Error(t("Choose a parent interface."));
 				if (type === "ovn" && !uplink)
 					throw new Error(t("Choose an uplink network."));
-				await create(
-					path(["networks"], { project }),
+				await createOnMembers(
+					"networks",
 					{
 						name,
 						type,
@@ -109,6 +109,7 @@ export function NetworkForm() {
 						}),
 					},
 					report,
+					{ project },
 				);
 				return () => lead(project, "networks", { network: name });
 			}}

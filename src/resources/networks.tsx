@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { statusLabel, translate, useT } from "@/i18n";
+import { translate, useT } from "@/i18n";
+import { Copy } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { Status } from "@/monitoring/panels";
 import { deleteNetwork, type Network, readNetworks } from "./api.ts";
@@ -27,15 +28,22 @@ const columns: Column<Network>[] = [
 		label: "Managed",
 		value: (network) => (network.managed ? translate("Yes") : translate("No")),
 	},
-	{ key: "ipv4", label: "IPv4", value: (n) => address(n, "ipv4") },
-	{ key: "ipv6", label: "IPv6", value: (n) => address(n, "ipv6") },
+	...(["ipv4", "ipv6"] as const).map((family) => ({
+		key: family,
+		label: family === "ipv4" ? "IPv4" : "IPv6",
+		value: (n: Network) => address(n, family),
+		cell: (n: Network) => {
+			const value = address(n, family);
+			return value ? <Copy mono value={value} /> : translate("None");
+		},
+	})),
 	projectColumn(),
 	usedColumn(),
 	{
 		key: "state",
 		label: "State",
 		value: (n) => n.status || undefined,
-		cell: (n) => statusLabel(n.status ?? ""),
+		cell: (n) => (n.status ? <Status status={n.status} /> : translate("None")),
 	},
 ];
 

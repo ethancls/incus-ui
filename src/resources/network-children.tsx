@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { statusLabel, translate, useT } from "@/i18n";
+import { translate, useT } from "@/i18n";
 import { useLoad } from "@/instance/use-load";
 import type { Column } from "@/layout/data-table";
 import { request } from "@/monitoring/api";
+import { Status } from "@/monitoring/panels";
 import type { Config } from "./editing/api.ts";
 import { Collection } from "./editing/collection.tsx";
 import { Definition } from "./editing/definition.tsx";
@@ -190,6 +191,7 @@ export function Forwards({ url }: { url: string }) {
 			editor={(row, refresh) => (
 				<Definition<Forward>
 					url={`${base}/${encodeURIComponent(row.listen_address)}?${query}`}
+					partial
 					writable={["description", "config", "ports"]}
 					keys={keys}
 					onSaved={refresh}
@@ -242,6 +244,7 @@ export function Balancers({ url }: { url: string }) {
 								content: (
 									<Definition<Balancer>
 										url={one}
+										partial
 										writable={["description", "config", "backends", "ports"]}
 										keys={keys}
 										onSaved={refresh}
@@ -295,7 +298,7 @@ const peerColumns: Column<Peer>[] = [
 		key: "status",
 		label: "Status",
 		value: (p) => p.status || undefined,
-		cell: (p) => statusLabel(p.status ?? ""),
+		cell: (p) => (p.status ? <Status status={p.status} /> : translate("None")),
 	},
 ];
 

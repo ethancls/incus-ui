@@ -150,9 +150,7 @@ function MemberForm({
 					className="input"
 				/>
 			</Field>
-			<div className="font-mono text-[13px]">
-				<Copy value={source.url} />
-			</div>
+			<Copy mono value={source.url} />
 			<Field label={t("Description")}>
 				<input
 					name="description"

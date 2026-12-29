@@ -64,11 +64,19 @@ const columns: Column<Project>[] = [
 ];
 
 const sizes = new Set(["memory", "disk"]);
+const resourceNames: Record<string, string> = {
+	containers: "Containers",
+	cpu: "Processor",
+	disk: "Disk",
+	instances: "Instances",
+	memory: "Memory",
+	networks: "Networks",
+	processes: "Processes",
+	"virtual-machines": "Virtual machines",
+};
 const label = (name: string) =>
-	name
-		.split(/[-_]/)
-		.map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-		.join(" ");
+	resourceNames[name] ??
+	name.charAt(0).toUpperCase() + name.slice(1).replace(/[-_]/g, " ");
 
 function State({ url }: { url: string }) {
 	const t = useT();
@@ -89,7 +97,7 @@ function State({ url }: { url: string }) {
 	const shown = (name: string, value: number) =>
 		sizes.has(name) ? formatBytes(value) : formatNumber(value);
 	const cols: Column<(typeof rows)[number]>[] = [
-		{ key: "name", label: "Resource", value: (row) => label(row.name) },
+		{ key: "name", label: "Resource", value: (row) => t(label(row.name)) },
 		{
 			key: "usage",
 			label: "Used",
@@ -150,7 +158,7 @@ const accessColumns: Column<AccessEntry>[] = [
 		key: "identifier",
 		label: "Identifier",
 		value: (entry) => entry.identifier,
-		cell: (entry) => <Copy value={entry.identifier} />,
+		cell: (entry) => <Copy mono value={entry.identifier} />,
 	},
 	{ key: "provider", label: "Provider", value: (entry) => entry.provider },
 	{ key: "role", label: "Role", value: (entry) => entry.role },
@@ -212,6 +220,7 @@ export function ProjectsPage() {
 									content: (
 										<Definition<Project>
 											url={url}
+											partial
 											writable={["description", "config"]}
 											keys={keys}
 										/>

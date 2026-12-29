@@ -68,7 +68,11 @@ const columns: Column<ImageAlias>[] = [
 		key: "target",
 		label: "Target",
 		value: (alias) => alias.target,
-		cell: (alias) => <Copy value={alias.target}>{short(alias.target)}</Copy>,
+		cell: (alias) => (
+			<Copy mono value={alias.target}>
+				{short(alias.target)}
+			</Copy>
+		),
 	},
 	{
 		key: "type",
@@ -208,7 +212,7 @@ export function ImageAliasesPage({ tabs }: { tabs: ReactNode }) {
 			details={(alias) => [
 				["Name", alias.name],
 				["Description", alias.description || ""],
-				["Target", <Copy key="target" value={alias.target} />],
+				["Target", <Copy mono key="target" value={alias.target} />],
 				[
 					"Type",
 					alias.type === "virtual-machine"

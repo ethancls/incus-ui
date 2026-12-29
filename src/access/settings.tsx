@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Skeleton } from "@hyecompany/vem-ui";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Info, Select, type SelectOption } from "@/layout/controls";
 import { PageHeader } from "@/layout/page-header";
+import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import { readServerSettings, type ServerState, saveServerConfig } from "./api";
@@ -231,6 +232,8 @@ function SettingsForm({
 			saved["authorization.openfga.api.token"],
 	);
 	const scriptletOn = Boolean(saved["authorization.scriptlet"]);
+	const form = useRef<HTMLFormElement>(null);
+	useSaveShortcut(form, dirty && !busy);
 	const submit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (!dirty || busy) return;
@@ -272,7 +275,7 @@ function SettingsForm({
 		setDraft(Object.fromEntries(allKeys.map((key) => [key, saved[key] ?? ""])));
 	return (
 		<>
-			<form className="space-y-8 px-3 pb-4" onSubmit={submit}>
+			<form ref={form} className="space-y-8 px-3 pb-4" onSubmit={submit}>
 				<section className="space-y-4">
 					<div className="flex items-center gap-3">
 						<h2 className="text-sm font-medium">{t("OpenID Connect")}</h2>
@@ -398,7 +401,8 @@ function SettingsForm({
 					</div>
 				)}
 				{dirty && (
-					<div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background py-3">
+					<div className="enter sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background py-3">
+						<SaveKeys />
 						<button type="button" className="control" onClick={discard}>
 							{t("Discard")}
 						</button>

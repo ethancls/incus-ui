@@ -161,7 +161,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 					{summary.map(([label, value]) => (
 						<div key={label} className="flex justify-between gap-3">
 							<dt className="text-muted-foreground">{t(label)}</dt>
-							<dd className="min-w-0 truncate text-right">
+							<dd className="min-w-0 truncate text-right tabular-nums">
 								{value || t("None")}
 							</dd>
 						</div>

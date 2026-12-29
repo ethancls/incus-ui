@@ -1,111 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { type ReactNode, useState } from "react";
-import { translate, useT } from "@/i18n";
+import { useState } from "react";
+import { useT } from "@/i18n";
 import { Copy, Drawer, Hint } from "@/layout/controls";
 import { CheckIcon, TransmissionIcon } from "@/layout/icons";
+import { type InstanceDetail, type InstanceId, instancePath } from "./api.ts";
 import {
-	type InstanceDetail,
-	type InstanceId,
-	instancePath,
-	message,
-} from "./api.ts";
-import { Failure, Field, Lines } from "./ui.tsx";
+	ask,
+	CheckedConnection,
+	ConnectionDetails,
+	Detail,
+	Outcome,
+} from "./connection-details.tsx";
+import { Field } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
-
-/** Incus answers a plain request when the protocol upgrade header is missing. */
-const UPGRADE_REFUSAL = "Missing or invalid upgrade header";
-
-async function probe(
-	url: string,
-	init: RequestInit,
-	signal: AbortSignal,
-): Promise<true> {
-	const response = await fetch(url, {
-		credentials: "include",
-		cache: "no-store",
-		...init,
-		signal,
-	});
-	if (response.ok) return true;
-	const body = await response.json().catch(() => undefined);
-	const reason =
-		body?.error ||
-		translate("Incus answered {status}.", { status: response.status });
-	if (reason === UPGRADE_REFUSAL) return true;
-	throw new Error(reason);
-}
-
-const absolute = (url: string) =>
-	typeof window === "undefined" ? url : `${window.location.origin}${url}`;
-
-export function ConnectionDetails({
-	url,
-	protocol,
-	body,
-	children,
-}: {
-	url: string;
-	protocol: "nbd" | "sftp" | "tcp";
-	body?: unknown;
-	children?: ReactNode;
-}) {
-	const t = useT();
-	const { data, error } = useLoad(url, (signal) =>
-		probe(
-			url,
-			body === undefined
-				? {}
-				: {
-						method: "POST",
-						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify(body),
-					},
-			signal,
-		),
-	);
-	return (
-		<div className="space-y-4 text-sm">
-			{error && <Failure>{error}</Failure>}
-			{data === undefined && !error && <Lines />}
-			{data && (
-				<>
-					<div>
-						<p className="text-[13px] text-muted-foreground">
-							{t("Connection")}
-						</p>
-						<div className="mt-1">
-							<Copy value={absolute(url)} />
-						</div>
-					</div>
-					<div>
-						<p className="text-[13px] text-muted-foreground">
-							{t("Required header")}
-						</p>
-						<div className="mt-1">
-							<Copy value={t("Upgrade: {protocol}", { protocol: protocol })} />
-						</div>
-					</div>
-					{body !== undefined && (
-						<div>
-							<p className="text-[13px] text-muted-foreground">
-								{t("Request body")}
-							</p>
-							<div className="mt-1">
-								<Copy value={JSON.stringify(body)} />
-							</div>
-						</div>
-					)}
-					{children}
-					<p className="text-[13px] text-muted-foreground">
-						{t("Incus upgrades this connection to")} {protocol.toUpperCase()}.
-					</p>
-				</>
-			)}
-		</div>
-	);
-}
 
 export function SftpConnectionButton({ instance }: { instance: InstanceId }) {
 	const t = useT();
@@ -128,9 +37,10 @@ export function SftpConnectionButton({ instance }: { instance: InstanceId }) {
 				open={open}
 				onClose={() => setOpen(false)}
 			>
-				<ConnectionDetails
+				<CheckedConnection
 					url={instancePath(instance, "/sftp")}
 					protocol="sftp"
+					command={`incus file mount ${instance.name} --project ${instance.project}`}
 				/>
 			</Drawer>
 		</>
@@ -150,18 +60,19 @@ export function NbdConnection({ instance }: { instance: InstanceDetail }) {
 					{t("Only available while the virtual machine is running.")}
 				</p>
 			)}
-			<ConnectionDetails url={instancePath(instance, "/nbd")} protocol="nbd">
+			<CheckedConnection
+				url={instancePath(instance, "/nbd")}
+				protocol="nbd"
+				command={`incus low-level nbd ${instance.name} --project ${instance.project}`}
+			>
 				{disks.length > 0 && (
-					<div>
-						<p className="text-[13px] text-muted-foreground">{t("Exports")}</p>
-						<div className="mt-1 flex flex-wrap gap-2">
-							{disks.map((name) => (
-								<Copy key={name} value={name} />
-							))}
-						</div>
-					</div>
+					<Detail label={t("Exports")}>
+						{disks.map((name) => (
+							<Copy key={name} value={name} />
+						))}
+					</Detail>
 				)}
-			</ConnectionDetails>
+			</CheckedConnection>
 		</div>
 	);
 }
@@ -182,25 +93,18 @@ export function PortForwardDrawer({
 	const [failure, setFailure] = useState<string>();
 	const result = useLoad(
 		attempt ? `${url}:${attempt.address}:${attempt.port}` : "idle",
-		async (signal) => {
-			if (!attempt) return undefined;
-			return probe(
-				url,
-				{
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify(attempt),
-				},
-				signal,
-			);
-		},
+		async (signal) => (attempt ? ask(url, attempt, signal) : undefined),
 	);
-	const target = port.trim()
-		? `${address.trim()}:${port.trim()}`
+	const host = address.trim();
+	const number = Number(port.trim());
+	const valid =
+		host !== "" && Number.isInteger(number) && number >= 1 && number <= 65535;
+	const body = { address: host, port: number };
+	const target = valid
+		? `${host.includes(":") ? `[${host}]` : host}:${number}`
 		: t("<target>");
-	const listen = localPort.trim() ? localPort.trim() : t("<local port>");
-	const command = `incus --project ${instance.project} port-forward ${instance.name} ${target} ${listen}`;
-	const body = attempt ? JSON.stringify(attempt) : "";
+	const listen = localPort.trim() || t("<local port>");
+	const command = `incus port-forward ${instance.name} ${target} ${listen} --project ${instance.project}`;
 	const dirty = address !== "127.0.0.1" || port !== "" || localPort !== "";
 	return (
 		<Drawer
@@ -252,20 +156,14 @@ export function PortForwardDrawer({
 						type="button"
 						className="control"
 						onClick={() => {
-							const number = Number(port.trim());
-							if (
-								!address.trim() ||
-								!Number.isInteger(number) ||
-								number < 1 ||
-								number > 65535
-							) {
+							if (!valid) {
 								setFailure(
 									t("Enter a target address and a port from 1 to 65535."),
 								);
 								return;
 							}
 							setFailure(undefined);
-							setAttempt({ address: address.trim(), port: number });
+							setAttempt(body);
 						}}
 					>
 						<CheckIcon className="size-4 text-primary" />
@@ -276,47 +174,14 @@ export function PortForwardDrawer({
 							{failure}
 						</p>
 					)}
-					{result.error && (
-						<p role="alert" className="break-words text-destructive">
-							{message(result.error)}
-						</p>
-					)}
-					{attempt && result.data && (
-						<p className="text-muted-foreground">
-							{t("Port forwarding is available for this instance.")}
-						</p>
-					)}
 				</div>
-				<div>
-					<p className="text-[13px] text-muted-foreground">{t("Connection")}</p>
-					<div className="mt-1">
-						<Copy value={absolute(url)} />
-					</div>
-				</div>
-				<div>
-					<p className="text-[13px] text-muted-foreground">
-						{t("Required header")}
-					</p>
-					<div className="mt-1">
-						<Copy value="Upgrade: tcp" />
-					</div>
-				</div>
-				{body && (
-					<div>
-						<p className="text-[13px] text-muted-foreground">
-							{t("Request body")}
-						</p>
-						<div className="mt-1">
-							<Copy value={body} />
-						</div>
-					</div>
-				)}
-				<div>
-					<p className="text-[13px] text-muted-foreground">{t("Command")}</p>
-					<div className="mt-1">
-						<Copy value={command} />
-					</div>
-				</div>
+				<Outcome answer={result.data} error={result.error} />
+				<ConnectionDetails
+					url={url}
+					protocol="tcp"
+					command={command}
+					body={valid ? body : undefined}
+				/>
 				<p className="text-[13px] text-muted-foreground">
 					{t(
 						"A browser cannot listen on a local port, so run the command above and keep this page open for its details.",

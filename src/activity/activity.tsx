@@ -56,7 +56,7 @@ export function Activity({ tab }: { tab: ActivityTab }) {
 						>
 							{t(name)}
 							{!!counts[name] && (
-								<span className="ml-1.5 text-(--faint) tabular-nums">
+								<span className="ml-1.5 text-muted-foreground tabular-nums">
 									{counts[name]}
 								</span>
 							)}

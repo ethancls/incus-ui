@@ -119,8 +119,10 @@ function CreateBackup({ onDone }: { onDone(): void }) {
 				label={t("Expires")}
 				value={expires}
 				onChange={setExpires}
-				options={expiryOptions}
-				className="w-36!"
+				options={expiryOptions.map((option) =>
+					option.value ? option : { ...option, label: "Never expires" },
+				)}
+				className="w-44!"
 			/>
 			<Checkbox
 				label={t("Include snapshots")}

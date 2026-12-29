@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
@@ -47,11 +47,9 @@ async function send(url: string, init: RequestInit) {
 export function VolumeFiles({
 	base,
 	sftp,
-	name,
 }: {
 	base: string;
-	sftp?: string;
-	name?: string;
+	sftp?: ComponentProps<typeof SftpAction>;
 }) {
 	const t = useT();
 	const [path, setPath] = useState("/");
@@ -129,13 +127,13 @@ export function VolumeFiles({
 					))}
 				</nav>
 				<div className="flex items-center gap-2">
-					{sftp && name && <SftpAction url={sftp} name={name} />}
+					{sftp && <SftpAction {...sftp} />}
 					<button
 						type="button"
 						className="control"
 						onClick={() => setCreating(true)}
 					>
-						<NewFolderIcon className="size-4 text-primary" />
+						<NewFolderIcon className="size-4 text-muted-foreground" />
 						{t("Folder")}
 					</button>
 				</div>
@@ -148,7 +146,7 @@ export function VolumeFiles({
 					if (!busy) void upload([...event.dataTransfer.files]);
 				}}
 			>
-				<UploadIcon className="size-4 text-primary" />
+				<UploadIcon className="size-4 text-muted-foreground" />
 				{busy ? t("Uploading {busy}", { busy: busy }) : t("Upload files")}
 				<input
 					type="file"
@@ -173,7 +171,7 @@ export function VolumeFiles({
 						const target = join(path, entry.name);
 						const icon = (
 							<Icon
-								className={`size-4 shrink-0 ${entry.directory ? "text-primary" : "text-muted-foreground"}`}
+								className={`size-4 shrink-0 ${entry.directory ? "text-foreground" : "text-muted-foreground"}`}
 							/>
 						);
 						return (

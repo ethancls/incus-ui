@@ -296,7 +296,7 @@ export function Session({
 				)}
 			</div>
 			<div
-				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(20rem,50svh)]" : "h-[calc(100svh-19rem)] min-h-80"} overflow-hidden rounded-xl border bg-background p-2`}
+				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(20rem,50svh)]" : "h-[calc(100svh-var(--session-above,19rem))] min-h-80"} overflow-hidden rounded-xl border bg-background p-2`}
 			>
 				<div ref={host} className="size-full" />
 			</div>

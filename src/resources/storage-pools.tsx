@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { statusLabel, translate, useT } from "@/i18n";
+import { translate, useT } from "@/i18n";
 import { type Column, Ring } from "@/layout/data-table";
 import { formatBytes } from "@/monitoring/format";
+import { Status } from "@/monitoring/panels";
 import { deletePool, type Pool, readStoragePools } from "./api.ts";
 import { muted, nameColumn } from "./columns.tsx";
 import { PoolEditor } from "./pool-editor.tsx";
@@ -50,7 +51,8 @@ const columns: Column<Pool>[] = [
 		key: "status",
 		label: "Status",
 		value: (pool) => pool.status || undefined,
-		cell: (pool) => statusLabel(pool.status ?? ""),
+		cell: (pool) =>
+			pool.status ? <Status status={pool.status} /> : translate("None"),
 	},
 ];
 

@@ -51,6 +51,7 @@ export function DataTable<T>({
 	load,
 	loading = false,
 	empty,
+	reveal = false,
 }: {
 	label: string;
 	rows: T[];
@@ -66,6 +67,8 @@ export function DataTable<T>({
 	loading?: boolean;
 	/** Shown under the column names when there is no row. */
 	empty?: ReactNode;
+	/** Row actions show on hover or focus; always on touch screens. */
+	reveal?: boolean;
 }) {
 	const t = useT();
 	const [sort, setSort] = useState<Sort>();
@@ -88,11 +91,16 @@ export function DataTable<T>({
 	const isEmpty = !loading && !rows.length && !!empty;
 	return (
 		<div className="relative overflow-x-auto">
-			<table aria-label={t(label)} aria-busy={loading} className="data-table">
+			<table
+				aria-label={t(label)}
+				aria-busy={loading}
+				data-reveal={reveal ? "" : undefined}
+				className="data-table"
+			>
 				<thead>
 					<tr>
 						{selected && onSelect && (
-							<th scope="col" className="w-8">
+							<th scope="col" className={`w-8 ${isEmpty ? "invisible" : ""}`}>
 								<Checkbox
 									hideLabel
 									label={t("Select all")}
@@ -195,7 +203,11 @@ export function DataTable<T>({
 										{cell ? cell(row) : (value?.(row) ?? t("None"))}
 									</td>
 								))}
-								{actions && <td data-align="right">{actions(row)}</td>}
+								{actions && (
+									<td data-align="right" data-actions="">
+										{actions(row)}
+									</td>
+								)}
 							</tr>
 						);
 					})}

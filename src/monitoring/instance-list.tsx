@@ -292,7 +292,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 			value: address,
 			cell: (instance) => {
 				const ip = address(instance);
-				return ip ? <Copy value={ip} /> : t("None");
+				return ip ? <Copy mono value={ip} /> : t("None");
 			},
 		},
 		{
@@ -355,7 +355,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 				>
 					<Ring
 						label={t("Memory")}
-						color="var(--series-2)"
+						color="var(--chart-quiet)"
 						value={usageOf(instance)?.memoryLoad}
 					/>
 				</Hint>
@@ -381,7 +381,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 				)}
 				<div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
 					{chosen.length ? (
-						<div className="flex items-center gap-1 text-sm">
+						<div className="enter flex flex-wrap items-center gap-1 text-sm">
 							<span className="mr-2 pl-3 tabular-nums">
 								{t("{count} selected", { count: chosen.length })}
 							</span>
@@ -406,7 +406,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 							</button>
 						</div>
 					) : (
-						<fieldset className="flex gap-1">
+						<fieldset className="enter flex gap-1">
 							<legend className="sr-only">{t("Filter by state")}</legend>
 							{filters.map(({ key, label }) => (
 								<button
@@ -417,14 +417,14 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 									className="row h-9 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground pointer-coarse:h-11"
 								>
 									{t(label)}
-									<span className="ml-1.5 text-(--faint) tabular-nums">
+									<span className="ml-1.5 text-muted-foreground tabular-nums">
 										{instances?.filter((item) => matches(item, key)).length}
 									</span>
 								</button>
 							))}
 						</fieldset>
 					)}
-					<div className="flex items-center gap-2">
+					<div className="flex w-full items-center gap-2 sm:w-auto">
 						{!type && !scope.allProjects && scope.project && (
 							<ProjectActions project={scope.project} onDone={refresh} />
 						)}
@@ -436,34 +436,53 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 					</div>
 				</div>
 				{(instances || !error) && (
-					<DataTable
-						label={titles[type ?? "all"]}
-						loading={!instances}
-						empty={
-							<Empty icon={instances?.length ? SearchIcon : InstancesIcon}>
-								{instances?.length
-									? t("Nothing matches")
-									: t("No instances yet")}
-							</Empty>
-						}
-						rows={rows}
-						columns={columns}
-						rowKey={(instance) => instanceKey(instance)}
-						rowLabel={({ name }) => name}
-						selected={selected}
-						onSelect={setSelected}
-						load={(instance) => {
-							const current = usageOf(instance);
-							return Math.max(current?.cpuLoad ?? 0, current?.memoryLoad ?? 0);
-						}}
-						actions={(instance) => (
-							<Actions
-								instance={instance}
-								pending={pending[instanceKey(instance)]}
-								onAction={(action) => void act([instance], action)}
-							/>
-						)}
-					/>
+					<div className="sticky-lead">
+						<DataTable
+							reveal
+							label={titles[type ?? "all"]}
+							loading={!instances}
+							empty={
+								<Empty
+									icon={instances?.length ? SearchIcon : InstancesIcon}
+									action={
+										!instances?.length && (
+											<Link
+												to="/new/$kind"
+												params={{ kind: "instance" }}
+												className="control"
+											>
+												{t("New instance")}
+											</Link>
+										)
+									}
+								>
+									{instances?.length
+										? t("Nothing matches")
+										: t("No instances yet")}
+								</Empty>
+							}
+							rows={rows}
+							columns={columns}
+							rowKey={(instance) => instanceKey(instance)}
+							rowLabel={({ name }) => name}
+							selected={selected}
+							onSelect={setSelected}
+							load={(instance) => {
+								const current = usageOf(instance);
+								return Math.max(
+									current?.cpuLoad ?? 0,
+									current?.memoryLoad ?? 0,
+								);
+							}}
+							actions={(instance) => (
+								<Actions
+									instance={instance}
+									pending={pending[instanceKey(instance)]}
+									onAction={(action) => void act([instance], action)}
+								/>
+							)}
+						/>
+					</div>
 				)}
 			</div>
 		</>

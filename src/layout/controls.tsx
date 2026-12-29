@@ -254,9 +254,12 @@ export function Select({
 				className={`control group w-full justify-between hover:bg-(--hover) data-disabled:opacity-50 ${className}`}
 			>
 				<span className="truncate">
-					<BaseSelect.Value
-						placeholder={placeholder ? t(placeholder) : t("Select")}
-					/>
+					<BaseSelect.Value>
+						{(chosen) =>
+							items.find((item) => item.value === chosen)?.label ??
+							(placeholder ? t(placeholder) : t("Select"))
+						}
+					</BaseSelect.Value>
 				</span>
 				<Glyph
 					name="down"
@@ -567,8 +570,11 @@ export function LeavePrompt({
 export function Copy({
 	value,
 	children,
+	mono = false,
 }: {
 	value: string;
+	/** For machine identifiers such as fingerprints and addresses. */
+	mono?: boolean;
 	/** What to show when it differs from the copied value. */
 	children?: ReactNode;
 }) {
@@ -588,7 +594,7 @@ export function Copy({
 				copied ? t("{value} copied", { value }) : t("Copy {value}", { value })
 			}
 			data-copied={copied ? "" : undefined}
-			className="copy"
+			className={mono ? "copy ident" : "copy"}
 			onClick={() =>
 				navigator.clipboard.writeText(value).then(
 					() => setCopies((count) => count + 1),
@@ -764,7 +770,7 @@ export function Drawer({
 										{actions}
 										<BaseDialog.Close
 											aria-label={t("Close")}
-											className="remove-button -mr-1"
+											className="close-button -mr-2"
 										>
 											<Glyph name="remove" />
 										</BaseDialog.Close>

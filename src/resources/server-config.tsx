@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Dialog } from "@/layout/controls";
+import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { patch } from "./editing/api.ts";
 import { useKeys } from "./editing/keys.ts";
@@ -60,6 +61,8 @@ export function ServerConfig({
 			return false;
 		}
 	};
+	const form = useRef<HTMLFormElement>(null);
+	useSaveShortcut(form, dirty && !busy);
 	const submit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (!dirty || busy) return;
@@ -73,7 +76,7 @@ export function ServerConfig({
 	};
 	return (
 		<>
-			<form className="space-y-4 px-3 text-sm" onSubmit={submit}>
+			<form ref={form} className="space-y-4 px-3 text-sm" onSubmit={submit}>
 				<div className="space-y-2">
 					<ConfigEditor
 						label={t("Configuration")}
@@ -95,7 +98,8 @@ export function ServerConfig({
 					</div>
 				)}
 				{dirty && (
-					<div className="flex justify-end gap-2">
+					<div className="enter flex justify-end gap-2">
+						<SaveKeys />
 						<button
 							type="button"
 							className="control"

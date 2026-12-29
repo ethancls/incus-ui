@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useClustered } from "@/cluster/api";
 import { useT } from "@/i18n";
 import { Info } from "@/layout/controls";
-import { create, path } from "./api.ts";
 import { compact, gibibytes, useLead } from "./common.ts";
 import {
 	Advanced,
@@ -15,6 +15,7 @@ import {
 	NumberInput,
 	TextArea,
 } from "./form.tsx";
+import { createOnMembers } from "./members.ts";
 import { useEnvironment } from "./server.ts";
 
 /** One "key=value" per line. */
@@ -33,6 +34,7 @@ const parse = (text: string) =>
 export function PoolForm() {
 	const t = useT();
 	const lead = useLead();
+	const clustered = useClustered();
 	const [name, setName] = useState("");
 	const [chosen, setDriver] = useState("");
 	const [size, setSize] = useState("");
@@ -48,8 +50,8 @@ export function PoolForm() {
 	return (
 		<Form
 			submit={async (report) => {
-				await create(
-					path(["storage-pools"]),
+				await createOnMembers(
+					"storage-pools",
 					{
 						name,
 						driver,
@@ -88,7 +90,7 @@ export function PoolForm() {
 				options={drivers?.map((item) => item.name)}
 			/>
 			{sized && (
-				<Field label={t("Size (GiB)")}>
+				<Field label={clustered ? t("Size per member (GiB)") : t("Size (GiB)")}>
 					<NumberInput
 						decimal
 						placeholder={t("Default")}

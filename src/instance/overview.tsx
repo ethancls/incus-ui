@@ -17,7 +17,7 @@ import {
 } from "@/layout/icons";
 import { formatBytes, formatPercent, formatRate } from "@/monitoring/format";
 import { measure, POLL_INTERVAL_MS } from "@/monitoring/monitor";
-import { timeRanges, toBars, UsageBars } from "@/monitoring/usage-bars";
+import { Tween, timeRanges, toBars, UsageBars } from "@/monitoring/usage-bars";
 import { formatDate, type InstanceDetail } from "./api.ts";
 import { useInstance } from "./context.ts";
 
@@ -91,7 +91,8 @@ const metrics = [
 	{
 		key: "cpu",
 		title: "Processor",
-		color: "var(--primary)",
+		color: "var(--chart-lead)",
+		binary: false,
 		read: ({ cpu }: Point) => [cpu],
 		format: formatPercent,
 		minimumTop: 1,
@@ -99,7 +100,8 @@ const metrics = [
 	{
 		key: "memory",
 		title: "Memory",
-		color: "var(--series-2)",
+		color: "var(--chart-quiet)",
+		binary: true,
 		read: ({ memory }: Point) => [memory],
 		format: formatBytes,
 		minimumTop: 1,
@@ -107,7 +109,8 @@ const metrics = [
 	{
 		key: "network",
 		title: "Network",
-		color: "var(--positive)",
+		color: "var(--chart-quiet)",
+		binary: true,
 		read: ({ received, sent }: Point) => [received, sent],
 		format: formatRate,
 		minimumTop: 1024,
@@ -115,7 +118,8 @@ const metrics = [
 	{
 		key: "disk",
 		title: "Disk",
-		color: "var(--foreground)",
+		color: "var(--chart-quiet)",
+		binary: true,
 		read: ({ disk }: Point) => [disk],
 		format: formatBytes,
 		minimumTop: 1,
@@ -126,12 +130,15 @@ function Chart({
 	metric,
 	points,
 	note,
+	warming,
 	active,
 	onActive,
 }: {
 	metric: (typeof metrics)[number];
 	points: Point[];
 	note?: string;
+	/** Rates need two answers before they say anything. */
+	warming: boolean;
 	active?: number;
 	onActive(index: number | undefined): void;
 }) {
@@ -151,13 +158,15 @@ function Chart({
 			<p className="text-[13px]">{t(metric.title)}</p>
 			<div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
 				<span className="text-xl leading-8 font-medium tracking-tight whitespace-nowrap">
-					{latest ? (
-						metric.format(total)
+					{latest && !(warming && total === undefined) ? (
+						<Tween value={total} format={metric.format} />
 					) : (
-						<Skeleton className="inline-block h-6 w-20" />
+						<span className="inline-flex h-8 items-center">
+							<Skeleton className="h-5 w-16" />
+						</span>
 					)}
 				</span>
-				<span className="text-[13px] text-(--faint)">{note}</span>
+				<span className="text-[13px] text-muted-foreground">{note}</span>
 			</div>
 			<UsageBars
 				label={t("{title} history", { title: t(metric.title) })}
@@ -165,6 +174,8 @@ function Chart({
 				range={range}
 				color={metric.color}
 				minimumTop={metric.minimumTop}
+				binary={metric.binary}
+				formatScale={metric.format}
 				format={([first, second]) =>
 					metric.key === "network"
 						? t("{first} in, {second} out", {
@@ -264,7 +275,7 @@ function Devices({
 	return (
 		<section aria-label={t("Devices")} className="min-w-0">
 			<h2 className="mb-2 text-sm font-medium">{t("Devices")}</h2>
-			<div className="space-y-7 text-sm">
+			<div className="-mx-3 space-y-4 text-sm">
 				{entries.map(([name, device]) => {
 					const Icon = deviceIcons[device.type];
 					const fields = Object.entries(device).filter(
@@ -351,6 +362,11 @@ export function InstanceOverview() {
 						metric={metric}
 						points={points}
 						note={notes[metric.key]}
+						warming={
+							instance.status === "Running" &&
+							points.length < 2 &&
+							(metric.key === "cpu" || metric.key === "network")
+						}
 						active={active}
 						onActive={setActive}
 					/>
@@ -364,7 +380,7 @@ export function InstanceOverview() {
 								key={`${address.name}${address.address}`}
 								label={address.name}
 							>
-								<Copy value={address.address} />
+								<Copy mono value={address.address} />
 							</Row>
 						))
 					) : (

@@ -92,7 +92,10 @@ export function InstanceConsole() {
 	const [session, setSession] = useState({ turn: 0, force: false });
 	const stopped = instance.status === "Stopped";
 	return (
-		<div className="space-y-3">
+		<div
+			className="space-y-3"
+			style={{ "--session-above": "22.5rem" } as React.CSSProperties}
+		>
 			<fieldset className="flex gap-1">
 				<legend className="sr-only">{t("Console view")}</legend>
 				{(

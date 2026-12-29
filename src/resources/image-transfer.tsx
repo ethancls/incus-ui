@@ -264,7 +264,9 @@ export function ImageSecretDrawer({
 								"An unauthenticated client can download the image once with this secret",
 							)}
 							{secret.expires &&
-								t(", until {expires}", { expires: formatDate(secret.expires) })}
+								t(", until {expires}", {
+									expires: formatDate(secret.expires),
+								})}
 							.
 						</p>
 						{error && (

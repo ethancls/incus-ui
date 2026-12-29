@@ -20,7 +20,7 @@ export function ThemeSwitch() {
 		{ value: "fr" as const, label: "Français", short: "FR" },
 	];
 	return (
-		<>
+		<div className="sidebar-switches">
 			<Segmented
 				label={t("Theme")}
 				value={theme}
@@ -34,6 +34,6 @@ export function ThemeSwitch() {
 				onChange={setLocale}
 				className="locale-switch"
 			/>
-		</>
+		</div>
 	);
 }

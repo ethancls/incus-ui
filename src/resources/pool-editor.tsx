@@ -11,6 +11,7 @@ export function PoolEditor({ pool, refresh }: { pool: Pool; refresh(): void }) {
 	return (
 		<Definition<Pick<Pool, "description" | "config">>
 			url={path(["storage-pools", pool.name])}
+			partial
 			writable={["description", "config"]}
 			keys={keys}
 			hidden={(key) => key.startsWith("volatile.")}

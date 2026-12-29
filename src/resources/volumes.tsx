@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useClustered } from "@/cluster/api";
+import { locationColumn } from "@/cluster/location";
 import { useT } from "@/i18n";
 import type { Column } from "@/layout/data-table";
 import { formatBytes } from "@/monitoring/format";
@@ -71,12 +73,20 @@ const usedBy = (volume: Volume) => volume.used_by;
 
 export function VolumesPage() {
 	const t = useT();
+	const columns = useClustered()
+		? [
+				...volumeColumns.slice(0, 4),
+				locationColumn<Volume>(),
+				...volumeColumns.slice(4),
+			]
+		: volumeColumns;
 	return (
 		<ResourcePage<Volume>
 			title={t("Volumes")}
 			read={readVolumes}
-			columns={volumeColumns}
-			rowKey={scopedKey}
+			columns={columns}
+			rowKey={(volume) => `${scopedKey(volume)}/${volume.location}`}
+			itemId={scopedKey}
 			rowLabel={(volume) => volume.name}
 			details={details}
 			usedBy={usedBy}

@@ -3,7 +3,7 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { Hint } from "@/layout/controls";
 import { ContainersIcon, MachineIcon, OpenIcon } from "@/layout/icons";
@@ -53,6 +53,13 @@ export function InstancePage({ project, name }: InstanceId) {
 			: undefined;
 	const Icon = data?.type === "virtual-machine" ? MachineIcon : ContainersIcon;
 	const navigate = useNavigate();
+	const tabList = useRef<HTMLElement>(null);
+	// The open tab stays in view where the row scrolls.
+	useEffect(() => {
+		tabList.current
+			?.querySelector(`a[href$="${pathname.replace(/\/$/, "")}"]`)
+			?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+	}, [pathname]);
 	return (
 		<>
 			<PageHeader title={name}>
@@ -89,21 +96,38 @@ export function InstancePage({ project, name }: InstanceId) {
 						!error && <Skeleton className="h-4 w-56" />
 					)}
 					{data && (
-						<Actions
-							instance={data}
-							pending={pending}
-							onPending={setPending}
-							refresh={refresh}
-							onFailure={setFailure}
-							onMoved={(target) =>
-								void navigate({
-									to: "/instances/$project/$name",
-									params: target,
-									replace: true,
-								})
-							}
-							onDeleted={() => void navigate({ to: "/instances" })}
-						/>
+						<div className="flex flex-wrap items-center gap-2">
+							{session && (
+								<Hint text={t("Open in a new window")}>
+									<Link
+										to={`/session/${session}/$project/$name`}
+										params={{ project, name }}
+										target="_blank"
+										rel="noopener"
+										aria-label={t("Open in a new window")}
+										className="control px-2!"
+									>
+										<OpenIcon className="size-4" />
+									</Link>
+								</Hint>
+							)}
+							<SftpConnectionButton instance={data} />
+							<Actions
+								instance={data}
+								pending={pending}
+								onPending={setPending}
+								refresh={refresh}
+								onFailure={setFailure}
+								onMoved={(target) =>
+									void navigate({
+										to: "/instances/$project/$name",
+										params: target,
+										replace: true,
+									})
+								}
+								onDeleted={() => void navigate({ to: "/instances" })}
+							/>
+						</div>
 					)}
 				</div>
 				{failure && (
@@ -121,43 +145,23 @@ export function InstancePage({ project, name }: InstanceId) {
 						</button>
 					</div>
 				)}
-				<div className="flex items-center gap-2 border-b">
-					<nav
-						aria-label={t("Instance")}
-						className="tabs min-w-0 flex-1 border-b-0!"
-					>
-						{tabs.map(([path, label]) => (
-							<Link
-								key={label}
-								to={`/instances/$project/$name${path}`}
-								params={{ project, name }}
-								activeOptions={{ exact: true, includeSearch: false }}
-								className="tab"
-							>
-								{t(label)}
-							</Link>
-						))}
-					</nav>
-					{data && <SftpConnectionButton instance={data} />}
-					{session && (
-						<Hint text={t("Open in a new window")}>
-							<Link
-								to={`/session/${session}/$project/$name`}
-								params={{ project, name }}
-								target="_blank"
-								rel="noopener"
-								aria-label={t("Open in a new window")}
-								className="icon-button"
-							>
-								<OpenIcon className="size-4" />
-							</Link>
-						</Hint>
-					)}
-				</div>
+				<nav ref={tabList} aria-label={t("Instance")} className="tabs">
+					{tabs.map(([path, label]) => (
+						<Link
+							key={label}
+							to={`/instances/$project/$name${path}`}
+							params={{ project, name }}
+							activeOptions={{ exact: true, includeSearch: false }}
+							className="tab"
+						>
+							{t(label)}
+						</Link>
+					))}
+				</nav>
 				{data ? (
 					<InstanceContext value={{ instance: data, refresh }}>
 						<RefreshSignal value={turn}>
-							<div key={key}>
+							<div key={key + pathname} className="enter">
 								<Outlet />
 							</div>
 						</RefreshSignal>

@@ -4,7 +4,7 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { useEffect, useState } from "react";
 import { translate, useT } from "@/i18n";
-import { SearchIcon } from "@/layout/icons";
+import { CheckMarkIcon, SearchIcon } from "@/layout/icons";
 import {
 	type InstanceType,
 	type RemoteImage,
@@ -117,7 +117,7 @@ export function ImagePicker({
 						{shown.map(({ id, name, note }) => (
 							<label
 								key={id}
-								className="group/image row flex min-w-0 cursor-pointer items-center gap-3 p-2 has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-ring/60"
+								className="group/image row flex min-h-11 min-w-0 cursor-pointer items-center gap-3 px-2.5 py-1.5 has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-ring/60"
 							>
 								<input
 									type="radio"
@@ -126,12 +126,6 @@ export function ImagePicker({
 									checked={value === id}
 									onChange={() => onChange(id)}
 								/>
-								<span
-									aria-hidden="true"
-									className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-sm font-medium text-muted-foreground transition-colors group-has-checked/image:bg-primary group-has-checked/image:text-primary-foreground"
-								>
-									{name.charAt(0).toUpperCase()}
-								</span>
 								<span className="min-w-0 leading-tight">
 									<span className="block truncate">{name}</span>
 									{note && (
@@ -140,6 +134,7 @@ export function ImagePicker({
 										</span>
 									)}
 								</span>
+								<CheckMarkIcon className="ml-auto size-4 shrink-0 text-primary opacity-0 transition-opacity duration-150 group-has-checked/image:opacity-100" />
 							</label>
 						))}
 					</div>

@@ -3,6 +3,7 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { translate, useT } from "@/i18n";
+import { Copy } from "@/layout/controls";
 import { type Column, DataTable, Ring } from "@/layout/data-table";
 import { PageHeader } from "@/layout/page-header";
 import { type HostResources, readResources, request } from "@/monitoring/api";
@@ -111,7 +112,11 @@ const certificateColumns: Column<Certificate>[] = [
 		key: "fingerprint",
 		label: "Fingerprint",
 		value: (item) => item.fingerprint.slice(0, 12),
-		cell: (item) => muted(item.fingerprint.slice(0, 12)),
+		cell: (item) => (
+			<Copy mono value={item.fingerprint}>
+				{item.fingerprint.slice(0, 12)}
+			</Copy>
+		),
 	},
 ];
 
@@ -178,7 +183,6 @@ export function ServerPage() {
 				)}
 				{data && (
 					<section className="space-y-2">
-						<h2 className="px-3 text-sm font-medium">{t("Configuration")}</h2>
 						<ServerConfig
 							key={data.etag ?? ""}
 							config={data.config ?? {}}

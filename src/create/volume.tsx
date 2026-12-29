@@ -35,7 +35,7 @@ export function VolumeForm() {
 		<Form
 			submit={async (report) => {
 				await create(
-					path(["storage-pools", pool, "volumes", "custom"], { project }),
+					path(["storage-pools", pool, "volumes"], { project }),
 					{
 						name,
 						type: "custom",

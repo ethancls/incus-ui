@@ -58,7 +58,7 @@ function SecretCopy({ label, value }: { label: string; value: string }) {
 				{done ? (
 					<CheckIcon className="size-4 text-(--positive)" />
 				) : (
-					<CopyIcon className="size-4 text-primary" />
+					<CopyIcon className="size-4 text-muted-foreground" />
 				)}
 				{label}
 			</button>
@@ -88,6 +88,7 @@ export function BucketEditor({
 					content: (
 						<Definition<Pick<Bucket, "description" | "config">>
 							url={sub()}
+							partial
 							writable={["description", "config"]}
 							keys={keys}
 							onSaved={refresh}

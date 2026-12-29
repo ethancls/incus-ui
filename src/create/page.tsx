@@ -319,7 +319,7 @@ export function CreatePage({
 				dirty={dirty}
 				description={t("What you typed has not been created yet.")}
 			/>
-			<div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+			<div className="grid gap-6 text-sm md:grid-cols-[13rem_minmax(0,1fr)]">
 				<nav
 					aria-label={t("New")}
 					className="-mx-3 flex gap-1 overflow-x-auto px-3 md:mx-0 md:flex-col md:overflow-visible md:px-0"

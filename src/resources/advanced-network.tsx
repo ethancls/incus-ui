@@ -182,6 +182,7 @@ export function AclsPage() {
 									content: (
 										<Definition<Acl>
 											url={url}
+											partial
 											writable={["description", "config", "ingress", "egress"]}
 											keys={keys}
 											onSaved={refresh}
@@ -290,6 +291,7 @@ export function AddressSetsPage() {
 						)}
 						<Definition<AddressSet>
 							url={url}
+							partial
 							writable={["description", "config", "addresses"]}
 							keys={keys}
 							onSaved={refresh}
@@ -480,6 +482,7 @@ export function ZonesPage() {
 									url={path(["network-zones", zone.name], {
 										project: zone.project,
 									})}
+									partial
 									writable={["description", "config"]}
 									keys={keys}
 									onSaved={refresh}
@@ -553,6 +556,7 @@ export function IntegrationsPage() {
 						)}
 						<Definition<Integration>
 							url={url}
+							partial
 							writable={["description", "config"]}
 							keys={keys}
 							onSaved={refresh}
@@ -588,7 +592,7 @@ const allocationColumns: Column<Allocation>[] = [
 					.split(",")
 					.filter(Boolean)
 					.map((address) => (
-						<Copy key={address} value={address} />
+						<Copy mono key={address} value={address} />
 					))}
 			</span>
 		),

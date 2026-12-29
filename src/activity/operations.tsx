@@ -216,6 +216,7 @@ export function Operations() {
 				columns={columns}
 				rowKey={({ id }) => id}
 				rowLabel={({ description }) => description ?? "operation"}
+				reveal
 				actions={(operation) =>
 					isRunning(operation) &&
 					operation.may_cancel && (

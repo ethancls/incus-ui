@@ -172,7 +172,7 @@ export function ResourcePage<T>({
 		</ul>
 	);
 	const item = opened ? (
-		<div key={rowKey(opened)} className="space-y-6">
+		<div key={rowKey(opened)} className="enter space-y-6">
 			{problems}
 			<Facts fields={details(opened)} />
 			{editor?.(opened, { refresh, open })}

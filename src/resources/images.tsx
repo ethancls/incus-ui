@@ -97,7 +97,7 @@ export function ImagesPage() {
 			details={(image) => [
 				[
 					"Fingerprint",
-					<Copy key="fingerprint" value={image.fingerprint}>
+					<Copy mono key="fingerprint" value={image.fingerprint}>
 						{image.fingerprint.slice(0, 12)}
 					</Copy>,
 				],

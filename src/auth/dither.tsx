@@ -269,15 +269,15 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 		canvas.style.width = `${columns * DOT}px`;
 		canvas.style.height = `${rows * DOT}px`;
 		gl.viewport(0, 0, columns, rows);
-		// Wide screens run the logo off the right edge; small screens keep it in
-		// the top corner with only a light cut.
+		// Wide screens run the logo off the right edge; narrow ones let it bleed
+		// above the top edge and stop just before the sign-in header.
 		const wide = window.innerWidth >= WIDE;
 		const width = wide
 			? Math.max(columns * 0.62, rows * 0.95)
-			: Math.max(64, Math.min(columns * 0.88, columns * 0.28));
+			: Math.min(104, Math.max(64, columns * 0.76));
 		const height = (width * 162) / 175.2;
 		const left = wide ? columns * 0.53 : columns - width * 0.9;
-		const top = wide ? (rows - height) / 2 : 6;
+		const top = wide ? (rows - height) / 2 : Math.min(6, 68 - height);
 		gl.uniform2f(uniform("size"), columns, rows);
 		gl.uniform4f(uniform("place"), left, top, width, height);
 		gl.uniform1f(uniform("reach"), wide ? 1.15 : 3.4);

@@ -1,14 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, Fragment, useState } from "react";
 import { Copy } from "@/layout/controls";
 
 /** A command to run elsewhere, copied by pressing it. */
 export function Command({ value }: { value: string }) {
 	return (
 		<div className="rounded-lg border px-3 py-2 [&_span]:break-normal! [&_span]:wrap-anywhere">
-			<Copy value={value} mono />
+			<Copy value={value} mono>
+				{/* Lines break between words only, never inside an option such as -out. */}
+				{value.split(" ").map((word, index) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: Words keep their place.
+					<Fragment key={index}>
+						{index > 0 && " "}
+						<span className="inline-block">{word}</span>
+					</Fragment>
+				))}
+			</Copy>
 		</div>
 	);
 }

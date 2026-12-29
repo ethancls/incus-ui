@@ -245,6 +245,7 @@ export function Select({
 	}));
 	return (
 		<BaseSelect.Root
+			modal={false}
 			{...props}
 			items={items}
 			onValueChange={(value) => value !== null && onChange?.(value)}
@@ -396,7 +397,7 @@ export function ActionMenu({
 }) {
 	const t = useT();
 	return (
-		<BaseMenu.Root open={open} onOpenChange={onOpenChange}>
+		<BaseMenu.Root modal={false} open={open} onOpenChange={onOpenChange}>
 			<BaseMenu.Trigger
 				aria-label={t(label)}
 				render={

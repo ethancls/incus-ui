@@ -38,6 +38,7 @@ function PreferenceMenu<T extends string>({
 	const current = choices.find((choice) => choice.value === value)?.label;
 	return (
 		<BaseSelect.Root
+			modal={false}
 			items={choices}
 			value={value}
 			onValueChange={(next) => next !== null && onChange(next as T)}

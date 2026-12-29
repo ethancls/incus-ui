@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { path } from "@/create/api";
+import { useT } from "@/i18n";
 import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import { Copy } from "@/layout/controls";
@@ -18,6 +19,7 @@ import { Failure, Label, Lines } from "./editing/ui.tsx";
 import { Rename } from "./rename.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 import { useResource } from "./use-resource.ts";
+import { UsedByCell } from "./used-by.tsx";
 
 interface Acl {
 	name: string;
@@ -63,7 +65,11 @@ const ruleSpecs: Spec[] = [
 	{ key: "source", label: "Source", placeholder: "Any" },
 	{ key: "destination", label: "Destination", placeholder: "Any" },
 	{ key: "source_port", label: "Source port", placeholder: "Any" },
-	{ key: "destination_port", label: "Destination port", placeholder: "Any" },
+	{
+		key: "destination_port",
+		label: "Destination port",
+		placeholder: "Any",
+	},
 	{ key: "icmp_type", label: "ICMP type", placeholder: "Any" },
 	{ key: "icmp_code", label: "ICMP code", placeholder: "Any" },
 	{ key: "description", label: "Description", wide: true },
@@ -115,6 +121,7 @@ const rules = (list: Rule[] | null) =>
 	);
 
 export function AclsPage() {
+	const t = useT();
 	const keys = useKeys("network_acl");
 	const columns: Column<Acl>[] = [
 		{ key: "name", label: "Name", value: (acl) => acl.name },
@@ -132,14 +139,16 @@ export function AclsPage() {
 		{ key: "project", label: "Project", value: (acl) => acl.project },
 		{
 			key: "used",
-			label: "Used by",
+			label: t("Used by"),
 			value: (acl) => acl.used_by?.length ?? 0,
 			align: "right",
+			cell: (acl) => <UsedByCell paths={acl.used_by} label={acl.name} />,
 		},
 	];
 	return (
 		<ResourcePage<Acl>
-			title="ACLs"
+			title={t("ACLs")}
+			creates="acl"
 			read={readAcls}
 			columns={columns}
 			rowKey={(acl) => `${acl.project}/${acl.name}`}
@@ -177,7 +186,7 @@ export function AclsPage() {
 											{(draft, change) => (
 												<>
 													<RowsEditor
-														label="Ingress rules"
+														label={t("Ingress rules")}
 														noun="Rule"
 														specs={ruleSpecs}
 														value={draft.ingress}
@@ -187,7 +196,7 @@ export function AclsPage() {
 														}
 													/>
 													<RowsEditor
-														label="Egress rules"
+														label={t("Egress rules")}
 														noun="Rule"
 														specs={ruleSpecs}
 														value={draft.egress}
@@ -230,6 +239,7 @@ interface AddressSet {
 }
 
 export function AddressSetsPage() {
+	const t = useT();
 	const keys = useKeys("network_address_set");
 	const columns: Column<AddressSet>[] = [
 		{ key: "name", label: "Name", value: (set) => set.name },
@@ -248,7 +258,8 @@ export function AddressSetsPage() {
 	];
 	return (
 		<ResourcePage<AddressSet>
-			title="Address sets"
+			title={t("Address sets")}
+			creates="address-set"
 			read={readAddressSets}
 			columns={columns}
 			rowKey={(set) => `${set.project}/${set.name}`}
@@ -258,38 +269,50 @@ export function AddressSetsPage() {
 			usedBy={(set) => set.used_by}
 			remove={removeScoped("network-address-sets")}
 			removable={(set) => !set.used_by?.length}
-			editor={(set, { refresh }) => {
+			editor={(set, { refresh, open }) => {
 				const url = path(["network-address-sets", set.name], {
 					project: set.project,
 				});
 				return (
-					<Definition<AddressSet>
-						url={url}
-						writable={["description", "config", "addresses"]}
-						keys={keys}
-						onSaved={refresh}
-					>
-						{(draft, change) => (
-							<label className="block">
-								<Label>Addresses</Label>
-								<textarea
-									spellCheck={false}
-									rows={Math.max(3, draft.addresses?.length ?? 0)}
-									className="input font-mono"
-									placeholder="One address or CIDR per line"
-									value={(draft.addresses ?? []).join("\n")}
-									onChange={(event) =>
-										change({
-											addresses: event.target.value
-												.split("\n")
-												.map((line) => line.trim())
-												.filter(Boolean),
-										})
-									}
-								/>
-							</label>
+					<div className="space-y-5">
+						{!set.used_by?.length && (
+							<Rename
+								url={url}
+								name={set.name}
+								done={(next) => {
+									refresh();
+									open(`${set.project}/${next}`);
+								}}
+							/>
 						)}
-					</Definition>
+						<Definition<AddressSet>
+							url={url}
+							writable={["description", "config", "addresses"]}
+							keys={keys}
+							onSaved={refresh}
+						>
+							{(draft, change) => (
+								<label className="block">
+									<Label>{t("Addresses")}</Label>
+									<textarea
+										spellCheck={false}
+										rows={Math.max(3, draft.addresses?.length ?? 0)}
+										className="input font-mono"
+										placeholder={t("One address or CIDR per line")}
+										value={(draft.addresses ?? []).join("\n")}
+										onChange={(event) =>
+											change({
+												addresses: event.target.value
+													.split("\n")
+													.map((line) => line.trim())
+													.filter(Boolean),
+											})
+										}
+									/>
+								</label>
+							)}
+						</Definition>
+					</div>
 				);
 			}}
 		/>
@@ -369,13 +392,14 @@ const recordColumns: Column<ZoneRecord>[] = [
 ];
 
 function Records({ zone }: { zone: Zone }) {
+	const t = useT();
 	const url = path(["network-zones", zone.name, "records"], {
 		project: zone.project,
 	});
 	const [base, query] = url.split("?");
 	return (
 		<Collection<ZoneRecord>
-			label="Records"
+			label={t("Records")}
 			noun="Record"
 			url={url}
 			columns={recordColumns}
@@ -383,7 +407,7 @@ function Records({ zone }: { zone: Zone }) {
 			create={{
 				fields: (
 					<label className="block">
-						<Label>Name</Label>
+						<Label>{t("Name")}</Label>
 						<input name="name" required spellCheck={false} className="input" />
 					</label>
 				),
@@ -397,7 +421,7 @@ function Records({ zone }: { zone: Zone }) {
 				>
 					{(draft, change) => (
 						<RowsEditor
-							label="Entries"
+							label={t("Entries")}
 							noun="Entry"
 							specs={entrySpecs}
 							value={draft.entries}
@@ -412,6 +436,7 @@ function Records({ zone }: { zone: Zone }) {
 }
 
 export function ZonesPage() {
+	const t = useT();
 	const keys = useKeys("network_zone");
 	const columns: Column<Zone>[] = [
 		{ key: "name", label: "Name", value: (zone) => zone.name },
@@ -423,14 +448,16 @@ export function ZonesPage() {
 		{ key: "project", label: "Project", value: (zone) => zone.project },
 		{
 			key: "used",
-			label: "Used by",
+			label: t("Used by"),
 			value: (zone) => zone.used_by?.length ?? 0,
 			align: "right",
+			cell: (zone) => <UsedByCell paths={zone.used_by} label={zone.name} />,
 		},
 	];
 	return (
 		<ResourcePage<Zone>
-			title="Zones"
+			title={t("Zones")}
+			creates="zone"
 			read={readZones}
 			columns={columns}
 			rowKey={(zone) => `${zone.project}/${zone.name}`}
@@ -476,6 +503,7 @@ const readIntegrations = (signal: AbortSignal) =>
 	list<Integration>("/1.0/network-integrations?recursion=1", signal);
 
 export function IntegrationsPage() {
+	const t = useT();
 	const keys = useKeys("network_integration");
 	const columns: Column<Integration>[] = [
 		{ key: "name", label: "Name", value: (item) => item.name },
@@ -487,14 +515,16 @@ export function IntegrationsPage() {
 		},
 		{
 			key: "used",
-			label: "Used by",
+			label: t("Used by"),
 			value: (item) => item.used_by?.length ?? 0,
 			align: "right",
+			cell: (item) => <UsedByCell paths={item.used_by} label={item.name} />,
 		},
 	];
 	return (
 		<ResourcePage<Integration>
-			title="Integrations"
+			title={t("Integrations")}
+			creates="integration"
 			read={(_scope, signal) => readIntegrations(signal)}
 			columns={columns}
 			rowKey={(item) => item.name}
@@ -504,14 +534,29 @@ export function IntegrationsPage() {
 			usedBy={(item) => item.used_by}
 			remove={(item) => destroy(path(["network-integrations", item.name]))}
 			removable={(item) => !item.used_by?.length}
-			editor={(item, { refresh }) => (
-				<Definition<Integration>
-					url={path(["network-integrations", item.name])}
-					writable={["description", "config"]}
-					keys={keys}
-					onSaved={refresh}
-				/>
-			)}
+			editor={(item, { refresh, open }) => {
+				const url = path(["network-integrations", item.name]);
+				return (
+					<div className="space-y-5">
+						{!item.used_by?.length && (
+							<Rename
+								url={url}
+								name={item.name}
+								done={(next) => {
+									refresh();
+									open(next);
+								}}
+							/>
+						)}
+						<Definition<Integration>
+							url={url}
+							writable={["description", "config"]}
+							keys={keys}
+							onSaved={refresh}
+						/>
+					</div>
+				);
+			}}
 		/>
 	);
 }
@@ -554,11 +599,12 @@ const allocationColumns: Column<Allocation>[] = [
 	{
 		key: "used_by",
 		label: "Used by",
-		value: (item) => item.used_by,
+		value: (item) => (item.used_by ? 1 : 0),
 		cell: (item) => (
-			<span className="text-muted-foreground">
-				{item.used_by.replace("/1.0/", "")}
-			</span>
+			<UsedByCell
+				paths={item.used_by ? [item.used_by] : []}
+				label={item.addresses}
+			/>
 		),
 	},
 ];
@@ -571,10 +617,11 @@ const readAllocations = (scope: ResourceScope, signal: AbortSignal) => {
 };
 
 export function AllocationsPage() {
+	const t = useT();
 	const { data, error, refresh } = useResource(readAllocations);
 	return (
 		<>
-			<PageHeader title="Allocations">
+			<PageHeader title={t("Allocations")}>
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
 			<div className="space-y-4">
@@ -582,7 +629,7 @@ export function AllocationsPage() {
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
 				<DataTable
-					label="Allocations"
+					label={t("Allocations")}
 					loading={!data}
 					rows={data ?? []}
 					columns={allocationColumns}
@@ -596,7 +643,7 @@ export function AllocationsPage() {
 						].join("/")
 					}
 					rowLabel={(item) => item.addresses}
-					empty={<Empty>No allocations yet</Empty>}
+					empty={<Empty>{t("No allocations yet")}</Empty>}
 				/>
 			</div>
 		</>

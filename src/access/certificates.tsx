@@ -3,12 +3,14 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { type FormEvent, useEffect, useState } from "react";
+import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import {
 	AddButton,
 	Checkbox,
 	Copy,
 	Drawer,
+	DrawerCancel,
 	Glyph,
 	Hint,
 } from "@/layout/controls";
@@ -35,6 +37,7 @@ import {
 	updateCertificate,
 } from "./api";
 import { certificateExpiry } from "./certificate";
+import { ReplaceCertificate } from "./certificate-replace";
 import { ConfirmDialog, Field, Input, SkeletonLines, TextArea } from "./ui";
 import { useLoaded } from "./use-loaded";
 
@@ -48,18 +51,18 @@ const typeLabel = (type: string) =>
 function methodLine(method: string | undefined) {
 	switch (method) {
 		case "tls":
-			return "Signed in with a TLS certificate";
+			return translate("Signed in with a TLS certificate");
 		case "oidc":
-			return "Signed in with OpenID Connect";
+			return translate("Signed in with OpenID Connect");
 		case "unix":
-			return "Signed in from the local socket";
+			return translate("Signed in from the local socket");
 		case "metrics":
-			return "Signed in with a metrics certificate";
+			return translate("Signed in with a metrics certificate");
 		case undefined:
 		case "":
-			return "Signed in";
+			return translate("Signed in");
 		default:
-			return `Signed in with ${method}`;
+			return translate("Signed in with {method}", { method: method });
 	}
 }
 
@@ -68,9 +71,9 @@ function methodName(method: string) {
 		case "tls":
 			return "TLS";
 		case "oidc":
-			return "OpenID Connect";
+			return translate("OpenID Connect");
 		case "unix":
-			return "Unix socket";
+			return translate("Unix socket");
 		default:
 			return method;
 	}
@@ -83,6 +86,7 @@ function Identity({
 	server?: ServerState;
 	loading: boolean;
 }) {
+	const t = useT();
 	if (loading) return <Skeleton className="h-4 w-64" />;
 	if (!server) return null;
 	const user = server.auth_user_name ?? "";
@@ -95,7 +99,7 @@ function Identity({
 			</span>
 			{user && (
 				<span className="text-muted-foreground">
-					User{" "}
+					{t("User")}
 					{isFingerprint(user) ? (
 						<Copy value={user}>{short(user)}</Copy>
 					) : (
@@ -105,7 +109,7 @@ function Identity({
 			)}
 			{methods.length > 0 && (
 				<span className="text-muted-foreground">
-					Accepted: {methods.map(methodName).join(", ")}
+					{t("Accepted:")} {methods.map(methodName).join(", ")}
 				</span>
 			)}
 		</div>
@@ -113,10 +117,11 @@ function Identity({
 }
 
 function Expiry({ certificate }: { certificate: Certificate }) {
+	const t = useT();
 	const expiry = certificateExpiry(certificate.certificate);
 	if (!expiry) return "None";
 	if (expiry.getTime() < Date.now())
-		return <Status status="Error">Expired</Status>;
+		return <Status status="Error">{t("Expired")}</Status>;
 	return (
 		<span
 			className="tabular-nums"
@@ -137,15 +142,18 @@ function AddCertificate({
 	onClose(): void;
 	onDone(): void;
 }) {
+	const t = useT();
 	const [name, setName] = useState("");
 	const [description, setDescription] = useState("");
 	const [pem, setPem] = useState("");
 	const [file, setFile] = useState<string>();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
-	const submit = async (event: FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		if (busy || !name.trim() || !pem.trim()) return;
+	const dirty = name !== "" || description !== "" || pem !== "";
+	const persist = async () => {
+		if (busy) return;
+		if (!name.trim()) throw new Error(t("Name is required."));
+		if (!pem.trim()) throw new Error(t("Certificate is required."));
 		setBusy(true);
 		setError(undefined);
 		try {
@@ -154,38 +162,54 @@ function AddCertificate({
 				description: description.trim(),
 				certificate: `${pem.trim()}\n`,
 			});
+		} catch (cause) {
+			const reason = message(cause);
+			setError(reason);
+			setBusy(false);
+			throw new Error(reason);
+		}
+	};
+	const submit = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		try {
+			await persist();
 			onDone();
 			onClose();
-		} catch (cause) {
-			setError(message(cause));
-			setBusy(false);
+		} catch {
+			// The message stays beside the form and in the leave prompt.
 		}
 	};
 	return (
-		<Drawer title="Add certificate" open onClose={onClose}>
+		<Drawer
+			title={t("Add certificate")}
+			open
+			onClose={onClose}
+			dirty={dirty}
+			onSave={persist}
+		>
 			<form
 				className="flex min-h-full flex-col gap-4 text-sm"
 				onSubmit={submit}
 			>
 				<div className="space-y-3">
-					<Field label="Name">
+					<Field label={t("Name")}>
 						<Input
-							aria-label="Name"
+							aria-label={t("Name")}
 							required
 							value={name}
 							onChange={(event) => setName(event.target.value)}
 						/>
 					</Field>
-					<Field label="Description">
+					<Field label={t("Description")}>
 						<Input
-							aria-label="Description"
+							aria-label={t("Description")}
 							value={description}
 							onChange={(event) => setDescription(event.target.value)}
 						/>
 					</Field>
-					<Field label="Certificate">
+					<Field label={t("Certificate")}>
 						<TextArea
-							aria-label="Certificate"
+							aria-label={t("Certificate")}
 							required
 							rows={5}
 							value={pem}
@@ -202,7 +226,7 @@ function AddCertificate({
 						<span className="truncate">{file ?? "Upload file"}</span>
 						<input
 							type="file"
-							aria-label="Upload certificate file"
+							aria-label={t("Upload certificate file")}
 							accept=".pem,.crt,.cer,text/plain,application/x-pem-file"
 							className="sr-only"
 							onChange={(event) => {
@@ -220,15 +244,13 @@ function AddCertificate({
 					</p>
 				)}
 				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
-					<button type="button" className="control" onClick={onClose}>
-						Cancel
-					</button>
+					<DrawerCancel />
 					<button
 						type="submit"
 						disabled={busy || !name.trim() || !pem.trim()}
 						className="primary disabled:opacity-50"
 					>
-						<span className={busy ? "animate-pulse" : ""}>Add</span>
+						<span className={busy ? "animate-pulse" : ""}>{t("Add")}</span>
 					</button>
 				</div>
 			</form>
@@ -237,6 +259,7 @@ function AddCertificate({
 }
 
 function JoinTokenDrawer({ onClose }: { onClose(): void }) {
+	const t = useT();
 	const [name, setName] = useState("");
 	const [join, setJoin] = useState<JoinToken>();
 	const [busy, setBusy] = useState(false);
@@ -254,23 +277,26 @@ function JoinTokenDrawer({ onClose }: { onClose(): void }) {
 		setBusy(false);
 	};
 	return (
-		<Drawer title="Create join token" open onClose={onClose}>
+		<Drawer
+			title={t("Create join token")}
+			open
+			onClose={onClose}
+			dirty={!join && name !== ""}
+		>
 			{join ? (
 				<div className="space-y-4 text-sm">
-					<Field label="Run on the client">
+					<Field label={t("Run on the client")}>
 						<div className="max-h-40 overflow-y-auto font-mono text-[13px]">
 							<Copy value={join.command} />
 						</div>
 					</Field>
-					<Field label="Join token, shown once">
+					<Field label={t("Join token, shown once")}>
 						<div className="max-h-40 overflow-y-auto font-mono text-[13px]">
 							<Copy value={join.token} />
 						</div>
 					</Field>
 					<div className="flex justify-end">
-						<button type="button" className="control" onClick={onClose}>
-							Done
-						</button>
+						<DrawerCancel>{t("Done")}</DrawerCancel>
 					</div>
 				</div>
 			) : (
@@ -279,9 +305,9 @@ function JoinTokenDrawer({ onClose }: { onClose(): void }) {
 					onSubmit={submit}
 				>
 					<div className="space-y-3">
-						<Field label="Name">
+						<Field label={t("Name")}>
 							<Input
-								aria-label="Name"
+								aria-label={t("Name")}
 								required
 								value={name}
 								onChange={(event) => setName(event.target.value)}
@@ -294,15 +320,15 @@ function JoinTokenDrawer({ onClose }: { onClose(): void }) {
 						</p>
 					)}
 					<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
-						<button type="button" className="control" onClick={onClose}>
-							Cancel
-						</button>
+						<DrawerCancel />
 						<button
 							type="submit"
 							disabled={busy || !name.trim()}
 							className="primary disabled:opacity-50"
 						>
-							<span className={busy ? "animate-pulse" : ""}>Create token</span>
+							<span className={busy ? "animate-pulse" : ""}>
+								{t("Create token")}
+							</span>
 						</button>
 					</div>
 				</form>
@@ -322,6 +348,7 @@ function EditCertificate({
 	onClose(): void;
 	onDone(): void;
 }) {
+	const t = useT();
 	const [loaded, setLoaded] = useState<{
 		certificate: Certificate;
 		etag: string;
@@ -377,9 +404,9 @@ function EditCertificate({
 			return next;
 		});
 	const save = async () => {
-		if (!loaded) return { ok: false as const, reason: "Still loading." };
+		if (!loaded) return { ok: false as const, reason: t("Still loading.") };
 		if (!name.trim()) {
-			const reason = "Name is required.";
+			const reason = t("Name is required.");
 			setError(reason);
 			return { ok: false as const, reason };
 		}
@@ -418,9 +445,18 @@ function EditCertificate({
 	return (
 		<>
 			<Drawer
-				title={`Edit ${initial.name || short(initial.fingerprint)}`}
+				title={t("Edit {value}", {
+					value: initial.name || short(initial.fingerprint),
+				})}
 				open
 				onClose={onClose}
+				dirty={!!dirty}
+				onSave={async () => {
+					const result = await save();
+					if (!result.ok) throw new Error(result.reason);
+					onDone();
+					return true;
+				}}
 			>
 				{loadError ? (
 					<p role="alert" className="break-words text-destructive">
@@ -429,70 +465,93 @@ function EditCertificate({
 				) : !loaded ? (
 					<SkeletonLines />
 				) : (
-					<form
-						className="flex min-h-full flex-col gap-4 text-sm"
-						onSubmit={submit}
-					>
-						<div className="space-y-3">
-							<Field label="Name">
-								<Input
-									aria-label="Name"
-									required
-									value={name}
-									onChange={(event) => setName(event.target.value)}
-								/>
-							</Field>
-							<Field label="Description">
-								<Input
-									aria-label="Description"
-									value={description}
-									onChange={(event) => setDescription(event.target.value)}
-								/>
-							</Field>
-							<div className="min-w-0 space-y-3">
-								<Checkbox
-									label="Restrict to projects"
-									checked={restricted}
-									onChange={setRestricted}
-								/>
-								{restricted && (
-									<div className="flex flex-wrap gap-x-4 gap-y-2">
-										{available.length ? (
-											available.map((project) => (
-												<Checkbox
-													key={project}
-													label={project}
-													checked={selected.has(project)}
-													onChange={(checked) => toggle(project, checked)}
-												/>
-											))
-										) : (
-											<span className="text-muted-foreground">No projects</span>
-										)}
-									</div>
+					<>
+						<form
+							className="flex min-h-full flex-col gap-4 text-sm"
+							onSubmit={submit}
+						>
+							<div className="space-y-3">
+								<Field label={t("Name")}>
+									<Input
+										aria-label={t("Name")}
+										required
+										value={name}
+										onChange={(event) => setName(event.target.value)}
+									/>
+								</Field>
+								<Field label={t("Description")}>
+									<Input
+										aria-label={t("Description")}
+										value={description}
+										onChange={(event) => setDescription(event.target.value)}
+									/>
+								</Field>
+								<div className="min-w-0 space-y-3">
+									<Checkbox
+										label={t("Restrict to projects")}
+										checked={restricted}
+										onChange={setRestricted}
+									/>
+									{restricted && (
+										<div className="flex flex-wrap gap-x-4 gap-y-2">
+											{available.length ? (
+												available.map((project) => (
+													<Checkbox
+														key={project}
+														label={project}
+														checked={selected.has(project)}
+														onChange={(checked) => toggle(project, checked)}
+													/>
+												))
+											) : (
+												<span className="text-muted-foreground">
+													{t("No projects")}
+												</span>
+											)}
+										</div>
+									)}
+								</div>
+							</div>
+							{error && (
+								<p role="alert" className="break-words text-destructive">
+									{error}
+								</p>
+							)}
+							<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
+								<DrawerCancel />
+								{dirty && (
+									<button
+										type="submit"
+										disabled={busy || !name.trim()}
+										className="primary disabled:opacity-50"
+									>
+										<span className={busy ? "animate-pulse" : ""}>
+											{t("Save")}
+										</span>
+									</button>
 								)}
 							</div>
-						</div>
-						{error && (
-							<p role="alert" className="break-words text-destructive">
-								{error}
-							</p>
+						</form>
+						{base?.type === "client" && (
+							<ReplaceCertificate
+								fingerprint={initial.fingerprint}
+								etag={loaded.etag}
+								change={{
+									name: name.trim(),
+									description: description.trim(),
+									restricted,
+									projects: restricted
+										? [...selected].sort((a, b) => a.localeCompare(b))
+										: [],
+									type: base.type,
+								}}
+								onDone={() => {
+									onDone();
+									onClose();
+								}}
+							/>
 						)}
-						<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
-							<button type="button" className="control" onClick={onClose}>
-								Cancel
-							</button>
-							{dirty && (
-								<button
-									type="submit"
-									disabled={busy || !name.trim()}
-									className="primary disabled:opacity-50"
-								>
-									<span className={busy ? "animate-pulse" : ""}>Save</span>
-								</button>
-							)}
-						</div>
-					</form>
+					</>
 				)}
 			</Drawer>
 			<UnsavedGuard
@@ -548,11 +607,13 @@ function certificateColumns(
 				restricted ? projects?.join(", ") || "None" : "All",
 			cell: ({ restricted, projects }) => {
 				if (!restricted)
-					return <span className="text-muted-foreground">All</span>;
+					return (
+						<span className="text-muted-foreground">{translate("All")}</span>
+					);
 				return projects?.length ? (
 					projects.join(", ")
 				) : (
-					<span className="text-muted-foreground">None</span>
+					<span className="text-muted-foreground">{translate("None")}</span>
 				);
 			},
 		},
@@ -572,6 +633,7 @@ function certificateColumns(
 }
 
 export function AccessPage() {
+	const t = useT();
 	const { data, error, refresh } = useLoaded<AccessData>(readAccess);
 	const [adding, setAdding] = useState(false);
 	const [tokenOpen, setTokenOpen] = useState(false);
@@ -587,7 +649,7 @@ export function AccessPage() {
 		: "";
 	return (
 		<>
-			<PageHeader title="Access">
+			<PageHeader title={t("Access")}>
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
 			<div className="space-y-4">
@@ -602,7 +664,7 @@ export function AccessPage() {
 							className="control"
 							onClick={() => setTokenOpen(true)}
 						>
-							Join token
+							{t("Join token")}
 						</button>
 						<button
 							type="button"
@@ -610,24 +672,24 @@ export function AccessPage() {
 							onClick={() => setAdding(true)}
 						>
 							<Glyph name="add" />
-							Add certificate
+							{t("Add certificate")}
 						</button>
 					</div>
 				</div>
 				{(data || !error) && (
 					<DataTable
-						label="Certificates"
+						label={t("Certificates")}
 						loading={!data}
 						empty={
 							<Empty
 								icon={CertificateIcon}
 								action={
 									<AddButton onClick={() => setAdding(true)}>
-										Add certificate
+										{t("Add certificate")}
 									</AddButton>
 								}
 							>
-								No certificates yet
+								{t("No certificates yet")}
 							</Empty>
 						}
 						rows={data?.certificates ?? []}
@@ -638,13 +700,15 @@ export function AccessPage() {
 							<div className="flex items-center justify-end gap-2">
 								{certificate.fingerprint === current && (
 									<span className="text-[13px] text-muted-foreground">
-										This session
+										{t("This session")}
 									</span>
 								)}
-								<Hint text="Revoke">
+								<Hint text={t("Revoke")}>
 									<button
 										type="button"
-										aria-label={`Revoke ${certificate.name || short(certificate.fingerprint)}`}
+										aria-label={t("Revoke {value}", {
+											value: certificate.name || short(certificate.fingerprint),
+										})}
 										className="icon-button pointer-coarse:size-11 hover:text-destructive!"
 										onClick={() => setRevoking(certificate)}
 									>
@@ -671,8 +735,8 @@ export function AccessPage() {
 			)}
 			{revoking && (
 				<ConfirmDialog
-					title={`Revoke ${revokeName}?`}
-					submit="Revoke"
+					title={t("Revoke {revokeName}?", { revokeName: revokeName })}
+					submit={t("Revoke")}
 					onClose={() => setRevoking(undefined)}
 					onConfirm={async () => {
 						await deleteCertificate(revoking.fingerprint);
@@ -680,9 +744,11 @@ export function AccessPage() {
 					}}
 				>
 					<p>
-						Clients using this certificate will lose access
-						{revoking.fingerprint === current ? ", including this session" : ""}
-						.
+						{revoking.fingerprint === current
+							? t(
+									"Clients using this certificate will lose access, including this session.",
+								)
+							: t("Clients using this certificate will lose access.")}
 					</p>
 				</ConfirmDialog>
 			)}

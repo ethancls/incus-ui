@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from "@tanstack/react-router";
+import { translate, useT } from "@/i18n";
 import { Glyph } from "@/layout/controls";
 import { BellIcon } from "@/layout/icons";
 import { useUnseenFailures } from "./stream.ts";
@@ -71,18 +72,27 @@ export function formatDuration(milliseconds: number): string {
 	if (seconds < 60) return `${seconds}s`;
 	const minutes = Math.floor(seconds / 60);
 	return minutes < 60
-		? `${minutes}m ${seconds % 60}s`
-		: `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+		? translate("{minutes}m {value}s", {
+				minutes: minutes,
+				value: seconds % 60,
+			})
+		: translate("{value}h {value2}m", {
+				value: Math.floor(minutes / 60),
+				value2: minutes % 60,
+			});
 }
 
 /** Rings beside the sidebar entry while a failed operation has not been looked at. */
 export function FailureBell() {
+	const t = useT();
 	const unseen = useUnseenFailures();
 	if (!unseen) return null;
 	return (
-		<span className="ml-auto grid shrink-0 place-items-center group-data-[collapsible=icon]:hidden">
+		<span className="ml-auto mr-2.5 grid size-[18px] shrink-0 place-items-center self-center group-data-[collapsible=icon]:hidden">
 			<BellIcon className="failure-bell size-[18px]" />
-			<span className="sr-only">{unseen} failed operations</span>
+			<span className="sr-only">
+				{unseen} {t("failed operations")}
+			</span>
 		</span>
 	);
 }

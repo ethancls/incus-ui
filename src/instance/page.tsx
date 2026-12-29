@@ -4,6 +4,7 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { translate, useT } from "@/i18n";
 import { Hint } from "@/layout/controls";
 import { ContainersIcon, MachineIcon, OpenIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
@@ -15,6 +16,7 @@ import {
 } from "@/monitoring/panels";
 import { Actions } from "./actions.tsx";
 import { type InstanceId, readInstance } from "./api.ts";
+import { SftpConnectionButton } from "./connections.tsx";
 import { InstanceContext } from "./context.ts";
 import { Lines } from "./ui.tsx";
 import { RefreshSignal, useLoad } from "./use-load.ts";
@@ -29,9 +31,11 @@ const tabs = [
 	["/logs", "Logs"],
 	["/configuration", "Configuration"],
 	["/advanced", "Advanced"],
+	["/access", "Access"],
 ] as const;
 
 export function InstancePage({ project, name }: InstanceId) {
+	const t = useT();
 	const key = `${project}/${name}`;
 	const { data, error, refresh } = useLoad(
 		key,
@@ -71,11 +75,13 @@ export function InstancePage({ project, name }: InstanceId) {
 									className={`size-4 ${statusTone(pending ? "" : data.status)}`}
 								/>
 								<Status status={data.status} busy={!!pending}>
-									{pending ?? data.status}
+									{pending ? translate(pending) : undefined}
 								</Status>
 							</span>
 							<span>
-								{data.type === "container" ? "Container" : "Virtual machine"}
+								{data.type === "container"
+									? t("Container")
+									: t("Virtual machine")}
 							</span>
 							<span>{project}</span>
 						</p>
@@ -111,13 +117,13 @@ export function InstancePage({ project, name }: InstanceId) {
 							className="row shrink-0 px-2 text-muted-foreground"
 							onClick={() => setFailure(undefined)}
 						>
-							Dismiss
+							{t("Dismiss")}
 						</button>
 					</div>
 				)}
 				<div className="flex items-center gap-2 border-b">
 					<nav
-						aria-label="Instance"
+						aria-label={t("Instance")}
 						className="tabs min-w-0 flex-1 border-b-0!"
 					>
 						{tabs.map(([path, label]) => (
@@ -128,18 +134,19 @@ export function InstancePage({ project, name }: InstanceId) {
 								activeOptions={{ exact: true, includeSearch: false }}
 								className="tab"
 							>
-								{label}
+								{t(label)}
 							</Link>
 						))}
 					</nav>
+					{data && <SftpConnectionButton instance={data} />}
 					{session && (
-						<Hint text="Open in a new window">
+						<Hint text={t("Open in a new window")}>
 							<Link
 								to={`/session/${session}/$project/$name`}
 								params={{ project, name }}
 								target="_blank"
 								rel="noopener"
-								aria-label="Open in a new window"
+								aria-label={t("Open in a new window")}
 								className="icon-button"
 							>
 								<OpenIcon className="size-4" />

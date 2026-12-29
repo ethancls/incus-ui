@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { post } from "./editing/api.ts";
@@ -17,17 +18,22 @@ export function Rename({
 	name: string;
 	done(next: string): void;
 }) {
+	const t = useT();
 	const [next, setNext] = useState(name);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
-	const changed = next.trim() !== "" && next.trim() !== name;
-	const save = async (): Promise<boolean> => {
+	const [renamed, setRenamed] = useState<string>();
+	const moved = useRef(false);
+	const changed =
+		renamed === undefined && next.trim() !== "" && next.trim() !== name;
+	const save = async (move = true): Promise<boolean> => {
 		if (!changed) return true;
 		setBusy(true);
 		setError(undefined);
 		try {
 			await post(url, { name: next.trim() });
-			done(next.trim());
+			setBusy(false);
+			if (move) setRenamed(next.trim());
 			return true;
 		} catch (cause) {
 			setError(message(cause));
@@ -35,6 +41,11 @@ export function Rename({
 			return false;
 		}
 	};
+	useEffect(() => {
+		if (renamed === undefined || moved.current) return;
+		moved.current = true;
+		done(renamed);
+	}, [renamed, done]);
 	return (
 		<form
 			className="space-y-3"
@@ -55,12 +66,12 @@ export function Rename({
 				</label>
 				{changed && (
 					<button type="submit" disabled={busy} className="control primary">
-						{busy ? "Renaming" : "Rename"}
+						{busy ? t("Renaming") : t("Rename")}
 					</button>
 				)}
 			</div>
 			{error && <Failure>{error}</Failure>}
-			<UnsavedGuard dirty={changed} onSave={save} />
+			<UnsavedGuard dirty={changed} onSave={() => save(false)} />
 		</form>
 	);
 }

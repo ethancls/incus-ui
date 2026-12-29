@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { translate, useT } from "@/i18n";
 import type { Column } from "@/layout/data-table";
 import { Status } from "@/monitoring/panels";
 import { deleteNetwork, type Network, readNetworks } from "./api.ts";
@@ -24,7 +25,7 @@ const columns: Column<Network>[] = [
 	{
 		key: "managed",
 		label: "Managed",
-		value: (network) => (network.managed ? "Yes" : "No"),
+		value: (network) => (network.managed ? translate("Yes") : translate("No")),
 	},
 	{ key: "ipv4", label: "IPv4", value: (n) => address(n, "ipv4") },
 	{ key: "ipv6", label: "IPv6", value: (n) => address(n, "ipv6") },
@@ -34,9 +35,10 @@ const columns: Column<Network>[] = [
 ];
 
 export function NetworksPage() {
+	const t = useT();
 	return (
 		<ResourcePage
-			title="Networks"
+			title={t("Networks")}
 			read={readNetworks}
 			columns={columns}
 			rowKey={scopedKey}
@@ -45,7 +47,7 @@ export function NetworksPage() {
 			itemId={(network) => network.name}
 			details={(network) => [
 				["Type", network.type],
-				["Managed", network.managed ? "Yes" : "No"],
+				["Managed", network.managed ? t("Yes") : t("No")],
 				["Project", network.project],
 				[
 					"State",

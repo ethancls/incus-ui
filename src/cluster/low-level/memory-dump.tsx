@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { type InstanceDetail, instancePath } from "@/instance/api";
 import { Select } from "@/layout/controls";
 import { DownloadIcon } from "@/layout/icons";
@@ -9,24 +10,29 @@ import { DownloadIcon } from "@/layout/icons";
 const formats = [
 	{ value: "elf", label: "ELF", extension: "elf" },
 	{ value: "kdump-zlib", label: "kdump, zlib", extension: "kdump" },
-	{ value: "kdump-raw-zlib", label: "kdump, raw zlib", extension: "kdump" },
+	{
+		value: "kdump-raw-zlib",
+		label: "kdump, raw zlib",
+		extension: "kdump",
+	},
 	{ value: "win-dmp", label: "Windows dump", extension: "dmp" },
 ];
 
 /** A plain link, so the browser writes the dump to disk as it arrives. */
 export function MemoryDump({ instance }: { instance: InstanceDetail }) {
+	const t = useT();
 	const [format, setFormat] = useState("elf");
 	const extension = formats.find((item) => item.value === format)?.extension;
 	if (instance.status !== "Running")
 		return (
 			<p className="text-sm text-muted-foreground">
-				Start the instance to dump its memory.
+				{t("Start the instance to dump its memory.")}
 			</p>
 		);
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			<Select
-				label="Format"
+				label={t("Format")}
 				value={format}
 				onChange={setFormat}
 				options={formats}
@@ -38,7 +44,7 @@ export function MemoryDump({ instance }: { instance: InstanceDetail }) {
 				download={`${instance.name}-memory.${extension}`}
 			>
 				<DownloadIcon className="size-4" />
-				Download
+				{t("Download")}
 			</a>
 		</div>
 	);

@@ -1,0 +1,160 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import { type FormEvent, useState } from "react";
+import { useT } from "@/i18n";
+import { message } from "@/instance/api";
+import { Dialog } from "@/layout/controls";
+import { UnsavedGuard } from "@/layout/unsaved";
+import { patch } from "./editing/api.ts";
+import { useKeys } from "./editing/keys.ts";
+import { ConfigEditor } from "./editing/parts.tsx";
+
+const dangerous = (key: string) =>
+	key === "core.https_address" ||
+	key === "core.trust_password" ||
+	key === "core.metrics_address" ||
+	key.startsWith("oidc.") ||
+	key.startsWith("authorization.");
+
+function sameConfig(a: Record<string, string>, b: Record<string, string>) {
+	const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+	return [...keys].every((key) => (a[key] ?? "") === (b[key] ?? ""));
+}
+
+export function ServerConfig({
+	config,
+	etag,
+	onReload,
+}: {
+	config: Record<string, string>;
+	etag: string;
+	onReload(): void;
+}) {
+	const t = useT();
+	const keys = useKeys("server");
+	const [draft, setDraft] = useState<Record<string, string>>(config);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string>();
+	const [confirming, setConfirming] = useState(false);
+	const changed = Object.fromEntries(
+		Object.keys(draft)
+			.filter((key) => draft[key] !== (config[key] ?? ""))
+			.map((key) => [key, draft[key]]),
+	);
+	for (const key of Object.keys(config)) {
+		if (!(key in draft) && config[key] !== "") changed[key] = "";
+	}
+	const dirty = !sameConfig(draft, config);
+	const risky = Object.keys(changed).some(dangerous);
+	const save = async (): Promise<boolean> => {
+		if (!dirty) return true;
+		setBusy(true);
+		setError(undefined);
+		try {
+			await patch("/1.0", { config: changed }, etag);
+			return true;
+		} catch (cause) {
+			setError(message(cause));
+			setBusy(false);
+			return false;
+		}
+	};
+	const submit = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		if (!dirty || busy) return;
+		if (risky) setConfirming(true);
+		else void save().then((ok) => ok && onReload());
+	};
+	const confirm = async () => {
+		setConfirming(false);
+		const ok = await save();
+		if (ok) onReload();
+	};
+	return (
+		<>
+			<form className="space-y-4 px-3 text-sm" onSubmit={submit}>
+				<div className="space-y-2">
+					<ConfigEditor
+						label={t("Configuration")}
+						value={draft}
+						keys={keys}
+						hidden={() => false}
+						onChange={setDraft}
+					/>
+				</div>
+				{error && (
+					<div
+						role="alert"
+						className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3"
+					>
+						<p className="min-w-0 break-words">{error}</p>
+						<button type="button" className="control" onClick={onReload}>
+							{t("Reload")}
+						</button>
+					</div>
+				)}
+				{dirty && (
+					<div className="flex justify-end gap-2">
+						<button
+							type="button"
+							className="control"
+							onClick={() => {
+								setDraft(config);
+								setError(undefined);
+							}}
+						>
+							{t("Discard")}
+						</button>
+						<button
+							type="submit"
+							disabled={busy}
+							className="primary disabled:opacity-50"
+						>
+							<span className={busy ? "animate-pulse" : ""}>{t("Save")}</span>
+						</button>
+					</div>
+				)}
+			</form>
+			<UnsavedGuard
+				dirty={dirty}
+				onSave={async () => {
+					const ok = await save();
+					if (!ok) throw new Error(t("The configuration was not saved."));
+					onReload();
+					return true;
+				}}
+			/>
+			{confirming && (
+				<Dialog
+					title={t("Change server configuration?")}
+					onClose={() => setConfirming(false)}
+					footer={
+						<>
+							<button
+								type="button"
+								className="control"
+								onClick={() => setConfirming(false)}
+							>
+								{t("Cancel")}
+							</button>
+							<button
+								type="button"
+								className="primary"
+								onClick={() => void confirm()}
+							>
+								{t("Save changes")}
+							</button>
+						</>
+					}
+				>
+					<p className="text-muted-foreground">
+						{t(
+							"An address, trust password, OIDC or authorization setting can stop clients from reaching or signing in to this server, including you. Root access on the Unix socket remains available for recovery.",
+						)}
+					</p>
+				</Dialog>
+			)}
+		</>
+	);
+}

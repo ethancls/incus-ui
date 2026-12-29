@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createFileRoute } from "@tanstack/react-router";
+import { I18nProvider } from "@/i18n";
 import { SessionWindow } from "@/instance/session-window";
 
 export const Route = createFileRoute("/session/console/$project/$name")({
@@ -10,5 +11,9 @@ export const Route = createFileRoute("/session/console/$project/$name")({
 
 function RouteComponent() {
 	const { project, name } = Route.useParams();
-	return <SessionWindow kind="console" project={project} name={name} />;
+	return (
+		<I18nProvider>
+			<SessionWindow kind="console" project={project} name={name} />
+		</I18nProvider>
+	);
 }

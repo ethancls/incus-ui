@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link, useLocation } from "@tanstack/react-router";
+import { useT } from "@/i18n";
 import { PageHeader } from "./page-header";
 
 const planned = new Set<string>();
 
 export function NotFound() {
+	const t = useT();
 	const { pathname } = useLocation();
 	const title = planned.has(pathname.replace(/\/$/, ""))
 		? "Not built yet"
@@ -24,12 +26,12 @@ export function NotFound() {
 							404
 						</p>
 					)}
-					<p className="mt-2 text-[15px]">{title}</p>
+					<p className="mt-2 text-[15px]">{t(title)}</p>
 					<p className="mt-1 mb-6 truncate text-sm text-muted-foreground">
 						{pathname}
 					</p>
 					<Link to="/" className="control">
-						Back to overview
+						{t("Back to overview")}
 					</Link>
 				</div>
 			</div>

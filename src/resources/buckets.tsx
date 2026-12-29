@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useT } from "@/i18n";
 import { Copy } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { type Bucket, deleteBucket, readBuckets } from "./api.ts";
@@ -17,14 +18,19 @@ const columns: Column<Bucket>[] = [
 		cell: (bucket) => muted(bucket.description),
 	},
 	{ key: "pool", label: "Pool", value: (bucket) => bucket.pool },
-	{ key: "url", label: "S3 URL", value: (b) => b.s3_url || undefined },
+	{
+		key: "url",
+		label: "S3 URL",
+		value: (b) => b.s3_url || undefined,
+	},
 	projectColumn(),
 ];
 
 export function BucketsPage() {
+	const t = useT();
 	return (
 		<ResourcePage<Bucket>
-			title="Buckets"
+			title={t("Buckets")}
 			read={readBuckets}
 			columns={columns}
 			rowKey={scopedKey}

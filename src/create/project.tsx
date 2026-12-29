@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { Checkbox, Info } from "@/layout/controls";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { create, path } from "./api.ts";
@@ -17,6 +18,7 @@ const features = [
 ] as const;
 
 export function ProjectForm() {
+	const t = useT();
 	const lead = useLead();
 	const { scope, setScope } = useProjectScope();
 	const [name, setName] = useState("");
@@ -45,17 +47,17 @@ export function ProjectForm() {
 				};
 			}}
 		>
-			<Field label="Name">
+			<Field label={t("Name")}>
 				<Input
 					required
 					pattern="[a-zA-Z0-9\-]+"
-					data-hint="Letters, digits and hyphens"
+					data-hint={t("Letters, digits and hyphens")}
 					maxLength={63}
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
-			<Field label="Description">
+			<Field label={t("Description")}>
 				<Input
 					value={description}
 					onChange={(event) => setDescription(event.target.value)}
@@ -64,10 +66,11 @@ export function ProjectForm() {
 			<Advanced>
 				<div className="space-y-3">
 					<div className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-						Separate from the default project
+						{t("Separate from the default project")}
 						<Info about="project features" page="reference/projects/">
-							Each option gives the project its own set of that kind of object,
-							instead of sharing the default project's.
+							{t(
+								"Each option gives the project its own set of that kind of object, instead of sharing the default project's.",
+							)}
 						</Info>
 					</div>
 					{features.map(([key, label]) => (

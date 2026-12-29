@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type ReactNode, useState } from "react";
+import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
+import { useDrawerGuard } from "@/layout/controls";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { type Config, put, readTagged } from "./api.ts";
 import type { KeyInfo } from "./keys.ts";
@@ -38,6 +40,7 @@ function Form<T extends object>({
 	onDone(): void;
 	onReload(): void;
 }) {
+	const t = useT();
 	const [draft, setDraft] = useState(data);
 	const [dirty, setDirty] = useState(false);
 	const [saving, setSaving] = useState(false);
@@ -47,7 +50,7 @@ function Form<T extends object>({
 		setDirty(true);
 	};
 	const fields = draft as { description?: string; config?: Config };
-	const save = async (): Promise<boolean> => {
+	const attempt = async () => {
 		setSaving(true);
 		setError(undefined);
 		try {
@@ -56,13 +59,22 @@ function Form<T extends object>({
 			);
 			await put(props.url, body, etag);
 			onDone();
-			return true;
 		} catch (cause) {
-			setError(message(cause));
+			const reason = message(cause);
+			setError(reason);
 			setSaving(false);
+			throw new Error(reason);
+		}
+	};
+	const save = async (): Promise<boolean> => {
+		try {
+			await attempt();
+			return true;
+		} catch {
 			return false;
 		}
 	};
+	useDrawerGuard(dirty, attempt);
 	return (
 		<form
 			className="space-y-6"
@@ -73,7 +85,7 @@ function Form<T extends object>({
 		>
 			{props.description !== false && (
 				<label className="block">
-					<Label>Description</Label>
+					<Label>{t("Description")}</Label>
 					<input
 						className="input"
 						value={fields.description ?? ""}
@@ -96,20 +108,22 @@ function Form<T extends object>({
 			{dirty ? (
 				<div className="sticky -bottom-6 flex justify-end gap-2 bg-(--surface,var(--background)) py-3">
 					<button type="button" className="control" onClick={onReload}>
-						Discard
+						{t("Discard")}
 					</button>
 					<button
 						type="submit"
 						className="control primary disabled:opacity-40"
 						disabled={saving}
 					>
-						{saving ? "Saving" : "Save"}
+						{saving ? t("Saving") : t("Save")}
 					</button>
 				</div>
 			) : (
-				saved && <output className="block text-muted-foreground">Saved</output>
+				saved && (
+					<output className="block text-muted-foreground">{t("Saved")}</output>
+				)
 			)}
-			<UnsavedGuard dirty={dirty} onSave={save} />
+			<UnsavedGuard dirty={dirty} onSave={attempt} />
 		</form>
 	);
 }

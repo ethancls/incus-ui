@@ -5,6 +5,7 @@ import "@xterm/xterm/css/xterm.css";
 import { FitAddon } from "@xterm/addon-fit";
 import { type ITheme, Terminal } from "@xterm/xterm";
 import { useEffect, useRef, useState } from "react";
+import { translate, useT } from "@/i18n";
 import { request } from "@/monitoring/api";
 import { Status } from "@/monitoring/panels";
 import {
@@ -121,6 +122,7 @@ export function Session({
 	onReconnect(): void;
 	onTakeOver?(): void;
 }) {
+	const t = useT();
 	const host = useRef<HTMLDivElement>(null);
 	const [phase, setPhase] = useState<Phase>({ state: "connecting" });
 	const { name, project } = instance;
@@ -182,10 +184,14 @@ export function Session({
 					metadata: { fds: Record<string, string> };
 				}>(
 					instancePath({ name, project }, `/${kind}`),
-					json("POST", { ...body(kind, terminal), ...(force && { force }) }),
+					json("POST", {
+						...body(kind, terminal),
+						...(force && kind === "console" ? { force } : {}),
+					}),
 				);
 				const operation = response.operation?.split("?")[0];
-				if (!operation) throw new Error("Incus did not start a session.");
+				if (!operation)
+					throw new Error(translate("Incus did not start a session."));
 				if (disposed) {
 					await request(`${operation}?project=${encodeURIComponent(project)}`, {
 						method: "DELETE",
@@ -207,7 +213,7 @@ export function Session({
 					// The operation only completes once our sockets are gone.
 					data?.close();
 					control?.close();
-					let detail = "Session ended";
+					let detail = translate("Session ended");
 					let failed = false;
 					try {
 						const { metadata } = await request<Operation>(
@@ -218,7 +224,9 @@ export function Session({
 							detail = metadata.err;
 							failed = true;
 						} else if (typeof code === "number" && code !== 0)
-							detail = `Session ended with exit code ${code}`;
+							detail = translate("Session ended with exit code {code}", {
+								code,
+							});
 					} catch {
 						// The operation is gone once Incus has reported it.
 					}
@@ -266,10 +274,10 @@ export function Session({
 				>
 					{phase.state === "connecting" ? (
 						<Status status="" busy>
-							Connecting
+							{t("Connecting")}
 						</Status>
 					) : phase.state === "connected" ? (
-						<Status status="Running">Connected</Status>
+						<Status status="Running">{t("Connected")}</Status>
 					) : (
 						phase.detail
 					)}
@@ -278,11 +286,11 @@ export function Session({
 					<div className="flex gap-2">
 						{onTakeOver && phase.error && (
 							<button type="button" className="control" onClick={onTakeOver}>
-								Take over
+								{t("Take over")}
 							</button>
 						)}
 						<button type="button" className="control" onClick={onReconnect}>
-							Reconnect
+							{t("Reconnect")}
 						</button>
 					</div>
 				)}

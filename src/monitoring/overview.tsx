@@ -5,6 +5,7 @@ import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useState } from "react";
 import { usePast } from "@/activity/past";
+import { useT } from "@/i18n";
 import { Glyph, Hint } from "@/layout/controls";
 import { Ring } from "@/layout/data-table";
 import { ContainersIcon, MachineIcon } from "@/layout/icons";
@@ -102,6 +103,7 @@ const Lines = () => (
 const WIDE_PX = 960;
 
 export function Overview() {
+	const t = useT();
 	const { instances, host, pools, history, minutes, error, refresh } =
 		useMonitor();
 	const [rangeLabel, setRange] = usePreference(
@@ -130,9 +132,9 @@ export function Overview() {
 	const { pending, failures, act } = useInstanceActions(refresh);
 	const latest = history.at(-1);
 	const notes = {
-		cpu: host && `${host.cpu.total} threads`,
-		memory: host && `of ${formatBytes(host.memory.total)}`,
-		network: latest && "in and out",
+		cpu: host && t("{total} threads", { total: host.cpu.total }),
+		memory: host && t("of {total}", { total: formatBytes(host.memory.total) }),
+		network: latest && t("in and out"),
 	};
 	// Prometheus answers when history is on; otherwise this browser's own averages do.
 	const past = usePast(
@@ -163,7 +165,7 @@ export function Overview() {
 	);
 	return (
 		<>
-			<PageHeader title="Overview">
+			<PageHeader title={t("Overview")}>
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
 			<div className="space-y-10 sm:p-2">
@@ -180,7 +182,7 @@ export function Overview() {
 				<div className="relative">
 					<section
 						ref={measured}
-						aria-label="Usage"
+						aria-label={t("Usage")}
 						className={`grid grid-cols-3 gap-y-6 ${wide ? "gap-x-10" : "gap-x-4"}`}
 					>
 						{charts.map(({ key, title, format, value, color }) => {
@@ -196,7 +198,7 @@ export function Overview() {
 									className={wide ? "min-w-0" : "metric-tab min-w-0"}
 									style={{ "--series": color } as React.CSSProperties}
 								>
-									<span className="block text-[13px]">{title}</span>
+									<span className="block text-[13px]">{t(title)}</span>
 									<span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
 										<span className="text-xl leading-9 font-medium tracking-tight whitespace-nowrap sm:text-[28px]">
 											{latest ? (
@@ -222,14 +224,17 @@ export function Overview() {
 									}
 								>
 									<UsageBars
-										label={`${title} history`}
+										label={t("{title} history", { title: t(title) })}
 										bars={chart.bars}
 										color={chart.color}
 										minimumTop={chart.minimumTop}
 										range={range}
 										format={(values) =>
 											values.length > 1
-												? `${format(values[0])} in, ${format(values[1])} out`
+												? t("{value} in, {value2} out", {
+														value: format(values[0]),
+														value2: format(values[1]),
+													})
 												: format(values[0])
 										}
 										active={active}
@@ -241,12 +246,12 @@ export function Overview() {
 					<fieldset
 						className={`flex justify-end gap-1 ${wide ? "absolute -top-1 right-0 z-1" : "mt-4"}`}
 					>
-						<legend className="sr-only">Time range</legend>
+						<legend className="sr-only">{t("Time range")}</legend>
 						{timeRanges.map((option) => (
 							<button
-								key={option.label}
+								key={t(option.label)}
 								type="button"
-								aria-label={option.title}
+								aria-label={t(option.title)}
 								aria-pressed={option === range}
 								onClick={() => {
 									setRange(option.label);
@@ -261,16 +266,19 @@ export function Overview() {
 				</div>
 				<div className="grid gap-10 lg:grid-cols-3">
 					<Section
-						title="Instances"
+						title={t("Instances")}
 						className="lg:col-span-2"
 						to="/instances"
 						note={
 							instances &&
-							`${instances.filter(isRunning).length} of ${instances.length} running`
+							t("{length} of {length2} running", {
+								length: instances.filter(isRunning).length,
+								length2: instances.length,
+							})
 						}
 					>
 						{!instances && !error && <Lines />}
-						{instances?.length === 0 && <Empty>No instances yet</Empty>}
+						{instances?.length === 0 && <Empty>{t("No instances yet")}</Empty>}
 						<ul className="striped -mx-3">
 							{busiest.slice(0, 6).map((instance) => {
 								const key = instanceKey(instance);
@@ -307,15 +315,19 @@ export function Overview() {
 												</span>
 											)}
 										</span>
-										<Hint text="Processor">
+										<Hint text={t("Processor")}>
 											<span>
-												<Ring label="Processor" value={usage?.cpuLoad} />
+												<Ring label={t("Processor")} value={usage?.cpuLoad} />
 											</span>
 										</Hint>
-										<Hint text={`Memory, ${formatBytes(usage?.memory)}`}>
+										<Hint
+											text={t("Memory, {memory}", {
+												memory: formatBytes(usage?.memory),
+											})}
+										>
 											<span>
 												<Ring
-													label="Memory"
+													label={t("Memory")}
 													color="var(--series-2)"
 													value={usage?.memoryLoad}
 												/>
@@ -331,7 +343,7 @@ export function Overview() {
 							})}
 						</ul>
 					</Section>
-					<Section title="Storage" to="/storage-pools">
+					<Section title={t("Storage")} to="/storage-pools">
 						{!pools && !latest && !error && <Lines />}
 						<ul className="space-y-6 pt-2">
 							{pools?.map(({ name, used, total }) => (
@@ -341,7 +353,10 @@ export function Overview() {
 										<span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
 											{used === undefined
 												? "None"
-												: `${formatBytes(used)} of ${formatBytes(total)}`}
+												: t("{used} of {total}", {
+														used: formatBytes(used),
+														total: formatBytes(total),
+													})}
 										</span>
 									</div>
 									<div

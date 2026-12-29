@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useSyncExternalStore } from "react";
+import { translate } from "@/i18n";
 import { type Operation, type Requestor, readOperations } from "./api.ts";
 import { HISTORY_NAME } from "./history-api.ts";
 
@@ -60,7 +61,10 @@ function toEvent(wire: Wire, id: number): LiveEvent {
 				? text("action")
 				: type === "logging"
 					? text("message")
-					: `${text("description")}: ${text("status")}`,
+					: translate("{text}: {text2}", {
+							text: text("description"),
+							text2: text("status"),
+						}),
 		level: type === "logging" ? text("level") : undefined,
 		source:
 			type === "lifecycle"

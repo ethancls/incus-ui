@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from "react";
+import { useT } from "@/i18n";
 import { Glyph, Hint } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { ActivityIcon } from "@/layout/icons";
 import { Empty, LoadError, Status } from "@/monitoring/panels";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { cancelOperation, type Operation } from "./api.ts";
+import { OperationDetail } from "./operation-detail.tsx";
 import { EntityLink, formatDuration, formatTime } from "./parts.tsx";
 import { hasFailed, isRunning, useActivity } from "./stream.ts";
 
@@ -33,9 +35,7 @@ function State({ operation }: { operation: Operation }) {
 			<span
 				className={`flex items-center gap-2 ${failed ? "text-destructive" : ""}`}
 			>
-				<Status status={operation.status} busy={running}>
-					{operation.status}
-				</Status>
+				<Status status={operation.status} busy={running} />
 				{text && (
 					<span className="text-muted-foreground tabular-nums">{text}</span>
 				)}
@@ -76,11 +76,13 @@ function useNow(active: boolean) {
 }
 
 export function Operations() {
+	const t = useT();
 	const { operations, error, refresh, watch } = useActivity();
 	const { scope } = useProjectScope();
 	const [search, setSearch] = useState("");
 	const [failure, setFailure] = useState<string>();
 	const [cancelling, setCancelling] = useState<ReadonlySet<string>>(new Set());
+	const [opened, setOpened] = useState<Operation>();
 	const now = useNow(!!operations?.some(isRunning));
 	useEffect(() => watch(), [watch]);
 	const term = search.trim().toLowerCase();
@@ -118,6 +120,15 @@ export function Operations() {
 			key: "operation",
 			label: "Operation",
 			value: ({ description }) => description,
+			cell: (operation) => (
+				<button
+					type="button"
+					className="item-link text-left"
+					onClick={() => setOpened(operation)}
+				>
+					{operation.description ?? t("Operation")}
+				</button>
+			),
 		},
 		{
 			key: "target",
@@ -132,7 +143,7 @@ export function Operations() {
 						))}
 					</span>
 				) : (
-					"None"
+					t("None")
 				);
 			},
 		},
@@ -188,17 +199,17 @@ export function Operations() {
 			)}
 			<div className="flex justify-end">
 				<SearchField
-					label="Search operations"
+					label={t("Search operations")}
 					value={search}
 					onChange={setSearch}
 				/>
 			</div>
 			<DataTable
-				label="Operations"
+				label={t("Operations")}
 				loading={!operations}
 				empty={
 					<Empty icon={ActivityIcon}>
-						{term ? "Nothing matches" : "No recent operations"}
+						{term ? t("Nothing matches") : t("No recent operations")}
 					</Empty>
 				}
 				rows={rows}
@@ -208,11 +219,13 @@ export function Operations() {
 				actions={(operation) =>
 					isRunning(operation) &&
 					operation.may_cancel && (
-						<Hint text="Cancel">
+						<Hint text={t("Cancel")}>
 							<button
 								type="button"
 								className="icon-button"
-								aria-label={`Cancel ${operation.description}`}
+								aria-label={t("Cancel {description}", {
+									description: operation.description,
+								})}
 								disabled={cancelling.has(operation.id)}
 								onClick={() => void cancel(operation)}
 							>
@@ -222,6 +235,14 @@ export function Operations() {
 					)
 				}
 			/>
+			{opened && (
+				<OperationDetail
+					key={opened.id}
+					operation={opened}
+					onClose={() => setOpened(undefined)}
+					onChanged={refresh}
+				/>
+			)}
 		</div>
 	);
 }

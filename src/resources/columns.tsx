@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { formatDate, translate } from "@/i18n";
 import type { Column } from "@/layout/data-table";
+import { UsedByCell } from "./used-by.tsx";
 
 export const muted = (value: string) => (
-	<span className="text-muted-foreground">{value || "None"}</span>
+	<span className="text-muted-foreground">{value || translate("None")}</span>
 );
 
 export const scopedKey = (row: {
@@ -28,12 +30,13 @@ export const projectColumn = <T extends { project: string }>(): Column<T> => ({
 });
 
 export const usedColumn = <
-	T extends { used_by: string[] | null },
+	T extends { used_by: string[] | null; name?: string },
 >(): Column<T> => ({
 	key: "used",
-	label: "Used by",
+	label: translate("Used by"),
 	value: (row) => row.used_by?.length ?? 0,
 	align: "right",
+	cell: (row) => <UsedByCell paths={row.used_by} label={row.name} />,
 });
 
 export const dateColumn = <T,>(
@@ -45,6 +48,6 @@ export const dateColumn = <T,>(
 	value: (row) => Date.parse(date(row)) || undefined,
 	cell: (row) => {
 		const time = Date.parse(date(row));
-		return muted(time > 0 ? new Date(time).toLocaleDateString() : "");
+		return muted(time > 0 ? formatDate(time) : "");
 	},
 });

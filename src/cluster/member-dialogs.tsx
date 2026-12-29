@@ -1,16 +1,25 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Field } from "@/instance/ui";
-import { Checkbox, Copy, Info, Select } from "@/layout/controls";
+import { useState } from "react";
+import { useT } from "@/i18n";
+import { Failure, Field, Lines } from "@/instance/ui";
+import { useLoad } from "@/instance/use-load";
+import { Checkbox, Copy, Drawer, Info, Select } from "@/layout/controls";
+import { useKeys } from "@/resources/editing/keys.ts";
+import { ConfigEditor } from "@/resources/editing/parts.tsx";
 import {
 	changeMemberState,
 	type Group,
+	type MemberChange,
 	type MemberUsage,
+	patchMember,
+	putMember,
+	readMember,
 	removeMember,
-	updateMember,
+	renameMember,
 } from "./api.ts";
-import { formatConfig, parseConfig } from "./config.ts";
+import { sameConfig, sameStrings } from "./config.ts";
 import { Confirm, DrawerForm, Labelled } from "./form.tsx";
 
 /** Incus sets the other roles itself and refuses a change to them. */
@@ -28,94 +37,197 @@ export function EditMember({
 	onClose(): void;
 	onDone(): void;
 }) {
-	const { [scheduler]: scheduling, ...config } = member.config ?? {};
-	const held = member.roles ?? [];
+	const loaded = useLoad(`member:${member.server_name}`, (signal) =>
+		readMember(member.server_name, signal),
+	);
+	if (!loaded.data)
+		return (
+			<Drawer title={member.server_name} open onClose={onClose}>
+				{loaded.error ? <Failure>{loaded.error}</Failure> : <Lines />}
+			</Drawer>
+		);
+	return (
+		<MemberForm
+			key={member.server_name}
+			source={loaded.data.data}
+			etag={loaded.data.etag}
+			groups={groups}
+			onClose={onClose}
+			onDone={onDone}
+		/>
+	);
+}
+
+function MemberForm({
+	source,
+	etag,
+	groups,
+	onClose,
+	onDone,
+}: {
+	source: MemberUsage;
+	etag: string;
+	groups: Group[];
+	onClose(): void;
+	onDone(): void;
+}) {
+	const t = useT();
+	const keys = useKeys("cluster");
+	const [config, setConfig] = useState<Record<string, string>>(() => {
+		const { [scheduler]: _, ...rest } = source.config ?? {};
+		return rest;
+	});
+	const scheduling = source.config?.[scheduler];
+	const held = source.roles ?? [];
 	return (
 		<DrawerForm
-			title={member.server_name}
-			submit="Save"
+			title={source.server_name}
+			submit={t("Save")}
 			whenChanged
 			onClose={onClose}
+			confirm={(data) => {
+				const next = String(data.get("name")).trim();
+				return next && next !== source.server_name
+					? {
+							title: t("Rename {server_name} to {next}?", {
+								server_name: source.server_name,
+								next: next,
+							}),
+							submit: "Rename",
+							body: (
+								<p className="text-muted-foreground">
+									{t("The member takes the new name across the cluster.")}
+								</p>
+							),
+						}
+					: undefined;
+			}}
 			onSubmit={async (data) => {
+				const nextName = String(data.get("name")).trim();
+				if (!nextName) throw new Error(t("Name is required."));
 				const mode = String(data.get("scheduler"));
-				await updateMember(member.server_name, {
-					description: String(data.get("description")),
-					failure_domain: String(data.get("domain")),
-					roles: [
-						...held.filter((role) => !roles.includes(role)),
-						...data.getAll("role").map(String),
-					],
-					groups: data.getAll("group").map(String),
-					config: {
-						...parseConfig(String(data.get("config"))),
-						...(mode && { [scheduler]: mode }),
-					},
-				});
+				const description = String(data.get("description"));
+				const failure_domain = String(data.get("domain"));
+				const rolesNext = [
+					...held.filter((role) => !roles.includes(role)),
+					...data.getAll("role").map(String),
+				];
+				const groupsNext = data.getAll("group").map(String);
+				const configNext = {
+					...config,
+					...(mode && { [scheduler]: mode }),
+				};
+				const full: MemberChange = {
+					description,
+					failure_domain,
+					roles: rolesNext,
+					groups: groupsNext,
+					config: configNext,
+				};
+				if (nextName !== source.server_name) {
+					await putMember(source.server_name, full, etag);
+					await renameMember(source.server_name, nextName);
+				} else {
+					const change: Partial<MemberChange> = {};
+					if (description !== (source.description ?? ""))
+						change.description = description;
+					if (failure_domain !== (source.failure_domain ?? ""))
+						change.failure_domain = failure_domain;
+					if (!sameStrings(rolesNext, source.roles ?? []))
+						change.roles = rolesNext;
+					if (!sameStrings(groupsNext, source.groups ?? []))
+						change.groups = groupsNext;
+					if (!sameConfig(configNext, source.config ?? {}))
+						change.config = configNext;
+					if (Object.keys(change).length)
+						await patchMember(source.server_name, change, etag);
+				}
 				onDone();
 			}}
 		>
+			<Field label={t("Name")}>
+				<input
+					name="name"
+					required
+					defaultValue={source.server_name}
+					className="input"
+				/>
+			</Field>
 			<div className="font-mono text-[13px]">
-				<Copy value={member.url} />
+				<Copy value={source.url} />
 			</div>
-			<Field label="Description">
+			<Field label={t("Description")}>
 				<input
 					name="description"
-					defaultValue={member.description}
+					defaultValue={source.description}
 					className="input"
 				/>
 			</Field>
 			<Labelled
-				label="Failure domain"
+				label={t("Failure domain")}
 				info={
 					<Info
 						about="failure domains"
 						page="explanation/clustering/#failure-domains"
 					>
-						When a member goes offline, its database role goes first to a member
-						of the same domain.
+						{t(
+							"When a member goes offline, its database role goes first to a member of the same domain.",
+						)}
 					</Info>
 				}
 			>
 				<input
 					name="domain"
 					required
-					aria-label="Failure domain"
-					defaultValue={member.failure_domain}
+					aria-label={t("Failure domain")}
+					defaultValue={source.failure_domain}
 					className="input"
 				/>
 			</Labelled>
 			<Labelled
-				label="Instance placement"
+				label={t("Instance placement")}
 				info={
 					<Info
 						about="instance placement"
 						page="explanation/clustering/#clustering-instance-placement"
 					>
-						Controls how instances are scheduled to run on this member. Default:
-						all.
+						<p>
+							{t("Controls how instances are scheduled to run on this member.")}
+						</p>
+						<div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-lg bg-muted/60 px-2.5 py-1.5">
+							<span className="text-xs font-medium text-foreground">
+								{t("Default")}
+							</span>
+							<span className="min-w-0 font-mono text-xs leading-5 break-words text-foreground">
+								scheduler.instance{" "}
+								<span className="text-muted-foreground">=</span> all
+							</span>
+						</div>
 					</Info>
 				}
 			>
 				<Select
-					label="Instance placement"
+					label={t("Instance placement")}
 					name="scheduler"
 					defaultValue={scheduling ?? ""}
 					options={[
 						{ value: "", label: "Default" },
 						{ value: "all", label: "All" },
-						{ value: "manual", label: "Manual only" },
-						{ value: "group", label: "Group only" },
+						{ value: "manual", label: t("Manual only") },
+						{ value: "group", label: t("Group only") },
 					]}
 				/>
 			</Labelled>
 			<fieldset>
 				<legend className="mb-1 flex items-center gap-1 text-[13px] text-muted-foreground">
-					Roles
+					{t("Roles")}
 					<Info
 						about="member roles"
 						page="explanation/clustering/#member-roles"
 					>
-						Jobs you can give a member. Database roles are set by Incus itself.
+						{t(
+							"Jobs you can give a member. Database roles are set by Incus itself.",
+						)}
 					</Info>
 				</legend>
 				<div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -132,7 +244,7 @@ export function EditMember({
 			</fieldset>
 			<fieldset>
 				<legend className="mb-1 text-[13px] text-muted-foreground">
-					Groups
+					{t("Groups")}
 				</legend>
 				<div className="flex flex-wrap gap-x-4 gap-y-2">
 					{groups.map(({ name }) => (
@@ -141,20 +253,16 @@ export function EditMember({
 							name="group"
 							label={name}
 							value={name}
-							defaultChecked={member.groups?.includes(name)}
+							defaultChecked={source.groups?.includes(name)}
 						/>
 					))}
 				</div>
 			</fieldset>
-			<Field label="Configuration">
-				<textarea
-					name="config"
-					rows={3}
-					defaultValue={formatConfig(config)}
-					placeholder="user.key=value"
-					className="input font-mono"
-				/>
-			</Field>
+			<ConfigEditor
+				value={config}
+				keys={keys.filter(({ name }) => name !== scheduler)}
+				onChange={setConfig}
+			/>
 		</DrawerForm>
 	);
 }
@@ -168,10 +276,11 @@ export function EvacuateMember({
 	onClose(): void;
 	onDone(): void;
 }) {
+	const t = useT();
 	return (
 		<Confirm
-			title={`Evacuate ${member.server_name}?`}
-			submit="Evacuate"
+			title={t("Evacuate {server_name}?", { server_name: member.server_name })}
+			submit={t("Evacuate")}
 			danger
 			onClose={onClose}
 			onSubmit={async (data) => {
@@ -182,26 +291,26 @@ export function EvacuateMember({
 				).finally(onDone);
 			}}
 		>
-			<Labelled label="Instances">
+			<Labelled label={t("Instances")}>
 				<Select
-					label="Instances"
+					label={t("Instances")}
 					name="mode"
 					defaultValue=""
 					options={[
-						{ value: "", label: "As each instance is set" },
+						{ value: "", label: t("As each instance is set") },
 						{ value: "migrate", label: "Migrate" },
-						{ value: "live-migrate", label: "Live migrate" },
-						{ value: "refresh-migrate", label: "Refresh and migrate" },
+						{ value: "live-migrate", label: t("Live migrate") },
+						{ value: "refresh-migrate", label: t("Refresh and migrate") },
 						{ value: "stop", label: "Stop" },
-						{ value: "stateful-stop", label: "Stop, keeping state" },
-						{ value: "force-stop", label: "Force stop" },
+						{ value: "stateful-stop", label: t("Stop, keeping state") },
+						{ value: "force-stop", label: t("Force stop") },
 					]}
 				/>
 			</Labelled>
 			<p className="text-muted-foreground">
 				{member.instances
-					? `${member.instances} on this member.`
-					: "No instance on this member."}
+					? t("{instances} on this member.", { instances: member.instances })
+					: t("No instance on this member.")}
 			</p>
 		</Confirm>
 	);
@@ -216,17 +325,18 @@ export function RestoreMember({
 	onClose(): void;
 	onDone(): void;
 }) {
+	const t = useT();
 	return (
 		<Confirm
-			title={`Restore ${member.server_name}?`}
-			submit="Restore"
+			title={t("Restore {server_name}?", { server_name: member.server_name })}
+			submit={t("Restore")}
 			onClose={onClose}
 			onSubmit={async () => {
 				await changeMemberState(member.server_name, "restore").finally(onDone);
 			}}
 		>
 			<p className="text-muted-foreground">
-				Its evacuated instances move back.
+				{t("Its evacuated instances move back.")}
 			</p>
 		</Confirm>
 	);
@@ -241,10 +351,11 @@ export function RemoveMember({
 	onClose(): void;
 	onDone(): void;
 }) {
+	const t = useT();
 	return (
 		<Confirm
-			title={`Remove ${member.server_name}?`}
-			submit="Remove"
+			title={t("Remove {server_name}?", { server_name: member.server_name })}
+			submit={t("Remove")}
 			danger
 			onClose={onClose}
 			onSubmit={async (data) => {
@@ -253,9 +364,9 @@ export function RemoveMember({
 			}}
 		>
 			<p className="text-muted-foreground">
-				The server leaves the cluster and its Incus data is reset.
+				{t("The server leaves the cluster and its Incus data is reset.")}
 			</p>
-			<Checkbox name="force" label="Force, even if it does not answer" />
+			<Checkbox name="force" label={t("Force, even if it does not answer")} />
 		</Confirm>
 	);
 }

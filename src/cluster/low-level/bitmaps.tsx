@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import {
 	type InstanceDetail,
 	instancePath,
@@ -11,8 +12,9 @@ import {
 } from "@/instance/api";
 import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { Checkbox, Select } from "@/layout/controls";
+import { Checkbox, Drawer, Select } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
+import { request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
 import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
@@ -52,6 +54,35 @@ const granularities = [
 	{ value: "1048576", label: "1 MiB" },
 ];
 
+function BitmapFacts({ url }: { url: string }) {
+	const t = useT();
+	const { data, error } = useLoad(url, async (signal) => {
+		const { metadata } = await request<Bitmap>(url, { signal });
+		return metadata;
+	});
+	if (error) return <Failure>{error}</Failure>;
+	if (!data) return <Lines />;
+	const fields = [
+		["Name", data.name],
+		["Dirty", formatBytes(data.count) || "0 B"],
+		["Granularity", formatBytes(data.granularity) || t("None")],
+		["Recording", data.recording ? t("Yes") : t("No")],
+		["Persistent", data.persistent ? t("Yes") : t("No")],
+		["Busy", data.busy ? t("Yes") : t("No")],
+		["Inconsistent", data.inconsistent ? t("Yes") : t("No")],
+	] as const;
+	return (
+		<dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+			{fields.map(([label, value]) => (
+				<div key={label} className="min-w-0">
+					<dt className="text-[13px] text-muted-foreground">{t(label)}</dt>
+					<dd className="mt-1 break-words">{value}</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
 /** One line in place, so it also fits inside the volume panel. */
 function NewBitmap({
 	url,
@@ -62,6 +93,7 @@ function NewBitmap({
 	onDone(): void;
 	onError(message?: string): void;
 }) {
+	const t = useT();
 	const [name, setName] = useState("");
 	const [granularity, setGranularity] = useState("");
 	const [persistent, setPersistent] = useState(true);
@@ -89,8 +121,8 @@ function NewBitmap({
 		>
 			<input
 				required
-				aria-label="Bitmap name"
-				placeholder="New bitmap name"
+				aria-label={t("Bitmap name")}
+				placeholder={t("New bitmap name")}
 				value={name}
 				onChange={(event) => setName(event.target.value)}
 				className="input w-48!"
@@ -98,19 +130,19 @@ function NewBitmap({
 			{name && (
 				<>
 					<Select
-						label="Granularity"
+						label={t("Granularity")}
 						value={granularity}
 						onChange={setGranularity}
 						options={granularities}
 						className="w-36!"
 					/>
 					<Checkbox
-						label="Persistent"
+						label={t("Persistent")}
 						checked={persistent}
 						onChange={setPersistent}
 					/>
 					<button type="submit" className="control primary">
-						Add
+						{t("Add")}
 					</button>
 				</>
 			)}
@@ -123,11 +155,13 @@ export function VolumeBitmaps({
 	createUrl,
 	...volume
 }: VolumeId & { createUrl?: string }) {
+	const t = useT();
 	const url = volumeBitmaps(volume);
 	const { data, error, refresh } = useLoad(url, (signal) =>
 		list<Bitmap>(url, signal),
 	);
 	const [failure, setFailure] = useState<string>();
+	const [opened, setOpened] = useState<string>();
 	return (
 		<div className="space-y-3 text-sm">
 			{(error || failure) && <Failure>{failure ?? error}</Failure>}
@@ -139,21 +173,29 @@ export function VolumeBitmaps({
 							key={bitmap.name}
 							className="flex min-h-12 items-center gap-3 rounded-lg px-3"
 						>
-							<span className="min-w-0 break-all">{bitmap.name}</span>
+							<button
+								type="button"
+								className="item-link min-w-0 break-all text-left"
+								onClick={() => setOpened(bitmap.name)}
+							>
+								{bitmap.name}
+							</button>
 							<span className="text-muted-foreground">
 								{[
-									`${formatBytes(bitmap.count) || "0 B"} dirty`,
-									bitmap.recording ? "recording" : "paused",
-									bitmap.persistent && "persistent",
-									bitmap.busy && "busy",
-									bitmap.inconsistent && "inconsistent",
+									t("{value} dirty", {
+										value: formatBytes(bitmap.count) || "0 B",
+									}),
+									bitmap.recording ? t("recording") : t("paused"),
+									bitmap.persistent && t("persistent"),
+									bitmap.busy && t("busy"),
+									bitmap.inconsistent && t("inconsistent"),
 								]
 									.filter(Boolean)
 									.join(", ")}
 							</span>
 							<span className="ml-auto">
 								<IconAction
-									label={`Delete ${bitmap.name}`}
+									label={t("Delete {name}", { name: bitmap.name })}
 									icon={DeleteIcon}
 									danger
 									onClick={() => {
@@ -170,18 +212,24 @@ export function VolumeBitmaps({
 					))}
 				</ul>
 			)}
-			{data?.length === 0 && <Empty>No bitmap yet</Empty>}
+			{data?.length === 0 && <Empty>{t("No bitmap yet")}</Empty>}
 			<NewBitmap
 				url={createUrl ?? url.replace("&recursion=1", "")}
 				onDone={refresh}
 				onError={setFailure}
 			/>
+			{opened && (
+				<Drawer title={opened} open onClose={() => setOpened(undefined)}>
+					<BitmapFacts url={volumeBitmaps(volume, opened)} />
+				</Drawer>
+			)}
 		</div>
 	);
 }
 
 /** Incus lists bitmaps per volume, and an instance's root disk is the volume of its name. */
 export function Bitmaps({ instance }: { instance: InstanceDetail }) {
+	const t = useT();
 	const pool = Object.values(instance.expanded_devices ?? {}).find(
 		(device) => device.type === "disk" && device.path === "/",
 	)?.pool;
@@ -189,7 +237,7 @@ export function Bitmaps({ instance }: { instance: InstanceDetail }) {
 	if (instance.status !== "Running")
 		return (
 			<p className="text-sm text-muted-foreground">
-				Start the instance to manage its bitmaps.
+				{t("Start the instance to manage its bitmaps.")}
 			</p>
 		);
 	return (

@@ -3,11 +3,15 @@
 
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useT } from "@/i18n";
 import { PageHeader } from "@/layout/page-header";
 import { UnsavedGuard } from "@/layout/unsaved";
+import { AclForm } from "./acl.tsx";
+import { AddressSetForm } from "./address-set.tsx";
 import { BucketForm } from "./bucket.tsx";
 import { ImageForm } from "./image.tsx";
 import { InstanceForm } from "./instance.tsx";
+import { IntegrationForm } from "./integration.tsx";
 import { IsoForm } from "./iso.tsx";
 import { kinds } from "./kinds.ts";
 import { NetworkForm } from "./network.tsx";
@@ -22,6 +26,7 @@ import {
 	setCreateCancel,
 } from "./store.ts";
 import { VolumeForm } from "./volume.tsx";
+import { ZoneForm } from "./zone.tsx";
 
 /** The list page of each kind, for Cancel when history cannot go back. */
 const home: Record<CreateKind, string> = {
@@ -29,6 +34,10 @@ const home: Record<CreateKind, string> = {
 	image: "/images",
 	profile: "/profiles",
 	network: "/networks",
+	acl: "/networks/acls",
+	"address-set": "/networks/address-sets",
+	zone: "/networks/zones",
+	integration: "/networks/integrations",
 	pool: "/storage-pools",
 	volume: "/storage/volumes",
 	bucket: "/storage/buckets",
@@ -96,6 +105,14 @@ function CreateForm({
 			return <ProfileForm />;
 		case "network":
 			return <NetworkForm />;
+		case "acl":
+			return <AclForm />;
+		case "address-set":
+			return <AddressSetForm />;
+		case "zone":
+			return <ZoneForm />;
+		case "integration":
+			return <IntegrationForm />;
 		case "pool":
 			return <PoolForm />;
 		case "volume":
@@ -120,6 +137,7 @@ export function CreatePage({
 		project?: string;
 	};
 }) {
+	const t = useT();
 	const frame = useRef<HTMLDivElement>(null);
 	const router = useRouter();
 	const navigate = useNavigate();
@@ -299,11 +317,11 @@ export function CreatePage({
 			<PageHeader title={active.label} parent={{ title: "New", to: "/new" }} />
 			<UnsavedGuard
 				dirty={dirty}
-				description="What you typed has not been created yet."
+				description={t("What you typed has not been created yet.")}
 			/>
 			<div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
 				<nav
-					aria-label="New"
+					aria-label={t("New")}
 					className="-mx-3 flex gap-1 overflow-x-auto px-3 md:mx-0 md:flex-col md:overflow-visible md:px-0"
 				>
 					{kinds.map(({ kind: item, label, icon: Icon }) => (
@@ -315,7 +333,7 @@ export function CreatePage({
 							className="row flex h-9 shrink-0 items-center gap-2.5 px-2.5 text-muted-foreground hover:text-foreground aria-current:bg-primary/10 aria-current:text-primary"
 						>
 							<Icon className="size-4" />
-							<span className="whitespace-nowrap">{label}</span>
+							<span className="whitespace-nowrap">{t(label)}</span>
 						</Link>
 					))}
 				</nav>

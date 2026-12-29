@@ -3,6 +3,7 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { useEffect, useState } from "react";
+import { translate, useT } from "@/i18n";
 import { SearchIcon } from "@/layout/icons";
 import {
 	type InstanceType,
@@ -46,7 +47,10 @@ export const remoteOptions = (
 		.map((image) => ({
 			id: image.alias,
 			aliases: image.aliases,
-			name: `${image.os} ${image.release}`,
+			name: translate("{os} {release}", {
+				os: image.os,
+				release: image.release,
+			}),
 			note: image.variant === "default" ? "" : image.variant,
 		}));
 
@@ -61,26 +65,31 @@ export function ImagePicker({
 	value: string;
 	onChange(id: string): void;
 }) {
+	const t = useT();
 	const [search, setSearch] = useState("");
 	const terms = search.trim().toLowerCase().split(/\s+/);
 	const shown = options?.filter(
 		({ id, name, note, aliases = [] }) =>
 			id === value ||
 			terms.every((term) =>
-				`${[id, ...aliases].join(" ")} ${name} ${note}`
+				t("{value} {name} {note}", {
+					value: [id, ...aliases].join(" "),
+					name: name,
+					note: note,
+				})
 					.toLowerCase()
 					.includes(term),
 			),
 	);
 	return (
 		<fieldset className="min-w-0 overflow-hidden rounded-xl border focus-within:border-ring">
-			<legend className="sr-only">Image</legend>
+			<legend className="sr-only">{t("Image")}</legend>
 			<label className="flex h-10 cursor-text items-center gap-2 border-b px-3">
 				<SearchIcon className="size-4 shrink-0 text-muted-foreground" />
 				<input
 					type="search"
-					aria-label="Search images"
-					placeholder="Search images"
+					aria-label={t("Search images")}
+					placeholder={t("Search images")}
 					value={search}
 					onChange={(event) => setSearch(event.target.value)}
 					// Enter would submit the whole form.
@@ -88,7 +97,7 @@ export function ImagePicker({
 					className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
 				/>
 			</label>
-			<div className="h-56 overflow-y-auto p-1">
+			<div className="relative h-56 overflow-y-auto p-1">
 				{error ? (
 					<p role="alert" className="p-2 text-destructive">
 						{error}
@@ -101,7 +110,7 @@ export function ImagePicker({
 					</div>
 				) : shown.length === 0 ? (
 					<p className="p-2 text-muted-foreground">
-						{options?.length ? "No match" : "No images"}
+						{options?.length ? t("No match") : t("No images")}
 					</p>
 				) : (
 					<div className="grid gap-1 sm:grid-cols-2">

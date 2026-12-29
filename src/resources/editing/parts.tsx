@@ -3,6 +3,7 @@
 
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { type ReactNode, useState } from "react";
+import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import {
 	AddButton,
@@ -21,6 +22,7 @@ export function Tabs({
 }: {
 	tabs: (false | undefined | { label: string; content: ReactNode })[];
 }) {
+	const t = useT();
 	const shown = tabs.filter((tab) => !!tab);
 	const [chosen, setChosen] = useState(shown[0]?.label);
 	const current = shown.find(({ label }) => label === chosen) ?? shown[0];
@@ -37,7 +39,7 @@ export function Tabs({
 							onClick={() => setChosen(label)}
 							className={`tab ${label === current?.label ? "active" : ""}`}
 						>
-							{label}
+							{t(label)}
 						</button>
 					))}
 				</div>
@@ -90,6 +92,33 @@ export function ActionButton({
 	);
 }
 
+/** Details of a documented key, shared by the row Info and the dropdown Info. */
+function KeyInfoDetails({ info }: { info: KeyInfo }) {
+	const t = useT();
+	const fallback = info.fallback?.replaceAll("`", "") ?? "";
+	const hint = withoutDefault(info.hint, !!fallback);
+	const more = info.more
+		? withoutDefault(info.more.replaceAll("`", ""), !!fallback)
+		: "";
+	return (
+		<>
+			{hint && <p className="text-foreground">{hint}</p>}
+			{more && <p className="mt-1">{more}</p>}
+			{fallback && (
+				<div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-lg bg-muted/60 px-2.5 py-1.5">
+					<span className="text-xs font-medium text-foreground">
+						{t("Default")}
+					</span>
+					<span className="min-w-0 font-mono text-xs leading-5 break-words text-foreground">
+						{info.name} <span className="text-muted-foreground">=</span>{" "}
+						{fallback}
+					</span>
+				</div>
+			)}
+		</>
+	);
+}
+
 /** A key field that suggests the documented names without forcing one. */
 function KeyInput({
 	value,
@@ -104,38 +133,62 @@ function KeyInput({
 	invalid: boolean;
 	onChange(value: string): void;
 }) {
+	const t = useT();
+	const [open, setOpen] = useState(false);
+	const [typing, setTyping] = useState(false);
 	return (
 		<Autocomplete.Root
 			items={suggestions}
 			itemToStringValue={(item: KeyInfo) => item.name}
 			value={value}
-			onValueChange={onChange}
-			limit={50}
+			onValueChange={(next, details) => {
+				setTyping(details.reason === "input-change");
+				onChange(next);
+			}}
+			open={open}
+			onOpenChange={(next) => {
+				setOpen(next);
+				if (next) setTyping(false);
+			}}
+			openOnInputClick
+			autoHighlight
+			filter={(item, query) =>
+				!typing || item.name.toLowerCase().includes(query.toLowerCase())
+			}
 		>
 			<Autocomplete.Input
-				aria-label="Key"
+				aria-label={t("Key")}
 				aria-invalid={invalid}
-				placeholder="Key"
+				placeholder={t("Key")}
 				required={required}
 				spellCheck={false}
 				autoComplete="off"
 				className="input font-mono aria-invalid:border-destructive"
+				onFocus={() => {
+					setTyping(false);
+					setOpen(true);
+				}}
 			/>
 			<Autocomplete.Portal>
 				<Autocomplete.Positioner sideOffset={6} className="z-70 outline-none">
-					<Autocomplete.Popup className="floating max-h-[min(18rem,var(--available-height))] w-[max(var(--anchor-width),18rem)] max-w-(--available-width) overflow-y-auto empty:hidden">
+					<Autocomplete.Popup className="floating max-h-[min(20rem,var(--available-height))] w-[max(var(--anchor-width),24rem)] max-w-(--available-width) overflow-y-auto empty:hidden">
 						<Autocomplete.List>
 							{(item: KeyInfo) => (
-								<Autocomplete.Item
-									key={item.name}
-									value={item}
-									className="floating-item h-auto! flex-col items-start! gap-0! py-1.5"
-								>
-									<span className="font-mono text-[13px]">{item.name}</span>
-									<span className="max-w-full truncate text-[13px] text-muted-foreground">
-										{item.hint}
-									</span>
-								</Autocomplete.Item>
+								<div key={item.name} className="key-option">
+									<Autocomplete.Item value={item} className="key-option-item">
+										<span className="min-w-0 font-mono text-[13px] leading-5 break-words">
+											{item.name}
+										</span>
+										<span className="line-clamp-2 text-xs leading-4 text-muted-foreground">
+											{item.hint}
+										</span>
+									</Autocomplete.Item>
+									<div className="key-option-info">
+										<Info about={item.name} page={item.page}>
+											<KeyInfoDetails info={item} />
+										</Info>
+									</div>
+								</div>
 							)}
 						</Autocomplete.List>
 					</Autocomplete.Popup>
@@ -158,6 +211,12 @@ interface Pair {
 const internal = (key: string) =>
 	key.startsWith("volatile.") || key.startsWith("image.");
 
+/** Drops a default stated in the prose when the default block shows it. */
+const withoutDefault = (text: string, shown: boolean) =>
+	shown
+		? text.replace(/\s*\bDefault:\s*[\s\S]*?(?:\.(?=\s|$|\))|$)/gi, "").trim()
+		: text.trim();
+
 /** Free-form key and value rows. Mount it again to take a new value. */
 export function ConfigEditor({
 	label = "Configuration",
@@ -172,6 +231,7 @@ export function ConfigEditor({
 	keys?: KeyInfo[];
 	hidden?(key: string): boolean;
 }) {
+	const t = useT();
 	const [rows, setRows] = useState<Pair[]>(() =>
 		Object.entries(value ?? {})
 			.filter(([key]) => !hidden(key))
@@ -190,7 +250,7 @@ export function ConfigEditor({
 	};
 	return (
 		<fieldset className="space-y-2">
-			<legend className="mb-2 text-sm font-medium">{label}</legend>
+			<legend className="mb-2 text-sm font-medium">{t(label)}</legend>
 			{rows.map((row) => {
 				const edit = (next: Partial<Pair>) =>
 					change(
@@ -209,29 +269,26 @@ export function ConfigEditor({
 								<KeyInput
 									value={row.key}
 									suggestions={keys.filter(
-										({ name }) => !rows.some(({ key }) => key === name),
+										({ name }) =>
+											!rows.some(
+												(other) => other.id !== row.id && other.key === name,
+											),
 									)}
 									required={!!row.value}
 									invalid={twice && !!row.key}
 									onChange={(key) => edit({ key })}
 								/>
-								{known?.hint && (
+								{known && (
 									<Info about={known.name} page={known.page}>
-										<p className="text-foreground">{known.hint}</p>
-										{known.more && (
-											<p className="mt-1">{known.more.replaceAll("`", "")}</p>
-										)}
-										{known.fallback && (
-											<p className="mt-1">
-												Default: {known.fallback.replaceAll("`", "")}
-											</p>
-										)}
+										<KeyInfoDetails info={known} />
 									</Info>
 								)}
 							</div>
 							<textarea
-								aria-label={`Value of ${row.key || "new key"}`}
-								placeholder="Value"
+								aria-label={t("Value of {value}", {
+									value: row.key || "new key",
+								})}
+								placeholder={t("Value")}
 								spellCheck={false}
 								rows={Math.min(8, row.value.split("\n").length)}
 								className="input font-mono"
@@ -240,12 +297,12 @@ export function ConfigEditor({
 							/>
 							{twice && row.key && (
 								<p role="alert" className="text-destructive sm:col-span-2">
-									This key is set twice
+									{t("This key is set twice")}
 								</p>
 							)}
 						</div>
 						<RemoveButton
-							label={`Remove ${row.key || "key"}`}
+							label={t("Remove {value}", { value: row.key || "key" })}
 							onClick={() => change(rows.filter((item) => item.id !== row.id))}
 						/>
 					</div>
@@ -254,7 +311,7 @@ export function ConfigEditor({
 			<AddButton
 				onClick={() => change([...rows, { id: newId(), key: "", value: "" }])}
 			>
-				Key
+				{t("Key")}
 			</AddButton>
 		</fieldset>
 	);
@@ -289,6 +346,8 @@ export function RowsEditor<T extends object>({
 	onChange(next: T[]): void;
 	blank: NoInfer<T>;
 }) {
+	const t = useT();
+	const nounLabel = t(noun);
 	const [rows, setRows] = useState<{ id: number; row: Row }[]>(() =>
 		(value ?? []).map((row) => ({ id: newId(), row: row as Row })),
 	);
@@ -298,7 +357,7 @@ export function RowsEditor<T extends object>({
 	};
 	return (
 		<fieldset className="space-y-3">
-			<legend className="mb-2 text-sm font-medium">{label}</legend>
+			<legend className="mb-2 text-sm font-medium">{t(label)}</legend>
 			{rows.map(({ id, row }, index) => {
 				const set = (key: string, next: unknown) =>
 					change(
@@ -310,13 +369,18 @@ export function RowsEditor<T extends object>({
 					<div key={id} className="flex items-start gap-2 border-b pb-3">
 						<div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
 							{specs.map((spec) => {
-								const name = `${noun} ${index + 1} ${spec.label}`;
+								const specLabel = t(spec.label);
+								const name = t("{noun} {value} {label}", {
+									noun: nounLabel,
+									value: index + 1,
+									label: specLabel,
+								});
 								const current = row[spec.key];
 								if (spec.kind === "check")
 									return (
 										<div key={spec.key} className="self-end py-1.5">
 											<Checkbox
-												label={spec.label}
+												label={specLabel}
 												checked={!!current}
 												onChange={(next) => set(spec.key, next)}
 											/>
@@ -329,7 +393,7 @@ export function RowsEditor<T extends object>({
 								if (spec.options)
 									return (
 										<div key={spec.key} className={wide}>
-											<Label>{spec.label}</Label>
+											<Label>{specLabel}</Label>
 											<Select
 												label={name}
 												value={text}
@@ -340,14 +404,16 @@ export function RowsEditor<T extends object>({
 									);
 								return (
 									<label key={spec.key} className={`block ${wide}`}>
-										<Label>{spec.label}</Label>
+										<Label>{specLabel}</Label>
 										<input
 											aria-label={name}
 											className="input"
 											inputMode={spec.kind === "number" ? "numeric" : undefined}
 											pattern={spec.kind === "number" ? "[0-9]*" : undefined}
 											required={spec.required}
-											placeholder={spec.placeholder}
+											placeholder={
+												spec.placeholder ? t(spec.placeholder) : undefined
+											}
 											spellCheck={false}
 											value={text}
 											onChange={(e) =>
@@ -368,7 +434,10 @@ export function RowsEditor<T extends object>({
 							})}
 						</div>
 						<RemoveButton
-							label={`Remove ${noun} ${index + 1}`}
+							label={t("Remove {noun} {value}", {
+								noun: nounLabel,
+								value: index + 1,
+							})}
 							onClick={() => change(rows.filter((item) => item.id !== id))}
 						/>
 					</div>
@@ -379,7 +448,7 @@ export function RowsEditor<T extends object>({
 					change([...rows, { id: newId(), row: { ...(blank as Row) } }])
 				}
 			>
-				{noun}
+				{nounLabel}
 			</AddButton>
 		</fieldset>
 	);

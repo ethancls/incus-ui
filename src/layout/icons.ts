@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+export { AddIcon as PlusIcon } from "@solar-icons/react/bold-duotone/add";
 export { AddCircleIcon as AddIcon } from "@solar-icons/react/bold-duotone/add-circle";
 export { AddFolderIcon as NewFolderIcon } from "@solar-icons/react/bold-duotone/add-folder";
 export { AltArrowDownIcon as SortDownIcon } from "@solar-icons/react/bold-duotone/alt-arrow-down";
@@ -19,6 +20,7 @@ export { CodeSquareIcon as TerminalIcon } from "@solar-icons/react/bold-duotone/
 export { ContainerIcon as ContainersIcon } from "@solar-icons/react/bold-duotone/container";
 export { CopyIcon } from "@solar-icons/react/bold-duotone/copy";
 export { CpuIcon } from "@solar-icons/react/bold-duotone/cpu";
+export { DangerTriangleIcon as WarningIcon } from "@solar-icons/react/bold-duotone/danger-triangle";
 export { DatabaseIcon as StorageIcon } from "@solar-icons/react/bold-duotone/database";
 export { DiplomaIcon as CertificateIcon } from "@solar-icons/react/bold-duotone/diploma";
 export { DocumentTextIcon as LogsIcon } from "@solar-icons/react/bold-duotone/document-text";
@@ -65,7 +67,10 @@ export { StopIcon } from "@solar-icons/react/bold-duotone/stop";
 export { Sun2Icon as SunIcon } from "@solar-icons/react/bold-duotone/sun-2";
 export { TransferHorizontalIcon as MoveIcon } from "@solar-icons/react/bold-duotone/transfer-horizontal";
 export { TransmissionIcon } from "@solar-icons/react/bold-duotone/transmission";
-export { TrashBinMinimalisticIcon as DeleteIcon } from "@solar-icons/react/bold-duotone/trash-bin-minimalistic";
+export {
+	TrashBinMinimalisticIcon as DeleteIcon,
+	TrashBinMinimalisticIcon as TrashIcon,
+} from "@solar-icons/react/bold-duotone/trash-bin-minimalistic";
 export { UploadMinimalisticIcon as UploadIcon } from "@solar-icons/react/bold-duotone/upload-minimalistic";
 export { UsbIcon } from "@solar-icons/react/bold-duotone/usb";
 export { UserIdIcon as ProfilesIcon } from "@solar-icons/react/bold-duotone/user-id";

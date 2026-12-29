@@ -31,6 +31,13 @@ function documentation(group: string) {
 	return group === "devices" ? "reference/devices/" : `reference/${group}/`;
 }
 
+/** Incus writes documentation markup that only its own site renders. */
+const plain = (text = "") =>
+	text
+		.replace(/\{[\w:-]+\}`([^`<]+?)(\s*<[^`]*>)?`/g, "$1")
+		.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+		.replaceAll("`", "");
+
 type Configs = Record<
 	string,
 	Record<
@@ -38,7 +45,12 @@ type Configs = Record<
 		{
 			keys: Record<
 				string,
-				{ shortdesc?: string; longdesc?: string; default?: string }
+				{
+					shortdesc?: string;
+					longdesc?: string;
+					default?: string;
+					defaultdesc?: string;
+				}
 			>[];
 		}
 	>
@@ -81,9 +93,13 @@ export function useKeys(...groups: string[]): KeyInfo[] {
 									if (!key.includes("*") && !key.startsWith("volatile."))
 										found.set(key, {
 											name: key,
-											hint: info.shortdesc ?? "",
-											more: info.longdesc,
-											fallback: info.default,
+											hint: plain(info.shortdesc ?? ""),
+											more: info.longdesc ? plain(info.longdesc) : undefined,
+											fallback: info.default
+												? plain(info.default)
+												: info.defaultdesc
+													? plain(info.defaultdesc)
+													: undefined,
 											page: documentation(name),
 										});
 						}

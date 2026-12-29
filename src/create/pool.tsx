@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { Info } from "@/layout/controls";
 import { create, path } from "./api.ts";
 import { compact, gibibytes, useLead } from "./common.ts";
@@ -30,6 +31,7 @@ const parse = (text: string) =>
 	);
 
 export function PoolForm() {
+	const t = useT();
 	const lead = useLead();
 	const [name, setName] = useState("");
 	const [chosen, setDriver] = useState("");
@@ -63,21 +65,22 @@ export function PoolForm() {
 				return () => lead(undefined, "storage-pools", { pool: name });
 			}}
 		>
-			<Field label="Name">
+			<Field label={t("Name")}>
 				<Input
 					required
 					pattern="[a-zA-Z0-9._\-]+"
-					data-hint="Letters, digits, dots, hyphens and underscores"
+					data-hint={t("Letters, digits, dots, hyphens and underscores")}
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
 			<Choose
-				label="Driver"
+				label={t("Driver")}
 				info={
 					<Info about="storage drivers" page="reference/storage_drivers/">
-						How the pool stores data. This lists the drivers your server
-						supports.
+						{t(
+							"How the pool stores data. This lists the drivers your server supports.",
+						)}
 					</Info>
 				}
 				value={driver}
@@ -85,26 +88,26 @@ export function PoolForm() {
 				options={drivers?.map((item) => item.name)}
 			/>
 			{sized && (
-				<Field label="Size (GiB)">
+				<Field label={t("Size (GiB)")}>
 					<NumberInput
 						decimal
-						placeholder="Default"
+						placeholder={t("Default")}
 						value={size}
 						onValue={setSize}
 					/>
 				</Field>
 			)}
 			<Advanced>
-				<Field label="Source">
+				<Field label={t("Source")}>
 					<Input value={source} onChange={(e) => setSource(e.target.value)} />
 				</Field>
-				<Field label="Description">
+				<Field label={t("Description")}>
 					<Input
 						value={description}
 						onChange={(event) => setDescription(event.target.value)}
 					/>
 				</Field>
-				<Field label="Configuration">
+				<Field label={t("Configuration")}>
 					<TextArea
 						rows={4}
 						placeholder="key=value"

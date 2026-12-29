@@ -1,9 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Tooltip, TooltipContent, TooltipTrigger } from "@hyecompany/vem-ui";
 import { useLocation } from "@tanstack/react-router";
-import { Glyph } from "@/layout/controls";
 import { useShortcut } from "@/layout/shortcut";
 import { type CreateRequest, openCreate } from "./store.ts";
 
@@ -16,6 +14,10 @@ const pages: [path: string, request: CreateRequest][] = [
 	],
 	["/images", { kind: "image" }],
 	["/profiles", { kind: "profile" }],
+	["/networks/acls", { kind: "acl" }],
+	["/networks/address-sets", { kind: "address-set" }],
+	["/networks/zones", { kind: "zone" }],
+	["/networks/integrations", { kind: "integration" }],
 	["/networks", { kind: "network" }],
 	["/storage-pools", { kind: "pool" }],
 	["/storage/volumes", { kind: "volume" }],
@@ -24,29 +26,14 @@ const pages: [path: string, request: CreateRequest][] = [
 	["/projects", { kind: "project" }],
 ];
 
-/** The one way in, beside the logo: goes to the creation page. */
-export function NewButton({ onPick }: { onPick(): void }) {
+/** Opens the creation page for the page being looked at, or for an instance. */
+export function useNewCreate(onOpen?: () => void) {
 	const { pathname } = useLocation();
 	const here = pages.find(([path]) => pathname.startsWith(path))?.[1];
-	const onNew = () => {
-		onPick();
+	const open = () => {
+		onOpen?.();
 		openCreate(here ?? { kind: "instance" });
 	};
-	useShortcut("n", onNew);
-	return (
-		<Tooltip>
-			<TooltipTrigger
-				type="button"
-				aria-label="New"
-				onClick={onNew}
-				className="primary size-9! px-0! group-data-[collapsible=icon]:size-8! pointer-coarse:size-11!"
-			>
-				<Glyph name="add" className="text-xl!" />
-			</TooltipTrigger>
-			<TooltipContent side="right">
-				New
-				<kbd className="font-sans opacity-60">N</kbd>
-			</TooltipContent>
-		</Tooltip>
-	);
+	useShortcut("n", open);
+	return open;
 }

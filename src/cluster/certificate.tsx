@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useT } from "@/i18n";
 import { updateCertificate } from "./api.ts";
 import { DrawerForm, DropFile } from "./form.tsx";
 
@@ -8,10 +9,11 @@ const read = async (data: FormData, field: string) =>
 	(data.get(field) as File).text();
 
 export function CertificateDialog({ onClose }: { onClose(): void }) {
+	const t = useT();
 	return (
 		<DrawerForm
-			title="Replace cluster certificate"
-			submit="Replace"
+			title={t("Replace cluster certificate")}
+			submit={t("Replace")}
 			danger
 			onClose={onClose}
 			onSubmit={async (data) => {
@@ -21,10 +23,12 @@ export function CertificateDialog({ onClose }: { onClose(): void }) {
 				);
 			}}
 		>
-			<DropFile name="certificate" label="Certificate (PEM)" />
-			<DropFile name="key" label="Private key (PEM)" />
+			<DropFile name="certificate" label={t("Certificate (PEM)")} />
+			<DropFile name="key" label={t("Private key (PEM)")} />
 			<p className="text-muted-foreground">
-				Clients that trust the current certificate have to accept the new one.
+				{t(
+					"Clients that trust the current certificate have to accept the new one.",
+				)}
 			</p>
 		</DrawerForm>
 	);

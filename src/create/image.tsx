@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { Checkbox } from "@/layout/controls";
 import { create, path, upload } from "./api.ts";
 import { Choices } from "./choices.tsx";
@@ -18,6 +19,7 @@ import { useEnvironment } from "./server.ts";
 const ascii = (name: string) => name.replace(/[^\x20-\x7e]/g, "_");
 
 export function ImageForm() {
+	const t = useT();
 	const lead = useLead();
 	const { project, field: projectField } = useProject();
 	const [source, setSource] = useState<"copy" | "file">("copy");
@@ -35,12 +37,12 @@ export function ImageForm() {
 
 	return (
 		<Form
-			action={source === "copy" ? "Copy image" : "Upload image"}
+			action={source === "copy" ? t("Copy image") : t("Upload image")}
 			submit={async (report, signal) => {
 				let result: Record<string, unknown>;
 				if (source === "copy") {
 					if (!options?.some((item) => item.id === image))
-						throw new Error("Choose an image.");
+						throw new Error(t("Choose an image."));
 					result = await create(
 						url,
 						{
@@ -59,7 +61,7 @@ export function ImageForm() {
 						report,
 					);
 				} else {
-					if (!file) throw new Error("Choose a file.");
+					if (!file) throw new Error(t("Choose a file."));
 					const headers: Record<string, string> = {
 						...(alias && {
 							"X-Incus-aliases": new URLSearchParams({ alias }).toString(),
@@ -89,18 +91,18 @@ export function ImageForm() {
 			}}
 		>
 			<Choices
-				label="Source"
+				label={t("Source")}
 				value={source}
 				onChange={setSource}
 				options={[
-					{ key: "copy", label: "Public images" },
+					{ key: "copy", label: t("Public images") },
 					{ key: "file", label: "Upload" },
 				]}
 			/>
 			{source === "copy" ? (
 				<>
 					<Choices
-						label="Type"
+						label={t("Type")}
 						value={type}
 						onChange={(next) => {
 							setType(next);
@@ -108,7 +110,7 @@ export function ImageForm() {
 						}}
 						options={[
 							{ key: "container", label: "Container" },
-							{ key: "virtual-machine", label: "Virtual machine" },
+							{ key: "virtual-machine", label: t("Virtual machine") },
 						]}
 					/>
 					<ImagePicker
@@ -121,18 +123,18 @@ export function ImageForm() {
 			) : (
 				<>
 					<FileDrop
-						label="Image or metadata tarball"
+						label={t("Image or metadata tarball")}
 						file={file}
 						onFile={setFile}
 					/>
 					<FileDrop
-						label="Root filesystem, for split images"
+						label={t("Root filesystem, for split images")}
 						file={rootfs}
 						onFile={setRootfs}
 					/>
 				</>
 			)}
-			<Field label="Alias">
+			<Field label={t("Alias")}>
 				<Input value={alias} onChange={(e) => setAlias(e.target.value)} />
 			</Field>
 			{projectField}
@@ -140,13 +142,13 @@ export function ImageForm() {
 				{source === "copy" && (
 					<div>
 						<Checkbox
-							label="Update automatically"
+							label={t("Update automatically")}
 							checked={autoUpdate}
 							onChange={setAutoUpdate}
 						/>
 					</div>
 				)}
-				<Checkbox label="Public" checked={open} onChange={setOpen} />
+				<Checkbox label={t("Public")} checked={open} onChange={setOpen} />
 			</Advanced>
 		</Form>
 	);

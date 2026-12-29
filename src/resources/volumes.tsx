@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useT } from "@/i18n";
 import type { Column } from "@/layout/data-table";
 import { formatBytes } from "@/monitoring/format";
 import { deleteVolume, readIsos, readVolumes, type Volume } from "./api.ts";
@@ -69,9 +70,10 @@ const removable = (volume: Volume) =>
 const usedBy = (volume: Volume) => volume.used_by;
 
 export function VolumesPage() {
+	const t = useT();
 	return (
 		<ResourcePage<Volume>
-			title="Volumes"
+			title={t("Volumes")}
 			read={readVolumes}
 			columns={volumeColumns}
 			rowKey={scopedKey}

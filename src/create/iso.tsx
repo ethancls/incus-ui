@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { scopedKey } from "../resources/columns.tsx";
 import { path, upload } from "./api.ts";
 import { useLead, usePools } from "./common.ts";
@@ -11,6 +12,7 @@ import { useCreatePresets } from "./store.ts";
 const VOLUME_NAME = "[a-zA-Z0-9._+\\-]+";
 
 export function IsoForm() {
+	const t = useT();
 	const lead = useLead();
 	const { project, field: projectField } = useProject();
 	const [file, setFile] = useState<File>();
@@ -22,9 +24,9 @@ export function IsoForm() {
 
 	return (
 		<Form
-			action="Upload ISO"
+			action={t("Upload ISO")}
 			submit={async (report, signal) => {
-				if (!file) throw new Error("Choose a file.");
+				if (!file) throw new Error(t("Choose a file."));
 				await upload(
 					path(["storage-pools", pool, "volumes", "custom"], { project }),
 					file,
@@ -43,7 +45,7 @@ export function IsoForm() {
 			}}
 		>
 			<FileDrop
-				label="ISO file"
+				label={t("ISO file")}
 				accept=".iso"
 				file={file}
 				onFile={(next) => {
@@ -54,17 +56,17 @@ export function IsoForm() {
 						);
 				}}
 			/>
-			<Field label="Name">
+			<Field label={t("Name")}>
 				<Input
 					required
 					pattern={VOLUME_NAME}
-					data-hint="Letters, digits, dots, hyphens and underscores"
+					data-hint={t("Letters, digits, dots, hyphens and underscores")}
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
 			<Choose
-				label="Storage pool"
+				label={t("Storage pool")}
 				value={pool}
 				onChange={setPool}
 				options={pools?.map((item) => item.name)}

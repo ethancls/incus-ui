@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { translate } from "@/i18n";
 import { json, run } from "@/instance/api";
 import { request } from "@/monitoring/api";
 
@@ -44,7 +45,10 @@ export async function readTagged<T>(
 	});
 	const body = await response.json().catch(() => undefined);
 	if (!response.ok || !body || body.type === "error")
-		throw new Error(body?.error || `Incus answered ${response.status}.`);
+		throw new Error(
+			body?.error ||
+				translate("Incus answered {status}.", { status: response.status }),
+		);
 	return { data: body.metadata, etag: response.headers.get("etag") ?? "" };
 }
 
@@ -100,6 +104,23 @@ export async function updateCertificate(
 	});
 }
 
+export async function replaceCertificate(
+	fingerprint: string,
+	change: Pick<
+		Certificate,
+		"certificate" | "name" | "description" | "projects" | "restricted" | "type"
+	>,
+	etag: string,
+): Promise<void> {
+	await run(certificatePath(fingerprint), {
+		...json("PUT", change),
+		headers: {
+			"Content-Type": "application/json",
+			...(etag && { "If-Match": etag }),
+		},
+	});
+}
+
 export async function deleteCertificate(fingerprint: string): Promise<void> {
 	await run(certificatePath(fingerprint), { method: "DELETE" });
 }
@@ -147,7 +168,7 @@ export async function createJoinToken(name: string): Promise<JoinToken> {
 	);
 	const data = operation?.metadata;
 	if (!data?.secret || !data.fingerprint)
-		throw new Error("Incus did not return a token.");
+		throw new Error(translate("Incus did not return a token."));
 	const client = data.request?.name || name;
 	const token = btoa(
 		JSON.stringify({

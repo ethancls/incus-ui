@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { TerminalIcon } from "@/layout/icons";
 import { Empty, Status } from "@/monitoring/panels";
 import { readInstance } from "./api.ts";
@@ -19,6 +20,7 @@ export function SessionWindow({
 	project: string;
 	name: string;
 }) {
+	const t = useT();
 	const { data, error } = useLoad(
 		`${project}/${name}`,
 		(signal) => readInstance({ project, name }, signal),
@@ -46,12 +48,12 @@ export function SessionWindow({
 				<TerminalIcon className="size-4 shrink-0 text-muted-foreground" />
 				<span className="min-w-0 truncate font-medium">{name}</span>
 				<span className="text-muted-foreground">
-					{kind === "terminal" ? "Terminal" : "Console"}
+					{kind === "terminal" ? t("Terminal") : t("Console")}
 				</span>
 				<div className="ml-auto flex shrink-0 items-center gap-3">
 					{data && <Status status={data.status} />}
 					<button type="button" className="control" onClick={close}>
-						Close
+						{t("Close")}
 					</button>
 				</div>
 			</header>
@@ -60,14 +62,14 @@ export function SessionWindow({
 				{!data && !error && <Lines />}
 				{data && data.status === "Stopped" && (
 					<Empty icon={TerminalIcon} action={<StartButton instance={data} />}>
-						The instance is stopped
+						{t("The instance is stopped")}
 					</Empty>
 				)}
 				{data && data.status !== "Stopped" && (
 					<>
 						{kind === "terminal" && agentless && (
 							<output className="mb-3 text-sm text-muted-foreground">
-								The VM agent is not running, so a shell cannot be opened.
+								{t("The VM agent is not running, so a shell cannot be opened.")}
 							</output>
 						)}
 						<Session

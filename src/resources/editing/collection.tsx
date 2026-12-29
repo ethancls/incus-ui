@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type ReactNode, useState } from "react";
+import { useT } from "@/i18n";
 import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import { Glyph } from "@/layout/controls";
@@ -48,6 +49,7 @@ export function Collection<T>({
 	warning?: string;
 	onChange?(): void;
 }) {
+	const t = useT();
 	const [base, query] = url.split("?");
 	const address =
 		item ??
@@ -57,6 +59,7 @@ export function Collection<T>({
 	const { data, error, refresh } = useLoad(listed, (signal) =>
 		list<T>(listed, signal),
 	);
+	const nounLabel = t(noun);
 	const [creating, setCreating] = useState(false);
 	const [deleting, setDeleting] = useState<T>();
 	const [openId, setOpenId] = useState<string>();
@@ -73,7 +76,7 @@ export function Collection<T>({
 					<button
 						type="button"
 						className="icon-button"
-						aria-label={`Back to ${label.toLowerCase()}`}
+						aria-label={t("Back to {value}", { value: label.toLowerCase() })}
 						onClick={() => setOpenId(undefined)}
 					>
 						<Glyph name="back" />
@@ -89,8 +92,8 @@ export function Collection<T>({
 		<div className="space-y-4">
 			{creating && create && (
 				<InlineForm
-					title={`New ${noun.toLowerCase()}`}
-					submit="Create"
+					title={t("New {value}", { value: nounLabel.toLowerCase() })}
+					submit={t("Create")}
 					onClose={() => setCreating(false)}
 					onSubmit={async (form) => {
 						await post(url, create.body(form));
@@ -117,7 +120,7 @@ export function Collection<T>({
 										>
 											{first.cell
 												? first.cell(row)
-												: (first.value?.(row) ?? "None")}
+												: (first.value?.(row) ?? t("None"))}
 										</button>
 									),
 								},
@@ -128,7 +131,7 @@ export function Collection<T>({
 				rowKey={id}
 				create={
 					create && (
-						<AddButton onClick={() => setCreating(true)}>{noun}</AddButton>
+						<AddButton onClick={() => setCreating(true)}>{nounLabel}</AddButton>
 					)
 				}
 				actions={(row) => (
@@ -136,7 +139,7 @@ export function Collection<T>({
 						{actions?.(row, changed)}
 						{removable(row) && (
 							<IconAction
-								label={`Delete ${title(row)}`}
+								label={t("Delete {row}", { row: title(row) })}
 								icon={DeleteIcon}
 								danger
 								onClick={() => setDeleting(row)}
@@ -147,8 +150,8 @@ export function Collection<T>({
 			/>
 			{deleting && (
 				<InlineForm
-					title={`Delete ${title(deleting)}?`}
-					submit="Delete"
+					title={t("Delete {deleting}?", { deleting: title(deleting) })}
+					submit={t("Delete")}
 					danger
 					onClose={() => setDeleting(undefined)}
 					onSubmit={async () => {

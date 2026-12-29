@@ -9,8 +9,9 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useT } from "@/i18n";
 import { message } from "@/instance/api";
-import { Dialog, Drawer } from "@/layout/controls";
+import { Dialog, Drawer, DrawerCancel } from "@/layout/controls";
 import { UploadIcon } from "@/layout/icons";
 
 function useSubmit(
@@ -19,19 +20,31 @@ function useSubmit(
 ) {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
-	const submit = async (event: FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
+	const attempt = async (data: FormData) => {
 		setBusy(true);
 		setError(undefined);
 		try {
-			await onSubmit(new FormData(event.currentTarget));
-			onClose();
+			await onSubmit(data);
 		} catch (cause) {
-			setError(message(cause));
+			const reason = message(cause);
+			setError(reason);
 			setBusy(false);
+			throw new Error(reason);
 		}
 	};
-	return { busy, error, submit };
+	const run = async (data: FormData) => {
+		try {
+			await attempt(data);
+			onClose();
+		} catch {
+			// The message stays beside the form and in the leave prompt.
+		}
+	};
+	const submit = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		void run(new FormData(event.currentTarget));
+	};
+	return { busy, error, submit, run, attempt };
 }
 
 /** Tracks whether a form differs from its opening values. */
@@ -39,10 +52,22 @@ function useChanged(whenChanged: boolean) {
 	const [changed, setChanged] = useState(false);
 	const initial = useRef<string>(undefined);
 	const element = useRef<HTMLFormElement>(null);
-	const serialize = () =>
-		element.current
-			? JSON.stringify([...new FormData(element.current)])
-			: undefined;
+	const serialize = () => {
+		const form = element.current;
+		if (!form) return undefined;
+		const unnamed = [
+			...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+				"input, textarea",
+			),
+		]
+			.filter(
+				(field) =>
+					!field.name &&
+					!(field instanceof HTMLInputElement && field.type === "file"),
+			)
+			.map((field) => field.value);
+		return JSON.stringify([...new FormData(form), unnamed]);
+	};
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reading the opening values once is the point.
 	useEffect(() => {
 		initial.current = serialize();
@@ -53,7 +78,7 @@ function useChanged(whenChanged: boolean) {
 		requestAnimationFrame(() => setChanged(serialize() !== opening));
 	};
 	const show = !whenChanged || changed;
-	return { element, compare, show };
+	return { element, compare, show, changed };
 }
 
 type FormProps = {
@@ -66,6 +91,8 @@ type FormProps = {
 	children?: ReactNode;
 };
 
+type Prompt = { title: string; body?: ReactNode; submit?: string };
+
 /** A form in the right drawer, with Incus's own message when it refuses. */
 export function DrawerForm({
 	title,
@@ -74,21 +101,41 @@ export function DrawerForm({
 	whenChanged = false,
 	onSubmit,
 	onClose,
+	confirm,
 	children,
-}: FormProps) {
+}: FormProps & {
+	confirm?(data: FormData): Prompt | undefined;
+}) {
 	const form = useId();
-	const { busy, error, submit: send } = useSubmit(onSubmit, onClose);
-	const { element, compare, show } = useChanged(whenChanged);
+	const { busy, error, run, attempt } = useSubmit(onSubmit, onClose);
+	const { element, compare, show, changed } = useChanged(whenChanged);
+	const [asked, setAsked] = useState<Prompt & { data: FormData }>();
 	return (
-		<Drawer title={title} open onClose={onClose}>
+		<Drawer
+			title={title}
+			open
+			onClose={onClose}
+			dirty={changed}
+			onSave={() => {
+				if (!element.current) return false;
+				return attempt(new FormData(element.current));
+			}}
+		>
 			<div className="[--surface:var(--popover)]">
 				<form
 					id={form}
 					ref={element}
 					onClick={compare}
+					onChange={compare}
 					onInput={compare}
 					onKeyUp={compare}
-					onSubmit={send}
+					onSubmit={(event) => {
+						event.preventDefault();
+						const data = new FormData(event.currentTarget);
+						const prompt = confirm?.(data);
+						if (prompt) setAsked({ ...prompt, data });
+						else void run(data);
+					}}
 					className="space-y-4 text-sm"
 				>
 					{children}
@@ -98,9 +145,7 @@ export function DrawerForm({
 						</p>
 					)}
 					<div className="sticky -bottom-6 flex justify-end gap-2 bg-(--surface) py-3">
-						<button type="button" className="control" onClick={onClose}>
-							Cancel
-						</button>
+						<DrawerCancel />
 						{show && (
 							<button
 								type="submit"
@@ -113,6 +158,19 @@ export function DrawerForm({
 					</div>
 				</form>
 			</div>
+			{asked && (
+				<Confirm
+					title={asked.title}
+					submit={asked.submit ?? "Confirm"}
+					onClose={() => setAsked(undefined)}
+					onSubmit={async () => {
+						await run(asked.data);
+						setAsked(undefined);
+					}}
+				>
+					{asked.body}
+				</Confirm>
+			)}
 		</Drawer>
 	);
 }
@@ -126,6 +184,7 @@ export function Confirm({
 	onClose,
 	children,
 }: FormProps) {
+	const t = useT();
 	const form = useId();
 	const { busy, error, submit: send } = useSubmit(onSubmit, onClose);
 	return (
@@ -136,7 +195,7 @@ export function Confirm({
 			footer={
 				<>
 					<button type="button" className="control" onClick={onClose}>
-						Cancel
+						{t("Cancel")}
 					</button>
 					<button
 						type="submit"

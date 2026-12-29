@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { Copy, Hint } from "@/layout/controls";
 import { CheckIcon, CopyIcon } from "@/layout/icons";
 import { scopedKey } from "../resources/columns.tsx";
@@ -25,16 +26,17 @@ interface Key {
 
 /** A secret key copies without ever showing its value. */
 function SecretKey({ value }: { value: string }) {
+	const t = useT();
 	const [copied, setCopied] = useState(false);
 	const Icon = copied ? CheckIcon : CopyIcon;
 	return (
 		<div>
-			<p className="text-[13px] text-muted-foreground">Secret key</p>
+			<p className="text-[13px] text-muted-foreground">{t("Secret key")}</p>
 			<div className="mt-1">
-				<Hint text="Copy">
+				<Hint text={t("Copy")}>
 					<button
 						type="button"
-						aria-label="Copy secret key"
+						aria-label={t("Copy secret key")}
 						className="row -ml-2 inline-flex h-8 items-center gap-2 px-2"
 						onClick={() =>
 							navigator.clipboard.writeText(value).then(() => {
@@ -58,6 +60,7 @@ function SecretKey({ value }: { value: string }) {
 }
 
 export function BucketForm() {
+	const t = useT();
 	const lead = useLead();
 	const { project, field: projectField } = useProject();
 	const [name, setName] = useState("");
@@ -76,9 +79,9 @@ export function BucketForm() {
 	if (made)
 		return (
 			<div className="space-y-4">
-				<p className="text-muted-foreground">Shown only once</p>
+				<p className="text-muted-foreground">{t("Shown only once")}</p>
 				<div>
-					<p className="text-[13px] text-muted-foreground">Access key</p>
+					<p className="text-[13px] text-muted-foreground">{t("Access key")}</p>
 					<div className="mt-1">
 						<Copy value={made["access-key"]} />
 					</div>
@@ -86,7 +89,7 @@ export function BucketForm() {
 				<SecretKey value={made["secret-key"]} />
 				<div className="flex justify-end pt-2">
 					<button type="button" onClick={show} className="primary">
-						Done
+						{t("Done")}
 					</button>
 				</div>
 			</div>
@@ -116,34 +119,34 @@ export function BucketForm() {
 				};
 			}}
 		>
-			<Field label="Name">
+			<Field label={t("Name")}>
 				<Input
 					required
 					minLength={3}
 					maxLength={63}
 					pattern="[a-z0-9][a-z0-9.\-]+[a-z0-9]"
-					data-hint="Lowercase letters, digits, dots and hyphens"
+					data-hint={t("Lowercase letters, digits, dots and hyphens")}
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
 			<Choose
-				label="Storage pool"
+				label={t("Storage pool")}
 				value={pool}
 				onChange={setPool}
 				options={pools?.map((item) => item.name)}
 			/>
-			<Field label="Size (GiB)">
+			<Field label={t("Size (GiB)")}>
 				<NumberInput
 					decimal
-					placeholder="Unlimited"
+					placeholder={t("Unlimited")}
 					value={size}
 					onValue={setSize}
 				/>
 			</Field>
 			{projectField}
 			<Advanced>
-				<Field label="Description">
+				<Field label={t("Description")}>
 					<Input
 						value={description}
 						onChange={(event) => setDescription(event.target.value)}

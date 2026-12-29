@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { json, list, run } from "@/instance/api";
 import { request } from "@/monitoring/api";
+import { readTagged } from "@/resources/editing/api";
 
 export interface Member {
 	server_name: string;
@@ -51,6 +52,12 @@ export const readMembers = (signal?: AbortSignal) =>
 export const readGroups = (signal?: AbortSignal) =>
 	list<Group>("/1.0/cluster/groups?recursion=1", signal);
 
+export const readMember = (name: string, signal?: AbortSignal) =>
+	readTagged<Member>(memberPath(name), signal);
+
+export const readGroup = (name: string, signal?: AbortSignal) =>
+	readTagged<Group>(groupPath(name), signal);
+
 /** A member that does not answer keeps its row, without figures. */
 export async function readUsage(signal: AbortSignal): Promise<MemberUsage[]> {
 	const [members, instances] = await Promise.all([
@@ -95,8 +102,26 @@ export type MemberChange = Pick<
 	"config" | "description" | "failure_domain" | "groups" | "roles"
 >;
 
-export const updateMember = (name: string, change: MemberChange) =>
-	run(memberPath(name), json("PUT", change));
+const tagged = (path: string, method: string, body: unknown, etag = "") =>
+	run(path, {
+		...json(method, body),
+		headers: {
+			"Content-Type": "application/json",
+			...(etag && { "If-Match": etag }),
+		},
+	});
+
+export const putMember = (name: string, change: MemberChange, etag = "") =>
+	tagged(memberPath(name), "PUT", change, etag);
+
+export const patchMember = (
+	name: string,
+	change: Partial<MemberChange>,
+	etag = "",
+) => tagged(memberPath(name), "PATCH", change, etag);
+
+export const renameMember = (name: string, next: string) =>
+	run(memberPath(name), json("POST", { server_name: next }));
 
 export const changeMemberState = (
 	name: string,
@@ -142,7 +167,7 @@ export async function readInvitations(
 			string,
 			{ id: string; class: string; metadata?: Record<string, unknown> }[]
 		>
-	>("/1.0/operations?recursion=1", { signal });
+	>("/1.0/operations?recursion=1&all-projects=true", { signal });
 	return (metadata.running ?? [])
 		.filter((item) => item.class === "token" && item.metadata?.serverName)
 		.map(({ id, metadata }) => ({
@@ -158,13 +183,20 @@ export const revokeInvitation = (id: string) =>
 export const createGroup = (group: Omit<Group, "used_by">) =>
 	run("/1.0/cluster/groups", json("POST", group));
 
-export async function updateGroup(
+export const putGroup = (
 	name: string,
-	{ name: next, ...group }: Omit<Group, "used_by">,
-) {
-	await run(groupPath(name), json("PUT", group));
-	if (next !== name) await run(groupPath(name), json("POST", { name: next }));
-}
+	group: Omit<Group, "name" | "used_by">,
+	etag = "",
+) => tagged(groupPath(name), "PUT", group, etag);
+
+export const patchGroup = (
+	name: string,
+	change: Partial<Omit<Group, "name" | "used_by">>,
+	etag = "",
+) => tagged(groupPath(name), "PATCH", change, etag);
+
+export const renameGroup = (name: string, next: string) =>
+	run(groupPath(name), json("POST", { name: next }));
 
 export const deleteGroup = (name: string) =>
 	run(groupPath(name), { method: "DELETE" });
@@ -178,23 +210,42 @@ export const updateCertificate = (certificate: string, key: string) =>
 		}),
 	);
 
+export interface MemberConfigKey {
+	entity: string;
+	name: string;
+	key: string;
+	value: string;
+	description: string;
+}
+
+export interface ClusterConfiguration {
+	enabled: boolean;
+	server_name: string;
+	member_config?: MemberConfigKey[] | null;
+}
+
 export interface Standalone {
 	clustered: boolean;
 	name: string;
 	address: string;
+	cluster?: ClusterConfiguration;
 }
 
 export async function readClustering(
 	signal?: AbortSignal,
 ): Promise<Standalone> {
-	const { metadata } = await request<{
-		config?: Record<string, string>;
-		environment?: { server_clustered?: boolean; server_name?: string };
-	}>("/1.0", { signal });
+	const [{ metadata: cluster }, { metadata: server }] = await Promise.all([
+		request<ClusterConfiguration>("/1.0/cluster", { signal }),
+		request<{
+			config?: Record<string, string>;
+			environment?: { server_clustered?: boolean; server_name?: string };
+		}>("/1.0", { signal }),
+	]);
 	return {
-		clustered: !!metadata.environment?.server_clustered,
-		name: metadata.environment?.server_name ?? "",
-		address: metadata.config?.["core.https_address"] ?? "",
+		clustered: !!cluster.enabled,
+		name: cluster.server_name || server.environment?.server_name || "",
+		address: server.config?.["core.https_address"] ?? "",
+		cluster,
 	};
 }
 

@@ -4,6 +4,7 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
+import { useT } from "@/i18n";
 import { Copy, Glyph } from "@/layout/controls";
 import {
 	CertificateIcon,
@@ -134,6 +135,7 @@ function Chart({
 	active?: number;
 	onActive(index: number | undefined): void;
 }) {
+	const t = useT();
 	const range = timeRanges[0];
 	const bars = toBars(
 		points.map((point) => ({ time: point.time, values: metric.read(point) })),
@@ -146,7 +148,7 @@ function Chart({
 		: undefined;
 	return (
 		<div className="min-w-0">
-			<p className="text-[13px]">{metric.title}</p>
+			<p className="text-[13px]">{t(metric.title)}</p>
 			<div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
 				<span className="text-xl leading-8 font-medium tracking-tight whitespace-nowrap">
 					{latest ? (
@@ -158,14 +160,17 @@ function Chart({
 				<span className="text-[13px] text-(--faint)">{note}</span>
 			</div>
 			<UsageBars
-				label={`${metric.title} history`}
+				label={t("{title} history", { title: t(metric.title) })}
 				bars={bars}
 				range={range}
 				color={metric.color}
 				minimumTop={metric.minimumTop}
 				format={([first, second]) =>
 					metric.key === "network"
-						? `${formatRate(first)} in, ${formatRate(second)} out`
+						? t("{first} in, {second} out", {
+								first: formatRate(first),
+								second: formatRate(second),
+							})
 						: metric.format(first)
 				}
 				active={active}
@@ -253,11 +258,12 @@ function Devices({
 }: {
 	devices: Record<string, Record<string, string>>;
 }) {
+	const t = useT();
 	const entries = Object.entries(devices);
 	if (!entries.length) return null;
 	return (
-		<section aria-label="Devices" className="min-w-0">
-			<h2 className="mb-2 text-sm font-medium">Devices</h2>
+		<section aria-label={t("Devices")} className="min-w-0">
+			<h2 className="mb-2 text-sm font-medium">{t("Devices")}</h2>
 			<div className="space-y-7 text-sm">
 				{entries.map(([name, device]) => {
 					const Icon = deviceIcons[device.type];
@@ -285,7 +291,7 @@ function Devices({
 											className="flex min-h-9 items-center justify-between gap-4 rounded-lg px-3"
 										>
 											<dt className="shrink-0 text-muted-foreground">
-												{deviceFields[key] ?? key}
+												{t(deviceFields[key] ?? key)}
 											</dt>
 											<dd className="min-w-0 text-right break-all tabular-nums">
 												<DeviceValue field={key} value={value} />
@@ -303,6 +309,7 @@ function Devices({
 }
 
 export function InstanceOverview() {
+	const t = useT();
 	const { instance } = useInstance();
 	const [active, setActive] = useState<number>();
 	const points = useHistory(instance);
@@ -312,13 +319,15 @@ export function InstanceOverview() {
 		cpu:
 			config["limits.cpu"] &&
 			(/^\d+$/.test(config["limits.cpu"])
-				? `of ${config["limits.cpu"]} threads`
-				: `threads ${config["limits.cpu"]}`),
+				? t("of {value} threads", { value: config["limits.cpu"] })
+				: t("threads {value}", { value: config["limits.cpu"] })),
 		memory: instance.state?.memory?.total
-			? `of ${formatBytes(instance.state.memory.total)}`
+			? t("of {total}", { total: formatBytes(instance.state.memory.total) })
 			: undefined,
-		network: "in and out",
-		disk: disk?.total ? `of ${formatBytes(disk.total)}` : undefined,
+		network: t("in and out"),
+		disk: disk?.total
+			? t("of {total}", { total: formatBytes(disk.total) })
+			: undefined,
 	};
 	const addresses = Object.entries(instance.state?.network ?? {})
 		.filter(([, device]) => device.type !== "loopback")
@@ -348,7 +357,7 @@ export function InstanceOverview() {
 				))}
 			</div>
 			<div className="grid gap-8 lg:grid-cols-2 2xl:grid-cols-4">
-				<Group title="Addresses">
+				<Group title={t("Addresses")}>
 					{addresses.length ? (
 						addresses.map((address) => (
 							<Row
@@ -359,14 +368,14 @@ export function InstanceOverview() {
 							</Row>
 						))
 					) : (
-						<Row label="Network">None</Row>
+						<Row label={t("Network")}>{t("None")}</Row>
 					)}
 				</Group>
-				<Group title="Details">
+				<Group title={t("Details")}>
 					{instance.description && (
-						<Row label="Description">{instance.description}</Row>
+						<Row label={t("Description")}>{instance.description}</Row>
 					)}
-					<Row label="Image">
+					<Row label={t("Image")}>
 						{image && config["volatile.base_image"] ? (
 							<Link
 								to="/$"
@@ -380,16 +389,20 @@ export function InstanceOverview() {
 							image || "None"
 						)}
 					</Row>
-					<Row label="Architecture">{instance.architecture}</Row>
-					<Row label="Created">{formatDate(instance.created_at)}</Row>
-					<Row label="Last started">{formatDate(instance.last_used_at)}</Row>
-					<Row label="Profiles">{instance.profiles.join(", ") || "None"}</Row>
+					<Row label={t("Architecture")}>{instance.architecture}</Row>
+					<Row label={t("Created")}>{formatDate(instance.created_at)}</Row>
+					<Row label={t("Last started")}>
+						{formatDate(instance.last_used_at)}
+					</Row>
+					<Row label={t("Profiles")}>
+						{instance.profiles.join(", ") || "None"}
+					</Row>
 					{instance.location && instance.location !== "none" && (
-						<Row label="Location">{instance.location}</Row>
+						<Row label={t("Location")}>{instance.location}</Row>
 					)}
 				</Group>
 				<div className="min-w-0 space-y-8">
-					<Group title="Limits">
+					<Group title={t("Limits")}>
 						{limits.length ? (
 							limits.map(([key, value]) => (
 								<Row key={key} label={key.slice(7)}>
@@ -397,7 +410,7 @@ export function InstanceOverview() {
 								</Row>
 							))
 						) : (
-							<Row label="Processor and memory">None</Row>
+							<Row label={t("Processor and memory")}>{t("None")}</Row>
 						)}
 					</Group>
 				</div>

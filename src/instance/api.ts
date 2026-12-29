@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { translate } from "@/i18n";
 import { type Instance, type InstanceState, request } from "@/monitoring/api";
 
 export interface InstanceDetail extends Instance {
@@ -83,7 +84,10 @@ export async function readDefinition(
 	});
 	const body = await response.json().catch(() => undefined);
 	if (!response.ok || !body || body.type === "error")
-		throw new Error(body?.error || `Incus answered ${response.status}.`);
+		throw new Error(
+			body?.error ||
+				translate("Incus answered {status}.", { status: response.status }),
+		);
 	return { instance: body.metadata, etag: response.headers.get("etag") ?? "" };
 }
 

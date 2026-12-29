@@ -2,14 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { Checkbox, Hint, Select, type SelectOption } from "@/layout/controls";
+import { translate, useT } from "@/i18n";
+import {
+	Checkbox,
+	Drawer,
+	Hint,
+	Select,
+	type SelectOption,
+} from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { DeleteIcon, DownloadIcon } from "@/layout/icons";
+import { request } from "@/monitoring/api";
 import { formatDate, instancePath, json, list, run } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { fromInput } from "./snapshots.tsx";
 import { ListTab } from "./table.tsx";
-import { Dialog, IconAction } from "./ui.tsx";
+import { Dialog, Failure, Field, IconAction, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 interface Backup {
@@ -17,6 +25,7 @@ interface Backup {
 	created_at: string;
 	expires_at: string;
 	instance_only: boolean;
+	optimized_storage?: boolean;
 }
 
 const expiryOptions: SelectOption[] = [
@@ -28,8 +37,21 @@ const expiryOptions: SelectOption[] = [
 	{ value: "1 year", label: "In 1 year" },
 ];
 
-const columns: Column<Backup>[] = [
-	{ key: "name", label: "Name", value: ({ name }) => name },
+const columns = (onOpen: (backup: Backup) => void): Column<Backup>[] => [
+	{
+		key: "name",
+		label: "Name",
+		value: ({ name }) => name,
+		cell: (backup) => (
+			<button
+				type="button"
+				className="item-link"
+				onClick={() => onOpen(backup)}
+			>
+				{backup.name}
+			</button>
+		),
+	},
 	{
 		key: "created",
 		label: "Created",
@@ -46,11 +68,12 @@ const columns: Column<Backup>[] = [
 		key: "content",
 		label: "Content",
 		value: ({ instance_only }) =>
-			instance_only ? "Instance only" : "With snapshots",
+			instance_only ? translate("Instance only") : translate("With snapshots"),
 	},
 ];
 
 function CreateBackup({ onDone }: { onDone(): void }) {
+	const t = useT();
 	const { instance } = useInstance();
 	const [name, setName] = useState("");
 	const [expires, setExpires] = useState("");
@@ -59,7 +82,7 @@ function CreateBackup({ onDone }: { onDone(): void }) {
 	const [error, setError] = useState<string>();
 	return (
 		<form
-			aria-label="New backup"
+			aria-label={t("New backup")}
 			className="flex flex-wrap items-center gap-2"
 			onSubmit={async (event) => {
 				event.preventDefault();
@@ -86,21 +109,21 @@ function CreateBackup({ onDone }: { onDone(): void }) {
 			}}
 		>
 			<input
-				aria-label="Backup name"
-				placeholder="Backup name"
+				aria-label={t("Backup name")}
+				placeholder={t("Backup name")}
 				className="input w-48!"
 				value={name}
 				onChange={(event) => setName(event.target.value)}
 			/>
 			<Select
-				label="Expires"
+				label={t("Expires")}
 				value={expires}
 				onChange={setExpires}
 				options={expiryOptions}
 				className="w-36!"
 			/>
 			<Checkbox
-				label="Include snapshots"
+				label={t("Include snapshots")}
 				checked={snapshots}
 				onChange={setSnapshots}
 			/>
@@ -109,7 +132,7 @@ function CreateBackup({ onDone }: { onDone(): void }) {
 				disabled={busy || !name.trim()}
 				className="control primary ml-auto disabled:opacity-40"
 			>
-				<span className={busy ? "animate-pulse" : ""}>Create</span>
+				<span className={busy ? "animate-pulse" : ""}>{t("Create")}</span>
 			</button>
 			{error && (
 				<p role="alert" className="w-full break-words text-sm text-destructive">
@@ -120,7 +143,131 @@ function CreateBackup({ onDone }: { onDone(): void }) {
 	);
 }
 
+function BackupDrawer({
+	backup,
+	onClose,
+	onDone,
+}: {
+	backup: Backup;
+	onClose(): void;
+	onDone(): void;
+}) {
+	const t = useT();
+	const { instance } = useInstance();
+	const url = instancePath(
+		instance,
+		`/backups/${encodeURIComponent(backup.name)}`,
+	);
+	const detail = useLoad(url, async (signal) => {
+		const { metadata } = await request<Backup>(url, { signal });
+		return metadata;
+	});
+	const current = { ...backup, ...detail.data };
+	const [name, setName] = useState(backup.name);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string>();
+	const next = name.trim();
+	const renamed = next !== "" && next !== backup.name;
+	const persist = async () => {
+		if (!renamed) return;
+		setBusy(true);
+		setError(undefined);
+		try {
+			await run(url, json("POST", { name: next }));
+			onDone();
+		} catch (cause) {
+			const reason = cause instanceof Error ? cause.message : String(cause);
+			setError(reason);
+			setBusy(false);
+			throw new Error(reason);
+		}
+	};
+	return (
+		<Drawer
+			title={backup.name}
+			open
+			onClose={onClose}
+			dirty={name !== backup.name}
+			onSave={renamed ? persist : undefined}
+		>
+			<form
+				className="flex min-h-full flex-col gap-4 text-sm"
+				onSubmit={async (event) => {
+					event.preventDefault();
+					try {
+						await persist();
+					} catch {
+						// The message stays beside the form and in the leave prompt.
+					}
+				}}
+			>
+				{detail.error && <Failure>{detail.error}</Failure>}
+				{!detail.data && !detail.error && <Lines />}
+				<dl className="space-y-3">
+					<div>
+						<dt className="text-[13px] text-muted-foreground">
+							{t("Created")}
+						</dt>
+						<dd className="mt-0.5 tabular-nums">
+							{formatDate(current.created_at)}
+						</dd>
+					</div>
+					<div>
+						<dt className="text-[13px] text-muted-foreground">
+							{t("Expires")}
+						</dt>
+						<dd className="mt-0.5 tabular-nums">
+							{formatDate(current.expires_at)}
+						</dd>
+					</div>
+					<div>
+						<dt className="text-[13px] text-muted-foreground">
+							{t("Content")}
+						</dt>
+						<dd className="mt-0.5">
+							{current.instance_only ? t("Instance only") : t("With snapshots")}
+						</dd>
+					</div>
+					<div>
+						<dt className="text-[13px] text-muted-foreground">{t("Format")}</dt>
+						<dd className="mt-0.5">
+							{current.optimized_storage
+								? t("Pool-optimized")
+								: t("Plain tarball")}
+						</dd>
+					</div>
+				</dl>
+				<Field label={t("Name")}>
+					<input
+						className="input"
+						aria-label={t("Name")}
+						value={name}
+						onChange={(event) => setName(event.target.value)}
+					/>
+				</Field>
+				{error && (
+					<p role="alert" className="break-words text-destructive">
+						{error}
+					</p>
+				)}
+				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
+					{renamed && (
+						<button
+							type="submit"
+							disabled={busy}
+							className="control primary disabled:opacity-50"
+						>
+							<span className={busy ? "animate-pulse" : ""}>{t("Save")}</span>
+						</button>
+					)}
+				</div>
+			</form>
+		</Drawer>
+	);
+}
+
 export function InstanceBackups() {
+	const t = useT();
 	const { instance } = useInstance();
 	const path = instancePath(instance, "/backups?recursion=1");
 	const { data, error, refresh } = useLoad(
@@ -129,6 +276,7 @@ export function InstanceBackups() {
 		10_000,
 	);
 	const [removing, setRemoving] = useState<Backup>();
+	const [opened, setOpened] = useState<Backup>();
 	const one = (backup: Backup, sub = "") =>
 		instancePath(instance, `/backups/${encodeURIComponent(backup.name)}${sub}`);
 
@@ -137,18 +285,18 @@ export function InstanceBackups() {
 			<div className="space-y-4">
 				<CreateBackup onDone={refresh} />
 				<ListTab
-					label="Backups"
+					label={t("Backups")}
 					emptyIcon={DownloadIcon}
 					rows={data}
 					error={error}
-					columns={columns}
+					columns={columns(setOpened)}
 					rowKey={(backup) => backup.name}
 					actions={(backup) => (
 						<div className="flex justify-end">
-							<Hint text="Download">
+							<Hint text={t("Download")}>
 								<a
 									className="icon-button pointer-coarse:size-11"
-									aria-label={`Download ${backup.name}`}
+									aria-label={t("Download {name}", { name: backup.name })}
 									href={one(backup, "/export")}
 									download={`${instance.name}-${backup.name}.tar.gz`}
 								>
@@ -156,7 +304,7 @@ export function InstanceBackups() {
 								</a>
 							</Hint>
 							<IconAction
-								label={`Delete ${backup.name}`}
+								label={t("Delete {name}", { name: backup.name })}
 								icon={DeleteIcon}
 								danger
 								onClick={() => setRemoving(backup)}
@@ -165,10 +313,21 @@ export function InstanceBackups() {
 					)}
 				/>
 			</div>
+			{opened && (
+				<BackupDrawer
+					key={opened.name}
+					backup={opened}
+					onClose={() => setOpened(undefined)}
+					onDone={() => {
+						setOpened(undefined);
+						refresh();
+					}}
+				/>
+			)}
 			{removing && (
 				<Dialog
-					title={`Delete ${removing.name}?`}
-					submit="Delete"
+					title={t("Delete {name}?", { name: removing.name })}
+					submit={t("Delete")}
 					danger
 					onClose={() => setRemoving(undefined)}
 					onSubmit={async () => {

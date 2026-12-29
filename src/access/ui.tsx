@@ -4,6 +4,7 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import type { ComponentProps, ReactNode } from "react";
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Dialog } from "@/layout/controls";
 
@@ -16,10 +17,11 @@ export function Field({
 	info?: ReactNode;
 	children: ReactNode;
 }) {
+	const t = useT();
 	return (
 		<div className="min-w-0">
 			<span className="mb-1 flex min-h-5 items-center gap-1.5 text-[13px] text-muted-foreground">
-				{label}
+				{t(label)}
 				{info}
 			</span>
 			{children}
@@ -51,8 +53,9 @@ export function TextArea(props: ComponentProps<"textarea">) {
 }
 
 export function SkeletonLines() {
+	const t = useT();
 	return (
-		<output aria-label="Loading" className="block space-y-4">
+		<output aria-label={t("Loading")} className="block space-y-4">
 			<Skeleton className="h-9 w-full" />
 			<Skeleton className="h-9 w-full" />
 			<Skeleton className="h-5 w-40" />
@@ -75,6 +78,7 @@ export function ConfirmDialog({
 	onConfirm(): Promise<void>;
 	children?: ReactNode;
 }) {
+	const t = useT();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
 	const confirm = async () => {
@@ -96,7 +100,7 @@ export function ConfirmDialog({
 			footer={
 				<>
 					<button type="button" className="control" onClick={onClose}>
-						Cancel
+						{t("Cancel")}
 					</button>
 					<button
 						type="button"
@@ -104,7 +108,7 @@ export function ConfirmDialog({
 						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
 						onClick={() => void confirm()}
 					>
-						<span className={busy ? "animate-pulse" : ""}>{submit}</span>
+						<span className={busy ? "animate-pulse" : ""}>{t(submit)}</span>
 					</button>
 				</>
 			}

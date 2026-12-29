@@ -5,15 +5,23 @@ import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { Popover as BasePopover } from "@base-ui/react/popover";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@hyecompany/vem-ui";
 import {
 	type ComponentType,
+	createContext,
 	type ReactElement,
 	type ReactNode,
+	useCallback,
+	useContext,
 	useEffect,
+	useMemo,
+	useRef,
 	useState,
 } from "react";
+import { useT } from "@/i18n";
 import {
 	CheckIcon,
 	CheckMarkIcon,
@@ -21,6 +29,8 @@ import {
 	InfoIcon,
 	MinusIcon,
 	MoreIcon,
+	PlusIcon,
+	TrashIcon,
 } from "./icons";
 
 type Icon = ComponentType<{ className?: string }>;
@@ -59,14 +69,15 @@ export function RemoveButton({
 	label: string;
 	onClick(): void;
 }) {
+	const t = useT();
 	return (
 		<button
 			type="button"
-			aria-label={label}
+			aria-label={t(label)}
 			onClick={onClick}
 			className="remove-button"
 		>
-			<Glyph name="remove" />
+			<TrashIcon className="size-[18px]" />
 		</button>
 	);
 }
@@ -81,7 +92,7 @@ export function AddButton({
 }) {
 	return (
 		<button type="button" onClick={onClick} className="add-button">
-			<Glyph name="add" />
+			<PlusIcon className="size-[18px]" />
 			{children}
 		</button>
 	);
@@ -100,11 +111,12 @@ export function Info({
 	/** Path in the Incus documentation, such as "reference/instance_options/#boot". */
 	page?: string;
 }) {
+	const t = useT();
 	const [open, setOpen] = useState(false);
 	return (
 		<BasePopover.Root open={open} onOpenChange={setOpen}>
 			<BasePopover.Trigger
-				aria-label={`About ${about}`}
+				aria-label={t("About {about}", { about: t(about) })}
 				openOnHover
 				delay={250}
 				className="info-button"
@@ -114,7 +126,7 @@ export function Info({
 			<BasePopover.Portal>
 				<BasePopover.Positioner sideOffset={6} className="z-70 outline-none">
 					<BasePopover.Popup className="floating info-popup">
-						<BasePopover.Close aria-label="Close" className="info-close">
+						<BasePopover.Close aria-label={t("Close")} className="info-close">
 							<Glyph name="remove" />
 						</BasePopover.Close>
 						<BasePopover.Description render={<div />} className="info-body">
@@ -126,7 +138,7 @@ export function Info({
 							rel="noreferrer"
 							className="info-doc"
 						>
-							Documentation
+							{t("Documentation")}
 							<Glyph name="open" />
 						</a>
 					</BasePopover.Popup>
@@ -146,10 +158,13 @@ export function Hint({
 	side?: "top" | "bottom" | "left" | "right";
 	children: ReactElement;
 }) {
+	const t = useT();
 	return (
 		<Tooltip>
 			<TooltipTrigger render={children} />
-			<TooltipContent side={side}>{text}</TooltipContent>
+			<TooltipContent side={side}>
+				{typeof text === "string" ? t(text) : text}
+			</TooltipContent>
 		</Tooltip>
 	);
 }
@@ -173,13 +188,15 @@ export function Checkbox({
 	disabled?: boolean;
 	onChange?(checked: boolean): void;
 }) {
+	const t = useT();
+	const text = t(label);
 	return (
 		// biome-ignore lint/a11y/noLabelWithoutControl: The checkbox is the child.
 		<label className="inline-flex cursor-pointer items-center gap-2.5 text-sm has-data-disabled:cursor-default has-data-disabled:opacity-50">
 			<BaseCheckbox.Root
 				{...props}
 				indeterminate={mixed}
-				aria-label={hideLabel ? label : undefined}
+				aria-label={hideLabel ? text : undefined}
 				onCheckedChange={(checked) => onChange?.(checked)}
 				className="checkbox"
 			>
@@ -187,7 +204,7 @@ export function Checkbox({
 					{mixed ? <MinusIcon /> : <CheckMarkIcon />}
 				</BaseCheckbox.Indicator>
 			</BaseCheckbox.Root>
-			{!hideLabel && label}
+			{!hideLabel && text}
 		</label>
 	);
 }
@@ -203,7 +220,7 @@ export interface SelectOption {
 export function Select({
 	label,
 	options,
-	placeholder = "Select",
+	placeholder,
 	onChange,
 	className = "",
 	...props
@@ -220,18 +237,26 @@ export function Select({
 	onChange?(value: string): void;
 	className?: string;
 }) {
+	const t = useT();
+	const items = options.map((option) => ({
+		...option,
+		label: t(option.label),
+		detail: option.detail ? t(option.detail) : undefined,
+	}));
 	return (
 		<BaseSelect.Root
 			{...props}
-			items={options}
+			items={items}
 			onValueChange={(value) => value !== null && onChange?.(value)}
 		>
 			<BaseSelect.Trigger
-				aria-label={label}
+				aria-label={t(label)}
 				className={`control group w-full justify-between hover:bg-(--hover) data-disabled:opacity-50 ${className}`}
 			>
 				<span className="truncate">
-					<BaseSelect.Value placeholder={placeholder} />
+					<BaseSelect.Value
+						placeholder={placeholder ? t(placeholder) : t("Select")}
+					/>
 				</span>
 				<Glyph
 					name="down"
@@ -246,7 +271,7 @@ export function Select({
 				>
 					<BaseSelect.Popup className="floating max-h-[min(20rem,var(--available-height))] min-w-(--anchor-width) overflow-y-auto">
 						<BaseSelect.List>
-							{options.map((option) => (
+							{items.map((option) => (
 								<BaseSelect.Item
 									key={option.value}
 									value={option.value}
@@ -271,6 +296,68 @@ export function Select({
 				</BaseSelect.Positioner>
 			</BaseSelect.Portal>
 		</BaseSelect.Root>
+	);
+}
+
+export interface SegmentedChoice<T extends string> {
+	value: T;
+	label: string;
+	/** Shown in place of the label when the sidebar is collapsed. */
+	short?: string;
+	icon?: Icon;
+}
+
+/** A small set of mutually exclusive choices, drawn as one track. */
+export function Segmented<T extends string>({
+	label,
+	value,
+	choices,
+	onChange,
+	className = "",
+}: {
+	label: string;
+	value: T;
+	choices: readonly SegmentedChoice<T>[];
+	onChange(value: T): void;
+	className?: string;
+}) {
+	const active = Math.max(
+		0,
+		choices.findIndex((choice) => choice.value === value),
+	);
+	return (
+		<RadioGroup
+			aria-label={label}
+			value={value}
+			onValueChange={(next) => {
+				if (typeof next === "string") onChange(next as T);
+			}}
+			className={`segmented-switch ${className}`}
+			style={
+				{ "--active": active, "--count": choices.length } as React.CSSProperties
+			}
+		>
+			{choices.map(({ value: option, label: name, short, icon: Icon }) => (
+				<Radio.Root
+					key={option}
+					value={option}
+					aria-label={name}
+					className="segmented-item"
+				>
+					{Icon && <Icon className="size-4" />}
+					{short ? (
+						<>
+							<span className="segmented-label">{name}</span>
+							<span className="segmented-short" aria-hidden="true">
+								{short}
+							</span>
+						</>
+					) : (
+						!Icon && name
+					)}
+				</Radio.Root>
+			))}
+		</RadioGroup>
 	);
 }
 
@@ -304,10 +391,11 @@ export function ActionMenu({
 	open?: boolean;
 	onOpenChange?(open: boolean): void;
 }) {
+	const t = useT();
 	return (
 		<BaseMenu.Root open={open} onOpenChange={onOpenChange}>
 			<BaseMenu.Trigger
-				aria-label={label}
+				aria-label={t(label)}
 				render={
 					trigger ?? (
 						<button
@@ -340,7 +428,7 @@ export function ActionMenu({
 									className="floating-item"
 								>
 									{entry.icon && <entry.icon className="size-4 shrink-0" />}
-									{entry.label}
+									{t(entry.label)}
 								</BaseMenu.Item>
 							</div>
 						))}
@@ -370,6 +458,7 @@ export function Dialog({
 	footer?: ReactNode;
 	children?: ReactNode;
 }) {
+	const t = useT();
 	return (
 		<BaseDialog.Root
 			open={open}
@@ -381,7 +470,7 @@ export function Dialog({
 				<BaseDialog.Popup className="dialog-window" data-size={size}>
 					<div className="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-5">
 						<BaseDialog.Title className="text-lg leading-7 font-medium tracking-tight break-words">
-							{title}
+							{t(title)}
 						</BaseDialog.Title>
 						{children && <div className="mt-2.5 text-sm">{children}</div>}
 					</div>
@@ -396,6 +485,84 @@ export function Dialog({
 	);
 }
 
+/** Asks before losing edits: keep them, discard them, or save them. */
+export function LeavePrompt({
+	title = "Leave without saving?",
+	description = "Your changes have not been saved.",
+	onKeep,
+	onDiscard,
+	onSave,
+	onSaved = onDiscard,
+}: {
+	title?: string;
+	description?: string;
+	onKeep(): void;
+	onDiscard(): void;
+	/** Saves the changes; return false or throw to stay. */
+	onSave?(): Promise<unknown> | unknown;
+	/** Called after a successful save; discards by default. */
+	onSaved?(): void;
+}) {
+	const t = useT();
+	const [saving, setSaving] = useState(false);
+	const [error, setError] = useState<string>();
+	const save = async () => {
+		if (!onSave) return;
+		setSaving(true);
+		setError(undefined);
+		try {
+			if ((await onSave()) !== false) onSaved();
+		} catch (cause) {
+			setError(cause instanceof Error ? cause.message : String(cause));
+		}
+		setSaving(false);
+	};
+	return (
+		<Dialog
+			title={t(title)}
+			keepOnOutsidePress
+			onClose={onKeep}
+			footer={
+				<>
+					<button
+						type="button"
+						className="control"
+						disabled={saving}
+						onClick={onKeep}
+					>
+						{t("Keep editing")}
+					</button>
+					<button
+						type="button"
+						className="control text-destructive!"
+						disabled={saving}
+						onClick={onDiscard}
+					>
+						{t("Discard")}
+					</button>
+					{onSave && (
+						<button
+							type="button"
+							className="primary"
+							disabled={saving}
+							onClick={() => void save()}
+						>
+							<span className={saving ? "animate-pulse" : ""}>{t("Save")}</span>
+						</button>
+					)}
+				</>
+			}
+		>
+			<p className="text-muted-foreground">{t(description)}</p>
+			{error && (
+				<p role="alert" className="mt-2 break-words text-destructive">
+					{error}
+				</p>
+			)}
+		</Dialog>
+	);
+}
+
 /** A value that copies itself when pressed; the icon answers with a check. */
 export function Copy({
 	value,
@@ -405,6 +572,7 @@ export function Copy({
 	/** What to show when it differs from the copied value. */
 	children?: ReactNode;
 }) {
+	const t = useT();
 	const [copies, setCopies] = useState(0);
 	const [copied, setCopied] = useState(false);
 	useEffect(() => {
@@ -416,7 +584,9 @@ export function Copy({
 	return (
 		<button
 			type="button"
-			aria-label={copied ? `${value} copied` : `Copy ${value}`}
+			aria-label={
+				copied ? t("{value} copied", { value }) : t("Copy {value}", { value })
+			}
 			data-copied={copied ? "" : undefined}
 			className="copy"
 			onClick={() =>
@@ -435,12 +605,84 @@ export function Copy({
 	);
 }
 
+interface DrawerGuardEntry {
+	hasSave(): boolean;
+	save?(): Promise<unknown> | unknown;
+	discard?(): void;
+}
+
+const DrawerCloseContext = createContext<() => void>(() => {});
+const DrawerGuardContext = createContext<{
+	register(entry: DrawerGuardEntry): () => void;
+} | null>(null);
+const DrawerClosingContext = createContext<{ closing: boolean } | null>(null);
+
+/** Tells a page guard inside a drawer that the drawer itself is closing it. */
+export function useDrawerClosing() {
+	return useContext(DrawerClosingContext);
+}
+
+/** Closing the drawer the same way its X does, with unsaved changes checked. */
+export function useDrawerClose() {
+	return useContext(DrawerCloseContext);
+}
+
+/** A Cancel or Done button that leaves a drawer with unsaved changes checked. */
+export function DrawerCancel({
+	children,
+	disabled,
+	className = "control",
+}: {
+	children?: ReactNode;
+	disabled?: boolean;
+	className?: string;
+}) {
+	const t = useT();
+	const close = useDrawerClose();
+	return (
+		<button
+			type="button"
+			className={className}
+			disabled={disabled}
+			onClick={close}
+		>
+			{children ?? t("Cancel")}
+		</button>
+	);
+}
+
+/** Registers a form inside a drawer, so closing it asks before losing edits. */
+export function useDrawerGuard(
+	dirty: boolean,
+	onSave?: () => Promise<unknown> | unknown,
+	onDiscard?: () => void,
+) {
+	const registry = useContext(DrawerGuardContext);
+	const latest = useRef({ onSave, onDiscard });
+	latest.current = { onSave, onDiscard };
+	const entry = useMemo<DrawerGuardEntry>(
+		() => ({
+			hasSave: () => !!latest.current.onSave,
+			save: () => latest.current.onSave?.(),
+			discard: () => latest.current.onDiscard?.(),
+		}),
+		[],
+	);
+	useEffect(() => {
+		if (!registry || !dirty) return;
+		return registry.register(entry);
+	}, [registry, dirty, entry]);
+}
+
 /** Slides over an edge: details on the right, output such as logs at the bottom. */
 export function Drawer({
 	title,
 	open,
 	side = "right",
 	actions,
+	dirty = false,
+	onSave,
+	onDiscard,
 	onClose,
 	children,
 }: {
@@ -449,31 +691,101 @@ export function Drawer({
 	side?: "right" | "bottom";
 	/** Buttons shown beside the title. */
 	actions?: ReactNode;
+	/** Whether the form in the drawer has changes. */
+	dirty?: boolean;
+	/** Saves the changes before closing; return false or throw to stay. */
+	onSave?(): Promise<unknown> | unknown;
+	/** Resets a draft when the drawer closes without saving. */
+	onDiscard?(): void;
 	onClose(): void;
 	children?: ReactNode;
 }) {
+	const t = useT();
+	const [leaving, setLeaving] = useState(false);
+	const closing = useRef({ closing: false });
+	const registered = useRef(new Set<DrawerGuardEntry>()).current;
+	const register = useCallback(
+		(entry: DrawerGuardEntry) => {
+			registered.add(entry);
+			return () => {
+				registered.delete(entry);
+			};
+		},
+		[registered],
+	);
+	const guardContext = useMemo(() => ({ register }), [register]);
+	useEffect(() => {
+		if (open) closing.current.closing = false;
+		else setLeaving(false);
+	}, [open]);
+	const closeNow = useCallback(() => {
+		registered.clear();
+		closing.current.closing = true;
+		setLeaving(false);
+		onClose();
+	}, [onClose, registered]);
+	const requestClose = useCallback(() => {
+		if (!dirty && registered.size === 0) {
+			closeNow();
+			return;
+		}
+		setLeaving(true);
+	}, [dirty, registered, closeNow]);
+	const discard = () => {
+		for (const entry of registered) entry.discard?.();
+		onDiscard?.();
+		closeNow();
+	};
+	const guards = [...registered];
+	const canSave = !!onSave || guards.some((entry) => entry.hasSave());
+	const saveAll = async () => {
+		if (onSave && (await onSave()) === false) return false;
+		for (const entry of guards) {
+			if (entry.hasSave() && (await entry.save?.()) === false) return false;
+		}
+		return true;
+	};
 	return (
-		<BaseDialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
-			<BaseDialog.Portal>
-				<BaseDialog.Backdrop className="drawer-backdrop" />
-				<BaseDialog.Popup className="drawer" data-side={side}>
-					<div className="flex min-h-9 shrink-0 items-center gap-2 px-6 pt-4 pb-2">
-						<BaseDialog.Title className="mr-auto min-w-0 truncate text-[15px] font-medium">
-							{title}
-						</BaseDialog.Title>
-						{actions}
-						<BaseDialog.Close
-							aria-label="Close"
-							className="remove-button -mr-1"
-						>
-							<Glyph name="remove" />
-						</BaseDialog.Close>
-					</div>
-					<div className="min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-6">
-						{children}
-					</div>
-				</BaseDialog.Popup>
-			</BaseDialog.Portal>
-		</BaseDialog.Root>
+		<>
+			<BaseDialog.Root
+				open={open}
+				onOpenChange={(next) => !next && requestClose()}
+			>
+				<BaseDialog.Portal>
+					<BaseDialog.Backdrop className="drawer-backdrop" />
+					<BaseDialog.Popup className="drawer" data-side={side}>
+						<DrawerGuardContext.Provider value={guardContext}>
+							<DrawerClosingContext.Provider value={closing.current}>
+								<DrawerCloseContext.Provider value={requestClose}>
+									<div className="flex min-h-9 shrink-0 items-center gap-2 px-6 pt-4 pb-2">
+										<BaseDialog.Title className="mr-auto min-w-0 truncate text-[15px] font-medium">
+											{typeof title === "string" ? t(title) : title}
+										</BaseDialog.Title>
+										{actions}
+										<BaseDialog.Close
+											aria-label={t("Close")}
+											className="remove-button -mr-1"
+										>
+											<Glyph name="remove" />
+										</BaseDialog.Close>
+									</div>
+									<div className="min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-6">
+										{children}
+									</div>
+								</DrawerCloseContext.Provider>
+							</DrawerClosingContext.Provider>
+						</DrawerGuardContext.Provider>
+					</BaseDialog.Popup>
+				</BaseDialog.Portal>
+			</BaseDialog.Root>
+			{leaving && (
+				<LeavePrompt
+					onKeep={() => setLeaving(false)}
+					onDiscard={discard}
+					onSave={canSave ? saveAll : undefined}
+					onSaved={closeNow}
+				/>
+			)}
+		</>
 	);
 }

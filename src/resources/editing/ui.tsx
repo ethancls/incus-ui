@@ -3,8 +3,9 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { type ComponentType, type ReactNode, useRef, useState } from "react";
+import { useT } from "@/i18n";
 import { formatDate, message } from "@/instance/api";
-import { Hint, Select } from "@/layout/controls";
+import { Hint, LeavePrompt, Select, useDrawerGuard } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Empty } from "@/monitoring/panels";
@@ -25,11 +26,13 @@ export function InlineForm({
 	onClose(): void;
 	children?: ReactNode;
 }) {
+	const t = useT();
 	const form = useRef<HTMLFormElement>(null);
 	const initial = useRef<string | undefined>(undefined);
 	const [dirty, setDirty] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
+	const [leaving, setLeaving] = useState(false);
 	const serial = (data: FormData) =>
 		[...data.entries()]
 			.map(([key, value]) => `${key}=${String(value)}`)
@@ -38,70 +41,107 @@ export function InlineForm({
 		if (!form.current || initial.current === undefined) return;
 		setDirty(serial(new FormData(form.current)) !== initial.current);
 	};
-	const send = async (data: FormData): Promise<boolean> => {
+	const persist = async (data: FormData) => {
 		setBusy(true);
 		setError(undefined);
 		try {
 			await onSubmit(data);
+		} catch (cause) {
+			const reason = message(cause);
+			setError(reason);
+			setBusy(false);
+			throw new Error(reason);
+		}
+	};
+	const send = async (data: FormData): Promise<boolean> => {
+		try {
+			await persist(data);
 			onClose();
 			return true;
-		} catch (cause) {
-			setError(message(cause));
-			setBusy(false);
+		} catch {
 			return false;
 		}
 	};
+	const changed = dirty && !busy;
+	useDrawerGuard(changed, () => {
+		if (!form.current) return false;
+		return persist(new FormData(form.current));
+	});
+	const requestClose = () => {
+		if (changed) setLeaving(true);
+		else onClose();
+	};
 	return (
-		<form
-			aria-label={title}
-			className="w-full basis-full space-y-3 rounded-xl border p-4"
-			ref={(node) => {
-				if (!node) return;
-				form.current = node;
-				if (initial.current === undefined)
-					initial.current = serial(new FormData(node));
-				if (node.contains(document.activeElement)) return;
-				node.querySelector<HTMLElement>("input, button")?.focus();
-				node.scrollIntoView({ block: "nearest" });
-			}}
-			// Escape leaves this form, not the drawer around it.
-			onKeyDown={(event) => {
-				if (event.key !== "Escape") return;
-				event.stopPropagation();
-				onClose();
-			}}
-			onInput={check}
-			onChange={check}
-			onSubmit={(event) => {
-				event.preventDefault();
-				event.stopPropagation();
-				void send(new FormData(event.currentTarget));
-			}}
-		>
-			<h4 className="font-medium break-words">{title}</h4>
-			{children}
-			{error && (
-				<p role="alert" className="break-words text-destructive">
-					{error}
-				</p>
+		<>
+			<form
+				aria-label={title}
+				className="w-full basis-full space-y-3 rounded-xl border p-4"
+				ref={(node) => {
+					if (!node) return;
+					form.current = node;
+					if (initial.current === undefined)
+						initial.current = serial(new FormData(node));
+					if (node.contains(document.activeElement)) return;
+					node.querySelector<HTMLElement>("input, button")?.focus();
+					node.scrollIntoView({ block: "nearest" });
+				}}
+				// Escape leaves this form, not the drawer around it.
+				onKeyDown={(event) => {
+					if (event.key !== "Escape") return;
+					event.stopPropagation();
+					requestClose();
+				}}
+				onInput={check}
+				onChange={check}
+				onSubmit={(event) => {
+					event.preventDefault();
+					event.stopPropagation();
+					void send(new FormData(event.currentTarget));
+				}}
+			>
+				<h4 className="font-medium break-words">{title}</h4>
+				{children}
+				{error && (
+					<p role="alert" className="break-words text-destructive">
+						{error}
+					</p>
+				)}
+				<div className="flex justify-end gap-2">
+					<button type="button" className="control" onClick={requestClose}>
+						{t("Cancel")}
+					</button>
+					<button
+						type="submit"
+						disabled={busy}
+						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
+					>
+						<span className={busy ? "animate-pulse" : ""}>{submit}</span>
+					</button>
+				</div>
+				<UnsavedGuard
+					dirty={changed}
+					onSave={() =>
+						form.current ? persist(new FormData(form.current)) : false
+					}
+				/>
+			</form>
+			{leaving && (
+				<LeavePrompt
+					onKeep={() => setLeaving(false)}
+					onDiscard={() => {
+						setLeaving(false);
+						onClose();
+					}}
+					onSave={() =>
+						form.current ? persist(new FormData(form.current)) : false
+					}
+					onSaved={() => {
+						setLeaving(false);
+						onClose();
+					}}
+				/>
 			)}
-			<div className="flex justify-end gap-2">
-				<button type="button" className="control" onClick={onClose}>
-					Cancel
-				</button>
-				<button
-					type="submit"
-					disabled={busy}
-					className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
-				>
-					<span className={busy ? "animate-pulse" : ""}>{submit}</span>
-				</button>
-			</div>
-			<UnsavedGuard
-				dirty={dirty}
-				onSave={() => (form.current ? send(new FormData(form.current)) : false)}
-			/>
-		</form>
+		</>
 	);
 }
 
@@ -115,11 +155,12 @@ export function ConfirmButton({
 	busy?: boolean;
 	onConfirm(): void;
 }) {
+	const t = useT();
 	const [asked, setAsked] = useState(false);
 	return asked ? (
 		<div className="flex items-center gap-2">
 			<button type="button" className="control" onClick={() => setAsked(false)}>
-				Cancel
+				{t("Cancel")}
 			</button>
 			<button
 				type="button"
@@ -130,7 +171,7 @@ export function ConfirmButton({
 					onConfirm();
 				}}
 			>
-				Confirm {label.toLowerCase()}
+				{t("Confirm {label}", { label: t(label).toLowerCase() })}
 			</button>
 		</div>
 	) : (
@@ -140,16 +181,19 @@ export function ConfirmButton({
 			className="control text-destructive! disabled:opacity-50"
 			onClick={() => setAsked(true)}
 		>
-			{label}
+			{t(label)}
 		</button>
 	);
 }
 
-export const Label = ({ children }: { children: ReactNode }) => (
-	<span className="mb-1 block text-[13px] text-muted-foreground">
-		{children}
-	</span>
-);
+export function Label({ children }: { children: ReactNode }) {
+	const t = useT();
+	return (
+		<span className="mb-1 block text-[13px] text-muted-foreground">
+			{typeof children === "string" ? t(children) : children}
+		</span>
+	);
+}
 
 export function Field({
 	label,
@@ -158,10 +202,11 @@ export function Field({
 	label: string;
 	children: ReactNode;
 }) {
+	const t = useT();
 	return (
 		// biome-ignore lint/a11y/noLabelWithoutControl: the control is the child.
 		<label className="block min-w-0">
-			<Label>{label}</Label>
+			<Label>{t(label)}</Label>
 			{children}
 		</label>
 	);
@@ -184,14 +229,17 @@ export function Choice({
 	defaultValue?: string;
 	onChange?(value: string): void;
 }) {
+	const t = useT();
 	return (
 		<div className="min-w-0">
-			<Label>{label}</Label>
+			<Label>{t(label)}</Label>
 			<Select
 				{...props}
-				label={label}
+				label={t(label)}
 				options={values.map((value) =>
-					typeof value === "string" ? { value, label: value || "Any" } : value,
+					typeof value === "string"
+						? { value, label: value || t("Any") }
+						: { ...value, label: t(value.label) },
 				)}
 			/>
 		</div>
@@ -229,11 +277,12 @@ export function Expiry({
 	value?: string;
 	onChange?(date: string): void;
 }) {
+	const t = useT();
 	const [current] = useState(dated(value));
 	const [chosen, setChosen] = useState(current);
 	return (
 		<Choice
-			label="Expires"
+			label={t("Expires")}
 			name="expires"
 			value={chosen}
 			onChange={(next) => {
@@ -245,7 +294,15 @@ export function Expiry({
 				{ value: "", label: "Never" },
 				...lifetimes.map(([label]) => ({
 					value: label,
-					label: `In ${label}`,
+					label: t(
+						{
+							"1 day": "In 1 day",
+							"1 week": "In 1 week",
+							"1 month": "In 1 month",
+							"3 months": "In 3 months",
+							"1 year": "In 1 year",
+						}[label] as "In 1 day",
+					),
 				})),
 			]}
 		/>
@@ -263,12 +320,14 @@ export function IconAction({
 	danger?: boolean;
 	onClick(): void;
 }) {
+	const t = useT();
+	const text = t(label);
 	return (
-		<Hint text={label}>
+		<Hint text={text}>
 			<button
 				type="button"
 				className={`icon-button pointer-coarse:size-11 ${danger ? "hover:text-destructive!" : ""}`}
-				aria-label={label}
+				aria-label={text}
 				onClick={onClick}
 			>
 				<Icon className="size-4" />
@@ -288,11 +347,13 @@ export function Download({
 	name: string;
 	icon: ComponentType<{ className?: string }>;
 }) {
+	const t = useT();
+	const text = t(label);
 	return (
-		<Hint text={label}>
+		<Hint text={text}>
 			<a
 				className="icon-button pointer-coarse:size-11"
-				aria-label={label}
+				aria-label={text}
 				href={href}
 				download={name}
 			>
@@ -302,13 +363,16 @@ export function Download({
 	);
 }
 
-export const Lines = () => (
-	<output aria-label="Loading" className="block space-y-5 py-4">
-		<Skeleton className="h-4 w-full" />
-		<Skeleton className="h-4 w-4/5" />
-		<Skeleton className="h-4 w-3/5" />
-	</output>
-);
+export const Lines = () => {
+	const t = useT();
+	return (
+		<output aria-label={t("Loading")} className="block space-y-5 py-4">
+			<Skeleton className="h-4 w-full" />
+			<Skeleton className="h-4 w-4/5" />
+			<Skeleton className="h-4 w-3/5" />
+		</output>
+	);
+};
 
 export function Failure({ children }: { children: ReactNode }) {
 	return (
@@ -337,6 +401,7 @@ export function ListTab<T>({
 	/** The button that adds an item, above the list or inside it while empty. */
 	create?: ReactNode;
 }) {
+	const t = useT();
 	return (
 		<div className="space-y-4">
 			{create && !!rows?.length && (
@@ -347,7 +412,11 @@ export function ListTab<T>({
 				<DataTable
 					label={label}
 					loading={!rows}
-					empty={<Empty action={create}>No {label.toLowerCase()} yet</Empty>}
+					empty={
+						<Empty action={create}>
+							{t("No {noun} yet", { noun: t(label).toLowerCase() })}
+						</Empty>
+					}
 					rows={rows ?? []}
 					columns={columns}
 					rowKey={rowKey}
@@ -365,34 +434,17 @@ export function Facts({
 }: {
 	fields: readonly (readonly [string, ReactNode])[];
 }) {
+	const t = useT();
 	return (
 		<dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
 			{fields.map(([label, value]) => (
 				<div key={label} className="min-w-0">
-					<dt className="text-[13px] text-muted-foreground">{label}</dt>
-					<dd className="mt-1 break-words">{value || "None"}</dd>
+					<dt className="text-[13px] text-muted-foreground">{t(label)}</dt>
+					<dd className="mt-1 break-words">{value || t("None")}</dd>
 				</div>
 			))}
 		</dl>
 	);
 }
 
-export function UsedBy({
-	paths,
-}: {
-	paths: readonly string[] | null | undefined;
-}) {
-	if (!paths?.length) return null;
-	return (
-		<div>
-			<h3 className="text-[13px] text-muted-foreground">Used by</h3>
-			<ul className="mt-1 space-y-1">
-				{paths.map((path) => (
-					<li key={path} className="break-all">
-						{path.replace("/1.0/", "")}
-					</li>
-				))}
-			</ul>
-		</div>
-	);
-}
+export { UsedBy } from "../used-by.tsx";

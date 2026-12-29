@@ -42,6 +42,7 @@ import { Route as UiInstancesProjectNameRouteImport } from './routes/_ui/instanc
 import { Route as SessionConsoleProjectNameRouteImport } from './routes/session/console.$project.$name'
 import { Route as SessionTerminalProjectNameRouteImport } from './routes/session/terminal.$project.$name'
 import { Route as UiInstancesProjectNameIndexRouteImport } from './routes/_ui/instances/$project.$name.index'
+import { Route as UiInstancesProjectNameAccessRouteImport } from './routes/_ui/instances/$project.$name.access'
 import { Route as UiInstancesProjectNameAdvancedRouteImport } from './routes/_ui/instances/$project.$name.advanced'
 import { Route as UiInstancesProjectNameBackupsRouteImport } from './routes/_ui/instances/$project.$name.backups'
 import { Route as UiInstancesProjectNameConfigurationRouteImport } from './routes/_ui/instances/$project.$name.configuration'
@@ -219,6 +220,12 @@ const UiInstancesProjectNameIndexRoute =
     path: '/',
     getParentRoute: () => UiInstancesProjectNameRoute,
   } as any)
+const UiInstancesProjectNameAccessRoute =
+  UiInstancesProjectNameAccessRouteImport.update({
+    id: '/access',
+    path: '/access',
+    getParentRoute: () => UiInstancesProjectNameRoute,
+  } as any)
 const UiInstancesProjectNameAdvancedRoute =
   UiInstancesProjectNameAdvancedRouteImport.update({
     id: '/advanced',
@@ -300,6 +307,7 @@ export interface FileRoutesByFullPath {
   '/instances/$project/$name': typeof UiInstancesProjectNameRouteWithChildren
   '/session/console/$project/$name': typeof SessionConsoleProjectNameRoute
   '/session/terminal/$project/$name': typeof SessionTerminalProjectNameRoute
+  '/instances/$project/$name/access': typeof UiInstancesProjectNameAccessRoute
   '/instances/$project/$name/advanced': typeof UiInstancesProjectNameAdvancedRoute
   '/instances/$project/$name/backups': typeof UiInstancesProjectNameBackupsRoute
   '/instances/$project/$name/configuration': typeof UiInstancesProjectNameConfigurationRoute
@@ -340,6 +348,7 @@ export interface FileRoutesByTo {
   '/auth/tls': typeof AuthTlsIndexRoute
   '/session/console/$project/$name': typeof SessionConsoleProjectNameRoute
   '/session/terminal/$project/$name': typeof SessionTerminalProjectNameRoute
+  '/instances/$project/$name/access': typeof UiInstancesProjectNameAccessRoute
   '/instances/$project/$name/advanced': typeof UiInstancesProjectNameAdvancedRoute
   '/instances/$project/$name/backups': typeof UiInstancesProjectNameBackupsRoute
   '/instances/$project/$name/configuration': typeof UiInstancesProjectNameConfigurationRoute
@@ -384,6 +393,7 @@ export interface FileRoutesById {
   '/_ui/instances/$project/$name': typeof UiInstancesProjectNameRouteWithChildren
   '/session/console/$project/$name': typeof SessionConsoleProjectNameRoute
   '/session/terminal/$project/$name': typeof SessionTerminalProjectNameRoute
+  '/_ui/instances/$project/$name/access': typeof UiInstancesProjectNameAccessRoute
   '/_ui/instances/$project/$name/advanced': typeof UiInstancesProjectNameAdvancedRoute
   '/_ui/instances/$project/$name/backups': typeof UiInstancesProjectNameBackupsRoute
   '/_ui/instances/$project/$name/configuration': typeof UiInstancesProjectNameConfigurationRoute
@@ -428,6 +438,7 @@ export interface FileRouteTypes {
     | '/instances/$project/$name'
     | '/session/console/$project/$name'
     | '/session/terminal/$project/$name'
+    | '/instances/$project/$name/access'
     | '/instances/$project/$name/advanced'
     | '/instances/$project/$name/backups'
     | '/instances/$project/$name/configuration'
@@ -468,6 +479,7 @@ export interface FileRouteTypes {
     | '/auth/tls'
     | '/session/console/$project/$name'
     | '/session/terminal/$project/$name'
+    | '/instances/$project/$name/access'
     | '/instances/$project/$name/advanced'
     | '/instances/$project/$name/backups'
     | '/instances/$project/$name/configuration'
@@ -511,6 +523,7 @@ export interface FileRouteTypes {
     | '/_ui/instances/$project/$name'
     | '/session/console/$project/$name'
     | '/session/terminal/$project/$name'
+    | '/_ui/instances/$project/$name/access'
     | '/_ui/instances/$project/$name/advanced'
     | '/_ui/instances/$project/$name/backups'
     | '/_ui/instances/$project/$name/configuration'
@@ -762,6 +775,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiInstancesProjectNameIndexRouteImport
       parentRoute: typeof UiInstancesProjectNameRoute
     }
+    '/_ui/instances/$project/$name/access': {
+      id: '/_ui/instances/$project/$name/access'
+      path: '/access'
+      fullPath: '/instances/$project/$name/access'
+      preLoaderRoute: typeof UiInstancesProjectNameAccessRouteImport
+      parentRoute: typeof UiInstancesProjectNameRoute
+    }
     '/_ui/instances/$project/$name/advanced': {
       id: '/_ui/instances/$project/$name/advanced'
       path: '/advanced'
@@ -822,6 +842,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface UiInstancesProjectNameRouteChildren {
+  UiInstancesProjectNameAccessRoute: typeof UiInstancesProjectNameAccessRoute
   UiInstancesProjectNameAdvancedRoute: typeof UiInstancesProjectNameAdvancedRoute
   UiInstancesProjectNameBackupsRoute: typeof UiInstancesProjectNameBackupsRoute
   UiInstancesProjectNameConfigurationRoute: typeof UiInstancesProjectNameConfigurationRoute
@@ -835,6 +856,7 @@ interface UiInstancesProjectNameRouteChildren {
 
 const UiInstancesProjectNameRouteChildren: UiInstancesProjectNameRouteChildren =
   {
+    UiInstancesProjectNameAccessRoute: UiInstancesProjectNameAccessRoute,
     UiInstancesProjectNameAdvancedRoute: UiInstancesProjectNameAdvancedRoute,
     UiInstancesProjectNameBackupsRoute: UiInstancesProjectNameBackupsRoute,
     UiInstancesProjectNameConfigurationRoute:

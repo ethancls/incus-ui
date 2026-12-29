@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { scopedKey } from "../resources/columns.tsx";
 import { create, path } from "./api.ts";
 import { Choices } from "./choices.tsx";
@@ -18,6 +19,7 @@ import {
 import { useCreatePresets } from "./store.ts";
 
 export function VolumeForm() {
+	const t = useT();
 	const lead = useLead();
 	const { project, field: projectField } = useProject();
 	const [name, setName] = useState("");
@@ -49,23 +51,23 @@ export function VolumeForm() {
 					});
 			}}
 		>
-			<Field label="Name">
+			<Field label={t("Name")}>
 				<Input
 					required
 					pattern="[^\/\s]+"
-					data-hint="No spaces or slashes"
+					data-hint={t("No spaces or slashes")}
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
 			<Choose
-				label="Storage pool"
+				label={t("Storage pool")}
 				value={pool}
 				onChange={setPool}
 				options={pools?.map((item) => item.name)}
 			/>
 			<Choices
-				label="Content"
+				label={t("Content")}
 				value={content}
 				onChange={setContent}
 				options={[
@@ -73,17 +75,17 @@ export function VolumeForm() {
 					{ key: "block", label: "Block" },
 				]}
 			/>
-			<Field label="Size (GiB)">
+			<Field label={t("Size (GiB)")}>
 				<NumberInput
 					decimal
-					placeholder="Default"
+					placeholder={t("Default")}
 					value={size}
 					onValue={setSize}
 				/>
 			</Field>
 			{projectField}
 			<Advanced>
-				<Field label="Description">
+				<Field label={t("Description")}>
 					<Input
 						value={description}
 						onChange={(event) => setDescription(event.target.value)}

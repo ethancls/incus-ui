@@ -2,25 +2,58 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { formatDate, lastSegment } from "@/instance/api";
-import { Checkbox } from "@/layout/controls";
+import { useLoad } from "@/instance/use-load";
+import { Checkbox, Drawer } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
-import { DownloadIcon, RenameIcon } from "@/layout/icons";
+import { DownloadIcon, InfoIcon, RenameIcon } from "@/layout/icons";
+import { request } from "@/monitoring/api";
 import { post } from "./editing/api.ts";
 import { Collection } from "./editing/collection.tsx";
 import {
 	Download,
 	Expiry,
 	expiresAt,
+	Facts,
+	Failure,
 	Field,
 	IconAction,
 	InlineForm,
+	Lines,
 } from "./editing/ui.tsx";
 
 interface Backup {
 	name: string;
 	created_at: string;
 	expires_at: string;
+}
+
+interface BackupDetail extends Backup {
+	volume_only?: boolean;
+	optimized_storage?: boolean;
+}
+
+function BackupFacts({ url, volume }: { url: string; volume: boolean }) {
+	const t = useT();
+	const { data, error } = useLoad(url, async (signal) => {
+		const { metadata } = await request<BackupDetail>(url, { signal });
+		return metadata;
+	});
+	if (error) return <Failure>{error}</Failure>;
+	if (!data) return <Lines />;
+	const fields: [string, string][] = [
+		["Name", data.name],
+		["Created", formatDate(data.created_at)],
+		["Expires", formatDate(data.expires_at)],
+		...(volume
+			? ([
+					["Volume only", data.volume_only ? t("Yes") : t("No")],
+					["Optimized storage", data.optimized_storage ? t("Yes") : t("No")],
+				] as [string, string][])
+			: []),
+	];
+	return <Facts fields={fields} />;
 }
 
 /** Incus may answer with "object/backup" for the name. */
@@ -52,6 +85,7 @@ export function Backups({
 	owner: string;
 	volume?: boolean;
 }) {
+	const t = useT();
 	const [base, query] = url.split("?");
 	const one = (backup: Backup, sub = "") =>
 		`${base}/${encodeURIComponent(short(backup))}${sub}?${query}`;
@@ -59,10 +93,11 @@ export function Backups({
 		backup: Backup;
 		refresh(): void;
 	}>();
+	const [opened, setOpened] = useState<Backup>();
 	return (
 		<>
 			<Collection<Backup>
-				label="Backups"
+				label={t("Backups")}
 				noun="Backup"
 				url={url}
 				columns={columns}
@@ -70,14 +105,18 @@ export function Backups({
 				create={{
 					fields: (
 						<>
-							<Field label="Name">
-								<input name="name" placeholder="Automatic" className="input" />
+							<Field label={t("Name")}>
+								<input
+									name="name"
+									placeholder={t("Automatic")}
+									className="input"
+								/>
 							</Field>
 							<Expiry />
 							{volume && (
 								<Checkbox
 									name="snapshots"
-									label="Include snapshots"
+									label={t("Include snapshots")}
 									defaultChecked
 								/>
 							)}
@@ -91,14 +130,19 @@ export function Backups({
 				}}
 				actions={(backup, refresh) => (
 					<>
+						<IconAction
+							label={t("Details of {backup}", { backup: short(backup) })}
+							icon={InfoIcon}
+							onClick={() => setOpened(backup)}
+						/>
 						<Download
-							label={`Download ${short(backup)}`}
+							label={t("Download {backup}", { backup: short(backup) })}
 							icon={DownloadIcon}
 							href={one(backup, "/export")}
 							name={`${owner}-${short(backup)}.tar.gz`}
 						/>
 						<IconAction
-							label={`Rename ${short(backup)}`}
+							label={t("Rename {backup}", { backup: short(backup) })}
 							icon={RenameIcon}
 							onClick={() => setRenaming({ backup, refresh })}
 						/>
@@ -107,8 +151,8 @@ export function Backups({
 			/>
 			{renaming && (
 				<InlineForm
-					title={`Rename ${short(renaming.backup)}`}
-					submit="Rename"
+					title={t("Rename {backup}", { backup: short(renaming.backup) })}
+					submit={t("Rename")}
 					onClose={() => setRenaming(undefined)}
 					onSubmit={async (form) => {
 						await post(one(renaming.backup), {
@@ -117,7 +161,7 @@ export function Backups({
 						renaming.refresh();
 					}}
 				>
-					<Field label="Name">
+					<Field label={t("Name")}>
 						<input
 							name="name"
 							required
@@ -126,6 +170,15 @@ export function Backups({
 						/>
 					</Field>
 				</InlineForm>
+			)}
+			{opened && (
+				<Drawer
+					title={t("Backup {opened}", { opened: short(opened) })}
+					open
+					onClose={() => setOpened(undefined)}
+				>
+					<BackupFacts url={one(opened)} volume={volume} />
+				</Drawer>
 			)}
 		</>
 	);

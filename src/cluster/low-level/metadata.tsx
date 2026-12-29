@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { translate, useT } from "@/i18n";
 import {
 	type InstanceDetail,
 	instancePath,
@@ -36,7 +37,8 @@ async function readTemplate(
 	const text = await response.text();
 	if (!response.ok)
 		throw new Error(
-			JSON.parse(text).error || `Incus answered ${response.status}.`,
+			JSON.parse(text).error ||
+				translate("Incus answered {status}.", { status: response.status }),
 		);
 	return text;
 }
@@ -52,10 +54,11 @@ function TemplateDialog({
 	onClose(): void;
 	onDone(): void;
 }) {
+	const t = useT();
 	return (
 		<DrawerForm
 			title={template.name ?? "New template"}
-			submit="Save"
+			submit={t("Save")}
 			whenChanged={!!template.name}
 			onClose={onClose}
 			onSubmit={async (data) => {
@@ -71,21 +74,21 @@ function TemplateDialog({
 			}}
 		>
 			{!template.name && (
-				<Labelled label="File name">
+				<Labelled label={t("File name")}>
 					<input
 						name="name"
 						required
-						aria-label="File name"
+						aria-label={t("File name")}
 						placeholder="hosts.tpl"
 						className="input"
 					/>
 				</Labelled>
 			)}
-			<Labelled label="Content">
+			<Labelled label={t("Content")}>
 				<textarea
 					name="content"
 					rows={14}
-					aria-label="Content"
+					aria-label={t("Content")}
 					spellCheck={false}
 					defaultValue={template.content}
 					className="input font-mono"
@@ -95,7 +98,27 @@ function TemplateDialog({
 	);
 }
 
+/** PATCH merges object fields, so removing a key needs a full PUT. */
+function removesKey(previous: unknown, next: unknown): boolean {
+	if (
+		previous &&
+		next &&
+		typeof previous === "object" &&
+		typeof next === "object" &&
+		!Array.isArray(previous) &&
+		!Array.isArray(next)
+	) {
+		const before = previous as Record<string, unknown>;
+		const after = next as Record<string, unknown>;
+		return Object.keys(before).some(
+			(key) => !(key in after) || removesKey(before[key], after[key]),
+		);
+	}
+	return false;
+}
+
 export function Metadata({ instance }: { instance: InstanceDetail }) {
+	const t = useT();
 	const url = instancePath(instance, "/metadata");
 	const metadata = useLoad(url, async (signal) =>
 		JSON.stringify((await request<unknown>(url, { signal })).metadata, null, 2),
@@ -120,7 +143,7 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 			) : (
 				<>
 					<textarea
-						aria-label="Image metadata as JSON"
+						aria-label={t("Image metadata as JSON")}
 						spellCheck={false}
 						value={draft ?? metadata.data ?? ""}
 						onChange={(event) => setDraft(event.target.value)}
@@ -136,7 +159,10 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 									setFailure(undefined);
 									setSaving(true);
 									try {
-										await run(url, json("PUT", JSON.parse(draft)));
+										const next = JSON.parse(draft);
+										const previous = JSON.parse(metadata.data ?? "{}");
+										const method = removesKey(previous, next) ? "PUT" : "PATCH";
+										await run(url, json(method, next));
 										setDraft(undefined);
 										metadata.refresh();
 									} catch (cause) {
@@ -145,22 +171,24 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 									setSaving(false);
 								}}
 							>
-								Save
+								{t("Save")}
 							</button>
 							<button
 								type="button"
 								className="control"
 								onClick={() => setDraft(undefined)}
 							>
-								Discard
+								{t("Discard")}
 							</button>
 						</div>
 					)}
 				</>
 			)}
 			<div>
-				<h3 className="mb-1 text-[13px] text-muted-foreground">Templates</h3>
-				{templates.data?.length === 0 && <Empty>No template yet</Empty>}
+				<h3 className="mb-1 text-[13px] text-muted-foreground">
+					{t("Templates")}
+				</h3>
+				{templates.data?.length === 0 && <Empty>{t("No template yet")}</Empty>}
 				<ul className="striped">
 					{templates.data?.map((name) => (
 						<li
@@ -181,7 +209,7 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 								{name}
 							</button>
 							<IconAction
-								label={`Delete ${name}`}
+								label={t("Delete {name}", { name: name })}
 								icon={DeleteIcon}
 								danger
 								onClick={() => setRemoving(name)}
@@ -190,7 +218,7 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 					))}
 				</ul>
 				<AddButton onClick={() => setTemplate({ content: "" })}>
-					Add template
+					{t("Add template")}
 				</AddButton>
 			</div>
 			{template && (
@@ -203,8 +231,8 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 			)}
 			{removing && (
 				<Confirm
-					title={`Delete ${removing}?`}
-					submit="Delete"
+					title={t("Delete {removing}?", { removing: removing })}
+					submit={t("Delete")}
 					danger
 					onClose={() => setRemoving(undefined)}
 					onSubmit={async () => {

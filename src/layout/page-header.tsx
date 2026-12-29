@@ -3,6 +3,8 @@
 
 import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { useT } from "@/i18n";
+import { Glyph } from "./controls";
 import { ViewHeader } from "./view";
 
 /** Pages grouped under another one in the sidebar. */
@@ -23,30 +25,42 @@ export function PageHeader({
 	parent?: { title: string; to: string };
 	children?: ReactNode;
 }) {
+	const t = useT();
 	const { pathname } = useLocation();
 	const parent =
 		given ?? parents.find(({ prefix }) => pathname.startsWith(prefix));
 	return (
 		<ViewHeader>
-			<div className="flex items-center gap-2">
+			<div className="flex min-w-0 items-center gap-1 sm:gap-2">
 				{parent && (
-					<nav
-						aria-label="Breadcrumb"
-						className="flex shrink-0 items-center gap-2 text-[15px]"
-					>
+					<>
 						<Link
 							to={parent.to}
-							className="rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+							aria-label={t("Back to {value}", { value: t(parent.title) })}
+							className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:size-11 sm:hidden"
 						>
-							{parent.title}
+							<Glyph name="back" className="text-lg" />
 						</Link>
-						<span aria-hidden="true" className="text-(--faint)">
-							/
-						</span>
-					</nav>
+						<nav
+							aria-label={t("Breadcrumb")}
+							className="hidden shrink-0 items-center gap-2 text-[15px] sm:flex"
+						>
+							<Link
+								to={parent.to}
+								className="rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+							>
+								{t(parent.title)}
+							</Link>
+							<span aria-hidden="true" className="text-(--faint)">
+								/
+							</span>
+						</nav>
+					</>
 				)}
-				<h1 className="truncate text-[15px] font-medium">{title}</h1>
-				<div className="ml-auto flex shrink-0 items-center">{children}</div>
+				<h1 className="min-w-0 truncate text-[15px] font-medium">{t(title)}</h1>
+				<div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+					{children}
+				</div>
 			</div>
 		</ViewHeader>
 	);

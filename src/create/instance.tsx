@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { TargetSelect } from "@/cluster/location";
+import { useT } from "@/i18n";
 import { Checkbox, Info } from "@/layout/controls";
 import { formatBytes } from "@/monitoring/format";
 import { type Image, readIsos, type Volume } from "../resources/api.ts";
@@ -55,6 +56,7 @@ function useIsos(project: string) {
 }
 
 export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
+	const t = useT();
 	const lead = useLead();
 	const { project, field: projectField } = useProject();
 	const [name, setName] = useState("");
@@ -128,25 +130,26 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 	const picked = options?.find((item) => item.id === image);
 	const summary: [string, string | undefined][] = [
 		["Name", name],
-		["Type", type === "container" ? "Container" : "Virtual machine"],
+		["Type", type === "container" ? t("Container") : t("Virtual machine")],
 		[
 			"Image",
 			source === "iso"
 				? iso.split("/")[1]
 				: picked && [picked.name, picked.note].filter(Boolean).join(" "),
 		],
-		["Processor threads", cpu || "Default"],
-		["Memory", memory ? `${memory} GiB` : "Default"],
+		["Processor threads", cpu || t("Default")],
+		["Memory", memory ? t("{memory} GiB", { memory: memory }) : t("Default")],
 		[
 			"Root disk",
-			[size && `${size} GiB`, poolName].filter(Boolean).join(" on ") ||
-				"Default",
+			[size && t("{size} GiB", { size: size }), poolName]
+				.filter(Boolean)
+				.join(t(" on ")) || t("Default"),
 		],
 		[
 			"Network",
 			(network && network !== "profile" ? network : nic?.[1].network) ||
 				nic?.[1].parent ||
-				"None",
+				t("None"),
 		],
 		["Project", project],
 	];
@@ -157,19 +160,21 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				<dl className="space-y-2">
 					{summary.map(([label, value]) => (
 						<div key={label} className="flex justify-between gap-3">
-							<dt className="text-muted-foreground">{label}</dt>
-							<dd className="min-w-0 truncate text-right">{value || "None"}</dd>
+							<dt className="text-muted-foreground">{t(label)}</dt>
+							<dd className="min-w-0 truncate text-right">
+								{value || t("None")}
+							</dd>
 						</div>
 					))}
 				</dl>
 			}
 			submit={async (report) => {
 				if (source !== "iso" && !options?.some((item) => item.id === image))
-					throw new Error("Choose an image.");
+					throw new Error(t("Choose an image."));
 				const volume = isos?.find(
 					(item) => `${item.pool}/${item.name}` === iso,
 				);
-				if (source === "iso" && !volume) throw new Error("Choose an ISO.");
+				if (source === "iso" && !volume) throw new Error(t("Choose an ISO."));
 				const devices: Record<string, Record<string, string>> = {};
 				if (size || (rootPool && rootPool !== "profile"))
 					devices[root?.[0] ?? "root"] = compact({
@@ -224,11 +229,11 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				return () => lead(project, `instances/${project}/${name}`);
 			}}
 		>
-			<Field label="Name">
+			<Field label={t("Name")}>
 				<Input
 					required
 					pattern={NAME}
-					data-hint={NAME_HINT}
+					data-hint={t(NAME_HINT)}
 					maxLength={63}
 					value={name}
 					onChange={(event) => setName(event.target.value)}
@@ -239,41 +244,43 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 					info={
 						<Info about="instance types" page="explanation/instances/">
 							<p>
-								<strong>Container</strong>
-								Shares the host kernel. Light, starts in a second, and runs
-								programs directly.
+								<strong>{t("Container")}</strong>
+								{t(
+									"Shares the host kernel. Light, starts in a second, and runs programs directly.",
+								)}
 							</p>
 							<p>
-								<strong>Virtual machine</strong>
-								Runs its own kernel inside an emulated computer. Heavier, and
-								boots like a real machine.
+								<strong>{t("Virtual machine")}</strong>
+								{t(
+									"Runs its own kernel inside an emulated computer. Heavier, and boots like a real machine.",
+								)}
 							</p>
 						</Info>
 					}
 				>
-					Type
+					{t("Type")}
 				</Label>
 				<Choices
-					label="Type"
+					label={t("Type")}
 					value={type}
 					onChange={changeType}
 					options={[
 						{ key: "container", label: "Container" },
-						{ key: "virtual-machine", label: "Virtual machine" },
+						{ key: "virtual-machine", label: t("Virtual machine") },
 					]}
 				/>
 			</div>
 			<div className="space-y-2">
 				<Choices
-					label="Source"
+					label={t("Source")}
 					value={source}
 					onChange={(next) => {
 						setSource(next);
 						setImage("");
 					}}
 					options={[
-						{ key: "remote", label: "Public images" },
-						{ key: "local", label: "Local images" },
+						{ key: "remote", label: t("Public images") },
+						{ key: "local", label: t("Local images") },
 						...(type === "virtual-machine"
 							? [{ key: "iso" as const, label: "ISO" }]
 							: []),
@@ -281,9 +288,11 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				/>
 				{source === "iso" ? (
 					<Choose
-						label="Installation disc"
+						label={t("Installation disc")}
 						placeholder={
-							isos?.length === 0 ? "No ISO in this project" : "Select"
+							isos?.length === 0
+								? t("No ISO in this project")
+								: t("Select")
 						}
 						value={iso}
 						onChange={setIso}
@@ -305,16 +314,17 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 			{projectField}
 			<TargetSelect value={target} onChange={setTarget} />
 			<fieldset>
-				<legend className="sr-only">Profiles</legend>
+				<legend className="sr-only">{t("Profiles")}</legend>
 				<Label
 					info={
 						<Info about="profiles" page="profiles/">
-							A profile is a set of options and devices applied to instances, in
-							order.
+							{t(
+								"A profile is a set of options and devices applied to instances, in order.",
+							)}
 						</Info>
 					}
 				>
-					Profiles
+					{t("Profiles")}
 				</Label>
 				<div className="flex flex-wrap gap-x-4 gap-y-2 py-1">
 					{profiles?.map((item) => (
@@ -334,51 +344,55 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				</div>
 			</fieldset>
 			<Row>
-				<Field label="Processor threads">
-					<NumberInput placeholder="Default" value={cpu} onValue={setCpu} />
+				<Field label={t("Processor threads")}>
+					<NumberInput
+						placeholder={t("Default")}
+						value={cpu}
+						onValue={setCpu}
+					/>
 				</Field>
-				<Field label="Memory (GiB)">
+				<Field label={t("Memory (GiB)")}>
 					<NumberInput
 						decimal
-						placeholder="Default"
+						placeholder={t("Default")}
 						value={memory}
 						onValue={setMemory}
 					/>
 				</Field>
-				<Field label="Root disk (GiB)">
+				<Field label={t("Root disk (GiB)")}>
 					<NumberInput
 						decimal
-						placeholder="Default"
+						placeholder={t("Default")}
 						value={size}
 						onValue={setSize}
 					/>
 				</Field>
 				<Choose
-					label="Storage pool"
+					label={t("Storage pool")}
 					value={rootPool}
 					onChange={setPool}
 					options={[
-						...(root ? [{ value: "profile", label: "From profile" }] : []),
+						...(root ? [{ value: "profile", label: t("From profile") }] : []),
 						...(pools ?? []).map(({ name }) => ({ value: name, label: name })),
 					]}
 				/>
 			</Row>
 			<Choose
-				label="Network"
+				label={t("Network")}
 				value={network}
 				onChange={setNetwork}
 				options={[
-					{ value: "profile", label: "From profile" },
+					{ value: "profile", label: t("From profile") },
 					...(networks ?? []).map(({ name }) => ({ value: name, label: name })),
 				]}
 			/>
 			<Checkbox
-				label="Start after creation"
+				label={t("Start after creation")}
 				checked={start}
 				onChange={setStart}
 			/>
 			<Advanced>
-				<Field label="Description">
+				<Field label={t("Description")}>
 					<Input
 						value={description}
 						onChange={(event) => setDescription(event.target.value)}
@@ -386,11 +400,12 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				</Field>
 				{source !== "iso" && (
 					<Field
-						label="Cloud-init user data"
+						label={t("Cloud-init user data")}
 						info={
 							<Info about="cloud-init user data" page="cloud-init/">
-								User data for cloud-init, applied on first start by images of
-								the cloud variant.
+								{t(
+									"User data for cloud-init, applied on first start by images of the cloud variant.",
+								)}
 							</Info>
 						}
 					>
@@ -404,13 +419,14 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				{type === "virtual-machine" && (
 					<div className="flex items-center gap-1.5">
 						<Checkbox
-							label="Secure boot"
+							label={t("Secure boot")}
 							checked={secureBoot}
 							onChange={setSecureBoot}
 						/>
 						<Info about="secure boot" page="reference/instance_options/">
-							Whether UEFI secure boot is enforced with the default Microsoft
-							keys.
+							{t(
+								"Whether UEFI secure boot is enforced with the default Microsoft keys.",
+							)}
 						</Info>
 					</div>
 				)}

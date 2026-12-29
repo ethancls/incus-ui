@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { translate, useT } from "@/i18n";
 import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import { Copy } from "@/layout/controls";
@@ -16,6 +17,7 @@ import { Tabs } from "./editing/parts.tsx";
 import { Failure, Lines, ListTab } from "./editing/ui.tsx";
 import { Rename } from "./rename.tsx";
 import { ResourcePage } from "./resource-page.tsx";
+import { UsedByCell } from "./used-by.tsx";
 
 interface Project {
 	name: string;
@@ -46,7 +48,7 @@ const columns: Column<Project>[] = [
 		value: (project) => project.description || undefined,
 		cell: (project) => (
 			<span className="text-muted-foreground">
-				{project.description || "None"}
+				{project.description || translate("None")}
 			</span>
 		),
 	},
@@ -55,6 +57,9 @@ const columns: Column<Project>[] = [
 		label: "Used by",
 		value: (project) => project.used_by?.length ?? 0,
 		align: "right",
+		cell: (project) => (
+			<UsedByCell paths={project.used_by} label={project.name} />
+		),
 	},
 ];
 
@@ -66,6 +71,7 @@ const label = (name: string) =>
 		.join(" ");
 
 function State({ url }: { url: string }) {
+	const t = useT();
 	const { data, error } = useLoad(
 		url,
 		async (signal) =>
@@ -99,7 +105,7 @@ function State({ url }: { url: string }) {
 			value: (row) => row.limit,
 			cell: (row) => (
 				<span className="tabular-nums">
-					{row.limit < 0 ? "Unlimited" : shown(row.name, row.limit)}
+					{row.limit < 0 ? t("Unlimited") : shown(row.name, row.limit)}
 				</span>
 			),
 			align: "right",
@@ -111,7 +117,7 @@ function State({ url }: { url: string }) {
 			{!data && !error && <Lines />}
 			{data && (
 				<div className="overflow-x-auto">
-					<table aria-label="Project usage" className="data-table">
+					<table aria-label={t("Project usage")} className="data-table">
 						<thead>
 							<tr>
 								{cols.map(({ key, label: name, align }) => (
@@ -151,12 +157,13 @@ const accessColumns: Column<AccessEntry>[] = [
 ];
 
 function Access({ url }: { url: string }) {
+	const t = useT();
 	const { data, error } = useLoad(url, (signal) =>
 		list<AccessEntry>(url, signal),
 	);
 	return (
 		<ListTab
-			label="Access"
+			label={t("Access")}
 			rows={data}
 			error={error}
 			columns={accessColumns}
@@ -166,10 +173,11 @@ function Access({ url }: { url: string }) {
 }
 
 export function ProjectsPage() {
+	const t = useT();
 	const keys = useKeys("project");
 	return (
 		<ResourcePage<Project>
-			title="Projects"
+			title={t("Projects")}
 			read={readProjects}
 			columns={columns}
 			rowKey={(project) => project.name}

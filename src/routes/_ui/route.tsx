@@ -7,9 +7,10 @@ import {
 	type ActivityToastsProps,
 } from "@hyecompany/vem-ui/data";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { ConnectionStatus } from "@/layout/connection-status";
+import { I18nProvider, useT } from "@/i18n";
 import { usePreference } from "@/layout/preferences";
 import { UiSidebar } from "@/layout/sidebar";
+import { TopAnnouncements } from "@/layout/top-announcements";
 import { View } from "@/layout/view";
 import { ProjectScope } from "@/projects/scope";
 
@@ -17,6 +18,15 @@ export const Route = createFileRoute("/_ui")({ component: RouteComponent });
 const activityLabel: ActivityToastsProps["label"] = (action) =>
 	`${action.resource}: ${action.name}`;
 function RouteComponent() {
+	return (
+		<I18nProvider>
+			<AppFrame />
+		</I18nProvider>
+	);
+}
+
+function AppFrame() {
+	const t = useT();
 	const [sidebar, setSidebar] = usePreference("sidebar", "open", [
 		"open",
 		"closed",
@@ -41,7 +51,7 @@ function RouteComponent() {
 						tabIndex={0}
 						className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-100 focus:rounded-lg focus:bg-background focus:px-4 focus:py-3 focus:text-foreground focus:outline-2 focus:outline-ring"
 					>
-						Skip to main content
+						{t("Skip to main content")}
 					</a>
 					<UiSidebar />
 					<SidebarInset
@@ -49,8 +59,8 @@ function RouteComponent() {
 						tabIndex={-1}
 						className="min-w-0 bg-transparent p-2 md:p-0 md:shadow-none!"
 					>
+						<TopAnnouncements />
 						<View>
-							<ConnectionStatus />
 							<Outlet />
 						</View>
 					</SidebarInset>

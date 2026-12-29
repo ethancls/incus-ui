@@ -9,7 +9,14 @@ import {
 	useId,
 	useState,
 } from "react";
-import { Checkbox, Drawer, Hint, Dialog as Window } from "@/layout/controls";
+import { useT } from "@/i18n";
+import {
+	Checkbox,
+	Drawer,
+	DrawerCancel,
+	Hint,
+	Dialog as Window,
+} from "@/layout/controls";
 import { StartIcon } from "@/layout/icons";
 import { changeState, message } from "./api.ts";
 import { InstanceContext } from "./context.ts";
@@ -30,18 +37,19 @@ export function Dialog({
 	onClose(): void;
 	children?: ReactNode;
 }) {
+	const t = useT();
 	const form = useId();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
 	return (
 		<Window
-			title={title}
+			title={t(title)}
 			onClose={onClose}
 			keepOnOutsidePress
 			footer={
 				<>
 					<button type="button" className="control" onClick={onClose}>
-						Cancel
+						{t("Cancel")}
 					</button>
 					<button
 						type="submit"
@@ -49,7 +57,11 @@ export function Dialog({
 						disabled={busy}
 						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
 					>
-						{busy ? <span className="animate-pulse">{submit}</span> : submit}
+						{busy ? (
+							<span className="animate-pulse">{t(submit)}</span>
+						) : (
+							t(submit)
+						)}
 					</button>
 				</>
 			}
@@ -88,12 +100,13 @@ export function Field({
 	label: string;
 	children: ReactNode;
 }) {
+	const t = useT();
 	return (
 		<div className="min-w-0">
 			{/* biome-ignore lint/a11y/noLabelWithoutControl: The control is the child. */}
 			<label className="block">
 				<span className="mb-1 block text-[13px] text-muted-foreground">
-					{label}
+					{t(label)}
 				</span>
 				{children}
 			</label>
@@ -114,12 +127,13 @@ export function IconAction({
 	disabled?: boolean;
 	onClick(): void;
 }) {
+	const t = useT();
 	return (
 		<Hint text={label}>
 			<button
 				type="button"
 				className={`icon-button pointer-coarse:size-11 ${danger ? "hover:text-destructive!" : ""}`}
-				aria-label={label}
+				aria-label={t(label)}
 				disabled={disabled}
 				onClick={onClick}
 			>
@@ -129,13 +143,16 @@ export function IconAction({
 	);
 }
 
-export const Lines = () => (
-	<output aria-label="Loading" className="block space-y-5 py-4">
-		<Skeleton className="h-4 w-full" />
-		<Skeleton className="h-4 w-4/5" />
-		<Skeleton className="h-4 w-3/5" />
-	</output>
-);
+export const Lines = () => {
+	const t = useT();
+	return (
+		<output aria-label={t("Loading")} className="block space-y-5 py-4">
+			<Skeleton className="h-4 w-full" />
+			<Skeleton className="h-4 w-4/5" />
+			<Skeleton className="h-4 w-3/5" />
+		</output>
+	);
+};
 
 export function Failure({ children }: { children: ReactNode }) {
 	return (
@@ -204,6 +221,7 @@ export function DrawerForm({
 	submit,
 	danger = false,
 	dirty = true,
+	changed = dirty,
 	onSubmit,
 	onClose,
 	children,
@@ -211,7 +229,10 @@ export function DrawerForm({
 	title: string;
 	submit: string;
 	danger?: boolean;
+	/** Shows the submit button. */
 	dirty?: boolean;
+	/** Whether the fields differ from their opening values. */
+	changed?: boolean;
 	onSubmit(): Promise<unknown>;
 	onClose(): void;
 	children?: ReactNode;
@@ -219,21 +240,36 @@ export function DrawerForm({
 	const form = useId();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
+	const persist = async () => {
+		setBusy(true);
+		setError(undefined);
+		try {
+			await onSubmit();
+		} catch (cause) {
+			const reason = message(cause);
+			setError(reason);
+			setBusy(false);
+			throw new Error(reason);
+		}
+	};
 	return (
-		<Drawer title={title} open onClose={onClose}>
+		<Drawer
+			title={title}
+			open
+			onClose={onClose}
+			dirty={changed}
+			onSave={persist}
+		>
 			<form
 				id={form}
 				className="flex min-h-full flex-col gap-4 text-sm"
 				onSubmit={async (event) => {
 					event.preventDefault();
-					setBusy(true);
-					setError(undefined);
 					try {
-						await onSubmit();
+						await persist();
 						onClose();
-					} catch (cause) {
-						setError(message(cause));
-						setBusy(false);
+					} catch {
+						// The message stays beside the form and in the leave prompt.
 					}
 				}}
 			>
@@ -246,9 +282,7 @@ export function DrawerForm({
 					)}
 				</div>
 				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
-					<button type="button" className="control" onClick={onClose}>
-						Cancel
-					</button>
+					<DrawerCancel />
 					{dirty && (
 						<button
 							type="submit"

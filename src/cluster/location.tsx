@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from "react";
+import { useT } from "@/i18n";
 import { Select } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { readGroups, readMembers, useClustered } from "./api.ts";
@@ -21,6 +22,7 @@ export function TargetSelect({
 	value?: string;
 	onChange?(value: string): void;
 }) {
+	const t = useT();
 	const clustered = useClustered();
 	const [choices, setChoices] = useState<{
 		members: string[];
@@ -47,9 +49,9 @@ export function TargetSelect({
 	}, [clustered]);
 	if (!clustered) return null;
 	return (
-		<Labelled label="Cluster member">
+		<Labelled label={t("Cluster member")}>
 			<Select
-				label="Cluster member"
+				label={t("Cluster member")}
 				name="target"
 				value={value}
 				defaultValue={onChange ? undefined : ""}

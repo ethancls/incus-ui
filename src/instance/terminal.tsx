@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { statusLabel, useT } from "@/i18n";
 import { TerminalIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
 import { useInstance } from "./context.ts";
@@ -24,6 +25,7 @@ export function TerminalView({
 	/** Starts the instance from the empty state, when the caller knows how. */
 	onStart?(): void;
 }) {
+	const t = useT();
 	const [turn, setTurn] = useState(0);
 	const [open, setOpen] = useState(instance.status === "Running");
 	// A session that was open stays on screen when the instance stops, with its last output.
@@ -34,7 +36,9 @@ export function TerminalView({
 				icon={TerminalIcon}
 				action={<StartButton instance={instance} onStart={onStart} />}
 			>
-				The instance is {instance.status.toLowerCase()}
+				{t("The instance is {status}", {
+					status: statusLabel(instance.status).toLowerCase(),
+				})}
 			</Empty>
 		);
 	const agentless =
@@ -45,7 +49,7 @@ export function TerminalView({
 		<>
 			{agentless && (
 				<output className="mb-3 text-sm text-muted-foreground">
-					The VM agent is not running, so a shell cannot be opened.
+					{t("The VM agent is not running, so a shell cannot be opened.")}
 				</output>
 			)}
 			<Session

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { path } from "@/create/api";
+import { translate, useT } from "@/i18n";
 import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import { Copy } from "@/layout/controls";
@@ -35,12 +36,13 @@ const leaseColumns: Column<Lease>[] = [
 		key: "mac",
 		label: "MAC",
 		value: (l) => l.hwaddr || undefined,
-		cell: (l) => (l.hwaddr ? <Copy value={l.hwaddr} /> : "None"),
+		cell: (l) => (l.hwaddr ? <Copy value={l.hwaddr} /> : translate("None")),
 	},
 	{ key: "type", label: "Type", value: (l) => l.type },
 ];
 
 function Leases({ url }: { url: string }) {
+	const t = useT();
 	const { data, error } = useLoad(
 		url,
 		(signal) => list<Lease>(url, signal),
@@ -48,11 +50,17 @@ function Leases({ url }: { url: string }) {
 	);
 	return (
 		<ListTab
-			label="Leases"
+			label={t("Leases")}
 			rows={data}
 			error={error}
 			columns={leaseColumns}
-			rowKey={(lease) => `${lease.address} ${lease.hwaddr} ${lease.hostname}`}
+			rowKey={(lease) =>
+				t("{address} {hwaddr} {hostname}", {
+					address: lease.address,
+					hwaddr: lease.hwaddr,
+					hostname: lease.hostname,
+				})
+			}
 		/>
 	);
 }
@@ -72,6 +80,7 @@ interface NetworkState {
 }
 
 function State({ url }: { url: string }) {
+	const t = useT();
 	const { data, error } = useLoad(
 		url,
 		async (signal) => (await request<NetworkState>(url, { signal })).metadata,
@@ -101,8 +110,8 @@ function State({ url }: { url: string }) {
 		<dl className="grid gap-4 sm:grid-cols-2">
 			{fields.map(([label, value]) => (
 				<div key={label}>
-					<dt className="text-[13px] text-muted-foreground">{label}</dt>
-					<dd className="mt-1 break-all tabular-nums">{value || "None"}</dd>
+					<dt className="text-[13px] text-muted-foreground">{t(label)}</dt>
+					<dd className="mt-1 break-all tabular-nums">{value || t("None")}</dd>
 				</div>
 			))}
 		</dl>
@@ -118,6 +127,7 @@ export function NetworkEditor({
 	refresh(): void;
 	open(id: string): void;
 }) {
+	const t = useT();
 	const { name, project, type, managed } = network;
 	const url = path(["networks", name], { project });
 	const sub = (part: string) => path(["networks", name, part], { project });
@@ -160,7 +170,7 @@ export function NetworkEditor({
 					},
 					managed &&
 						ovn && {
-							label: "Load balancers",
+							label: t("Load balancers"),
 							content: <Balancers url={sub("load-balancers")} />,
 						},
 					managed &&

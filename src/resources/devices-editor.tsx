@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { AddButton, RemoveButton, Select } from "@/layout/controls";
 import type { Devices } from "./editing/api.ts";
 import { useKeys } from "./editing/keys.ts";
@@ -38,11 +39,12 @@ function DeviceFields({
 	device: Device;
 	onChange(options: Record<string, string>): void;
 }) {
+	const t = useT();
 	const type = device.options.type ?? "disk";
 	const keys = useKeys(`devices:${sections[type] ?? "none"}`);
 	return (
 		<ConfigEditor
-			label="Options"
+			label={t("Options")}
 			value={device.options}
 			keys={keys}
 			hidden={(key) => key === "type" || key === "name"}
@@ -58,6 +60,7 @@ export function DevicesEditor({
 	value: Devices | null | undefined;
 	onChange(next: Devices): void;
 }) {
+	const t = useT();
 	const [devices, setDevices] = useState<Device[]>(() =>
 		Object.entries(value ?? {}).map(([name, options]) => ({
 			id: ++lastId,
@@ -73,7 +76,7 @@ export function DevicesEditor({
 	};
 	return (
 		<fieldset className="space-y-3">
-			<legend className="mb-2 text-sm font-medium">Devices</legend>
+			<legend className="mb-2 text-sm font-medium">{t("Devices")}</legend>
 			{devices.map((device) => {
 				const edit = (next: Partial<Device>) =>
 					change(
@@ -91,11 +94,11 @@ export function DevicesEditor({
 							<input
 								ref={(input) =>
 									input?.setCustomValidity(
-										twice ? "Two devices have this name" : "",
+										twice ? t("Two devices have this name") : "",
 									)
 								}
-								aria-label="Device name"
-								placeholder="Name"
+								aria-label={t("Device name")}
+								placeholder={t("Name")}
 								required
 								spellCheck={false}
 								className="input min-w-0 flex-1"
@@ -103,7 +106,7 @@ export function DevicesEditor({
 								onChange={(e) => edit({ name: e.target.value })}
 							/>
 							<Select
-								label={`Type of ${label}`}
+								label={t("Type of {label}", { label: label })}
 								className="w-36!"
 								value={device.options.type}
 								options={options(Object.keys(sections))}
@@ -112,7 +115,7 @@ export function DevicesEditor({
 								}
 							/>
 							<RemoveButton
-								label={`Remove ${label}`}
+								label={t("Remove {label}", { label: label })}
 								onClick={() =>
 									change(devices.filter((item) => item.id !== device.id))
 								}
@@ -138,7 +141,7 @@ export function DevicesEditor({
 					])
 				}
 			>
-				Device
+				{t("Device")}
 			</AddButton>
 		</fieldset>
 	);

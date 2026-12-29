@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { translate, useT } from "@/i18n";
 import { type Column, Ring } from "@/layout/data-table";
 import { formatBytes } from "@/monitoring/format";
 import { deletePool, type Pool, readStoragePools } from "./api.ts";
@@ -19,7 +20,10 @@ const columns: Column<Pool>[] = [
 		label: "Usage",
 		value: share,
 		cell: (pool) => (
-			<Ring value={share(pool)} label={`Usage of ${pool.name}`} />
+			<Ring
+				value={share(pool)}
+				label={translate("Usage of {name}", { name: pool.name })}
+			/>
 		),
 	},
 	{
@@ -29,7 +33,10 @@ const columns: Column<Pool>[] = [
 		cell: (pool) =>
 			muted(
 				pool.space
-					? `${formatBytes(pool.space.used)} of ${formatBytes(pool.space.total)}`
+					? translate("{used} of {total}", {
+							used: formatBytes(pool.space.used),
+							total: formatBytes(pool.space.total),
+						})
 					: "",
 			),
 	},
@@ -43,9 +50,10 @@ const columns: Column<Pool>[] = [
 ];
 
 export function StoragePoolsPage() {
+	const t = useT();
 	return (
 		<ResourcePage
-			title="Storage Pools"
+			title={t("Storage Pools")}
 			read={readStoragePools}
 			columns={columns}
 			rowKey={(pool) => pool.name}

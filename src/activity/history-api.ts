@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { request } from "@/monitoring/api";
+import { translate } from "@/i18n";
 import { createCertificate, pem } from "./certificate.ts";
 
 /** Also the name of the metrics certificate. */
@@ -117,13 +118,36 @@ export async function readHistoryStatus(
 	}
 	const { metadata } = await request<Server>("/1.0", { signal });
 	const blocked = !metadata.api_extensions.includes("instance_oci")
-		? "This Incus cannot run OCI containers"
+		? translate("This Incus cannot run OCI containers")
 		: metadata.environment.server_clustered
-			? "Not available on a cluster yet"
+			? translate("Not available on a cluster yet")
 			: !metadata.environment.addresses?.length
-				? "Incus does not listen on the network"
+				? translate("Incus does not listen on the network")
 				: undefined;
 	return { enabled: false, blocked };
+}
+
+export class MetricsForbidden extends Error {
+	constructor() {
+		super(
+			translate("Incus only answers /1.0/metrics for certificates of type metrics."),
+		);
+	}
+}
+
+export async function readMetrics(): Promise<string> {
+	const response = await fetch("/1.0/metrics", {
+		credentials: "include",
+		cache: "no-store",
+	});
+	if (response.status === 403) throw new MetricsForbidden();
+	if (!response.ok) {
+		const body = await response.json().catch(() => undefined);
+		throw new Error(
+			body?.error || translate("Incus answered {status}.", { status: response.status }),
+		);
+	}
+	return response.text();
 }
 
 export async function readHistoryFile(
@@ -154,7 +178,9 @@ async function run(path: string, method: string, body?: unknown) {
 		);
 		if (metadata.status_code < 200) continue;
 		if (metadata.status_code !== 200)
-			throw new Error(metadata.err || "The operation did not finish.");
+			throw new Error(
+			metadata.err || translate("The operation did not finish."),
+		);
 		return;
 	}
 }
@@ -181,9 +207,10 @@ export async function enableHistory(
 ): Promise<void> {
 	const { metadata } = await request<Server>("/1.0");
 	const { addresses, certificate, server_name } = metadata.environment;
-	if (await isEnabled()) throw new Error("History is already enabled.");
+	if (await isEnabled())
+		throw new Error(translate("History is already enabled."));
 	try {
-		step("Creating certificate");
+		step(translate("Creating certificate"));
 		await removeCertificate();
 		const client = await createCertificate(HISTORY_NAME);
 		await run("/1.0/certificates", "POST", {
@@ -191,11 +218,11 @@ export async function enableHistory(
 			name: HISTORY_NAME,
 			certificate: client.certificate,
 		});
-		step("Downloading Prometheus");
+		step(translate("Downloading Prometheus"));
 		await run(`/1.0/instances?${PROJECT}`, "POST", {
 			name: HISTORY_NAME,
 			type: "container",
-			description: "Usage history for the web interface",
+			description: translate("Usage history for the web interface"),
 			config: { "limits.memory": "512MiB", "boot.autostart": "true" },
 			source: {
 				type: "image",
@@ -205,7 +232,7 @@ export async function enableHistory(
 				alias: "prom/prometheus",
 			},
 		});
-		step("Configuring");
+		step(translate("Configuring"));
 		await push("/prometheus/server.crt", certificate);
 		await push(
 			"/prometheus/metrics.crt",
@@ -233,7 +260,7 @@ scrape_configs:
 		await run(`${INSTANCE}?${PROJECT}`, "PATCH", {
 			config: { "oci.entrypoint": "/bin/sh /prometheus/run.sh" },
 		});
-		step("Starting");
+		step(translate("Starting"));
 		await run(`${INSTANCE}/state?${PROJECT}`, "PUT", { action: "start" });
 	} catch (error) {
 		// Leave nothing half built; the first error is the one worth showing.

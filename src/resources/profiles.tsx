@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useT } from "@/i18n";
 import type { Column } from "@/layout/data-table";
 import { deleteProfile, type Profile, readProfiles } from "./api.ts";
 import {
@@ -30,9 +31,10 @@ const columns: Column<Profile>[] = [
 ];
 
 export function ProfilesPage() {
+	const t = useT();
 	return (
 		<ResourcePage
-			title="Profiles"
+			title={t("Profiles")}
 			read={readProfiles}
 			columns={columns}
 			rowKey={scopedKey}

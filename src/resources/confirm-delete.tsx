@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useT } from "@/i18n";
 import { Dialog } from "@/layout/controls";
 
 export function ConfirmDelete({
@@ -12,10 +13,11 @@ export function ConfirmDelete({
 	onConfirm(): void;
 	onCancel(): void;
 }) {
+	const t = useT();
 	const title =
 		names.length === 1
-			? `Delete ${names[0]}?`
-			: `Delete ${names.length} items?`;
+			? t("Delete {value}?", { value: names[0] })
+			: t("Delete {length} items?", { length: names.length });
 	return (
 		<Dialog
 			title={title}
@@ -23,14 +25,14 @@ export function ConfirmDelete({
 			footer={
 				<>
 					<button type="button" className="control" onClick={onCancel}>
-						Cancel
+						{t("Cancel")}
 					</button>
 					<button
 						type="button"
 						className="control text-destructive!"
 						onClick={onConfirm}
 					>
-						Delete
+						{t("Delete")}
 					</button>
 				</>
 			}
@@ -45,7 +47,7 @@ export function ConfirmDelete({
 					))}
 				</ul>
 			)}
-			<p className="text-muted-foreground">This cannot be undone.</p>
+			<p className="text-muted-foreground">{t("This cannot be undone.")}</p>
 		</Dialog>
 	);
 }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import {
@@ -22,6 +23,7 @@ import {
 	InlineForm,
 	Lines,
 } from "./editing/ui.tsx";
+import { SftpAction } from "./volume-connections.tsx";
 
 interface Entry {
 	name: string;
@@ -35,11 +37,23 @@ async function send(url: string, init: RequestInit) {
 	const response = await fetch(url, { credentials: "include", ...init });
 	if (response.ok) return response;
 	const body = await response.json().catch(() => undefined);
-	throw new Error(body?.error || `Incus answered ${response.status}.`);
+	throw new Error(
+		body?.error ||
+			translate("Incus answered {status}.", { status: response.status }),
+	);
 }
 
 /** The files of a custom filesystem volume; `base` is its files address with a query. */
-export function VolumeFiles({ base }: { base: string }) {
+export function VolumeFiles({
+	base,
+	sftp,
+	name,
+}: {
+	base: string;
+	sftp?: string;
+	name?: string;
+}) {
+	const t = useT();
 	const [path, setPath] = useState("/");
 	const url = (target: string) => `${base}&path=${encodeURIComponent(target)}`;
 	const { data, error, refresh } = useLoad(url(path), async (signal) => {
@@ -91,7 +105,10 @@ export function VolumeFiles({ base }: { base: string }) {
 	return (
 		<div className="space-y-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<nav aria-label="Path" className="flex min-w-0 flex-wrap items-center">
+				<nav
+					aria-label={t("Path")}
+					className="flex min-w-0 flex-wrap items-center"
+				>
 					<button
 						type="button"
 						className="row h-8 px-2"
@@ -112,13 +129,14 @@ export function VolumeFiles({ base }: { base: string }) {
 					))}
 				</nav>
 				<div className="flex items-center gap-2">
+					{sftp && name && <SftpAction url={sftp} name={name} />}
 					<button
 						type="button"
 						className="control"
 						onClick={() => setCreating(true)}
 					>
 						<NewFolderIcon className="size-4 text-primary" />
-						Folder
+						{t("Folder")}
 					</button>
 				</div>
 			</div>
@@ -131,10 +149,10 @@ export function VolumeFiles({ base }: { base: string }) {
 				}}
 			>
 				<UploadIcon className="size-4 text-primary" />
-				{busy ? `Uploading ${busy}` : "Upload files"}
+				{busy ? t("Uploading {busy}", { busy: busy }) : "Upload files"}
 				<input
 					type="file"
-					aria-label="Files to upload"
+					aria-label={t("Files to upload")}
 					multiple
 					disabled={!!busy}
 					className="sr-only"
@@ -147,7 +165,7 @@ export function VolumeFiles({ base }: { base: string }) {
 			</label>
 			{(failure || error) && <Failure>{failure || error}</Failure>}
 			{!data && !error && <Lines />}
-			{data?.length === 0 && <Empty>This folder is empty</Empty>}
+			{data?.length === 0 && <Empty>{t("This folder is empty")}</Empty>}
 			{!!data?.length && (
 				<ul className="striped">
 					{data.map((entry) => {
@@ -179,14 +197,14 @@ export function VolumeFiles({ base }: { base: string }) {
 								</span>
 								{!entry.directory && (
 									<Download
-										label={`Download ${entry.name}`}
+										label={t("Download {name}", { name: entry.name })}
 										icon={DownloadIcon}
 										href={url(target)}
 										name={entry.name}
 									/>
 								)}
 								<IconAction
-									label={`Delete ${entry.name}`}
+									label={t("Delete {name}", { name: entry.name })}
 									icon={DeleteIcon}
 									danger
 									onClick={() => setRemoving(entry)}
@@ -198,8 +216,8 @@ export function VolumeFiles({ base }: { base: string }) {
 			)}
 			{creating && (
 				<InlineForm
-					title="New folder"
-					submit="Create"
+					title={t("New folder")}
+					submit={t("Create")}
 					onClose={() => setCreating(false)}
 					onSubmit={async (form) => {
 						await send(url(join(path, String(form.get("name")))), {
@@ -209,15 +227,15 @@ export function VolumeFiles({ base }: { base: string }) {
 						refresh();
 					}}
 				>
-					<Field label="Name">
+					<Field label={t("Name")}>
 						<input name="name" required pattern="[^\/]+" className="input" />
 					</Field>
 				</InlineForm>
 			)}
 			{removing && (
 				<InlineForm
-					title={`Delete ${removing.name}?`}
-					submit="Delete"
+					title={t("Delete {name}?", { name: removing.name })}
+					submit={t("Delete")}
 					danger
 					onClose={() => setRemoving(undefined)}
 					onSubmit={async () => {
@@ -230,7 +248,7 @@ export function VolumeFiles({ base }: { base: string }) {
 				>
 					{removing.directory && (
 						<p className="text-muted-foreground">
-							Everything inside is deleted too.
+							{t("Everything inside is deleted too.")}
 						</p>
 					)}
 				</InlineForm>

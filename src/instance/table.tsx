@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ComponentType, ReactNode } from "react";
+import { useT } from "@/i18n";
 import { type Column, DataTable } from "@/layout/data-table";
 import { Empty } from "@/monitoring/panels";
 import { Failure } from "./ui.tsx";
@@ -29,6 +30,7 @@ export function ListTab<T>({
 	/** Overrides the empty state, for example when a search matches nothing. */
 	empty?: ReactNode;
 }) {
+	const t = useT();
 	return (
 		<div className="space-y-4">
 			{toolbar && <div className="flex justify-end gap-2">{toolbar}</div>}
@@ -45,7 +47,9 @@ export function ListTab<T>({
 						actions={actions}
 						empty={
 							empty ?? (
-								<Empty icon={emptyIcon}>No {label.toLowerCase()} yet</Empty>
+								<Empty icon={emptyIcon}>
+									{t("No")} {label.toLowerCase()} {t("yet")}
+								</Empty>
 							)
 						}
 					/>

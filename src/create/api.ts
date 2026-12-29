@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from "react";
+import { translate } from "@/i18n";
 import { request } from "../monitoring/api.ts";
 
 export interface Progress {
@@ -50,7 +51,12 @@ async function follow(
 	for (;;) {
 		const { metadata } = await request<Operation>(url);
 		if (metadata.status_code >= 400)
-			throw new Error(metadata.err || `${metadata.description} failed.`);
+			throw new Error(
+				metadata.err ||
+					translate("{description} failed.", {
+						description: metadata.description,
+					}),
+			);
 		if (metadata.status_code === 200) return metadata.metadata ?? {};
 		const detail = Object.entries(metadata.metadata ?? {}).find(
 			([key, value]) => key.endsWith("progress") && typeof value === "string",
@@ -97,7 +103,10 @@ export async function upload(
 		xhr.upload.onprogress = (event) => {
 			if (!event.lengthComputable) return;
 			const percent = Math.floor((event.loaded / event.total) * 100);
-			report({ label: `Uploading ${percent}%`, percent });
+			report({
+				label: translate("Uploading {percent}%", { percent: percent }),
+				percent,
+			});
 		};
 		xhr.onload = () => {
 			let answer: { type?: string; error?: string; operation?: string } = {};
@@ -107,10 +116,16 @@ export async function upload(
 				// A proxy may answer with something else than JSON.
 			}
 			if (xhr.status >= 400 || answer.type === "error" || !answer.operation)
-				reject(new Error(answer.error || `Incus answered ${xhr.status}.`));
+				reject(
+					new Error(
+						answer.error ||
+							translate("Incus answered {status}.", { status: xhr.status }),
+					),
+				);
 			else resolve(answer.operation);
 		};
-		xhr.onerror = () => reject(new Error("The upload was interrupted."));
+		xhr.onerror = () =>
+			reject(new Error(translate("The upload was interrupted.")));
 		xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
 		signal.addEventListener("abort", abort, { once: true });
 		report({ label: "Uploading", percent: 0 });

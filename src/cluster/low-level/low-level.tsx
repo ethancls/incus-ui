@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type ReactNode, useState } from "react";
+import { useT } from "@/i18n";
 import type { InstanceDetail } from "@/instance/api";
+import { NbdConnection } from "@/instance/connections";
 import { Glyph } from "@/layout/controls";
 import { Bitmaps } from "./bitmaps.tsx";
 import { MemoryDump } from "./memory-dump.tsx";
@@ -35,24 +37,28 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function LowLevel({ instance }: { instance: InstanceDetail }) {
+	const t = useT();
 	const vm = instance.type === "virtual-machine";
 	return (
 		<div>
-			<Section title="Image metadata and templates">
+			<Section title={t("Image metadata and templates")}>
 				<Metadata instance={instance} />
 			</Section>
 			{vm && (
 				<>
-					<Section title="UEFI variables">
+					<Section title={t("UEFI variables")}>
 						<Nvram instance={instance} />
 					</Section>
-					<Section title="Dirty bitmaps">
+					<Section title={t("Dirty bitmaps")}>
 						<Bitmaps instance={instance} />
 					</Section>
-					<Section title="Memory dump">
+					<Section title={t("Memory dump")}>
 						<MemoryDump instance={instance} />
 					</Section>
-					<Section title="Repair">
+					<Section title={t("NBD connection")}>
+						<NbdConnection instance={instance} />
+					</Section>
+					<Section title={t("Repair")}>
 						<Repair instance={instance} />
 					</Section>
 				</>

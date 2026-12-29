@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { LogsIcon, TerminalIcon } from "@/layout/icons";
+import { translate, useT } from "@/i18n";
+import { DeleteIcon, LogsIcon, TerminalIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
-import { instancePath, message } from "./api.ts";
+import { instancePath, message, run } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { Session } from "./session.tsx";
-import { Failure, Lines, StartButton } from "./ui.tsx";
+import { Dialog, Failure, Lines, StartButton } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 export async function readText(path: string, signal: AbortSignal) {
@@ -24,13 +25,19 @@ export async function readText(path: string, signal: AbortSignal) {
 	} catch {
 		// Not an Incus error document.
 	}
-	throw new Error(error || `Incus answered ${response.status}.`);
+	throw new Error(
+		error || translate("Incus answered {status}.", { status: response.status }),
+	);
 }
 
 function ConsoleLog() {
+	const t = useT();
 	const { instance } = useInstance();
 	const path = instancePath(instance, "/console");
-	const { data, error } = useLoad(path, (signal) => readText(path, signal));
+	const { data, error, refresh } = useLoad(path, (signal) =>
+		readText(path, signal),
+	);
+	const [clearing, setClearing] = useState(false);
 	return (
 		<div className="space-y-3">
 			{error && <Failure>{message(error)}</Failure>}
@@ -40,15 +47,46 @@ function ConsoleLog() {
 					icon={LogsIcon}
 					action={instance.status === "Stopped" && <StartButton />}
 				>
-					The console log is empty
+					{t("The console log is empty")}
 				</Empty>
 			)}
-			{data && <pre className="log">{data}</pre>}
+			{data && (
+				<>
+					<div className="flex justify-end">
+						<button
+							type="button"
+							className="control"
+							onClick={() => setClearing(true)}
+						>
+							<DeleteIcon className="size-4 text-primary" />
+							{t("Clear")}
+						</button>
+					</div>
+					<pre className="log">{data}</pre>
+				</>
+			)}
+			{clearing && (
+				<Dialog
+					title={t("Clear the console log?")}
+					submit={t("Clear")}
+					danger
+					onClose={() => setClearing(false)}
+					onSubmit={async () => {
+						await run(instancePath(instance, "/console"), { method: "DELETE" });
+						refresh();
+					}}
+				>
+					<p className="text-muted-foreground">
+						{t("The buffered console output is erased.")}
+					</p>
+				</Dialog>
+			)}
 		</div>
 	);
 }
 
 export function InstanceConsole() {
+	const t = useT();
 	const { instance } = useInstance();
 	const [view, setView] = useState<"live" | "log">("live");
 	const [session, setSession] = useState({ turn: 0, force: false });
@@ -56,7 +94,7 @@ export function InstanceConsole() {
 	return (
 		<div className="space-y-3">
 			<fieldset className="flex gap-1">
-				<legend className="sr-only">Console view</legend>
+				<legend className="sr-only">{t("Console view")}</legend>
 				{(
 					[
 						["live", "Text console"],
@@ -70,7 +108,7 @@ export function InstanceConsole() {
 						onClick={() => setView(key)}
 						className="row h-9 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
 					>
-						{label}
+						{t(label)}
 					</button>
 				))}
 			</fieldset>
@@ -78,7 +116,7 @@ export function InstanceConsole() {
 				<ConsoleLog />
 			) : stopped ? (
 				<Empty icon={TerminalIcon} action={<StartButton />}>
-					The instance is stopped
+					{t("The instance is stopped")}
 				</Empty>
 			) : (
 				<Session

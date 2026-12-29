@@ -2,10 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { type InstanceDetail, instancePath, json, run } from "@/instance/api";
+import { translate, useT } from "@/i18n";
+import {
+	type InstanceDetail,
+	instancePath,
+	json,
+	lastSegment,
+	list,
+	run,
+} from "@/instance/api";
 import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { AddButton, Checkbox } from "@/layout/controls";
+import { AddButton, Checkbox, Drawer } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { DeleteIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
@@ -19,6 +27,12 @@ interface Variable {
 	attributes: string[] | null;
 	data?: unknown;
 	/** Base64. */
+	binary: string;
+}
+
+interface VariableDetail {
+	attributes: string[] | null;
+	data?: unknown;
 	binary: string;
 }
 
@@ -43,64 +57,41 @@ const toHex = (base64: string) =>
 function fromHex(text: string): Uint8Array<ArrayBuffer> {
 	const digits = text.replace(/\s/g, "");
 	if (digits.length % 2 || /[^0-9a-f]/i.test(digits))
-		throw new Error("Enter the value as pairs of hexadecimal digits.");
+		throw new Error(
+			translate("Enter the value as pairs of hexadecimal digits."),
+		);
 	return Uint8Array.from(digits.match(/../g) ?? [], (pair) =>
 		Number.parseInt(pair, 16),
 	);
 }
 
-const preview = ({ data, binary }: Variable) => {
-	const text = data === undefined ? toHex(binary) : JSON.stringify(data);
-	return text.length > 64 ? `${text.slice(0, 64)}…` : text;
-};
-
-const columns = (onOpen: (variable: Variable) => void): Column<Variable>[] => [
-	{
-		key: "name",
-		label: "Name",
-		value: (item) => item.name,
-		cell: (item) => (
-			<button type="button" className="item-link" onClick={() => onOpen(item)}>
-				{item.name}
-			</button>
-		),
-	},
-	{
-		key: "guid",
-		label: "Namespace",
-		value: (item) =>
-			item.guid === global ? "Global" : item.guid.split("-")[0],
-	},
-	{
-		key: "value",
-		label: "Value",
-		cell: (item) => (
-			<code className="text-xs text-muted-foreground">{preview(item)}</code>
-		),
-	},
-];
+const namespaceLabel = (guid: string) =>
+	guid === global ? translate("Global") : guid.split("-")[0];
 
 const path = (instance: InstanceDetail, guid: string, name: string) =>
 	instancePath(instance, `/nvram/${segment(guid)}/${segment(name)}`);
 
-function Editor({
+function VariableForm({
 	instance,
+	guid,
 	variable,
 	onClose,
 	onDone,
 }: {
 	instance: InstanceDetail;
+	guid: string;
 	variable?: Variable;
 	onClose(): void;
 	onDone(): void;
 }) {
+	const t = useT();
 	// Incus reads structured values only for the variables it knows.
 	const structured = variable?.data !== undefined;
 	const held = variable?.attributes ?? usual;
 	return (
 		<DrawerForm
-			title={variable?.name ?? "New variable"}
-			submit="Save"
+			title={variable?.name ?? t("New variable")}
+			submit={t("Save")}
 			whenChanged={!!variable}
 			onClose={onClose}
 			onSubmit={async (form) => {
@@ -108,7 +99,7 @@ function Editor({
 				const attributes = form.getAll("attribute").map(String);
 				const url = path(
 					instance,
-					variable?.guid ?? String(form.get("guid")),
+					guid,
 					variable?.name ?? String(form.get("name")),
 				);
 				await run(
@@ -133,26 +124,22 @@ function Editor({
 			}}
 		>
 			{!variable && (
-				<>
-					<Labelled label="Namespace GUID">
-						<input
-							name="guid"
-							required
-							aria-label="Namespace GUID"
-							defaultValue={global}
-							className="input font-mono"
-						/>
-					</Labelled>
-					<Labelled label="Name">
-						<input name="name" required aria-label="Name" className="input" />
-					</Labelled>
-				</>
+				<Labelled label={t("Name")}>
+					<input
+						name="name"
+						required
+						aria-label={t("Name")}
+						className="input"
+					/>
+				</Labelled>
 			)}
-			<Labelled label={structured ? "Value (JSON)" : "Value (hexadecimal)"}>
+			<Labelled
+				label={structured ? t("Value (JSON)") : t("Value (hexadecimal)")}
+			>
 				<textarea
 					name="value"
 					rows={8}
-					aria-label="Value"
+					aria-label={t("Value")}
 					spellCheck={false}
 					defaultValue={
 						structured
@@ -162,7 +149,7 @@ function Editor({
 					className="input font-mono"
 				/>
 			</Labelled>
-			<Labelled label="Attributes">
+			<Labelled label={t("Attributes")}>
 				<div className="flex flex-wrap gap-x-4 gap-y-2">
 					{[...new Set([...usual, ...held])].map((name) => (
 						<Checkbox
@@ -179,50 +166,146 @@ function Editor({
 	);
 }
 
-export function Nvram({ instance }: { instance: InstanceDetail }) {
-	const url = instancePath(instance, "/nvram?recursion=2");
-	const { data, error, refresh } = useLoad(url, async (signal) => {
-		const { metadata } = await request<Record<
-			string,
-			Record<string, Omit<Variable, "guid" | "name">>
-		> | null>(url, { signal });
-		return Object.entries(metadata ?? {}).flatMap(([guid, variables]) =>
-			Object.entries(variables).map(
-				([name, variable]): Variable => ({ ...variable, guid, name }),
-			),
-		);
+function Editor({
+	instance,
+	guid,
+	name,
+	onClose,
+	onDone,
+}: {
+	instance: InstanceDetail;
+	guid: string;
+	name?: string;
+	onClose(): void;
+	onDone(): void;
+}) {
+	const editing = name !== undefined;
+	const url = editing ? path(instance, guid, name) : "";
+	const detail = useLoad(url, async (signal) => {
+		if (!editing || !name) return undefined;
+		const { metadata } = await request<VariableDetail>(url, { signal });
+		return metadata;
 	});
+	if (!editing)
+		return (
+			<VariableForm
+				instance={instance}
+				guid={guid}
+				onClose={onClose}
+				onDone={onDone}
+			/>
+		);
+	if (detail.error)
+		return (
+			<Drawer title={name} open onClose={onClose}>
+				<Failure>{detail.error}</Failure>
+			</Drawer>
+		);
+	if (!detail.data)
+		return (
+			<Drawer title={name} open onClose={onClose}>
+				<Lines />
+			</Drawer>
+		);
+	return (
+		<VariableForm
+			instance={instance}
+			guid={guid}
+			variable={{ ...detail.data, guid, name }}
+			onClose={onClose}
+			onDone={onDone}
+		/>
+	);
+}
+
+function NamespaceView({
+	instance,
+	guid,
+	onBack,
+}: {
+	instance: InstanceDetail;
+	guid: string;
+	onBack(): void;
+}) {
+	const t = useT();
+	const url = instancePath(instance, `/nvram/${segment(guid)}`);
+	const { data, error, refresh } = useLoad(url, async (signal) =>
+		(await list<string>(url, signal)).map((url) => lastSegment(url)),
+	);
 	const [search, setSearch] = useState("");
-	const [editing, setEditing] = useState<{ variable?: Variable }>();
-	const [removing, setRemoving] = useState<Variable>();
+	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+	const [editing, setEditing] = useState<{ name?: string }>();
+	const [removing, setRemoving] = useState<string>();
+	const [removingMany, setRemovingMany] = useState<string[]>();
 	const term = search.trim().toLowerCase();
+	const rows = (data ?? []).filter((name) => name.toLowerCase().includes(term));
+	const chosen = rows.filter((name) => selected.has(name));
+	const columns: Column<string>[] = [
+		{
+			key: "name",
+			label: "Name",
+			value: (name) => name,
+			cell: (name) => (
+				<button
+					type="button"
+					className="item-link"
+					onClick={() => setEditing({ name })}
+				>
+					{name}
+				</button>
+			),
+		},
+	];
 	return (
 		<div className="space-y-3">
 			{error && <Failure>{error}</Failure>}
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<AddButton onClick={() => setEditing({})}>Add variable</AddButton>
-				<SearchField
-					label="Search variables"
-					value={search}
-					onChange={setSearch}
-				/>
+			<div className="flex flex-wrap items-center gap-2">
+				<button type="button" className="control" onClick={onBack}>
+					{t("All namespaces")}
+				</button>
+				<AddButton onClick={() => setEditing({})}>
+					{t("Add variable")}
+				</AddButton>
+				<div className="ml-auto flex items-center gap-2">
+					{chosen.length > 0 && (
+						<button
+							type="button"
+							onClick={() => setRemovingMany(chosen)}
+							className="row inline-flex h-9 items-center gap-2 px-3 text-sm"
+						>
+							<DeleteIcon className="size-4 text-primary" />
+							{t("Delete")} {chosen.length}
+						</button>
+					)}
+					<SearchField
+						label={t("Search variables")}
+						value={search}
+						onChange={setSearch}
+					/>
+				</div>
 			</div>
 			{!data && !error && <Lines />}
 			{data && (
 				<DataTable
-					label="UEFI variables"
-					empty={<Empty>{data.length ? "No match" : "No variable yet"}</Empty>}
-					rows={data.filter((item) => item.name.toLowerCase().includes(term))}
-					columns={columns((variable) => setEditing({ variable }))}
-					rowKey={(item) => `${item.guid}/${item.name}`}
-					rowLabel={(item) => item.name}
-					actions={(item) => (
+					label={t("UEFI variables")}
+					empty={
+						<Empty>
+							{data.length ? t("No match") : t("No variable in this namespace")}
+						</Empty>
+					}
+					rows={rows}
+					columns={columns}
+					rowKey={(name) => name}
+					rowLabel={(name) => name}
+					selected={selected}
+					onSelect={setSelected}
+					actions={(name) => (
 						<div className="flex justify-end">
 							<IconAction
-								label={`Delete ${item.name}`}
+								label={t("Delete {name}", { name: name })}
 								icon={DeleteIcon}
 								danger
-								onClick={() => setRemoving(item)}
+								onClick={() => setRemoving(name)}
 							/>
 						</div>
 					)}
@@ -230,24 +313,121 @@ export function Nvram({ instance }: { instance: InstanceDetail }) {
 			)}
 			{editing && (
 				<Editor
+					key={editing.name ?? "new"}
 					instance={instance}
-					variable={editing.variable}
+					guid={guid}
+					name={editing.name}
 					onClose={() => setEditing(undefined)}
-					onDone={refresh}
+					onDone={() => {
+						setEditing(undefined);
+						refresh();
+					}}
 				/>
 			)}
 			{removing && (
 				<Confirm
-					title={`Delete ${removing.name}?`}
-					submit="Delete"
+					title={t("Delete {removing}?", { removing: removing })}
+					submit={t("Delete")}
 					danger
 					onClose={() => setRemoving(undefined)}
 					onSubmit={async () => {
-						await run(path(instance, removing.guid, removing.name), {
-							method: "DELETE",
-						});
+						await run(path(instance, guid, removing), { method: "DELETE" });
 						refresh();
 					}}
+				>
+					<p className="text-muted-foreground">
+						{t("This UEFI variable is removed from the virtual machine.")}
+					</p>
+				</Confirm>
+			)}
+			{removingMany && (
+				<Confirm
+					title={t("Delete {length} variables?", {
+						length: removingMany.length,
+					})}
+					submit={t("Delete")}
+					danger
+					onClose={() => setRemovingMany(undefined)}
+					onSubmit={async () => {
+						await run(
+							instancePath(instance, "/nvram"),
+							json("PATCH", {
+								[guid]: Object.fromEntries(
+									removingMany.map((name) => [name, null]),
+								),
+							}),
+						);
+						setSelected(new Set());
+						refresh();
+					}}
+				>
+					<p className="text-muted-foreground">
+						{t("These UEFI variables are removed from the virtual machine.")}
+					</p>
+				</Confirm>
+			)}
+		</div>
+	);
+}
+
+export function Nvram({ instance }: { instance: InstanceDetail }) {
+	const t = useT();
+	const url = instancePath(instance, "/nvram?recursion=1");
+	const { data, error } = useLoad(url, async (signal) => {
+		const { metadata } = await request<Record<string, string[]> | null>(url, {
+			signal,
+		});
+		return Object.entries(metadata ?? {}).map(([guid, names]) => ({
+			guid,
+			count: names.length,
+		}));
+	});
+	const [guid, setGuid] = useState<string>();
+	if (guid)
+		return (
+			<NamespaceView
+				key={guid}
+				instance={instance}
+				guid={guid}
+				onBack={() => setGuid(undefined)}
+			/>
+		);
+	const columns: Column<{ guid: string; count: number }>[] = [
+		{
+			key: "namespace",
+			label: "Namespace",
+			value: ({ guid }) => namespaceLabel(guid),
+			cell: ({ guid }) => (
+				<button
+					type="button"
+					className="item-link"
+					title={guid}
+					onClick={() => setGuid(guid)}
+				>
+					{namespaceLabel(guid)}
+				</button>
+			),
+		},
+		{
+			key: "variables",
+			label: "Variables",
+			align: "right",
+			value: ({ count }) => count,
+			cell: ({ count }) => <span className="tabular-nums">{count}</span>,
+		},
+	];
+	return (
+		<div className="space-y-3">
+			{error && <Failure>{error}</Failure>}
+			{!data && !error && <Lines />}
+			{data && (
+				<DataTable
+					label={t("UEFI namespaces")}
+					empty={<Empty>{t("No namespace yet")}</Empty>}
+					rows={data}
+					columns={columns}
+					rowKey={({ guid }) => guid}
+					rowLabel={({ guid }) => guid}
 				/>
 			)}
 		</div>

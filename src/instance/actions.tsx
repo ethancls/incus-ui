@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { ActionMenu, Hint } from "@/layout/controls";
 import {
 	CopyIcon,
@@ -15,6 +16,7 @@ import {
 	RestartIcon,
 	StartIcon,
 	StopIcon,
+	TransmissionIcon,
 } from "@/layout/icons";
 import {
 	changeState,
@@ -23,6 +25,7 @@ import {
 	message,
 	type StateAction,
 } from "./api.ts";
+import { PortForwardDrawer } from "./connections.tsx";
 import { ManageDialog, type ManageKind } from "./manage.tsx";
 
 const progress: Record<StateAction, string> = {
@@ -50,7 +53,9 @@ export function Actions({
 	onMoved(target: InstanceId): void;
 	onDeleted(): void;
 }) {
+	const t = useT();
 	const [dialog, setDialog] = useState<ManageKind>();
+	const [forward, setForward] = useState(false);
 	const act = async (action: StateAction, force = false) => {
 		onFailure(undefined);
 		setPending(progress[action]);
@@ -79,7 +84,7 @@ export function Actions({
 			onSelect: () => void act("freeze"),
 		},
 		!stopped && {
-			label: "Force stop",
+			label: t("Force stop"),
 			icon: ForceStopIcon,
 			disabled: !!pending,
 			onSelect: () => void act("stop", true),
@@ -103,28 +108,43 @@ export function Actions({
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			{buttons.map(([label, Icon, press]) => (
-				<Hint key={label} text={label}>
+				<Hint key={label} text={t(label)}>
 					<button
 						type="button"
 						className="control disabled:opacity-40"
 						disabled={!!pending}
-						aria-label={label}
+						aria-label={t(label)}
 						onClick={() => void press()}
 					>
 						<Icon className="size-4 text-primary" />
-						<span className="max-sm:hidden">{label}</span>
+						<span className="max-sm:hidden">{t(label)}</span>
 					</button>
 				</Hint>
 			))}
 			<ActionMenu
-				label="More actions"
+				label={t("More actions")}
 				trigger={
 					<button type="button" className="control px-2!">
 						<MoreIcon className="size-4" />
 					</button>
 				}
-				entries={[...power, ...manage]}
+				entries={[
+					...power,
+					{
+						label: t("Port forward"),
+						icon: TransmissionIcon,
+						disabled: instance.status !== "Running",
+						onSelect: () => setForward(true),
+					},
+					...manage,
+				]}
 			/>
+			{forward && (
+				<PortForwardDrawer
+					instance={instance}
+					onClose={() => setForward(false)}
+				/>
+			)}
 			{dialog && (
 				<ManageDialog
 					kind={dialog}

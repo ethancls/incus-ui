@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { translate } from "@/i18n";
 import { json, run } from "@/instance/api";
 
 export type Config = Record<string, string>;
@@ -18,13 +19,25 @@ export async function readTagged<T>(
 	});
 	const body = await response.json().catch(() => undefined);
 	if (!response.ok || !body || body.type === "error")
-		throw new Error(body?.error || `Incus answered ${response.status}.`);
+		throw new Error(
+			body?.error ||
+				translate("Incus answered {status}.", { status: response.status }),
+		);
 	return { data: body.metadata, etag: response.headers.get("etag") ?? "" };
 }
 
 export const put = (url: string, body: unknown, etag: string) =>
 	run(url, {
 		...json("PUT", body),
+		headers: {
+			"Content-Type": "application/json",
+			...(etag && { "If-Match": etag }),
+		},
+	});
+
+export const patch = (url: string, body: unknown, etag = "") =>
+	run(url, {
+		...json("PATCH", body),
 		headers: {
 			"Content-Type": "application/json",
 			...(etag && { "If-Match": etag }),
@@ -51,5 +64,8 @@ export async function readText(url: string, signal?: AbortSignal) {
 	} catch {
 		// The refusal is not always JSON.
 	}
-	throw new Error(reason || `Incus answered ${response.status}.`);
+	throw new Error(
+		reason ||
+			translate("Incus answered {status}.", { status: response.status }),
+	);
 }

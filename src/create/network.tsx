@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { Checkbox, Info } from "@/layout/controls";
 import { create, path } from "./api.ts";
 import { compact, useLead, useNetworks } from "./common.ts";
@@ -29,6 +30,7 @@ function Address({
 	value: string;
 	onChange(value: string): void;
 }) {
+	const t = useT();
 	const custom = value !== "auto" && value !== "none";
 	return (
 		<div className="space-y-2">
@@ -45,10 +47,12 @@ function Address({
 			{custom && (
 				<Input
 					required
-					aria-label={`${label} address`}
+					aria-label={t("{label} address", { label: label })}
 					placeholder={example}
 					pattern="[0-9a-fA-F.:]+/[0-9]{1,3}"
-					data-hint={`An address with its prefix, such as ${example}`}
+					data-hint={t("An address with its prefix, such as {example}", {
+						example: example,
+					})}
 					value={value}
 					onChange={(event) => onChange(event.target.value)}
 				/>
@@ -58,6 +62,7 @@ function Address({
 }
 
 export function NetworkForm() {
+	const t = useT();
 	const lead = useLead();
 	const { project, field: projectField } = useProject();
 	const [name, setName] = useState("");
@@ -82,9 +87,10 @@ export function NetworkForm() {
 	return (
 		<Form
 			submit={async (report) => {
-				if (attached && !parent) throw new Error("Choose a parent interface.");
+				if (attached && !parent)
+					throw new Error(t("Choose a parent interface."));
 				if (type === "ovn" && !uplink)
-					throw new Error("Choose an uplink network.");
+					throw new Error(t("Choose an uplink network."));
 				await create(
 					path(["networks"], { project }),
 					{
@@ -107,28 +113,31 @@ export function NetworkForm() {
 				return () => lead(project, "networks", { network: name });
 			}}
 		>
-			<Field label="Name">
+			<Field label={t("Name")}>
 				<Input
 					required
 					maxLength={bridged ? 15 : 63}
 					pattern="[a-zA-Z][a-zA-Z0-9_.\-]*"
-					data-hint="Letters, digits, dots, hyphens and underscores, starting with a letter"
+					data-hint={t("Letters, digits, dots, hyphens and underscores, starting with a letter")}
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
 			<Choose
-				label="Type"
+				label={t("Type")}
 				info={
 					<Info about="network types" page="explanation/networks/">
 						<p>
-							<strong>Bridge</strong>A network Incus runs itself, with its own
-							IP range and DHCP.
+							<strong>{t("Bridge")}</strong>
+							{t(
+								"A network Incus runs itself, with its own IP range and DHCP.",
+							)}
 						</p>
 						<p>
-							<strong>Other types</strong>
-							Attach instances to an existing interface (physical, macvlan,
-							sriov) or to OVN.
+							<strong>{t("Other types")}</strong>
+							{t(
+								"Attach instances to an existing interface (physical, macvlan, sriov) or to OVN.",
+							)}
 						</p>
 					</Info>
 				}
@@ -154,7 +163,7 @@ export function NetworkForm() {
 			)}
 			{attached && (
 				<Choose
-					label="Parent interface"
+					label={t("Parent interface")}
 					value={parent}
 					onChange={setParent}
 					options={interfaces?.map((item) => item.name)}
@@ -162,7 +171,7 @@ export function NetworkForm() {
 			)}
 			{type === "ovn" && (
 				<Choose
-					label="Uplink network"
+					label={t("Uplink network")}
 					value={uplink}
 					onChange={setUplink}
 					options={uplinks?.map((item) => item.name)}
@@ -170,7 +179,7 @@ export function NetworkForm() {
 			)}
 			{projectField}
 			<Advanced>
-				<Field label="Description">
+				<Field label={t("Description")}>
 					<Input
 						value={description}
 						onChange={(event) => setDescription(event.target.value)}

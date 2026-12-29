@@ -16,6 +16,10 @@ export type CreateKind =
 	| "image"
 	| "profile"
 	| "network"
+	| "acl"
+	| "address-set"
+	| "zone"
+	| "integration"
 	| "pool"
 	| "volume"
 	| "bucket"
@@ -41,6 +45,10 @@ export const kindSlug: Record<CreateKind, string> = {
 	image: "image",
 	profile: "profile",
 	network: "network",
+	acl: "acl",
+	"address-set": "address-set",
+	zone: "zone",
+	integration: "integration",
 	pool: "storage-pool",
 	volume: "volume",
 	bucket: "bucket",

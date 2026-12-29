@@ -15,6 +15,7 @@ import {
 	useState,
 } from "react";
 import { flushSync } from "react-dom";
+import { useT } from "@/i18n";
 import { Glyph, Select } from "@/layout/controls";
 import { UploadIcon } from "@/layout/icons";
 import { formatBytes } from "@/monitoring/format";
@@ -54,11 +55,12 @@ export function Field({
 	info?: ReactNode;
 	children: ReactNode;
 }) {
+	const t = useT();
 	const id = useId();
 	return (
 		<div className="min-w-0">
 			<Label id={`${id}-label`} htmlFor={id} info={info}>
-				{label}
+				{t(label)}
 			</Label>
 			<FieldId value={id}>{children}</FieldId>
 		</div>
@@ -75,9 +77,10 @@ export function Choose({
 	info?: ReactNode;
 	options: ComponentProps<typeof Select>["options"] | string[] | undefined;
 }) {
+	const t = useT();
 	return (
 		<div className="min-w-0">
-			<Label info={info}>{label}</Label>
+			<Label info={info}>{t(label)}</Label>
 			<Select
 				{...props}
 				label={label}
@@ -111,11 +114,12 @@ export function NumberInput({
 	decimal?: boolean;
 	onValue(value: string): void;
 }) {
+	const t = useT();
 	return (
 		<Input
 			inputMode={decimal ? "decimal" : "numeric"}
 			pattern={decimal ? "[0-9]*[.]?[0-9]+" : "[1-9][0-9]*"}
-			data-hint={decimal ? "A number" : "A whole number"}
+			data-hint={decimal ? t("A number") : t("A whole number")}
 			onChange={(event) => onValue(event.target.value.replace(",", "."))}
 			{...props}
 		/>
@@ -187,6 +191,7 @@ export const Row = ({ children }: { children: ReactNode }) => (
 );
 
 export function Advanced({ children }: { children: ReactNode }) {
+	const t = useT();
 	const [open, setOpen] = useState(false);
 	const id = useId();
 	return (
@@ -203,7 +208,7 @@ export function Advanced({ children }: { children: ReactNode }) {
 					name="next"
 					className={`transition-transform duration-150 ${open ? "rotate-90" : ""}`}
 				/>
-				Advanced
+				{t("Advanced")}
 			</button>
 			<div id={id} hidden={!open} className="space-y-4 pt-3">
 				{children}
@@ -214,6 +219,7 @@ export function Advanced({ children }: { children: ReactNode }) {
 
 /** Project of the new item, starting from the one being looked at. */
 export function useProject() {
+	const t = useT();
 	const { scope } = useProjectScope();
 	const presets = useCreatePresets();
 	const [project, setProject] = useState(
@@ -225,7 +231,7 @@ export function useProject() {
 	const field =
 		data && data.length > 1 ? (
 			<Choose
-				label="Project"
+				label={t("Project")}
 				value={project}
 				onChange={setProject}
 				options={data.map(({ name }) => name)}
@@ -256,6 +262,7 @@ export function Form({
 	/** Returns what to do next, which runs only if the window is still open. */
 	submit(report: Report, signal: AbortSignal): Promise<() => void>;
 }) {
+	const t = useT();
 	const [progress, setProgress] = useState<Progress>();
 	const [error, setError] = useState<string>();
 	const abort = useRef<AbortController>(null);
@@ -268,7 +275,7 @@ export function Form({
 		const controller = new AbortController();
 		abort.current = controller;
 		setError(undefined);
-		setProgress({ label: "Sending" });
+		setProgress({ label: t("Sending") });
 		try {
 			const done = await submit(setProgress, controller.signal);
 			if (controller.signal.aborted) return;
@@ -298,7 +305,7 @@ export function Form({
 					{progress.percent !== undefined && (
 						<div
 							role="progressbar"
-							aria-label="Progress"
+							aria-label={t("Progress")}
 							aria-valuemin={0}
 							aria-valuemax={100}
 							aria-valuenow={progress.percent}
@@ -314,10 +321,10 @@ export function Form({
 			)}
 			<div className="flex justify-end gap-2">
 				<button type="button" onClick={cancelCreate} className="control">
-					{progress ? "Close" : "Cancel"}
+					{progress ? t("Close") : t("Cancel")}
 				</button>
 				<button type="submit" disabled={!!progress} className="primary">
-					{action}
+					{t(action)}
 				</button>
 			</div>
 		</div>
@@ -346,7 +353,11 @@ export function Form({
 				const message = field.validity.valueMissing
 					? "required"
 					: (field.dataset.hint ?? field.validationMessage);
-				setError(label ? `${label}: ${message}` : message);
+				setError(
+					label
+						? t("{label}: {message}", { label: label, message: message })
+						: message,
+				);
 				requestAnimationFrame(() => field.focus());
 			}}
 		>

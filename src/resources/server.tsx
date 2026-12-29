@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Skeleton } from "@hyecompany/vem-ui";
+import { translate, useT } from "@/i18n";
 import { type Column, DataTable, Ring } from "@/layout/data-table";
 import { PageHeader } from "@/layout/page-header";
-import { type HostResources, readResources } from "@/monitoring/api";
+import { type HostResources, readResources, request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
 import { LoadError, RefreshButton } from "@/monitoring/panels";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
@@ -12,14 +13,18 @@ import {
 	type Certificate,
 	type Pool,
 	readCertificates,
-	readServerDetails,
 	readStoragePools,
 	type ServerDetails,
 } from "./api.ts";
 import { muted, nameColumn } from "./columns.tsx";
+import { readTagged } from "./editing/api.ts";
+import { ServerConfig } from "./server-config.tsx";
 import { useResource } from "./use-resource.ts";
 
 type Server = ServerDetails & {
+	config?: Record<string, string>;
+	etag?: string;
+	endpoints?: string[];
 	host?: HostResources & { cpu: { sockets?: { name?: string }[] } };
 	pools?: Pool[];
 	certificates?: Certificate[];
@@ -31,13 +36,25 @@ async function read(
 ): Promise<Server> {
 	// Restricted certificates cannot read everything.
 	const optional = <T,>(promise: Promise<T>) => promise.catch(() => undefined);
-	const [details, host, pools, certificates] = await Promise.all([
-		readServerDetails(signal),
+	const [details, host, pools, certificates, endpoints] = await Promise.all([
+		readTagged<ServerDetails & { config?: Record<string, string> }>(
+			"/1.0",
+			signal,
+		),
 		optional(readResources(signal)),
 		optional(readStoragePools(scope, signal)),
 		optional(readCertificates(signal)),
+		optional(request<string[]>("/", { signal }).then((r) => r.metadata ?? [])),
 	]);
-	return { ...details, host, pools, certificates };
+	return {
+		...details.data,
+		config: details.data.config,
+		etag: details.etag,
+		host,
+		pools,
+		certificates,
+		endpoints,
+	};
 }
 
 const share = ({ space }: Pool) =>
@@ -51,7 +68,10 @@ const poolColumns: Column<Pool>[] = [
 		label: "Usage",
 		value: share,
 		cell: (pool) => (
-			<Ring value={share(pool)} label={`Usage of ${pool.name}`} />
+			<Ring
+				value={share(pool)}
+				label={translate("Usage of {name}", { name: pool.name })}
+			/>
 		),
 	},
 	{
@@ -61,7 +81,10 @@ const poolColumns: Column<Pool>[] = [
 		cell: (pool) =>
 			muted(
 				pool.space
-					? `${formatBytes(pool.space.used)} of ${formatBytes(pool.space.total)}`
+					? translate("{used} of {total}", {
+							used: formatBytes(pool.space.used),
+							total: formatBytes(pool.space.total),
+						})
 					: "",
 			),
 	},
@@ -73,7 +96,7 @@ const certificateColumns: Column<Certificate>[] = [
 	{
 		key: "restricted",
 		label: "Restricted",
-		value: (item) => (item.restricted ? "Yes" : "No"),
+		value: (item) => (item.restricted ? translate("Yes") : translate("No")),
 	},
 	{
 		key: "fingerprint",
@@ -84,6 +107,7 @@ const certificateColumns: Column<Certificate>[] = [
 ];
 
 export function ServerPage() {
+	const t = useT();
 	const { data, error, refresh } = useResource(read);
 	const loading = !data && !error;
 	const text = (key: string) => String(data?.environment[key] ?? "");
@@ -91,7 +115,13 @@ export function ServerPage() {
 	const facts = [
 		["Host", text("server_name")],
 		["Version", text("server_version")],
-		["System", `${text("os_name")} ${text("os_version")}`.trim()],
+		[
+			"System",
+			t("{text} {text2}", {
+				text: text("os_name"),
+				text2: text("os_version"),
+			}).trim(),
+		],
 		["Kernel", text("kernel_version")],
 		["Architecture", text("kernel_architecture")],
 		["Instance drivers", text("driver")],
@@ -100,15 +130,19 @@ export function ServerPage() {
 		[
 			"Memory",
 			host
-				? `${formatBytes(host.memory.used)} of ${formatBytes(host.memory.total)}`
+				? t("{used} of {total}", {
+						used: formatBytes(host.memory.used),
+						total: formatBytes(host.memory.total),
+					})
 				: "",
 		],
 		["API extensions", String(data?.api_extensions?.length ?? "")],
+		["API endpoints", (data?.endpoints ?? []).join(", ")],
 	];
 
 	return (
 		<>
-			<PageHeader title="Server">
+			<PageHeader title={t("Server")}>
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
 			<div className="space-y-6">
@@ -119,23 +153,36 @@ export function ServerPage() {
 					<dl className="grid gap-x-6 gap-y-5 px-3 text-sm sm:grid-cols-3">
 						{facts.map(([label, value]) => (
 							<div key={label} className="min-w-0">
-								<dt className="text-[13px] text-muted-foreground">{label}</dt>
+								<dt className="text-[13px] text-muted-foreground">
+									{t(label)}
+								</dt>
 								<dd className="mt-1 break-words">
 									{loading ? (
 										<Skeleton className="h-3.5 w-24" />
 									) : (
-										value || "None"
+										value || t("None")
 									)}
 								</dd>
 							</div>
 						))}
 					</dl>
 				)}
+				{data && (
+					<section className="space-y-2">
+						<h2 className="px-3 text-sm font-medium">{t("Configuration")}</h2>
+						<ServerConfig
+							key={data.etag ?? ""}
+							config={data.config ?? {}}
+							etag={data.etag ?? ""}
+							onReload={refresh}
+						/>
+					</section>
+				)}
 				{(loading || !!data?.pools?.length) && (
 					<section>
-						<h2 className="mb-1 px-3 text-sm font-medium">Storage</h2>
+						<h2 className="mb-1 px-3 text-sm font-medium">{t("Storage")}</h2>
 						<DataTable
-							label="Storage"
+							label={t("Storage")}
 							loading={loading}
 							rows={data?.pools ?? []}
 							columns={poolColumns}
@@ -147,9 +194,11 @@ export function ServerPage() {
 				)}
 				{!!data?.certificates?.length && (
 					<section>
-						<h2 className="mb-1 px-3 text-sm font-medium">Certificates</h2>
+						<h2 className="mb-1 px-3 text-sm font-medium">
+							{t("Certificates")}
+						</h2>
 						<DataTable
-							label="Certificates"
+							label={t("Certificates")}
 							rows={data.certificates}
 							columns={certificateColumns}
 							rowKey={(item) => item.fingerprint}

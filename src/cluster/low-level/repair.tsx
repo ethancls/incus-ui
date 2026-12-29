@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { type InstanceDetail, instancePath, json, run } from "@/instance/api";
 import { Confirm } from "../form.tsx";
 
@@ -24,6 +25,7 @@ const actions = [
 ];
 
 export function Repair({ instance }: { instance: InstanceDetail }) {
+	const t = useT();
 	const [open, setOpen] = useState<(typeof actions)[number]>();
 	return (
 		<>
@@ -35,14 +37,14 @@ export function Repair({ instance }: { instance: InstanceDetail }) {
 						className="control"
 						onClick={() => setOpen(item)}
 					>
-						{item.label}
+						{t(item.label)}
 					</button>
 				))}
 			</div>
 			{open && (
 				<Confirm
-					title={`${open.label}?`}
-					submit="Run"
+					title={t("{label}?", { label: t(open.label) })}
+					submit={t("Run")}
 					danger
 					onClose={() => setOpen(undefined)}
 					onSubmit={() =>
@@ -52,7 +54,7 @@ export function Repair({ instance }: { instance: InstanceDetail }) {
 						)
 					}
 				>
-					<p className="text-muted-foreground">{open.effect}</p>
+					<p className="text-muted-foreground">{t(open.effect)}</p>
 				</Confirm>
 			)}
 		</>

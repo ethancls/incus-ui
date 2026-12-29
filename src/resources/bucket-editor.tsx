@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { path } from "@/create/api";
+import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import type { Column } from "@/layout/data-table";
 import { CheckIcon, CopyIcon } from "@/layout/icons";
@@ -73,6 +74,7 @@ export function BucketEditor({
 	bucket: Bucket;
 	refresh(): void;
 }) {
+	const t = useT();
 	const { name, pool, project } = bucket;
 	const sub = (...parts: string[]) =>
 		path(["storage-pools", pool, "buckets", name, ...parts], { project });
@@ -98,7 +100,7 @@ export function BucketEditor({
 						<div className="space-y-3">
 							{copyError && <Failure>{copyError}</Failure>}
 							<Collection<Key>
-								label="Keys"
+								label={t("Keys")}
 								noun="Key"
 								url={sub("keys")}
 								columns={keyColumns}
@@ -106,16 +108,16 @@ export function BucketEditor({
 								create={{
 									fields: (
 										<>
-											<Field label="Name">
+											<Field label={t("Name")}>
 												<input name="name" required className="input" />
 											</Field>
 											<Choice
-												label="Role"
+												label={t("Role")}
 												name="role"
 												defaultValue={roles[0]}
 												values={roles}
 											/>
-											<Field label="Description">
+											<Field label={t("Description")}>
 												<input name="description" className="input" />
 											</Field>
 										</>
@@ -124,7 +126,7 @@ export function BucketEditor({
 								}}
 								actions={(key) => (
 									<IconAction
-										label={`Copy secret key of ${key.name}`}
+										label={t("Copy secret key of {name}", { name: key.name })}
 										icon={CopyIcon}
 										onClick={async () => {
 											setCopyError(undefined);
@@ -145,11 +147,11 @@ export function BucketEditor({
 									<div className="space-y-4">
 										<div className="flex flex-wrap gap-2">
 											<SecretCopy
-												label="Access key"
+												label={t("Access key")}
 												value={key["access-key"]}
 											/>
 											<SecretCopy
-												label="Secret key"
+												label={t("Secret key")}
 												value={key["secret-key"]}
 											/>
 										</div>
@@ -166,7 +168,7 @@ export function BucketEditor({
 										>
 											{(draft, change) => (
 												<Choice
-													label="Role"
+													label={t("Role")}
 													value={draft.role}
 													values={roles}
 													onChange={(role) => change({ role })}

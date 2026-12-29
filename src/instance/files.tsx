@@ -3,7 +3,8 @@
 
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Drawer, Hint } from "@/layout/controls";
+import { translate, useT } from "@/i18n";
+import { Drawer, DrawerCancel, Hint } from "@/layout/controls";
 import { type Column, SearchField } from "@/layout/data-table";
 import {
 	DeleteIcon,
@@ -72,7 +73,10 @@ function resolve(folder: string, target: string) {
 async function check(response: Response) {
 	if (response.ok) return response;
 	const body = await response.json().catch(() => undefined);
-	throw new Error(body?.error || `Incus answered ${response.status}.`);
+	throw new Error(
+		body?.error ||
+			translate("Incus answered {status}.", { status: response.status }),
+	);
 }
 
 const parseUsers = (text: string) =>
@@ -161,7 +165,11 @@ const words = (bits: number) =>
 function permissionWords(mode?: string) {
 	const parsed = permissionBits(mode);
 	if (!parsed) return undefined;
-	return `Owner: ${words(parsed.owner)}. Group: ${words(parsed.group)}. Others: ${words(parsed.other)}.`;
+	return translate("Owner: {owner}. Group: {group}. Others: {other}.", {
+		owner: words(parsed.owner),
+		group: words(parsed.group),
+		other: words(parsed.other),
+	});
 }
 
 function decodeText(buffer: ArrayBuffer): string | undefined {
@@ -213,22 +221,25 @@ function EditorForm({
 	onClose(): void;
 	onDone(): void;
 }) {
+	const t = useT();
 	const [name, setName] = useState(file?.name ?? "");
 	const [value, setValue] = useState(text);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
-	const dirty = file ? value !== text : name.trim() !== "" || value !== "";
+	const dirty = file ? value !== text : name !== "" || value !== "";
 	const persist = async () => {
 		if (file) {
 			await writeFile(instance, file.path, value);
 			return;
 		}
 		const next = name.trim();
-		if (!next) throw new Error("Give the file a name.");
+		if (!next) throw new Error(t("Give the file a name."));
 		if (next.includes("/"))
-			throw new Error("A file name cannot contain a slash.");
+			throw new Error(t("A file name cannot contain a slash."));
 		if (names.includes(next))
-			throw new Error(`"${next}" already exists in this folder.`);
+			throw new Error(
+				t('"{next}" already exists in this folder.', { next: next }),
+			);
 		await writeFile(instance, join(folder, next), value);
 	};
 	const save = async () => {
@@ -254,7 +265,13 @@ function EditorForm({
 		}
 	};
 	return (
-		<Drawer title={file ? file.name : "New file"} open onClose={onClose}>
+		<Drawer
+			title={file ? file.name : "New file"}
+			open
+			onClose={onClose}
+			dirty={dirty}
+			onSave={saveForGuard}
+		>
 			<UnsavedGuard dirty={dirty} onSave={saveForGuard} />
 			<div className="flex h-full min-h-0 flex-col gap-3 text-sm">
 				{file ? (
@@ -262,7 +279,7 @@ function EditorForm({
 						{folder}
 					</p>
 				) : (
-					<Field label="Name">
+					<Field label={t("Name")}>
 						<input
 							className="input"
 							value={name}
@@ -272,7 +289,7 @@ function EditorForm({
 					</Field>
 				)}
 				<textarea
-					aria-label="Content"
+					aria-label={t("Content")}
 					className="input editor font-mono"
 					spellCheck={false}
 					value={value}
@@ -285,16 +302,14 @@ function EditorForm({
 				)}
 				{dirty && (
 					<div className="sticky bottom-0 mt-auto flex shrink-0 justify-end gap-2 bg-popover pt-2">
-						<button type="button" className="control" onClick={onClose}>
-							Cancel
-						</button>
+						<DrawerCancel />
 						<button
 							type="button"
 							className="control primary disabled:opacity-40"
 							disabled={busy || (!file && !name.trim())}
 							onClick={() => void save()}
 						>
-							<span className={busy ? "animate-pulse" : ""}>Save</span>
+							<span className={busy ? "animate-pulse" : ""}>{t("Save")}</span>
 						</button>
 					</div>
 				)}
@@ -318,6 +333,7 @@ function ExistingFileEditor({
 	onClose(): void;
 	onDone(): void;
 }) {
+	const t = useT();
 	const loaded = useLoad(
 		`${instance.project}/${instance.name}:${file.path}`,
 		async (signal): Promise<Loaded> => {
@@ -328,19 +344,28 @@ function ExistingFileEditor({
 			});
 			if (!response.ok) {
 				const body = await response.json().catch(() => undefined);
-				throw new Error(body?.error || `Incus answered ${response.status}.`);
+				throw new Error(
+					body?.error ||
+						t("Incus answered {status}.", { status: response.status }),
+				);
 			}
 			const length = Number(response.headers.get("content-length"));
 			if (Number.isFinite(length) && length > EDIT_LIMIT)
 				return {
 					kind: "refused",
-					reason: `This file is ${formatBytes(length)}. Files larger than ${formatBytes(EDIT_LIMIT)} cannot be edited here.`,
+					reason: t(
+						"This file is {length}. Files larger than {EDIT_LIMIT} cannot be edited here.",
+						{
+							length: formatBytes(length),
+							EDIT_LIMIT: formatBytes(EDIT_LIMIT),
+						},
+					),
 				};
 			const text = decodeText(await response.arrayBuffer());
 			if (text === undefined)
 				return {
 					kind: "refused",
-					reason: "This file is binary and cannot be edited here.",
+					reason: t("This file is binary and cannot be edited here."),
 				};
 			return { kind: "text", text };
 		},
@@ -352,7 +377,7 @@ function ExistingFileEditor({
 			download={file.name}
 		>
 			<DownloadIcon className="size-4 text-primary" />
-			Download
+			{t("Download")}
 		</a>
 	);
 	if (loaded.error)
@@ -420,6 +445,7 @@ function FileEditor(props: {
 }
 
 export function InstanceFiles() {
+	const t = useT();
 	const { instance } = useInstance();
 	const navigate = useNavigate();
 	const searchParams: { path?: string } = useSearch({ strict: false });
@@ -643,10 +669,10 @@ export function InstanceFiles() {
 		return `color-mix(in srgb, var(--primary) ${percent}%, var(--background))`;
 	};
 	const download = (target: string, name: string) => (
-		<Hint text="Download">
+		<Hint text={t("Download")}>
 			<a
 				className="icon-button pointer-coarse:size-11"
-				aria-label={`Download ${name}`}
+				aria-label={t("Download {name}", { name: name })}
 				href={url(target)}
 				download={name}
 			>
@@ -675,17 +701,19 @@ export function InstanceFiles() {
 		>
 			<UploadIcon className="size-4 text-primary" />
 			{uploading ? (
-				<span className="animate-pulse truncate">Uploading {uploading}</span>
+				<span className="animate-pulse truncate">
+					{t("Uploading")} {uploading}
+				</span>
 			) : (
-				"Drop files or browse"
+				t("Drop files or browse")
 			)}
 		</button>
 	);
 	const emptyState: ReactNode = term ? (
-		<Empty icon={SearchIcon}>Nothing matches</Empty>
+		<Empty icon={SearchIcon}>{t("Nothing matches")}</Empty>
 	) : (
 		<Empty icon={FolderIcon} action={dropArea}>
-			This folder is empty
+			{t("This folder is empty")}
 		</Empty>
 	);
 
@@ -693,7 +721,7 @@ export function InstanceFiles() {
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<nav
-					aria-label="Path"
+					aria-label={t("Path")}
 					className="flex min-w-0 flex-wrap items-center text-sm"
 				>
 					<button
@@ -720,7 +748,7 @@ export function InstanceFiles() {
 				</nav>
 				<div className="flex flex-wrap items-center gap-2">
 					<SearchField
-						label="Search files"
+						label={t("Search files")}
 						value={search}
 						onChange={setSearch}
 					/>
@@ -732,7 +760,7 @@ export function InstanceFiles() {
 								onClick={() => setCreating(true)}
 							>
 								<NewFolderIcon className="size-4 text-primary" />
-								Folder
+								{t("Folder")}
 							</button>
 							<button
 								type="button"
@@ -740,7 +768,7 @@ export function InstanceFiles() {
 								onClick={() => setEditing("new")}
 							>
 								<FileIcon className="size-4 text-primary" />
-								File
+								{t("File")}
 							</button>
 						</>
 					)}
@@ -781,7 +809,7 @@ export function InstanceFiles() {
 						onClick={() => setEditing({ path, name: parts.at(-1) ?? "file" })}
 					>
 						<RenameIcon className="size-4 text-primary" />
-						Edit
+						{t("Edit")}
 					</button>
 					{download(path, parts.at(-1) ?? "file")}
 				</div>
@@ -789,7 +817,7 @@ export function InstanceFiles() {
 			{names?.length === 0 && emptyState}
 			{!!entries?.length && (
 				<ListTab
-					label="Files"
+					label={t("Files")}
 					rows={visible}
 					columns={columns}
 					rowKey={(entry) => entry.name}
@@ -799,7 +827,7 @@ export function InstanceFiles() {
 							{entry.type === "file" &&
 								download(join(path, entry.name), entry.name)}
 							<IconAction
-								label={`Delete ${entry.name}`}
+								label={t("Delete {name}", { name: entry.name })}
 								icon={DeleteIcon}
 								danger
 								onClick={() => setRemoving(entry)}
@@ -810,8 +838,8 @@ export function InstanceFiles() {
 			)}
 			{creating && (
 				<Dialog
-					title="New folder"
-					submit="Create"
+					title={t("New folder")}
+					submit={t("Create")}
 					onClose={() => setCreating(false)}
 					onSubmit={async (form) => {
 						await check(
@@ -823,7 +851,7 @@ export function InstanceFiles() {
 						node.refresh();
 					}}
 				>
-					<Field label="Name">
+					<Field label={t("Name")}>
 						<input name="name" required pattern="[^\/]+" className="input" />
 					</Field>
 				</Dialog>
@@ -841,8 +869,8 @@ export function InstanceFiles() {
 			)}
 			{removing && (
 				<Dialog
-					title={`Delete ${removing.name}?`}
-					submit="Delete"
+					title={t("Delete {name}?", { name: removing.name })}
+					submit={t("Delete")}
 					danger
 					onClose={() => setRemoving(undefined)}
 					onSubmit={async () => {
@@ -860,15 +888,15 @@ export function InstanceFiles() {
 				>
 					{removing.type === "directory" && (
 						<p className="text-muted-foreground">
-							Everything inside is deleted too.
+							{t("Everything inside is deleted too.")}
 						</p>
 					)}
 				</Dialog>
 			)}
 			{replacing && (
 				<Dialog
-					title="Replace existing files?"
-					submit="Replace"
+					title={t("Replace existing files?")}
+					submit={t("Replace")}
 					danger
 					onClose={() => setReplacing(undefined)}
 					onSubmit={async () => void upload(replacing)}

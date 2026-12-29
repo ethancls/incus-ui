@@ -9,6 +9,8 @@ import {
 	Skeleton,
 } from "@hyecompany/vem-ui";
 import type { ReactNode } from "react";
+import { useT } from "@/i18n";
+import { UsedBy } from "./used-by.tsx";
 
 export type Field = [label: string, value: ReactNode];
 
@@ -36,6 +38,7 @@ export function DetailsPanel({
 	onClose(): void;
 	children?: ReactNode;
 }) {
+	const t = useT();
 	return (
 		<Sheet open={open} onOpenChange={(next) => !next && onClose()}>
 			<SheetContent side="right">
@@ -52,27 +55,16 @@ export function DetailsPanel({
 							{fields.map(([label, value]) => (
 								<div key={label}>
 									<dt className="text-[13px] break-all text-muted-foreground">
-										{label}
+										{t(label)}
 									</dt>
-									<dd className="mt-1 break-all">{value || "None"}</dd>
+									<dd className="mt-1 break-all">{value || t("None")}</dd>
 								</div>
 							))}
 						</dl>
 					) : (
-						<p className="text-muted-foreground">{missing}</p>
+						<p className="text-muted-foreground">{t(missing)}</p>
 					)}
-					{!!usedBy?.length && (
-						<div>
-							<h2 className="text-[13px] text-muted-foreground">Used by</h2>
-							<ul className="mt-1 space-y-1">
-								{usedBy.map((path) => (
-									<li key={path} className="break-all">
-										{path.replace("/1.0/", "")}
-									</li>
-								))}
-							</ul>
-						</div>
-					)}
+					<UsedBy paths={usedBy} />
 					{children}
 				</div>
 			</SheetContent>

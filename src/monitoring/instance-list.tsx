@@ -6,6 +6,7 @@ import { type ReactNode, useState } from "react";
 import { useClustered } from "@/cluster/api";
 import { locationColumn } from "@/cluster/location";
 import { useOnCreated } from "@/create/store";
+import { statusLabel, useT } from "@/i18n";
 import { Copy, Glyph, Hint } from "@/layout/controls";
 import { type Column, DataTable, Ring, SearchField } from "@/layout/data-table";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { usePreference } from "@/layout/preferences";
+import { useProjectScope } from "../../shared/state/src/index.ts";
 import {
 	changeInstanceState,
 	type Instance,
@@ -34,6 +36,7 @@ import {
 	Status,
 	statusTone,
 } from "./panels.tsx";
+import { ProjectActions } from "./project-actions.tsx";
 
 type Filter = "all" | "running" | "stopped";
 const filters: { key: Filter; label: string }[] = [
@@ -129,6 +132,7 @@ function Actions({
 	pending?: InstanceAction;
 	onAction(action: InstanceAction): void;
 }) {
+	const t = useT();
 	const actions = isRunning(instance)
 		? ([
 				["restart", "Restart", RestartIcon],
@@ -143,7 +147,10 @@ function Actions({
 						type="button"
 						className="icon-button pointer-coarse:size-11"
 						disabled={!!pending}
-						aria-label={`${label} ${instance.name}`}
+						aria-label={t("{label} {name}", {
+							label: t(label),
+							name: instance.name,
+						})}
 						onClick={() => onAction(action)}
 					>
 						<Icon className="size-4" />
@@ -167,7 +174,9 @@ const bulkActions = [
 ] as const;
 
 export function InstanceList({ type }: { type?: Instance["type"] }) {
+	const t = useT();
 	const { instances: loaded, history, error, refresh } = useMonitor();
+	const { scope } = useProjectScope();
 	const clustered = useClustered();
 	useOnCreated(refresh);
 	const [filter, setFilter] = usePreference<Filter>("instances.state", "all", [
@@ -216,7 +225,10 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 				} catch (cause) {
 					setFailures((current) => [
 						...current,
-						`${instance.name}: ${cause instanceof Error ? cause.message : String(cause)}`,
+						t("{name}: {value}", {
+							name: instance.name,
+							value: cause instanceof Error ? cause.message : String(cause),
+						}),
 					]);
 				}
 				setPending(({ [key]: _, ...rest }) => rest);
@@ -267,7 +279,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 				const working = pending[instanceKey(instance)];
 				return (
 					<Status status={instance.status} busy={!!working}>
-						{working && progress[working]}
+						{working && statusLabel(progress[working])}
 					</Status>
 				);
 			},
@@ -312,7 +324,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		},
 		{
 			key: "pool",
-			label: "Storage pool",
+			label: t("Storage pool"),
 			value: (instance) => pools(instance).join(" ") || undefined,
 			cell: (instance) => (
 				<DeviceLinks
@@ -327,7 +339,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 			label: "Processor",
 			value: (instance) => usageOf(instance)?.cpuLoad,
 			cell: (instance) => (
-				<Ring label="Processor" value={usageOf(instance)?.cpuLoad} />
+				<Ring label={t("Processor")} value={usageOf(instance)?.cpuLoad} />
 			),
 		},
 		{
@@ -335,9 +347,13 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 			label: "Memory",
 			value: (instance) => usageOf(instance)?.memoryLoad,
 			cell: (instance) => (
-				<Hint text={`Memory, ${formatBytes(usageOf(instance)?.memory)}`}>
+				<Hint
+					text={t("Memory, {memory}", {
+						memory: formatBytes(usageOf(instance)?.memory),
+					})}
+				>
 					<Ring
-						label="Memory"
+						label={t("Memory")}
 						color="var(--series-2)"
 						value={usageOf(instance)?.memoryLoad}
 					/>
@@ -366,7 +382,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 					{chosen.length ? (
 						<div className="flex items-center gap-1 text-sm">
 							<span className="mr-2 pl-3 tabular-nums">
-								{chosen.length} selected
+								{t("{count} selected", { count: chosen.length })}
 							</span>
 							{bulkActions.map(([action, label, Icon]) => (
 								<button
@@ -377,7 +393,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 									className="row inline-flex h-9 items-center gap-2 px-3 disabled:opacity-40"
 								>
 									<Icon className="size-4 text-primary" />
-									{label}
+									{t(label)}
 								</button>
 							))}
 							<button
@@ -385,12 +401,12 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 								onClick={() => setSelected(new Set())}
 								className="row h-9 px-3 text-muted-foreground"
 							>
-								Clear
+								{t("Clear")}
 							</button>
 						</div>
 					) : (
 						<fieldset className="flex gap-1">
-							<legend className="sr-only">Filter by state</legend>
+							<legend className="sr-only">{t("Filter by state")}</legend>
 							{filters.map(({ key, label }) => (
 								<button
 									key={key}
@@ -399,7 +415,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 									onClick={() => setFilter(key)}
 									className="row h-9 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground pointer-coarse:h-11"
 								>
-									{label}
+									{t(label)}
 									<span className="ml-1.5 text-(--faint) tabular-nums">
 										{instances?.filter((item) => matches(item, key)).length}
 									</span>
@@ -407,11 +423,16 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 							))}
 						</fieldset>
 					)}
-					<SearchField
-						label="Search instances"
-						value={search}
-						onChange={setSearch}
-					/>
+					<div className="flex items-center gap-2">
+						{!type && !scope.allProjects && scope.project && (
+							<ProjectActions project={scope.project} onDone={refresh} />
+						)}
+						<SearchField
+							label={t("Search instances")}
+							value={search}
+							onChange={setSearch}
+						/>
+					</div>
 				</div>
 				{(instances || !error) && (
 					<DataTable

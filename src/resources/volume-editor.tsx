@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { TargetSelect } from "@/cluster/location";
 import { VolumeBitmaps } from "@/cluster/low-level/bitmaps";
 import { path, useList } from "@/create/api";
+import { useT } from "@/i18n";
 import { formatDate, lastSegment } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import { Checkbox } from "@/layout/controls";
@@ -29,6 +31,7 @@ import {
 	Label,
 } from "./editing/ui.tsx";
 import { Rename } from "./rename.tsx";
+import { NbdAction, RebuildAction } from "./volume-connections.tsx";
 import { VolumeFiles } from "./volume-files.tsx";
 
 type Located = Volume & { location?: string };
@@ -59,6 +62,7 @@ const snapshotColumns: Column<Snapshot>[] = [
 ];
 
 function Snapshots({ url, volume }: { url: string; volume: string }) {
+	const t = useT();
 	const [base, query] = url.split("?");
 	const [open, setOpen] = useState<{
 		kind: "rename" | "restore";
@@ -70,7 +74,7 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 	return (
 		<>
 			<Collection<Snapshot>
-				label="Snapshots"
+				label={t("Snapshots")}
 				noun="Snapshot"
 				url={`${base}/snapshots?${query}`}
 				columns={snapshotColumns}
@@ -78,8 +82,12 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 				create={{
 					fields: (
 						<>
-							<Field label="Name">
-								<input name="name" placeholder="Automatic" className="input" />
+							<Field label={t("Name")}>
+								<input
+									name="name"
+									placeholder={t("Automatic")}
+									className="input"
+								/>
 							</Field>
 							<Expiry />
 						</>
@@ -98,7 +106,10 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 					).map(([kind, label, icon]) => (
 						<IconAction
 							key={kind}
-							label={`${label} ${short(snapshot)}`}
+							label={t("{label} {snapshot}", {
+								label: label,
+								snapshot: short(snapshot),
+							})}
 							icon={icon}
 							onClick={() => setOpen({ kind, snapshot, refresh })}
 						/>
@@ -122,8 +133,8 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 			/>
 			{open?.kind === "restore" && (
 				<InlineForm
-					title={`Restore ${short(open.snapshot)}?`}
-					submit="Restore"
+					title={t("Restore {snapshot}?", { snapshot: short(open.snapshot) })}
+					submit={t("Restore")}
 					danger
 					onClose={() => setOpen(undefined)}
 					onSubmit={async () => {
@@ -132,21 +143,21 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 					}}
 				>
 					<p className="text-muted-foreground">
-						Changes made to {volume} since this snapshot are lost.
+						{t("Changes made to")} {volume} {t("since this snapshot are lost.")}
 					</p>
 				</InlineForm>
 			)}
 			{open?.kind === "rename" && (
 				<InlineForm
-					title={`Rename ${short(open.snapshot)}`}
-					submit="Rename"
+					title={t("Rename {snapshot}", { snapshot: short(open.snapshot) })}
+					submit={t("Rename")}
 					onClose={() => setOpen(undefined)}
 					onSubmit={async (form) => {
 						await post(one(open.snapshot), { name: String(form.get("name")) });
 						open.refresh();
 					}}
 				>
-					<Field label="Name">
+					<Field label={t("Name")}>
 						<input
 							name="name"
 							required
@@ -172,14 +183,16 @@ function Transfer({
 	copy: boolean;
 	done(next: Pick<Volume, "name" | "pool" | "project">): void;
 }) {
+	const t = useT();
 	const [open, setOpen] = useState(false);
+	const [member, setMember] = useState("");
 	const pools = useList<{ name: string }>(
 		open ? path(["storage-pools"], { recursion: "1" }) : undefined,
 	).data;
 	const projects = useList<{ name: string }>(
 		open ? path(["projects"], { recursion: "1" }) : undefined,
 	).data;
-	const label = copy ? "Copy" : "Move";
+	const label = copy ? t("Copy") : t("Move");
 	const Icon = copy ? CopyIcon : MoveIcon;
 	return (
 		<>
@@ -189,13 +202,19 @@ function Transfer({
 			</button>
 			{open && pools && projects && (
 				<InlineForm
-					title={`${label} ${volume.name}`}
+					title={t("{label} {name}", { label: label, name: volume.name })}
 					submit={label}
 					onClose={() => setOpen(false)}
 					onSubmit={async (form) => {
 						const name = String(form.get("name")).trim();
 						const pool = String(form.get("pool"));
 						const project = String(form.get("project"));
+						const source =
+							volume.location && volume.location !== "none"
+								? volume.location
+								: undefined;
+						const migration =
+							!copy && !!source && member !== "" && member !== source;
 						if (copy)
 							await post(
 								path(["storage-pools", pool, "volumes", "custom"], { project }),
@@ -212,11 +231,34 @@ function Transfer({
 									},
 								},
 							);
-						else await post(url, { name, pool, project });
+						else
+							await post(
+								migration
+									? path(
+											[
+												"storage-pools",
+												volume.pool,
+												"volumes",
+												volume.type,
+												volume.name,
+											],
+											{ project: volume.project, target: member },
+										)
+									: url,
+								{
+									name,
+									pool,
+									...(project !== volume.project && { project }),
+									...(migration && {
+										migration: true,
+										source: { location: source },
+									}),
+								},
+							);
 						done({ name, pool, project });
 					}}
 				>
-					<Field label="Name">
+					<Field label={t("Name")}>
 						<input
 							name="name"
 							required
@@ -225,21 +267,22 @@ function Transfer({
 						/>
 					</Field>
 					<Choice
-						label="Pool"
+						label={t("Pool")}
 						name="pool"
 						defaultValue={volume.pool}
 						values={pools.map(({ name }) => name)}
 					/>
 					<Choice
-						label="Project"
+						label={t("Project")}
 						name="project"
 						defaultValue={volume.project}
 						values={projects.map(({ name }) => name)}
 					/>
+					{!copy && <TargetSelect value={member} onChange={setMember} />}
 					{copy && (
 						<Checkbox
 							name="snapshots"
-							label="Include snapshots"
+							label={t("Include snapshots")}
 							defaultChecked
 						/>
 					)}
@@ -258,6 +301,7 @@ export function VolumeEditor({
 	refresh(): void;
 	open(id: string): void;
 }) {
+	const t = useT();
 	const { name, pool, project, type, content_type: content, location } = volume;
 	const target = location && location !== "none" ? location : undefined;
 	const sub = (...parts: string[]) =>
@@ -289,8 +333,8 @@ export function VolumeEditor({
 					{formatBytes(usage.data.used)}
 					<span className="text-muted-foreground">
 						{usage.data.total
-							? ` of ${formatBytes(usage.data.total)} used`
-							: " used"}
+							? t(" of {total} used", { total: formatBytes(usage.data.total) })
+							: t(" used")}
 					</span>
 				</p>
 			)}
@@ -303,6 +347,8 @@ export function VolumeEditor({
 					/>
 					<Transfer volume={volume} url={url} copy={false} done={moved} />
 					<Transfer volume={volume} url={url} copy done={moved} />
+					<RebuildAction url={sub("rebuild")} name={name} onDone={refresh} />
+					{content === "block" && <NbdAction url={sub("nbd")} name={name} />}
 				</div>
 			)}
 			<Tabs
@@ -320,10 +366,10 @@ export function VolumeEditor({
 								{(draft, change) =>
 									!iso && (
 										<label className="block">
-											<Label>Size</Label>
+											<Label>{t("Size")}</Label>
 											<input
 												className="input"
-												placeholder="Unlimited, or such as 10GiB"
+												placeholder={t("Unlimited, or such as 10GiB")}
 												defaultValue={draft.config?.size ?? ""}
 												onChange={(e) => {
 													const { size: _, ...rest } = draft.config ?? {};
@@ -353,7 +399,13 @@ export function VolumeEditor({
 					custom &&
 						content === "filesystem" && {
 							label: "Files",
-							content: <VolumeFiles base={sub("files")} />,
+							content: (
+								<VolumeFiles
+									base={sub("files")}
+									sftp={sub("sftp")}
+									name={name}
+								/>
+							),
 						},
 					content === "block" && {
 						label: "Bitmaps",

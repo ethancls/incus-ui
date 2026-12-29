@@ -3,6 +3,7 @@
 
 import { Link } from "@tanstack/react-router";
 import { useCallback } from "react";
+import { useT } from "@/i18n";
 import { PageHeader } from "@/layout/page-header";
 import { RefreshButton } from "@/monitoring/panels";
 import { useResource } from "@/resources/use-resource";
@@ -22,6 +23,7 @@ export const activityTabs = [
 export type ActivityTab = (typeof activityTabs)[number];
 
 export function Activity({ tab }: { tab: ActivityTab }) {
+	const t = useT();
 	const { operations, refresh: refreshOperations } = useActivity();
 	const warnings = useResource(
 		useCallback((_: unknown, signal: AbortSignal) => readWarnings(signal), []),
@@ -32,7 +34,7 @@ export function Activity({ tab }: { tab: ActivityTab }) {
 	};
 	return (
 		<>
-			<PageHeader title="Activity">
+			<PageHeader title={t("Activity")}>
 				<RefreshButton
 					onRefresh={() => {
 						void refreshOperations();
@@ -41,7 +43,7 @@ export function Activity({ tab }: { tab: ActivityTab }) {
 				/>
 			</PageHeader>
 			<div className="space-y-4">
-				<nav aria-label="Activity" className="tabs">
+				<nav aria-label={t("Activity")} className="tabs">
 					{activityTabs.map((name) => (
 						<Link
 							key={name}
@@ -52,7 +54,7 @@ export function Activity({ tab }: { tab: ActivityTab }) {
 							className={`tab capitalize ${tab === name ? "active" : ""}`}
 							activeProps={{}}
 						>
-							{name}
+							{t(name)}
 							{!!counts[name] && (
 								<span className="ml-1.5 text-(--faint) tabular-nums">
 									{counts[name]}

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from "react";
+import { useT } from "@/i18n";
 import { Copy } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { ActivityIcon, FreezeIcon, StartIcon } from "@/layout/icons";
@@ -36,6 +37,7 @@ const levelColor: Record<string, string> = {
 };
 
 export function Events() {
+	const t = useT();
 	const { events, connected } = useActivity();
 	const logs = useLogs();
 	const { scope } = useProjectScope();
@@ -84,7 +86,7 @@ export function Events() {
 				<button
 					type="button"
 					className="row -mx-2 h-8 px-2 tabular-nums"
-					aria-label={`Details of ${event.message}`}
+					aria-label={t("Details of {message}", { message: event.message })}
 					onClick={() => setOpen(event)}
 				>
 					{formatTime(event.time)}
@@ -115,17 +117,21 @@ export function Events() {
 					<EntityLink path={event.source.split(" ")[0] as string} />
 				) : (
 					<span className="block max-w-sm truncate text-muted-foreground">
-						{event.source || "None"}
+						{event.source || t("None")}
 					</span>
 				),
 		},
-		{ key: "by", label: "By", cell: (event) => who(event) ?? "None" },
+		{
+			key: "by",
+			label: "By",
+			cell: (event) => who(event) ?? t("None"),
+		},
 		...(scope.allProjects
 			? [
 					{
 						key: "project",
 						label: "Project",
-						cell: ({ project }: LiveEvent) => project ?? "None",
+						cell: ({ project }: LiveEvent) => project ?? t("None"),
 					},
 				]
 			: []),
@@ -135,7 +141,7 @@ export function Events() {
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<fieldset className="flex flex-wrap gap-1">
-					<legend className="sr-only">Filter by type</legend>
+					<legend className="sr-only">{t("Filter by type")}</legend>
 					{types.map(({ key, label }) => (
 						<button
 							key={label}
@@ -144,7 +150,7 @@ export function Events() {
 							onClick={() => setType(key)}
 							className={toggle}
 						>
-							{label}
+							{t(label)}
 						</button>
 					))}
 				</fieldset>
@@ -155,7 +161,7 @@ export function Events() {
 						onClick={() => setDebug(!debug)}
 						className={toggle}
 					>
-						Debug
+						{t("Debug")}
 					</button>
 					<button
 						type="button"
@@ -164,17 +170,17 @@ export function Events() {
 						className={`${toggle} inline-flex items-center gap-2`}
 					>
 						<PauseIcon className="size-4 text-primary" />
-						{frozen ? "Resume" : "Pause"}
+						{frozen ? t("Resume") : t("Pause")}
 					</button>
 					<SearchField
-						label="Search events"
+						label={t("Search events")}
 						value={search}
 						onChange={setSearch}
 					/>
 				</div>
 			</div>
 			<DataTable
-				label="Events"
+				label={t("Events")}
 				rows={rows}
 				columns={columns}
 				rowKey={(event) => `${event.type === "logging"}:${event.id}`}
@@ -182,10 +188,10 @@ export function Events() {
 				empty={
 					<Empty icon={ActivityIcon}>
 						{!connected
-							? "Connecting"
+							? t("Connecting")
 							: term || type
-								? "Nothing matches"
-								: "Waiting for events"}
+								? t("Nothing matches")
+								: t("Waiting for events")}
 					</Empty>
 				}
 			/>

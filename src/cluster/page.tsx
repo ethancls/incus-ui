@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { formatDate } from "@/instance/api";
 import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
@@ -19,6 +20,7 @@ import { formatBytes } from "@/monitoring/format";
 import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import { AddMember } from "./add-member.tsx";
 import {
+	type ClusterConfiguration,
 	type MemberUsage,
 	readClustering,
 	readGroups,
@@ -51,11 +53,12 @@ const memory = ({ memory }: MemberUsage) =>
 	memory?.total ? (memory.used / memory.total) * 100 : undefined;
 
 export function ClusterPage() {
+	const t = useT();
 	const clustering = useLoad("clustering", readClustering);
 	if (clustering.error)
 		return (
 			<>
-				<PageHeader title="Cluster">
+				<PageHeader title={t("Cluster")}>
 					<RefreshButton onRefresh={clustering.refresh} />
 				</PageHeader>
 				<LoadError
@@ -68,14 +71,14 @@ export function ClusterPage() {
 	if (!clustering.data)
 		return (
 			<>
-				<PageHeader title="Cluster" />
+				<PageHeader title={t("Cluster")} />
 				<Lines />
 			</>
 		);
 	if (!clustering.data.clustered)
 		return (
 			<>
-				<PageHeader title="Cluster">
+				<PageHeader title={t("Cluster")}>
 					<RefreshButton onRefresh={clustering.refresh} />
 				</PageHeader>
 				<div className="grid min-h-[calc(100svh-6.5rem)] place-items-center">
@@ -86,10 +89,11 @@ export function ClusterPage() {
 				</div>
 			</>
 		);
-	return <ClusteredPage />;
+	return <ClusteredPage config={clustering.data.cluster} />;
 }
 
-function ClusteredPage() {
+function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
+	const t = useT();
 	const members = useLoad("members", readUsage, 10000);
 	const groups = useLoad("groups", readGroups, 30000);
 	const invitations = useLoad("invitations", readInvitations, 10000);
@@ -169,7 +173,7 @@ function ClusteredPage() {
 			value: (member) => member.loadAverage,
 			cell: (member) => (
 				<span className="flex items-center gap-2 tabular-nums">
-					<Ring label="Load" value={cpu(member)} />
+					<Ring label={t("Load")} value={cpu(member)} />
 					{member.loadAverage !== undefined && (
 						<span className="text-muted-foreground">
 							{member.loadAverage.toFixed(2)}
@@ -184,7 +188,11 @@ function ClusteredPage() {
 			value: memory,
 			cell: (member) => (
 				<span className="flex items-center gap-2 tabular-nums">
-					<Ring label="Memory" color="var(--series-2)" value={memory(member)} />
+					<Ring
+						label={t("Memory")}
+						color="var(--series-2)"
+						value={memory(member)}
+					/>
 					{member.memory && (
 						<span className="text-muted-foreground">
 							{formatBytes(member.memory.used)}
@@ -197,9 +205,9 @@ function ClusteredPage() {
 
 	return (
 		<>
-			<PageHeader title="Cluster">
+			<PageHeader title={t("Cluster")}>
 				<IconAction
-					label="Replace certificate"
+					label={t("Replace certificate")}
 					icon={CertificateIcon}
 					onClick={() => setCertificate(true)}
 				/>
@@ -210,7 +218,55 @@ function ClusteredPage() {
 					<LoadError message={error} stale={!!members.data} onRetry={refresh} />
 				)}
 				{failure && <Failure>{failure}</Failure>}
-				<nav aria-label="Cluster" className="tabs">
+				{config && (
+					<section>
+						<h2 className="mb-1 px-3 text-sm font-medium">
+							{t("Configuration")}
+						</h2>
+						<dl className="grid gap-x-6 gap-y-3 px-3 text-sm sm:grid-cols-3">
+							<div className="min-w-0">
+								<dt className="text-[13px] text-muted-foreground">
+									{t("Server")}
+								</dt>
+								<dd className="mt-1 break-words">
+									{config.server_name || t("None")}
+								</dd>
+							</div>
+							<div className="min-w-0">
+								<dt className="text-[13px] text-muted-foreground">
+									{t("Enabled")}
+								</dt>
+								<dd className="mt-1">{config.enabled ? t("Yes") : t("No")}</dd>
+							</div>
+							<div className="min-w-0">
+								<dt className="text-[13px] text-muted-foreground">
+									{t("Member configuration")}
+								</dt>
+								<dd className="mt-1 break-words">
+									{config.member_config?.length ? (
+										<ul className="space-y-1">
+											{config.member_config.map((entry) => (
+												<li key={`${entry.entity}/${entry.name}/${entry.key}`}>
+													{entry.entity} {entry.name}: {entry.key}
+													{entry.value &&
+														t(" = {value}", { value: entry.value })}
+													{entry.description && (
+														<span className="block text-muted-foreground">
+															{entry.description}
+														</span>
+													)}
+												</li>
+											))}
+										</ul>
+									) : (
+										t("None")
+									)}
+								</dd>
+							</div>
+						</dl>
+					</section>
+				)}
+				<nav aria-label={t("Cluster")} className="tabs">
 					{(["members", "groups"] as const).map((key) => (
 						<button
 							key={key}
@@ -219,14 +275,14 @@ function ClusteredPage() {
 							className={`tab capitalize ${tab === key ? "active" : ""}`}
 							onClick={() => setTab(key)}
 						>
-							{key}
+							{t(key)}
 						</button>
 					))}
 				</nav>
 				{tab === "members" ? (
 					<>
 						<DataTable
-							label="Cluster members"
+							label={t("Cluster members")}
 							loading={!members.data && !members.error}
 							rows={members.data ?? []}
 							columns={columns}
@@ -239,7 +295,10 @@ function ClusteredPage() {
 								return (
 									<div className="flex justify-end">
 										<IconAction
-											label={`${evacuated ? "Restore" : "Evacuate"} ${name}`}
+											label={t("{value} {name}", {
+												value: t(evacuated ? "Restore" : "Evacuate"),
+												name: name,
+											})}
 											icon={evacuated ? RestoreIcon : EvacuateIcon}
 											onClick={() =>
 												setOpen({
@@ -249,7 +308,7 @@ function ClusteredPage() {
 											}
 										/>
 										<IconAction
-											label={`Remove ${name}`}
+											label={t("Remove {name}", { name: name })}
 											icon={DeleteIcon}
 											danger
 											onClick={() => setOpen({ kind: "remove", member })}
@@ -258,11 +317,13 @@ function ClusteredPage() {
 								);
 							}}
 						/>
-						<AddButton onClick={() => setAdding(true)}>Add member</AddButton>
+						<AddButton onClick={() => setAdding(true)}>
+							{t("Add member")}
+						</AddButton>
 						{!!invitations.data?.length && (
 							<section>
 								<h2 className="mb-1 px-3 text-sm font-medium">
-									Pending invitations
+									{t("Pending invitations")}
 								</h2>
 								<ul className="striped text-sm">
 									{invitations.data.map((item) => (
@@ -272,10 +333,15 @@ function ClusteredPage() {
 										>
 											<span className="min-w-0 truncate">{item.name}</span>
 											<span className="ml-auto text-muted-foreground">
-												{item.expires && `Expires ${formatDate(item.expires)}`}
+												{item.expires &&
+													t("Expires {expires}", {
+														expires: formatDate(item.expires),
+													})}
 											</span>
 											<RemoveButton
-												label={`Revoke the invitation of ${item.name}`}
+												label={t("Revoke the invitation of {name}", {
+													name: item.name,
+												})}
 												onClick={() => {
 													setFailure(undefined);
 													revokeInvitation(item.id).then(
@@ -297,7 +363,7 @@ function ClusteredPage() {
 							loading={!groups.data && !groups.error}
 							onOpen={setGroup}
 						/>
-						<AddButton onClick={() => setGroup({})}>Add group</AddButton>
+						<AddButton onClick={() => setGroup({})}>{t("Add group")}</AddButton>
 					</>
 				)}
 			</div>

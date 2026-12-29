@@ -1,3 +1,4 @@
+import { translate } from "@/i18n";
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
@@ -37,7 +38,12 @@ function readIndex() {
 	index ??= fetch(`${IMAGE_SERVER}/streams/v1/images.json`)
 		.then(async (response) => {
 			if (!response.ok)
-				throw new Error(`${IMAGE_SERVER} answered ${response.status}.`);
+				throw new Error(
+					translate("{IMAGE_SERVER} answered {status}.", {
+						IMAGE_SERVER: IMAGE_SERVER,
+						status: response.status,
+					}),
+				);
 			return (await response.json()).products as Record<string, Product>;
 		})
 		.catch((cause) => {

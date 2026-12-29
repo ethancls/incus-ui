@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { Dialog, Info } from "@/layout/controls";
+import { statusLabel, translate, useT } from "@/i18n";
+import { Dialog, Drawer, Info } from "@/layout/controls";
 import { ActivityIcon } from "@/layout/icons";
 import { formatBytes } from "@/monitoring/format";
 import { Empty, LoadError, Status } from "@/monitoring/panels";
@@ -11,7 +12,9 @@ import {
 	enableHistory,
 	HISTORY_NAME,
 	type HistoryStatus,
+	MetricsForbidden,
 	readHistoryStatus,
+	readMetrics,
 	startHistory,
 } from "./history-api.ts";
 import { EntityLink, formatTime } from "./parts.tsx";
@@ -45,10 +48,33 @@ async function act(
 }
 
 export function History() {
+	const t = useT();
 	const [status, setStatus] = useState<HistoryStatus>();
 	const [loadError, setLoadError] = useState<string>();
 	const { working, failure } = useSyncExternalStore(subscribe, () => job);
 	const [confirming, setConfirming] = useState(false);
+	const [metrics, setMetrics] = useState<string>();
+	const [metricsOpen, setMetricsOpen] = useState(false);
+	const [metricsBusy, setMetricsBusy] = useState(false);
+	const [metricsError, setMetricsError] = useState<string>();
+	const [metricsForbidden, setMetricsForbidden] = useState(false);
+	const loadMetrics = () => {
+		setMetricsBusy(true);
+		setMetricsError(undefined);
+		setMetricsForbidden(false);
+		readMetrics().then(
+			(text) => {
+				setMetrics(text);
+				setMetricsOpen(true);
+				setMetricsBusy(false);
+			},
+			(cause) => {
+				if (cause instanceof MetricsForbidden) setMetricsForbidden(true);
+				else setMetricsError(message(cause));
+				setMetricsBusy(false);
+			},
+		);
+	};
 	const read = useCallback(
 		() =>
 			readHistoryStatus().then(
@@ -80,36 +106,38 @@ export function History() {
 				<>
 					<dl className="grid grid-cols-[6rem_1fr] gap-y-3">
 						<dt className="flex items-center gap-1 text-muted-foreground">
-							History
+							{t("History")}
 							<Info about="history" page="metrics/">
-								Runs Prometheus in a container on this server to keep processor,
-								memory and network usage.
+								{t(
+									"Runs Prometheus in a container on this server to keep processor, memory and network usage.",
+								)}
 							</Info>
 						</dt>
 						<dd aria-live="polite" className="flex items-center gap-2">
 							<Status status={status.state ?? ""} busy={!!working}>
-								{working ??
-									(!status.enabled
-										? "Off"
+								{working
+									? translate(working)
+									: !status.enabled
+										? t("Off")
 										: status.state === "Running"
-											? "On"
-											: status.state)}
+											? t("On")
+											: statusLabel(status.state ?? "")}
 							</Status>
 						</dd>
 						{status.enabled && !working && (
 							<>
-								<dt className="text-muted-foreground">Container</dt>
+								<dt className="text-muted-foreground">{t("Container")}</dt>
 								<dd>
 									<EntityLink path={`/1.0/instances/${HISTORY_NAME}`} />
 								</dd>
-								<dt className="text-muted-foreground">Memory</dt>
+								<dt className="text-muted-foreground">{t("Memory")}</dt>
 								<dd className="tabular-nums">{formatBytes(status.memory)}</dd>
-								<dt className="text-muted-foreground">Last sample</dt>
+								<dt className="text-muted-foreground">{t("Last sample")}</dt>
 								<dd className="tabular-nums">
-									{status.sampled ? formatTime(status.sampled) : "None"}
+									{status.sampled ? formatTime(status.sampled) : t("None")}
 								</dd>
-								<dt className="text-muted-foreground">Kept</dt>
-								<dd>7 days</dd>
+								<dt className="text-muted-foreground">{t("Kept")}</dt>
+								<dd>{t("7 days")}</dd>
 							</>
 						)}
 					</dl>
@@ -121,7 +149,7 @@ export function History() {
 								disabled={!!working || !!status.blocked}
 								onClick={() => void act("Preparing", enableHistory)}
 							>
-								Enable history
+								{t("Enable history")}
 							</button>
 						) : (
 							<>
@@ -132,7 +160,7 @@ export function History() {
 										disabled={!!working}
 										onClick={() => void act("Starting", startHistory)}
 									>
-										Start
+										{t("Start")}
 									</button>
 								)}
 								<button
@@ -141,7 +169,7 @@ export function History() {
 									disabled={!!working}
 									onClick={() => setConfirming(true)}
 								>
-									Turn off
+									{t("Turn off")}
 								</button>
 							</>
 						)}
@@ -151,10 +179,52 @@ export function History() {
 					)}
 				</>
 			)}
-			{!status && !loadError && <Empty icon={ActivityIcon}>Reading</Empty>}
+			{!status && !loadError && (
+				<Empty icon={ActivityIcon}>{t("Reading")}</Empty>
+			)}
+			<section className="space-y-2 border-t pt-4">
+				<h3 className="text-[13px] text-muted-foreground">{t("Metrics")}</h3>
+				<p className="text-muted-foreground">
+					{t(
+						"Incus exposes Prometheus metrics at /1.0/metrics for certificates of type metrics.",
+					)}
+				</p>
+				{metricsForbidden && (
+					<p className="text-muted-foreground">
+						{t(
+							"This session's certificate is not a metrics certificate. Create one under Access to read the metrics.",
+						)}
+					</p>
+				)}
+				{metricsError && (
+					<p role="alert" className="break-words text-destructive">
+						{metricsError}
+					</p>
+				)}
+				<button
+					type="button"
+					className="control"
+					disabled={metricsBusy}
+					onClick={loadMetrics}
+				>
+					<span className={metricsBusy ? "animate-pulse" : ""}>
+						{metricsBusy ? t("Reading") : t("Read metrics")}
+					</span>
+				</button>
+			</section>
+			<Drawer
+				title={t("Metrics")}
+				side="bottom"
+				open={metricsOpen}
+				onClose={() => setMetricsOpen(false)}
+			>
+				<pre className="log max-h-[60vh] overflow-auto text-xs">
+					{metrics ?? ""}
+				</pre>
+			</Drawer>
 			{confirming && (
 				<Dialog
-					title="Turn off history?"
+					title={t("Turn off history?")}
 					onClose={() => setConfirming(false)}
 					footer={
 						<>
@@ -163,7 +233,7 @@ export function History() {
 								className="control"
 								onClick={() => setConfirming(false)}
 							>
-								Cancel
+								{t("Cancel")}
 							</button>
 							<button
 								type="button"
@@ -173,13 +243,13 @@ export function History() {
 									void act("Removing", disableHistory);
 								}}
 							>
-								Turn off
+								{t("Turn off")}
 							</button>
 						</>
 					}
 				>
 					<p className="text-sm text-muted-foreground">
-						The collected history is deleted.
+						{t("The collected history is deleted.")}
 					</p>
 				</Dialog>
 			)}

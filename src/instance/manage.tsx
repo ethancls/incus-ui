@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { TargetSelect } from "@/cluster/location";
+import { useT } from "@/i18n";
 import { Checkbox, Select, type SelectOption } from "@/layout/controls";
 import {
 	type InstanceDetail,
@@ -68,6 +69,7 @@ export function ManageDialog({
 	onMoved(target: InstanceId): void;
 	onDeleted(): void;
 }) {
+	const t = useT();
 	const { name, project } = instance;
 	const choices = useLoad(`${kind}:${project}`, async (signal) => {
 		if (kind === "copy" || kind === "move") {
@@ -104,7 +106,7 @@ export function ManageDialog({
 		choices.data?.projects ?? [{ name: project }]
 	).map(({ name: item }) => ({ value: item, label: item }));
 	const poolOptions: SelectOption[] = [
-		{ value: "", label: "Same pool" },
+		{ value: "", label: t("Same pool") },
 		...(choices.data?.pools ?? []).map(({ name: item }) => ({
 			value: item,
 			label: item,
@@ -118,13 +120,14 @@ export function ManageDialog({
 				image.properties?.description ||
 				image.fingerprint.slice(0, 12),
 		})),
-		{ value: "", label: "Empty disk" },
+		{ value: "", label: t("Empty disk") },
 	];
 	const selectedImage = imageOptions.some(
 		(option) => option.value === fingerprint,
 	)
 		? fingerprint
 		: (imageOptions[0]?.value ?? "");
+	const firstImage = choices.data?.images[0]?.fingerprint ?? "";
 	const failure = choices.error && (
 		<p role="alert" className="text-destructive">
 			{choices.error}
@@ -134,9 +137,10 @@ export function ManageDialog({
 	if (kind === "rename")
 		return (
 			<DrawerForm
-				title={`Rename ${name}`}
-				submit="Rename"
+				title={t("Rename {name}", { name: name })}
+				submit={t("Rename")}
 				dirty={nextName.trim() !== "" && nextName.trim() !== name}
+				changed={nextName !== name}
 				onClose={onClose}
 				onSubmit={async () => {
 					const next = nextName.trim();
@@ -144,7 +148,7 @@ export function ManageDialog({
 					onMoved({ project, name: next });
 				}}
 			>
-				<Field label="Name">
+				<Field label={t("Name")}>
 					<input
 						className="input"
 						value={nextName}
@@ -157,9 +161,15 @@ export function ManageDialog({
 	if (kind === "copy")
 		return (
 			<DrawerForm
-				title={`Copy ${name}`}
-				submit="Copy"
+				title={t("Copy {name}", { name: name })}
+				submit={t("Copy")}
 				dirty={nextName.trim() !== ""}
+				changed={
+					nextName !== name ||
+					targetProject !== project ||
+					targetPool !== "" ||
+					!snapshots
+				}
 				onClose={onClose}
 				onSubmit={async () => {
 					const next = nextName.trim();
@@ -196,7 +206,7 @@ export function ManageDialog({
 					onMoved({ project: targetProject, name: next });
 				}}
 			>
-				<Field label="Name">
+				<Field label={t("Name")}>
 					<input
 						className="input"
 						value={nextName}
@@ -204,19 +214,19 @@ export function ManageDialog({
 					/>
 				</Field>
 				<SelectField
-					label="Project"
+					label={t("Project")}
 					options={projectOptions}
 					value={targetProject}
 					onChange={setTargetProject}
 				/>
 				<SelectField
-					label="Storage pool"
+					label={t("Storage pool")}
 					options={poolOptions}
 					value={targetPool}
 					onChange={setTargetPool}
 				/>
 				<Checkbox
-					label="Include snapshots"
+					label={t("Include snapshots")}
 					checked={snapshots}
 					onChange={setSnapshots}
 				/>
@@ -227,13 +237,14 @@ export function ManageDialog({
 	if (kind === "move")
 		return (
 			<DrawerForm
-				title={`Move ${name}`}
-				submit="Move"
+				title={t("Move {name}", { name: name })}
+				submit={t("Move")}
 				dirty={targetProject !== project || !!targetPool || !!member}
+				changed={targetProject !== project || !!targetPool || !!member}
 				onClose={onClose}
 				onSubmit={async () => {
 					if (targetProject === project && !targetPool && !member)
-						throw new Error("Choose another destination.");
+						throw new Error(t("Choose another destination."));
 					await run(
 						instancePath(
 							instance,
@@ -252,13 +263,13 @@ export function ManageDialog({
 				}}
 			>
 				<SelectField
-					label="Project"
+					label={t("Project")}
 					options={projectOptions}
 					value={targetProject}
 					onChange={setTargetProject}
 				/>
 				<SelectField
-					label="Storage pool"
+					label={t("Storage pool")}
 					options={poolOptions}
 					value={targetPool}
 					onChange={setTargetPool}
@@ -271,10 +282,11 @@ export function ManageDialog({
 	if (kind === "rebuild")
 		return (
 			<DrawerForm
-				title={`Rebuild ${name}`}
-				submit="Rebuild"
+				title={t("Rebuild {name}", { name: name })}
+				submit={t("Rebuild")}
 				danger
 				dirty={!!choices.data && selectedImage !== ""}
+				changed={!!choices.data && selectedImage !== firstImage}
 				onClose={onClose}
 				onSubmit={async () => {
 					await run(
@@ -289,13 +301,13 @@ export function ManageDialog({
 				}}
 			>
 				<SelectField
-					label="Image"
+					label={t("Image")}
 					options={imageOptions}
 					value={selectedImage}
 					onChange={setFingerprint}
 				/>
 				<p className="text-muted-foreground">
-					The root disk is erased. This cannot be undone.
+					{t("The root disk is erased. This cannot be undone.")}
 				</p>
 				{failure}
 			</DrawerForm>
@@ -304,8 +316,8 @@ export function ManageDialog({
 	if (kind === "delete")
 		return (
 			<Dialog
-				title={`Delete ${name}?`}
-				submit="Delete"
+				title={t("Delete {name}?", { name: name })}
+				submit={t("Delete")}
 				danger
 				onClose={onClose}
 				onSubmit={async () => {
@@ -314,7 +326,7 @@ export function ManageDialog({
 				}}
 			>
 				<p className="text-muted-foreground">
-					Its disk and snapshots go with it. This cannot be undone.
+					{t("Its disk and snapshots go with it. This cannot be undone.")}
 				</p>
 			</Dialog>
 		);

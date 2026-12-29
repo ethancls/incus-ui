@@ -3,18 +3,21 @@
 
 import { useState } from "react";
 import { path } from "@/create/api";
+import { useT } from "@/i18n";
 import { useLoad } from "@/instance/use-load";
 import { Checkbox } from "@/layout/controls";
 import {
+	CopyIcon,
 	DeleteIcon,
 	DownloadIcon,
 	RefreshIcon,
 	RenameIcon,
+	UploadIcon,
 } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import type { Image } from "./api.ts";
-import { destroy, post, put, readTagged } from "./editing/api.ts";
+import { destroy, patch, post, put, readTagged } from "./editing/api.ts";
 import { Definition } from "./editing/definition.tsx";
 import {
 	ActionButton,
@@ -30,6 +33,7 @@ import {
 	InlineForm,
 	Lines,
 } from "./editing/ui.tsx";
+import { ImageSecretDrawer, PushImageDrawer } from "./image-transfer.tsx";
 
 interface Definable {
 	auto_update: boolean;
@@ -45,6 +49,7 @@ interface Alias {
 }
 
 function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
+	const t = useT();
 	const url = path(["images", image.fingerprint], { project: image.project });
 	const one = (name: string) =>
 		path(["images", "aliases", name], { project: image.project });
@@ -65,9 +70,11 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 		<div className="space-y-3">
 			{!data.length && (
 				<Empty
-					action={<AddButton onClick={() => setOpen({})}>Alias</AddButton>}
+					action={
+						<AddButton onClick={() => setOpen({})}>{t("Alias")}</AddButton>
+					}
 				>
-					No aliases yet
+					{t("No aliases yet")}
 				</Empty>
 			)}
 			<ul className="striped">
@@ -85,12 +92,12 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 							)}
 						</span>
 						<IconAction
-							label={`Edit ${alias.name}`}
+							label={t("Edit {name}", { name: alias.name })}
 							icon={RenameIcon}
 							onClick={() => setOpen({ alias })}
 						/>
 						<IconAction
-							label={`Delete ${alias.name}`}
+							label={t("Delete {name}", { name: alias.name })}
 							icon={DeleteIcon}
 							danger
 							onClick={() => setOpen({ alias, remove: true })}
@@ -99,12 +106,12 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 				))}
 			</ul>
 			{!!data.length && (
-				<AddButton onClick={() => setOpen({})}>Alias</AddButton>
+				<AddButton onClick={() => setOpen({})}>{t("Alias")}</AddButton>
 			)}
 			{open?.remove && open.alias && (
 				<InlineForm
-					title={`Delete ${open.alias.name}?`}
-					submit="Delete"
+					title={t("Delete {name}?", { name: open.alias.name })}
+					submit={t("Delete")}
 					danger
 					onClose={() => setOpen(undefined)}
 					onSubmit={async () => {
@@ -115,7 +122,11 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 			)}
 			{open && !open.remove && (
 				<InlineForm
-					title={open.alias ? `Edit ${open.alias.name}` : "New alias"}
+					title={
+						open.alias
+							? t("Edit {name}", { name: open.alias.name })
+							: "New alias"
+					}
 					submit={open.alias ? "Save" : "Create"}
 					onClose={() => setOpen(undefined)}
 					onSubmit={async (form) => {
@@ -142,7 +153,7 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 						changed();
 					}}
 				>
-					<Field label="Name">
+					<Field label={t("Name")}>
 						<input
 							name="name"
 							required
@@ -150,7 +161,7 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 							className="input"
 						/>
 					</Field>
-					<Field label="Description">
+					<Field label={t("Description")}>
 						<input
 							name="description"
 							defaultValue={open.alias?.description}
@@ -170,7 +181,9 @@ export function ImageEditor({
 	image: Image;
 	refresh(): void;
 }) {
+	const t = useT();
 	const [turn, setTurn] = useState(0);
+	const [drawer, setDrawer] = useState<"push" | "secret">();
 	const url = path(["images", image.fingerprint], { project: image.project });
 	return (
 		<div className="space-y-5">
@@ -183,7 +196,7 @@ export function ImageEditor({
 					download
 				>
 					<DownloadIcon className="size-4 text-primary" />
-					Export
+					{t("Export")}
 				</a>
 				<ActionButton
 					icon={RefreshIcon}
@@ -197,7 +210,32 @@ export function ImageEditor({
 						refresh();
 					}}
 				>
-					Refresh from source
+					{t("Refresh from source")}
+				</ActionButton>
+				<button
+					type="button"
+					className="control"
+					onClick={() => setDrawer("push")}
+				>
+					<UploadIcon className="size-4 text-primary" />
+					{t("Push to server")}
+				</button>
+				<button
+					type="button"
+					className="control"
+					onClick={() => setDrawer("secret")}
+				>
+					<CopyIcon className="size-4 text-primary" />
+					{t("Share secret")}
+				</button>
+				<ActionButton
+					run={async () => {
+						await patch(url, { public: !image.public });
+						setTurn(turn + 1);
+						refresh();
+					}}
+				>
+					{image.public ? t("Make private") : t("Make public")}
 				</ActionButton>
 			</div>
 			<Tabs
@@ -229,7 +267,7 @@ export function ImageEditor({
 										).map(([key, label]) => (
 											<div key={key}>
 												<Checkbox
-													label={label}
+													label={t(label)}
 													checked={draft[key]}
 													onChange={(next) => change({ [key]: next })}
 												/>
@@ -240,7 +278,7 @@ export function ImageEditor({
 											onChange={(expires_at) => change({ expires_at })}
 										/>
 										<ConfigEditor
-											label="Properties"
+											label={t("Properties")}
 											value={draft.properties}
 											hidden={() => false}
 											onChange={(properties) => change({ properties })}
@@ -256,6 +294,12 @@ export function ImageEditor({
 					},
 				]}
 			/>
+			{drawer === "push" && (
+				<PushImageDrawer image={image} onClose={() => setDrawer(undefined)} />
+			)}
+			{drawer === "secret" && (
+				<ImageSecretDrawer image={image} onClose={() => setDrawer(undefined)} />
+			)}
 		</div>
 	);
 }

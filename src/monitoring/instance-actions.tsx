@@ -3,6 +3,7 @@
 
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { LogsView } from "@/instance/logs";
 import { TerminalView } from "@/instance/terminal";
 import { ActionMenu, Drawer } from "@/layout/controls";
@@ -29,6 +30,7 @@ export const progress: Record<InstanceAction, string> = {
 
 /** Starts, stops and restarts instances, and remembers what is under way. */
 export function useInstanceActions(refresh: () => void) {
+	const t = useT();
 	const [pending, setPending] = useState<
 		Record<string, InstanceAction | undefined>
 	>({});
@@ -42,7 +44,10 @@ export function useInstanceActions(refresh: () => void) {
 		} catch (cause) {
 			setFailures((current) => [
 				...current,
-				`${instance.name}: ${cause instanceof Error ? cause.message : String(cause)}`,
+				t("{name}: {value}", {
+					name: instance.name,
+					value: cause instanceof Error ? cause.message : String(cause),
+				}),
 			]);
 		}
 		setPending(({ [key]: _, ...rest }) => rest);
@@ -60,6 +65,7 @@ export function QuickActions({
 	pending?: InstanceAction;
 	onAction(action: InstanceAction): void;
 }) {
+	const t = useT();
 	const { project, name } = instance;
 	const params = { project, name };
 	const running = isRunning(instance);
@@ -71,7 +77,7 @@ export function QuickActions({
 	return (
 		<>
 			<ActionMenu
-				label={`Actions for ${name}`}
+				label={t("Actions for {name}", { name: name })}
 				entries={[
 					...(running
 						? [
@@ -122,13 +128,17 @@ export function QuickActions({
 				]}
 			/>
 			<Drawer
-				title={open === "terminal" ? `Terminal, ${name}` : `Logs, ${name}`}
+				title={
+					open === "terminal"
+						? t("Terminal, {name}", { name: name })
+						: t("Logs, {name}", { name: name })
+				}
 				open={!!open}
 				side="bottom"
 				actions={
 					open && (
 						<Link to={full} params={params} className="control">
-							Full page
+							{t("Full page")}
 						</Link>
 					)
 				}

@@ -1,37 +1,39 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { setLocale, useLocale, useT } from "@/i18n";
+import { Segmented } from "./controls";
 import { MoonIcon, SunIcon, SystemIcon } from "./icons";
-import { setTheme, type ThemeChoice, useTheme } from "./theme";
-
-const choices: { value: ThemeChoice; label: string; icon: typeof SunIcon }[] = [
-	{ value: "light", label: "Light", icon: SunIcon },
-	{ value: "dark", label: "Dark", icon: MoonIcon },
-	{ value: "system", label: "System", icon: SystemIcon },
-];
+import { setTheme, useTheme } from "./theme";
 
 export function ThemeSwitch() {
+	const t = useT();
 	const theme = useTheme();
-	const active = choices.findIndex(({ value }) => value === theme);
+	const locale = useLocale();
+	const themes = [
+		{ value: "light" as const, label: t("Light"), icon: SunIcon },
+		{ value: "dark" as const, label: t("Dark"), icon: MoonIcon },
+		{ value: "system" as const, label: t("System"), icon: SystemIcon },
+	];
+	const languages = [
+		{ value: "en" as const, label: "English", short: "EN" },
+		{ value: "fr" as const, label: "Français", short: "FR" },
+	];
 	return (
-		<fieldset
-			className="theme-switch"
-			style={{ "--active": active } as React.CSSProperties}
-		>
-			<legend className="sr-only">Theme</legend>
-			{choices.map(({ value, label, icon: Icon }) => (
-				<label key={value}>
-					<input
-						type="radio"
-						name="theme"
-						className="sr-only"
-						checked={theme === value}
-						onChange={() => setTheme(value)}
-					/>
-					<Icon className="size-4" />
-					<span className="sr-only">{label}</span>
-				</label>
-			))}
-		</fieldset>
+		<>
+			<Segmented
+				label={t("Theme")}
+				value={theme}
+				choices={themes}
+				onChange={setTheme}
+			/>
+			<Segmented
+				label={t("Language")}
+				value={locale}
+				choices={languages}
+				onChange={setLocale}
+				className="locale-switch"
+			/>
+		</>
 	);
 }

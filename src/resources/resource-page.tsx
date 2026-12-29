@@ -4,6 +4,7 @@
 import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { type CreateKind, openCreate, useOnCreated } from "@/create/store";
+import { useT } from "@/i18n";
 import { AddButton, Drawer } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { SearchIcon } from "@/layout/icons";
@@ -35,8 +36,14 @@ export function ResourcePage<T>({
 	creates,
 	create,
 	full = false,
+	tabs,
+	noun: name,
 }: {
 	title: string;
+	/** Sub-page tabs under the header. */
+	tabs?: ReactNode;
+	/** What rows are called in search and the empty state; the title by default. */
+	noun?: string;
 	read(scope: ResourceScope, signal: AbortSignal): Promise<T[]>;
 	columns: Column<T>[];
 	rowKey(row: T): string;
@@ -65,6 +72,7 @@ export function ResourcePage<T>({
 	/** Opens a row on a page of its own, for what a drawer cannot hold. */
 	full?: boolean;
 }) {
+	const t = useT();
 	const { data, error, refresh } = useResource(read);
 	const { scope } = useProjectScope();
 	const [search, setSearch] = useState("");
@@ -93,7 +101,8 @@ export function ResourcePage<T>({
 	);
 	const chosen = rows?.filter((row) => selected.has(rowKey(row))) ?? [];
 	const targets = chosen.filter(removable);
-	const noun = ["ISOs", "ACLs"].includes(title) ? title : title.toLowerCase();
+	const noun =
+		name ?? (["ISOs", "ACLs"].includes(title) ? title : title.toLowerCase());
 
 	const [first, ...others] = columns;
 	const linked: Column<T>[] = [
@@ -150,7 +159,7 @@ export function ResourcePage<T>({
 	const remover = opened && removable(opened) && (
 		<ConfirmButton
 			key={rowKey(opened)}
-			label="Delete"
+			label={t("Delete")}
 			busy={deleting}
 			onConfirm={() => void destroy([opened])}
 		/>
@@ -174,7 +183,8 @@ export function ResourcePage<T>({
 	) : (
 		// One project's list cannot tell whether the server still has the item.
 		<p className="text-muted-foreground">
-			{(scope.allProjects && missing) || "Not found in this project"}
+			{(scope.allProjects && missing && t(missing)) ||
+				t("Not found in this project")}
 		</p>
 	);
 
@@ -203,6 +213,7 @@ export function ResourcePage<T>({
 				<RefreshButton onRefresh={refresh} />
 				{action?.({ refresh, open })}
 			</PageHeader>
+			{tabs && <div className="mb-4">{tabs}</div>}
 			<div className="space-y-4">
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
@@ -212,7 +223,7 @@ export function ResourcePage<T>({
 					{chosen.length > 0 ? (
 						<div className="flex items-center gap-1 text-sm">
 							<span className="mr-2 tabular-nums">
-								{chosen.length} selected
+								{t("{count} selected", { count: chosen.length })}
 							</span>
 							<button
 								type="button"
@@ -220,21 +231,21 @@ export function ResourcePage<T>({
 								onClick={() => setConfirming(targets)}
 								className="row h-9 px-3 text-destructive disabled:opacity-40"
 							>
-								{deleting ? "Deleting" : "Delete"}
+								{deleting ? t("Deleting") : t("Delete")}
 							</button>
 							<button
 								type="button"
 								onClick={() => setSelected(new Set())}
 								className="row h-9 px-3 text-muted-foreground"
 							>
-								Clear
+								{t("Clear")}
 							</button>
 						</div>
 					) : (
 						<span />
 					)}
 					<SearchField
-						label={`Search ${noun}`}
+						label={t("Search {noun}", { noun })}
 						value={search}
 						onChange={setSearch}
 					/>
@@ -248,10 +259,12 @@ export function ResourcePage<T>({
 								icon={data?.length ? SearchIcon : undefined}
 								action={
 									!data?.length &&
-									offer && <AddButton onClick={offer}>New</AddButton>
+									offer && <AddButton onClick={offer}>{t("New")}</AddButton>
 								}
 							>
-								{data?.length ? "Nothing matches" : `No ${noun} yet`}
+								{data?.length
+									? t("Nothing matches")
+									: t("No {noun} yet", { noun })}
 							</Empty>
 						}
 						rows={rows ?? []}

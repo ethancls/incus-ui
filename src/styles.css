@@ -311,22 +311,11 @@
   .metric-tab {
     @apply relative rounded-sm text-left text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
     }
-  .metric-tab::after {
-    @apply absolute inset-x-0 -bottom-2 h-0.5 origin-left scale-x-0 rounded-full;
-    content: "";
-    background: var(--series);
-    opacity: 0.55;
-    }
-  .metric-tab[aria-pressed="true"]::after {
-    scale: 1;
-    opacity: 1;
-    }
-  .metric-tab:is(:hover, [aria-pressed="true"]) {
+  .metric-tab:hover {
     color: var(--foreground);
     }
-  .metric-tab[aria-pressed="true"]::after {
-    opacity: 1;
-    transform: scaleX(1);
+  .metric-tab[aria-pressed="true"] {
+    color: var(--primary);
     }
   .usage-bars {
     @apply relative mb-6 flex h-56 2xl:h-72;
@@ -373,7 +362,7 @@
     mask: repeating-linear-gradient(to right, #000 0 3px, transparent 3px 7px);
     }
   @media (prefers-reduced-motion: reduce) {
-    .usage-slot span, .metric-tab::after {
+    .usage-slot span {
       transition: none;
       }
     }
@@ -396,7 +385,7 @@
   .add-button {
     @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60;
     }
-  .add-button .glyph {
+  .add-button :is(.glyph, svg) {
     color: var(--primary);
     }
   .info-popup {
@@ -522,6 +511,20 @@
   .drawer[data-side="bottom"] {
     @apply inset-x-2 bottom-2 h-[min(28rem,70svh)];
     }
+  @media (max-width: 40rem) {
+    .drawer[data-side="right"] {
+      inset: 0.75rem;
+      width: auto;
+      }
+    .drawer[data-side="bottom"] {
+      inset-inline: 0.75rem;
+      bottom: 0.75rem;
+      }
+    .dialog-window {
+      width: calc(100vw - 1.5rem);
+      max-height: calc(100svh - 1.5rem);
+      }
+    }
   .drawer-backdrop:is([data-starting-style], [data-ending-style]), .drawer:is([data-starting-style], [data-ending-style]) {
     opacity: 0;
     }
@@ -587,22 +590,66 @@
       transition: none;
       }
     }
+  .segmented-switch {
+    @apply relative mt-3 grid rounded-lg p-0.5;
+    grid-template-columns: repeat(var(--count, 3), minmax(0, 1fr));
+    background-color: var(--sidebar-accent);
+    }
+  .segmented-switch::before {
+    @apply absolute inset-y-0.5 left-0.5 rounded-md bg-card shadow-xs;
+    content: "";
+    width: calc((100% - 0.25rem) / var(--count, 3));
+    transform: translateX(calc(var(--active, 0) * 100%));
+    transition: transform 200ms var(--ease);
+    }
+  .segmented-item {
+    @apply relative grid h-7 cursor-pointer place-items-center rounded-md text-[13px] text-muted-foreground transition-colors outline-none;
+    }
+  .segmented-item:is(:hover, [data-checked]) {
+    color: var(--foreground);
+    }
+  .segmented-item:focus-visible {
+    @apply ring-2 ring-ring/60;
+    }
+  .segmented-short {
+    display: none;
+    }
+  .locale-switch {
+    @apply mt-2;
+    }
+  [data-collapsible="icon"] .segmented-switch {
+    grid-template-columns: 1fr;
+    }
+  [data-collapsible="icon"] .segmented-switch::before {
+    @apply inset-x-0.5 top-0.5 bottom-auto h-7 w-auto;
+    transform: translateY(calc(var(--active, 0) * 100%));
+    }
+  [data-collapsible="icon"] .segmented-label {
+    display: none;
+    }
+  [data-collapsible="icon"] .segmented-short {
+    display: inline;
+    }
+  @media (prefers-reduced-motion: reduce) {
+    .segmented-switch::before {
+      transition: none;
+      }
+    }
 }
 
 @layer components {
   .tabs {
-    @apply flex gap-5 overflow-x-auto border-b;
+    @apply flex gap-4 overflow-x-auto border-b sm:gap-5;
     scrollbar-width: none;
     }
   .tab {
     @apply relative shrink-0 rounded-sm px-0.5 pb-2.5 text-sm text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset;
     }
-  .tab:hover, .tab.active {
+  .tab:hover {
     color: var(--foreground);
     }
-  .tab.active::after {
-    @apply absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary;
-    content: "";
+  .tab.active {
+    color: var(--primary);
     }
   .input {
     @apply block h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60;
@@ -652,3 +699,21 @@
     }
 }
 
+
+@layer components {
+  .key-option {
+    @apply flex items-start rounded-lg;
+    }
+  .key-option:has([data-highlighted]) {
+    background-color: var(--hover);
+    }
+  .key-option-item {
+    @apply flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-0.5 px-2.5 py-2 text-left whitespace-normal outline-none select-none;
+    }
+  .key-option-info {
+    @apply flex shrink-0 pt-1 pr-1.5;
+    }
+  .key-option-info .info-button {
+    @apply size-7;
+    }
+}

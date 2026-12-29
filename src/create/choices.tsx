@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useT } from "@/i18n";
+
 /** A few exclusive choices shown side by side. */
 export function Choices<T extends string>({
 	label,
@@ -13,9 +15,10 @@ export function Choices<T extends string>({
 	value: NoInfer<T>;
 	onChange(value: NoInfer<T>): void;
 }) {
+	const t = useT();
 	return (
 		<fieldset className="flex rounded-lg bg-muted p-0.5">
-			<legend className="sr-only">{label}</legend>
+			<legend className="sr-only">{t(label)}</legend>
 			{options.map((option) => (
 				<label
 					key={option.key}
@@ -29,7 +32,7 @@ export function Choices<T extends string>({
 						disabled={option.disabled}
 						onChange={() => onChange(option.key)}
 					/>
-					{option.label}
+					{t(option.label)}
 				</label>
 			))}
 		</fieldset>

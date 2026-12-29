@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { translate } from "@/i18n";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
 
 export interface InstanceState {
@@ -57,7 +58,10 @@ export async function request<T>(
 	});
 	const body = await response.json().catch(() => undefined);
 	if (!response.ok || !body || body.type === "error")
-		throw new Error(body?.error || `Incus answered ${response.status}.`);
+		throw new Error(
+			body?.error ||
+				translate("Incus answered {status}.", { status: response.status }),
+		);
 	return body;
 }
 
@@ -118,6 +122,36 @@ export async function readPools(signal: AbortSignal): Promise<StoragePool[]> {
 
 export type InstanceAction = "start" | "stop" | "restart";
 
+export type BulkAction = InstanceAction | "freeze" | "unfreeze";
+
+export async function changeInstancesState(
+	project: string,
+	action: BulkAction,
+): Promise<void> {
+	const { operation } = await request<unknown>(
+		`/1.0/instances?project=${encodeURIComponent(project)}`,
+		{
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ state: { action, timeout: 30 } }),
+		},
+	);
+	if (!operation) return;
+	const [url, query] = operation.split("?");
+	for (;;) {
+		const { metadata } = await request<{ status_code: number; err?: string }>(
+			`${url}/wait?timeout=30${query ? `&${query}` : ""}`,
+		);
+		if (metadata.status_code < 200) continue;
+		if (metadata.status_code !== 200)
+			throw new Error(
+				metadata.err ||
+					translate("The {action} request did not finish.", { action: action }),
+			);
+		return;
+	}
+}
+
 export async function changeInstanceState(
 	{ name, project }: Pick<Instance, "name" | "project">,
 	action: InstanceAction,
@@ -135,5 +169,8 @@ export async function changeInstanceState(
 		`${operation}/wait?timeout=60`,
 	);
 	if (metadata.status_code !== 200)
-		throw new Error(metadata.err || `The ${action} request did not finish.`);
+		throw new Error(
+			metadata.err ||
+				translate("The {action} request did not finish.", { action: action }),
+		);
 }

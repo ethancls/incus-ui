@@ -70,6 +70,17 @@ export async function cancelOperation(id: string): Promise<void> {
 	});
 }
 
+export async function readOperation(
+	id: string,
+	signal?: AbortSignal,
+): Promise<Operation> {
+	const { metadata } = await request<Operation>(
+		`/1.0/operations/${encodeURIComponent(id)}`,
+		{ signal },
+	);
+	return metadata;
+}
+
 /** Names the trusted certificates, so events can say who acted. */
 export async function readCertificateNames(): Promise<Record<string, string>> {
 	const { metadata } = await request<
@@ -93,6 +104,28 @@ export async function acknowledgeWarning(uuid: string): Promise<void> {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ status: "acknowledged" }),
+	});
+}
+
+export async function readWarning(
+	uuid: string,
+	signal?: AbortSignal,
+): Promise<Warning> {
+	const { metadata } = await request<Warning>(
+		`/1.0/warnings/${encodeURIComponent(uuid)}`,
+		{ signal },
+	);
+	return metadata;
+}
+
+export async function patchWarning(
+	uuid: string,
+	body: { status: string },
+): Promise<void> {
+	await request(`/1.0/warnings/${encodeURIComponent(uuid)}`, {
+		method: "PATCH",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(body),
 	});
 }
 

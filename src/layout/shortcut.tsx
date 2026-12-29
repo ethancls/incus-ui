@@ -3,6 +3,7 @@
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@hyecompany/vem-ui";
 import { type ComponentProps, useEffect, useRef } from "react";
+import { useT } from "@/i18n";
 
 const mac = () => /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -47,18 +48,20 @@ export function ShortcutButton({
 	shortcut: string;
 	onPress(): void;
 }) {
+	const t = useT();
 	useShortcut(shortcut, onPress);
+	const text = t(label);
 	return (
 		<Tooltip>
 			<TooltipTrigger
 				type="button"
-				aria-label={label}
+				aria-label={text}
 				className={`icon-button ${className}`}
 				onClick={onPress}
 				{...props}
 			/>
 			<TooltipContent side="bottom">
-				{label}
+				{text}
 				<kbd className="font-sans opacity-60">
 					{shortcut
 						.replace("mod+", mac() ? "⌘" : "Ctrl ")

@@ -2,9 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { translate, useT } from "@/i18n";
 import { AddButton, Info, RemoveButton, Select } from "@/layout/controls";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { request } from "@/monitoring/api";
+import type { Config } from "@/resources/editing/api.ts";
+import { useKeys } from "@/resources/editing/keys.ts";
+import { ConfigEditor } from "@/resources/editing/parts.tsx";
 import {
 	type Devices,
 	type InstanceDetail,
@@ -19,7 +23,6 @@ import { useInstance } from "./context.ts";
 import { Failure, Field, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
-type Pair = { id: number; key: string; value: string };
 type Device = { id: number; name: string; options: string };
 
 interface Draft {
@@ -27,7 +30,7 @@ interface Draft {
 	/** Common keys with their own field; empty means not set. */
 	keys: Record<string, string>;
 	disk: string;
-	config: Pair[];
+	config: Config;
 	devices: Device[];
 	profiles: string[];
 }
@@ -134,6 +137,12 @@ const plain = (text = "") =>
 		.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
 		.replaceAll("`", "");
 
+/** Drops a default stated in the prose when the default block shows it. */
+const withoutDefault = (text: string, shown: boolean) =>
+	shown
+		? text.replace(/\s*\bDefault:\s*[\s\S]*?(?:\.(?=\s|$|\))|$)/gi, "").trim()
+		: text.trim();
+
 function KeyInfo({
 	label,
 	name,
@@ -145,19 +154,30 @@ function KeyInfo({
 	group: string;
 	doc?: KeyDoc;
 }) {
+	const t = useT();
 	if (!doc?.shortdesc) return null;
-	const long = plain(doc.longdesc).trim();
+	const fallback = doc.defaultdesc ? plain(doc.defaultdesc).trim() : "";
+	const short = withoutDefault(plain(doc.shortdesc), !!fallback);
+	const long = withoutDefault(plain(doc.longdesc), !!fallback);
 	return (
 		<Info
 			about={label}
 			page={`reference/instance_options/#instance-${group}:${name}`}
 		>
-			<p className="text-foreground">{plain(doc.shortdesc)}</p>
+			{short && <p className="text-foreground">{short}</p>}
 			{long && long.length < 320 && <p className="mt-1">{long}</p>}
-			{doc.defaultdesc && (
-				<p className="mt-1">Default: {plain(doc.defaultdesc)}</p>
+			{fallback ? (
+				<div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-lg bg-muted/60 px-2.5 py-1.5">
+					<span className="text-xs font-medium text-foreground">
+						{t("Default")}
+					</span>
+					<span className="min-w-0 font-mono text-xs leading-5 break-words text-foreground">
+						{name} <span className="text-muted-foreground">=</span> {fallback}
+					</span>
+				</div>
+			) : (
+				<p className="mt-1 font-mono text-xs">{name}</p>
 			)}
-			<p className="mt-1 font-mono text-xs">{name}</p>
 		</Info>
 	);
 }
@@ -180,7 +200,13 @@ function fromOptions(name: string, text: string): Record<string, string> {
 			.filter(Boolean)
 			.map((line) => {
 				const at = line.indexOf("=");
-				if (at < 1) throw new Error(`${name}: "${line}" is not key=value.`);
+				if (at < 1)
+					throw new Error(
+						translate('{name}: "{line}" is not key=value.', {
+							name: name,
+							line: line,
+						}),
+					);
 				return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
 			}),
 	);
@@ -195,13 +221,13 @@ const draftOf = (instance: InstanceDetail): Draft => ({
 		]),
 	),
 	disk: rootOf(instance.devices)?.[1].size ?? "",
-	config: Object.entries(instance.config)
-		.filter(
+	config: Object.fromEntries(
+		Object.entries(instance.config).filter(
 			([key]) =>
 				!managed(key) &&
 				!commonFor(instance.type).some((item) => item.key === key),
-		)
-		.map(([key, value]) => ({ id: newId(), key, value })),
+		),
+	),
 	devices: Object.entries(instance.devices).map(([name, device]) => ({
 		id: newId(),
 		name,
@@ -214,11 +240,13 @@ function definitionOf(instance: InstanceDetail, draft: Draft) {
 	const config = Object.fromEntries(
 		Object.entries(instance.config).filter(([key]) => managed(key)),
 	);
-	for (const { key, value } of draft.config) {
-		const name = key.trim();
+	for (const [rawKey, value] of Object.entries(draft.config)) {
+		const name = rawKey.trim();
 		if (!name) continue;
 		if (name in config || name in draft.keys)
-			throw new Error(`${name} is set twice or managed by Incus.`);
+			throw new Error(
+				translate("{name} is set twice or managed by Incus.", { name: name }),
+			);
 		config[name] = value;
 	}
 	for (const [key, value] of Object.entries(draft.keys))
@@ -227,8 +255,11 @@ function definitionOf(instance: InstanceDetail, draft: Draft) {
 	const devices: Devices = {};
 	for (const { name, options } of draft.devices) {
 		const label = name.trim();
-		if (!label) throw new Error("Every device needs a name.");
-		if (devices[label]) throw new Error(`Two devices are named ${label}.`);
+		if (!label) throw new Error(translate("Every device needs a name."));
+		if (devices[label])
+			throw new Error(
+				translate("Two devices are named {label}.", { label: label }),
+			);
 		devices[label] = fromOptions(label, options);
 	}
 	const size = draft.disk.trim();
@@ -239,7 +270,8 @@ function definitionOf(instance: InstanceDetail, draft: Draft) {
 	} else if (size) {
 		// The root disk comes from a profile, so a size needs a local copy.
 		const inherited = rootOf(instance.expanded_devices);
-		if (!inherited) throw new Error("This instance has no root disk.");
+		if (!inherited)
+			throw new Error(translate("This instance has no root disk."));
 		const { name: _, ...device } = inherited[1];
 		devices[inherited[0]] = { ...device, size };
 	}
@@ -257,7 +289,7 @@ function definitionOf(instance: InstanceDetail, draft: Draft) {
 /** The draft without the row ids, so an undone change leaves nothing to save. */
 const content = ({ config, devices, ...draft }: Draft) => ({
 	...draft,
-	config: config.map(({ key, value }) => [key, value]),
+	config,
 	devices: devices.map(({ name, options }) => [name, options]),
 });
 
@@ -272,6 +304,7 @@ function Form({
 	onSaved(): void;
 	onReload(): void;
 }) {
+	const t = useT();
 	const [draft, setDraft] = useState(() => draftOf(instance));
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string>();
@@ -286,6 +319,8 @@ function Form({
 	};
 	const [initial] = useState(() => JSON.stringify(content(draft)));
 	const dirty = JSON.stringify(content(draft)) !== initial;
+	const instanceKeys = useKeys("instance");
+	const commonKeys = new Set(commonFor(instance.type).map(({ key }) => key));
 	const metadata = useLoad("metadata", async (signal) => {
 		const { metadata } = await request<Metadata>(
 			"/1.0/metadata/configuration",
@@ -303,7 +338,9 @@ function Form({
 		const current = await readDefinition(instance);
 		if (current.instance.description !== instance.description)
 			throw new Error(
-				"The description changed since this form was opened. Reload to see it.",
+				t(
+					"The description changed since this form was opened. Reload to see it.",
+				),
 			);
 		await run(instancePath(instance), {
 			...init,
@@ -342,7 +379,8 @@ function Form({
 	const setKey = (key: string, value: string) =>
 		change({ keys: { ...draft.keys, [key]: value } });
 	const field = (item: (typeof common)[number]) => {
-		const { key, label, group, bool } = item;
+		const { key, label: rawLabel, group, bool } = item;
+		const label = t(rawLabel);
 		const fallback = fromProfile(key);
 		return (
 			<div key={key} className="min-w-0">
@@ -360,8 +398,10 @@ function Form({
 						label={label}
 						placeholder={
 							fallback
-								? `From profile: ${fallback === "true" ? "Yes" : "No"}`
-								: "Default"
+								? t("From profile: {value}", {
+										value: fallback === "true" ? t("Yes") : t("No"),
+									})
+								: t("Default")
 						}
 						value={draft.keys[key]}
 						onChange={(value) => setKey(key, value)}
@@ -369,11 +409,13 @@ function Form({
 							{
 								value: "",
 								label: fallback
-									? `From profile: ${fallback === "true" ? "Yes" : "No"}`
-									: "Default",
+									? t("From profile: {value}", {
+											value: fallback === "true" ? t("Yes") : t("No"),
+										})
+									: t("Default"),
 							},
-							{ value: "true", label: "Yes" },
-							{ value: "false", label: "No" },
+							{ value: "true", label: t("Yes") },
+							{ value: "false", label: t("No") },
 						]}
 					/>
 				) : (
@@ -381,7 +423,7 @@ function Form({
 						aria-label={label}
 						className="input"
 						value={draft.keys[key]}
-						placeholder={fallback || "Not set"}
+						placeholder={fallback || t("Not set")}
 						onChange={(event) => setKey(key, event.target.value)}
 					/>
 				)}
@@ -400,7 +442,7 @@ function Form({
 					void save();
 				}}
 			>
-				<Field label="Description">
+				<Field label={t("Description")}>
 					<input
 						className="input"
 						value={draft.description}
@@ -409,14 +451,14 @@ function Form({
 				</Field>
 
 				<fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-					<legend className="mb-2 text-sm font-medium">Limits</legend>
+					<legend className="mb-2 text-sm font-medium">{t("Limits")}</legend>
 					{fields.filter((item) => item.section === "Limits").map(field)}
 					<div className="min-w-0">
 						<div className="mb-1 flex h-5 items-center text-[13px] text-muted-foreground">
-							Root disk size
+							{t("Root disk size")}
 						</div>
 						<input
-							aria-label="Root disk size"
+							aria-label={t("Root disk size")}
 							className="input"
 							value={draft.disk}
 							placeholder={
@@ -428,12 +470,12 @@ function Form({
 				</fieldset>
 
 				<fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-					<legend className="mb-2 text-sm font-medium">Options</legend>
+					<legend className="mb-2 text-sm font-medium">{t("Options")}</legend>
 					{fields.filter((item) => item.section === "Options").map(field)}
 				</fieldset>
 
 				<fieldset className="space-y-2">
-					<legend className="mb-2 text-sm font-medium">Profiles</legend>
+					<legend className="mb-2 text-sm font-medium">{t("Profiles")}</legend>
 					{draft.profiles.map((name) => (
 						<div
 							key={name}
@@ -441,7 +483,7 @@ function Form({
 						>
 							<span className="truncate">{name}</span>
 							<RemoveButton
-								label={`Remove profile ${name}`}
+								label={t("Remove profile {name}", { name: name })}
 								onClick={() =>
 									change({
 										profiles: draft.profiles.filter((item) => item !== name),
@@ -454,8 +496,8 @@ function Form({
 						<Select
 							// A new key clears the choice once it has been added.
 							key={draft.profiles.join()}
-							label="Add profile"
-							placeholder="Add profile"
+							label={t("Add profile")}
+							placeholder={t("Add profile")}
 							className="max-w-56"
 							options={unused.map(({ name }) => ({ value: name, label: name }))}
 							onChange={(name) =>
@@ -466,62 +508,15 @@ function Form({
 					{profiles.error && <Failure>{profiles.error}</Failure>}
 				</fieldset>
 
-				<fieldset className="space-y-2">
-					<legend className="mb-2 text-sm font-medium">
-						Configuration keys
-					</legend>
-					{draft.config.map((pair) => {
-						const edit = (next: Partial<Pair>) =>
-							change({
-								config: draft.config.map((item) =>
-									item.id === pair.id ? { ...item, ...next } : item,
-								),
-							});
-						return (
-							<div key={pair.id} className="flex items-start gap-2">
-								<div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
-									<input
-										aria-label="Key"
-										placeholder="Key"
-										className="input font-mono"
-										value={pair.key}
-										onChange={(event) => edit({ key: event.target.value })}
-									/>
-									<textarea
-										aria-label={`Value of ${pair.key || "new key"}`}
-										placeholder="Value"
-										className="input font-mono"
-										rows={1}
-										value={pair.value}
-										onChange={(event) => edit({ value: event.target.value })}
-									/>
-								</div>
-								<RemoveButton
-									label={`Remove ${pair.key || "key"}`}
-									onClick={() =>
-										change({
-											config: draft.config.filter(
-												(item) => item.id !== pair.id,
-											),
-										})
-									}
-								/>
-							</div>
-						);
-					})}
-					<AddButton
-						onClick={() =>
-							change({
-								config: [...draft.config, { id: newId(), key: "", value: "" }],
-							})
-						}
-					>
-						Key
-					</AddButton>
-				</fieldset>
+				<ConfigEditor
+					label={t("Configuration keys")}
+					value={draft.config}
+					keys={instanceKeys.filter(({ name }) => !commonKeys.has(name))}
+					onChange={(config) => change({ config })}
+				/>
 
 				<fieldset className="space-y-3">
-					<legend className="mb-2 text-sm font-medium">Devices</legend>
+					<legend className="mb-2 text-sm font-medium">{t("Devices")}</legend>
 					{draft.devices.map((device) => {
 						const edit = (next: Partial<Device>) =>
 							change({
@@ -533,14 +528,16 @@ function Form({
 							<div key={device.id} className="flex items-start gap-2">
 								<div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[12rem_minmax(0,1fr)]">
 									<input
-										aria-label="Device name"
-										placeholder="Name"
+										aria-label={t("Device name")}
+										placeholder={t("Name")}
 										className="input"
 										value={device.name}
 										onChange={(event) => edit({ name: event.target.value })}
 									/>
 									<textarea
-										aria-label={`Options of ${device.name || "new device"}`}
+										aria-label={t("Options of {value}", {
+											value: device.name || "new device",
+										})}
 										placeholder={"type=disk\nsource=/path\npath=/mnt"}
 										className="input font-mono"
 										rows={1}
@@ -549,7 +546,9 @@ function Form({
 									/>
 								</div>
 								<RemoveButton
-									label={`Remove ${device.name || "device"}`}
+									label={t("Remove {value}", {
+										value: device.name || "device",
+									})}
 									onClick={() =>
 										change({
 											devices: draft.devices.filter(
@@ -585,7 +584,7 @@ function Form({
 									});
 								}}
 							>
-								Override
+								{t("Override")}
 							</button>
 						</div>
 					))}
@@ -599,7 +598,7 @@ function Form({
 							})
 						}
 					>
-						Device
+						{t("Device")}
 					</AddButton>
 				</fieldset>
 
@@ -608,7 +607,7 @@ function Form({
 						{error && <Failure>{error}</Failure>}
 						<div className="flex justify-end gap-2">
 							<button type="button" className="control" onClick={onReload}>
-								Discard
+								{t("Discard")}
 							</button>
 							<button
 								type="submit"

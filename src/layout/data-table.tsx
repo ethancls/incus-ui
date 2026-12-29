@@ -3,6 +3,7 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { type ReactNode, useRef, useState } from "react";
+import { useT } from "@/i18n";
 import { Checkbox, Glyph } from "./controls";
 import { SearchIcon } from "./icons";
 import { useShortcut } from "./shortcut";
@@ -66,6 +67,7 @@ export function DataTable<T>({
 	/** Shown under the column names when there is no row. */
 	empty?: ReactNode;
 }) {
+	const t = useT();
 	const [sort, setSort] = useState<Sort>();
 	const sorted = columns.find(({ key }) => key === sort?.key)?.value;
 	const ordered =
@@ -83,16 +85,17 @@ export function DataTable<T>({
 					? undefined
 					: { key, descending: true },
 		);
+	const isEmpty = !loading && !rows.length && !!empty;
 	return (
 		<div className="relative overflow-x-auto">
-			<table aria-label={label} aria-busy={loading} className="data-table">
+			<table aria-label={t(label)} aria-busy={loading} className="data-table">
 				<thead>
 					<tr>
 						{selected && onSelect && (
 							<th scope="col" className="w-8">
 								<Checkbox
 									hideLabel
-									label="Select all"
+									label={t("Select all")}
 									checked={all}
 									mixed={count > 0 && !all}
 									onChange={() => {
@@ -127,36 +130,23 @@ export function DataTable<T>({
 											data-active={active ? "" : undefined}
 											className="sort-button"
 										>
-											{name}
+											{t(name)}
 											<Glyph name={active?.descending ? "falling" : "up"} />
 										</button>
 									) : (
-										name
+										t(name)
 									)}
 								</th>
 							);
 						})}
 						{actions && (
 							<th scope="col">
-								<span className="sr-only">Actions</span>
+								<span className="sr-only">{t("Actions")}</span>
 							</th>
 						)}
 					</tr>
 				</thead>
 				<tbody>
-					{!loading && !rows.length && empty && (
-						<tr data-empty="">
-							<td
-								colSpan={
-									columns.length +
-									Number(!!(selected && onSelect)) +
-									Number(!!actions)
-								}
-							>
-								{empty}
-							</td>
-						</tr>
-					)}
 					{loading &&
 						["w-28", "w-36", "w-24", "w-32", "w-20"].map((width) => (
 							<tr key={width}>
@@ -190,7 +180,7 @@ export function DataTable<T>({
 									<td>
 										<Checkbox
 											hideLabel
-											label={`Select ${rowLabel(row)}`}
+											label={t("Select {name}", { name: rowLabel(row) })}
 											checked={checked}
 											onChange={() => {
 												const next = new Set(selected);
@@ -202,7 +192,7 @@ export function DataTable<T>({
 								)}
 								{columns.map(({ key: column, value, cell, align }) => (
 									<td key={column} data-align={align}>
-										{cell ? cell(row) : (value?.(row) ?? "None")}
+										{cell ? cell(row) : (value?.(row) ?? t("None"))}
 									</td>
 								))}
 								{actions && <td data-align="right">{actions(row)}</td>}
@@ -211,6 +201,7 @@ export function DataTable<T>({
 					})}
 				</tbody>
 			</table>
+			{isEmpty && <div className="sticky left-0">{empty}</div>}
 		</div>
 	);
 }
@@ -225,12 +216,13 @@ export function Ring({
 	label: string;
 	color?: string;
 }) {
-	if (value === undefined) return "None";
+	const t = useT();
+	if (value === undefined) return t("None");
 	const share = Math.min(100, Math.max(0, value));
 	return (
 		<span
 			role="img"
-			aria-label={`${label} ${Math.round(share)}%`}
+			aria-label={`${t(label)} ${Math.round(share)}%`}
 			className="inline-flex items-center gap-2 tabular-nums"
 		>
 			<span
@@ -253,6 +245,7 @@ export function SearchField({
 	value: string;
 	onChange(value: string): void;
 }) {
+	const t = useT();
 	const input = useRef<HTMLInputElement>(null);
 	useShortcut("/", () => input.current?.focus());
 	return (
@@ -269,7 +262,7 @@ export function SearchField({
 					if (value) onChange("");
 					else event.currentTarget.blur();
 				}}
-				placeholder="Search"
+				placeholder={t("Search")}
 				className="peer min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
 			/>
 			<kbd className="hidden rounded border px-1.5 font-sans text-[11px] text-muted-foreground peer-focus:hidden sm:block">

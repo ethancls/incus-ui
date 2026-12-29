@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { message } from "@/instance/api";
-import { Copy, Drawer } from "@/layout/controls";
+import { Copy, Drawer, DrawerCancel } from "@/layout/controls";
 import { createJoinToken } from "./api.ts";
 import { Labelled } from "./form.tsx";
 
@@ -19,16 +20,22 @@ function Command({ label, value }: { label: string; value: string }) {
 
 /** The token is only ever held here, so closing the drawer loses it. */
 export function AddMember({ onClose }: { onClose(): void }) {
+	const t = useT();
 	const [token, setToken] = useState<string>();
+	const [name, setName] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
 	return (
-		<Drawer title="Add member" open onClose={onClose}>
+		<Drawer
+			title={t("Add member")}
+			open
+			onClose={onClose}
+			dirty={!token && name !== ""}
+		>
 			<form
 				className="space-y-4 text-sm"
 				onSubmit={async (event) => {
 					event.preventDefault();
-					const name = String(new FormData(event.currentTarget).get("name"));
 					setBusy(true);
 					setError(undefined);
 					try {
@@ -42,18 +49,20 @@ export function AddMember({ onClose }: { onClose(): void }) {
 				{token ? (
 					<div className="space-y-4">
 						<Command
-							label="Run on the new server"
+							label={t("Run on the new server")}
 							value="sudo incus admin init"
 						/>
-						<Command label="Join token, shown once" value={token} />
+						<Command label={t("Join token, shown once")} value={token} />
 					</div>
 				) : (
-					<Labelled label="Server name">
+					<Labelled label={t("Server name")}>
 						<input
 							name="name"
 							required
-							aria-label="Server name"
+							aria-label={t("Server name")}
 							className="input"
+							value={name}
+							onChange={(event) => setName(event.target.value)}
 						/>
 					</Labelled>
 				)}
@@ -63,16 +72,16 @@ export function AddMember({ onClose }: { onClose(): void }) {
 					</p>
 				)}
 				<div className="flex justify-end gap-2">
-					<button type="button" className="control" onClick={onClose}>
-						{token ? "Done" : "Cancel"}
-					</button>
+					<DrawerCancel>{token ? t("Done") : t("Cancel")}</DrawerCancel>
 					{!token && (
 						<button
 							type="submit"
 							disabled={busy}
 							className="control primary disabled:opacity-50"
 						>
-							<span className={busy ? "animate-pulse" : ""}>Create token</span>
+							<span className={busy ? "animate-pulse" : ""}>
+								{t("Create token")}
+							</span>
 						</button>
 					)}
 				</div>

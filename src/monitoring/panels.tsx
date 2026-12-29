@@ -1,16 +1,26 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { type ComponentType, type ReactNode, useState } from "react";
+import {
+	type ComponentType,
+	type ReactNode,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
+import { statusLabel, useT } from "@/i18n";
 import { EmptyIcon, RefreshIcon } from "@/layout/icons";
+import { clearReadError, reportReadError } from "@/layout/read-errors";
 import { ShortcutButton } from "@/layout/shortcut";
 
 /** Every press turns the icon once; the values below update when Incus answers. */
 export function RefreshButton({ onRefresh }: { onRefresh(): void }) {
+	const t = useT();
 	const [turns, setTurns] = useState(0);
 	return (
 		<ShortcutButton
-			label="Refresh"
+			label={t("Refresh")}
 			shortcut="r"
 			onPress={() => {
 				setTurns(turns + 1);
@@ -55,7 +65,7 @@ export function Status({
 			aria-live="polite"
 			className={`transition-colors duration-300 ${busy ? "animate-pulse text-muted-foreground motion-reduce:animate-none" : statusTone(status)}`}
 		>
-			{children ?? status}
+			{children ?? statusLabel(status)}
 		</span>
 	);
 }
@@ -89,18 +99,19 @@ export function LoadError({
 	stale: boolean;
 	onRetry(): void;
 }) {
-	return (
-		<div
-			role="alert"
-			className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
-		>
-			<p>
-				{stale ? "Incus stopped responding" : "Incus could not be read"}
-				<span className="ml-2 text-muted-foreground">{message}</span>
-			</p>
-			<button type="button" onClick={onRetry} className="control">
-				Try again
-			</button>
-		</div>
-	);
+	const id = useId();
+	const retry = useRef(onRetry);
+	useEffect(() => {
+		retry.current = onRetry;
+	});
+	useEffect(() => {
+		reportReadError({
+			id,
+			message,
+			stale,
+			retry: () => retry.current(),
+		});
+		return () => clearReadError(id);
+	}, [id, message, stale]);
+	return null;
 }

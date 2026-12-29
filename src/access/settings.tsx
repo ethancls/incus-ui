@@ -3,6 +3,7 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { type FormEvent, useState } from "react";
+import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Info, Select, type SelectOption } from "@/layout/controls";
 import { PageHeader } from "@/layout/page-header";
@@ -182,14 +183,16 @@ const allKeys = allFields.map(({ key }) => key);
 
 function OnOff({ on }: { on: boolean }) {
 	return (
-		<Status status={on ? "Online" : "Disabled"}>{on ? "On" : "Off"}</Status>
+		<Status status={on ? "Online" : "Disabled"}>
+			{on ? translate("On") : translate("Off")}
+		</Status>
 	);
 }
 
 function InfoButton({ field }: { field: FieldInfo }) {
 	return (
 		<Info about={field.label} page={field.doc}>
-			{field.description}
+			{translate(field.description)}
 		</Info>
 	);
 }
@@ -203,6 +206,7 @@ function SettingsForm({
 	etag: string;
 	onReload(): void;
 }) {
+	const t = useT();
 	const saved = server.config ?? {};
 	const [draft, setDraft] = useState<Record<string, string>>(() =>
 		Object.fromEntries(allKeys.map((key) => [key, saved[key] ?? ""])),
@@ -271,18 +275,18 @@ function SettingsForm({
 			<form className="space-y-8 px-3 pb-4" onSubmit={submit}>
 				<section className="space-y-4">
 					<div className="flex items-center gap-3">
-						<h2 className="text-sm font-medium">OpenID Connect</h2>
+						<h2 className="text-sm font-medium">{t("OpenID Connect")}</h2>
 						<OnOff on={oidcOn} />
 					</div>
 					<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 						{oidcFields.map((field) => (
 							<Field
 								key={field.key}
-								label={field.label}
+								label={translate(field.label)}
 								info={<InfoButton field={field} />}
 							>
 								<Input
-									aria-label={field.label}
+									aria-label={translate(field.label)}
 									value={value(field.key)}
 									onChange={(event) => change(field.key, event.target.value)}
 								/>
@@ -291,18 +295,18 @@ function SettingsForm({
 					</div>
 				</section>
 				<section className="space-y-8">
-					<h2 className="text-sm font-medium">Authorization</h2>
+					<h2 className="text-sm font-medium">{t("Authorization")}</h2>
 					<div className="space-y-4">
-						<h3 className="text-sm font-medium">Client routing</h3>
+						<h3 className="text-sm font-medium">{t("Client routing")}</h3>
 						<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 							{routingFields.map((field) => (
 								<Field
 									key={field.key}
-									label={field.label}
+									label={translate(field.label)}
 									info={<InfoButton field={field} />}
 								>
 									<Select
-										label={field.label}
+										label={translate(field.label)}
 										value={selectValue(field.key, field.options)}
 										options={field.options}
 										onChange={(next) =>
@@ -315,18 +319,18 @@ function SettingsForm({
 					</div>
 					<div className="space-y-4">
 						<div className="flex items-center gap-3">
-							<h3 className="text-sm font-medium">OpenFGA</h3>
+							<h3 className="text-sm font-medium">{t("OpenFGA")}</h3>
 							<OnOff on={openfgaOn} />
 						</div>
 						<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 							{openfgaFields.map((field) => (
 								<Field
 									key={field.key}
-									label={field.label}
+									label={translate(field.label)}
 									info={<InfoButton field={field} />}
 								>
 									<Input
-										aria-label={field.label}
+										aria-label={translate(field.label)}
 										type={
 											field.key === "authorization.openfga.api.token"
 												? "password"
@@ -338,7 +342,7 @@ function SettingsForm({
 								</Field>
 							))}
 							<Field
-								label={identifierField.label}
+								label={translate(identifierField.label)}
 								info={<InfoButton field={identifierField} />}
 							>
 								<Select
@@ -354,15 +358,17 @@ function SettingsForm({
 					</div>
 					<div className="space-y-4">
 						<div className="flex items-center gap-3">
-							<h3 className="text-sm font-medium">Scriptlet authorization</h3>
+							<h3 className="text-sm font-medium">
+								{t("Scriptlet authorization")}
+							</h3>
 							<OnOff on={scriptletOn} />
 						</div>
 						<Field
-							label={scriptletField.label}
+							label={translate(scriptletField.label)}
 							info={<InfoButton field={scriptletField} />}
 						>
 							<TextArea
-								aria-label={scriptletField.label}
+								aria-label={translate(scriptletField.label)}
 								rows={5}
 								className="min-h-32"
 								value={value(scriptletField.key)}
@@ -387,41 +393,43 @@ function SettingsForm({
 								onReload();
 							}}
 						>
-							Reload
+							{t("Reload")}
 						</button>
 					</div>
 				)}
 				{dirty && (
 					<div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background py-3">
 						<button type="button" className="control" onClick={discard}>
-							Discard
+							{t("Discard")}
 						</button>
 						<button
 							type="submit"
 							disabled={busy}
 							className="primary disabled:opacity-50"
 						>
-							<span className={busy ? "animate-pulse" : ""}>Save</span>
+							<span className={busy ? "animate-pulse" : ""}>{t("Save")}</span>
 						</button>
 					</div>
 				)}
 			</form>
 			<UnsavedGuard
 				dirty={dirty}
-				description="Your changes have not been saved. A wrong sign-in or authorization setting can stop everyone from signing in, including you."
+				description={t(
+					"Your changes have not been saved. A wrong sign-in or authorization setting can stop everyone from signing in, including you.",
+				)}
 				onSave={saveFromGuard}
 			/>
 			{confirming && (
 				<ConfirmDialog
-					title="Change sign-in settings?"
-					submit="Save changes"
+					title={t("Change sign-in settings?")}
+					submit={t("Save changes")}
 					onClose={() => setConfirming(false)}
 					onConfirm={apply}
 				>
 					<p>
-						A wrong setting can stop everyone from signing in, including you.
-						Root access on the server's Unix socket remains available for
-						recovery.
+						{t(
+							"A wrong setting can stop everyone from signing in, including you. Root access on the server's Unix socket remains available for recovery.",
+						)}
 					</p>
 				</ConfirmDialog>
 			)}
@@ -450,10 +458,11 @@ function SettingsSkeleton() {
 }
 
 export function SignInSettings() {
+	const t = useT();
 	const { data, error, refresh } = useLoaded(readServerSettings);
 	return (
 		<>
-			<PageHeader title="Sign-in settings">
+			<PageHeader title={t("Sign-in settings")}>
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
 			<div className="space-y-4">

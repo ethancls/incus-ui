@@ -18,9 +18,24 @@ export interface TimeRange {
 
 const MINUTE_MS = 60_000;
 export const timeRanges = [
-	{ label: "5 min", title: "Last 5 minutes", width: 10_000, count: 30 },
-	{ label: "1 h", title: "Last hour", width: 2 * MINUTE_MS, count: 30 },
-	{ label: "24 h", title: "Last 24 hours", width: 30 * MINUTE_MS, count: 48 },
+	{
+		label: "5 min",
+		title: "Last 5 minutes",
+		width: 10_000,
+		count: 30,
+	},
+	{
+		label: "1 h",
+		title: "Last hour",
+		width: 2 * MINUTE_MS,
+		count: 30,
+	},
+	{
+		label: "24 h",
+		title: "Last 24 hours",
+		width: 30 * MINUTE_MS,
+		count: 48,
+	},
 ] as const satisfies readonly TimeRange[];
 
 const formatSlot = (time: number, width: number) =>

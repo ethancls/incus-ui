@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { client } from "virtual:incus-client";
-import { Button } from "@hyecompany/vem-ui";
 import { useState, useSyncExternalStore } from "react";
+import { useT } from "@/i18n";
+import { Announcement, readErrorHelp } from "./announcement";
+import { InfoIcon, RefreshIcon } from "./icons";
 
 export function ConnectionStatus() {
+	const t = useT();
 	const [upgrading, setUpgrading] = useState(false);
 	const [upgradeError, setUpgradeError] = useState<string>();
 	const connection = useSyncExternalStore(
@@ -30,48 +33,88 @@ export function ConnectionStatus() {
 				location.reload();
 				return;
 			}
-			setUpgradeError(result.reason ?? "The application could not update yet.");
+			setUpgradeError(
+				result.reason ?? t("The application could not update yet."),
+			);
 		} catch (error) {
 			setUpgradeError(error instanceof Error ? error.message : String(error));
 		}
 		setUpgrading(false);
 	};
+	const help = connection.error ? readErrorHelp(connection.error) : {};
+	const state = upgrading
+		? ("upgrading" as const)
+		: updateAvailable
+			? ("update" as const)
+			: connection.phase === "incompatible"
+				? ("incompatible" as const)
+				: ("interrupted" as const);
+	const contents = {
+		upgrading: {
+			tone: "info",
+			title: t("Updating Incus UI"),
+			message: t(
+				"Preparing the update and waiting for the shared session to close.",
+			),
+			icon: InfoIcon,
+		},
+		update: {
+			tone: "info",
+			title: t("Update available"),
+			message: t(
+				"A newer application version is available. The shared session is still using the previous version.",
+			),
+			icon: InfoIcon,
+		},
+		incompatible: {
+			tone: "danger",
+			title: t("Incompatible versions"),
+			message: t(
+				"This page and the active application session use incompatible versions. Close the other Incus UI tabs, then reconnect.",
+			),
+			icon: undefined,
+		},
+		interrupted: {
+			tone: "warning",
+			title: t("Connection interrupted"),
+			message: t(
+				"The connection was interrupted. Accepted server work may still be running.",
+			),
+			icon: undefined,
+		},
+	} as const;
+	const content = contents[state];
 	return (
-		<div
-			role="alert"
-			className="flex items-center justify-between gap-4 border-b bg-muted p-4 text-sm"
-		>
-			<div>
-				<p>
+		<Announcement
+			title={content.title}
+			message={content.message}
+			tone={content.tone}
+			icon={content.icon}
+			hint={help.hint}
+			error={upgradeError}
+			details={
+				connection.error ? (
+					<p className="break-words">{connection.error}</p>
+				) : undefined
+			}
+			docs={help.docs}
+			actions={
+				<button
+					type="button"
+					disabled={upgrading}
+					onClick={updateAvailable ? upgrade : () => location.reload()}
+					className="control disabled:opacity-50"
+				>
+					<RefreshIcon
+						className={`size-4 ${upgrading ? "animate-spin motion-reduce:animate-none" : ""}`}
+					/>
 					{upgrading
-						? "Preparing the update and waiting for the shared session to close."
+						? t("Updating…")
 						: updateAvailable
-							? "A newer application version is available. The shared session is still using the previous version."
-							: connection.phase === "incompatible"
-								? "This page and the active application session use incompatible versions. Close the other Incus UI tabs, then reconnect."
-								: "The connection was interrupted. Accepted server work may still be running."}
-				</p>
-				{connection.error && (
-					<details className="mt-1 text-muted-foreground">
-						<summary className="cursor-pointer">Connection details</summary>
-						<p className="mt-1 break-words">{connection.error}</p>
-					</details>
-				)}
-				{upgradeError && (
-					<p className="mt-1 text-destructive">{upgradeError}</p>
-				)}
-			</div>
-			<Button
-				variant="outline"
-				disabled={upgrading}
-				onClick={updateAvailable ? upgrade : () => location.reload()}
-			>
-				{upgrading
-					? "Updating…"
-					: updateAvailable
-						? "Update and reload"
-						: "Reconnect"}
-			</Button>
-		</div>
+							? t("Update and reload")
+							: t("Reconnect")}
+				</button>
+			}
+		/>
 	);
 }

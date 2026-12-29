@@ -18,12 +18,13 @@ import {
 	SidebarNavigation,
 	useSidebar,
 } from "@hyecompany/vem-ui";
-import { Link, useMatchRoute } from "@tanstack/react-router";
+import { Link, useLocation, useMatchRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { FailureBell } from "@/activity/parts";
 import logo from "@/assets/logo.svg";
 import { useClustered } from "@/cluster/api";
-import { NewButton } from "@/create/button";
+import { useNewCreate } from "@/create/button";
+import { useT } from "@/i18n";
 import { useMonitor } from "@/monitoring/monitor";
 import {
 	AccessIcon,
@@ -43,6 +44,7 @@ import {
 	MachineIcon,
 	NetworksIcon,
 	OverviewIcon,
+	PlusIcon,
 	ProfilesIcon,
 	ProjectIcon,
 	ServerIcon,
@@ -50,6 +52,7 @@ import {
 	VolumesIcon,
 	ZonesIcon,
 } from "./icons";
+import { SidebarSearch } from "./search";
 import { ThemeSwitch } from "./theme-switch";
 
 type NavigationItem = {
@@ -157,6 +160,7 @@ function NavigationEntry({
 	/** An entry that exists but is not active yet: greyed until hovered. */
 	quiet?: boolean;
 }) {
+	const t = useT();
 	const matchRoute = useMatchRoute();
 	const { isMobile, setOpenMobile, state } = useSidebar();
 	const isCurrent = ({ route }: NavigationItem) =>
@@ -181,13 +185,15 @@ function NavigationEntry({
 			role="link"
 			isActive={active}
 			aria-current={current ? "page" : undefined}
-			tooltip={item.subItems ? undefined : item.title}
+			tooltip={item.subItems ? undefined : t(item.title)}
 			render={<Link to={item.route} />}
 			onClick={closeMobile}
 			{...(quiet && { className: "cluster-quiet" })}
 		>
 			<item.icon />
-			<span>{item.title}</span>
+			<span className="group-data-[collapsible=icon]:opacity-0">
+				{t(item.title)}
+			</span>
 			{item.route === "/activity" && <FailureBell />}
 		</SidebarMenuButton>
 	);
@@ -195,7 +201,7 @@ function NavigationEntry({
 		<SidebarMenuItem>
 			{item.subItems ? (
 				<SidebarMenuBranch
-					label={item.title}
+					label={t(item.title)}
 					trigger={trigger}
 					open={open}
 					onOpenChange={setOpen}
@@ -210,7 +216,7 @@ function NavigationEntry({
 									onClick={closeMobile}
 								>
 									<child.icon />
-									<span>{child.title}</span>
+									<span>{t(child.title)}</span>
 								</SidebarMenuSubButton>
 							</SidebarMenuSubItem>
 						))}
@@ -223,17 +229,58 @@ function NavigationEntry({
 	);
 }
 
+function NewEntry() {
+	const t = useT();
+	const { pathname } = useLocation();
+	const { isMobile, setOpenMobile } = useSidebar();
+	const active = pathname === "/new" || pathname.startsWith("/new/");
+	const openNew = useNewCreate(() => {
+		if (isMobile) setOpenMobile(false);
+	});
+	return (
+		<SidebarMenuItem>
+			<SidebarMenuButton
+				role="link"
+				className="primary new-entry w-full group-data-[collapsible=icon]:size-9!"
+				isActive={active}
+				aria-current={active ? "page" : undefined}
+				tooltip={t("New")}
+				render={
+					<Link
+						to="/new"
+						onClick={(event) => {
+							if (
+								event.metaKey ||
+								event.ctrlKey ||
+								event.shiftKey ||
+								event.altKey ||
+								event.button !== 0
+							)
+								return;
+							event.preventDefault();
+							openNew();
+						}}
+					/>
+				}
+			>
+				<PlusIcon />
+				<span className="group-data-[collapsible=icon]:hidden">{t("New")}</span>
+			</SidebarMenuButton>
+		</SidebarMenuItem>
+	);
+}
+
 export function UiSidebar() {
+	const t = useT();
 	const { server } = useMonitor();
 	const clustered = useClustered();
-	const { isMobile, setOpenMobile } = useSidebar();
 	return (
 		<Sidebar collapsible="icon" variant="inset" className="app-sidebar">
-			<SidebarHeader className="px-4 pt-5 pb-6 max-md:pr-20 group-data-[collapsible=icon]:px-0">
+			<SidebarHeader className="px-4 pt-5 pb-6 group-data-[collapsible=icon]:px-0">
 				<div className="flex w-full items-center group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-4">
 					<img
 						src={logo}
-						alt="Linux Containers logo"
+						alt={t("Linux Containers logo")}
 						className="w-10 shrink-0 transition-[width] duration-200 group-data-[collapsible=icon]:w-8"
 					/>
 					{server && (
@@ -247,21 +294,20 @@ export function UiSidebar() {
 							<span className="block text-xs">Incus {server.version}</span>
 						</Link>
 					)}
-					<div className="ml-auto pl-2 group-data-[collapsible=icon]:m-0 group-data-[collapsible=icon]:p-0">
-						<NewButton onPick={() => isMobile && setOpenMobile(false)} />
-					</div>
 				</div>
 			</SidebarHeader>
+			<SidebarSearch />
 			<SidebarContent>
-				{groups.map(({ label, items }) => (
+				{groups.map(({ label, items }, index) => (
 					<SidebarGroup key={label ?? "main"} className="not-first:pt-4">
 						{label && (
 							<SidebarGroupLabel className="font-normal">
-								{label}
+								{t(label)}
 							</SidebarGroupLabel>
 						)}
-						<nav aria-label={label ?? "Main navigation"}>
+						<nav aria-label={label ? t(label) : t("Main navigation")}>
 							<SidebarMenu>
+								{index === 0 && <NewEntry />}
 								{items.map((item) => (
 									<NavigationEntry
 										key={item.route}
@@ -277,10 +323,10 @@ export function UiSidebar() {
 			<SidebarFooter className="p-0">
 				<SidebarGroup>
 					<SidebarNavigation
-						aria-label="Resources"
+						aria-label={t("Resources")}
 						items={links.map((link) => ({
 							key: link.href,
-							label: link.title,
+							label: t(link.title),
 							icon: <link.icon />,
 							// biome-ignore lint/a11y/useAnchorContent: SidebarNavigation supplies the label.
 							render: <a href={link.href} target="_blank" rel="noreferrer" />,

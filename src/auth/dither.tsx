@@ -63,10 +63,11 @@ void main() {
 	float threshold = bayer(floor(dot_));
 
 	vec2 at = (dot_ - place.xy) / place.zw;
-	vec4 face = vec4(0.0);
-	if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) face = texture2D(faces, at);
-	if (face.a > 0.5) {
-		// The white lines between the faces stay empty.
+	if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) {
+		// Inside the logo box, transparent areas and the white lines between the
+		// faces stay empty; only the faces themselves are drawn.
+		vec4 face = texture2D(faces, at);
+		if (face.a <= 0.5) { gl_FragColor = vec4(0.0); return; }
 		if (min(face.r, min(face.g, face.b)) > 0.97) { gl_FragColor = vec4(0.0); return; }
 		float level = floor(wave * 3.0 + threshold) / 3.0;
 		float alpha = mix(0.28, 1.0, clamp(level, 0.0, 1.0));
@@ -94,9 +95,9 @@ export function DitherLogo() {
 function coloured(dark: boolean, primary: string): string {
 	const fills: Record<string, string> = {
 		"#dd4814": primary,
-		"#333333": dark ? "#747474" : "#262626",
-		"#888888": dark ? "#a0a0a0" : "#6e6e6e",
-		"#cdcdcd": dark ? "#ececec" : "#a6a6a6",
+		"#333333": dark ? "#5e5e5e" : "#262626",
+		"#888888": dark ? "#8c8c8c" : "#6e6e6e",
+		"#cdcdcd": dark ? "#b8b8b8" : "#a6a6a6",
 	};
 	const file = logo
 		.replace(/#(?:dd4814|333333|888888|cdcdcd)/g, (fill) => fills[fill] ?? fill)

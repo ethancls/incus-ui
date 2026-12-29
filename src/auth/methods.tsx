@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
 import { Announcement, readableMessage } from "@/layout/announcement";
 import { CertificateIcon, SignInIcon } from "@/layout/icons";
+import { getPreference } from "@/layout/preferences";
 import { Spinner } from "@/layout/spinner";
 import { AuthScreen, Unreachable } from "./screen";
 import {
@@ -17,6 +18,17 @@ import {
 	supportsAccessToken,
 } from "./session";
 import { TokenSteps } from "./token-form";
+
+/** Marks the way this browser last got in. */
+function LastUsed({ method }: { method: "oidc" | "tls" }) {
+	const t = useT();
+	if (getPreference("signIn") !== method) return null;
+	return (
+		<span className="absolute right-3 text-xs font-normal opacity-60">
+			{t("Last used")}
+		</span>
+	);
+}
 
 /** Starts single sign-on, spinning until the provider's page replaces this one. */
 export function SsoButton({
@@ -45,7 +57,7 @@ export function SsoButton({
 			)}
 			<button
 				type="button"
-				className={className}
+				className={`relative ${className}`}
 				disabled={opening}
 				aria-busy={opening}
 				onClick={() => {
@@ -63,6 +75,7 @@ export function SsoButton({
 					<SignInIcon className="size-4" />
 				)}
 				{t("Continue with SSO")}
+				<LastUsed method="oidc" />
 			</button>
 		</>
 	);
@@ -126,23 +139,18 @@ export function SignInMethods({
 		<Link
 			to="/auth/tls"
 			search={returnTo ? { return: returnTo } : {}}
-			className={className}
+			className={`relative ${className}`}
 		>
 			<CertificateIcon className="size-4" />
 			{t("Use a certificate")}
+			<LastUsed method="tls" />
 		</Link>
 	);
 	return (
 		<AuthScreen
 			server={session.state === "untrusted" ? session.title : undefined}
 			title={setup ? t("Set up single sign-on") : undefined}
-			lead={
-				sso
-					? t("Use your usual account.")
-					: setup
-						? t("First sign in as an administrator.")
-						: undefined
-			}
+			lead={setup ? t("First sign in as an administrator.") : undefined}
 			other={certificate && (sso || setup) && certificateLink("auth-method")}
 		>
 			<div className="flex flex-col gap-4">

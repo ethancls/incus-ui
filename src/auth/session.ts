@@ -55,12 +55,15 @@ export async function readSession(): Promise<Session> {
 	// Incus always sends metadata, which tells its refusals apart from a proxy's.
 	const incus = !!body && "metadata" in body;
 	const metadata = body?.metadata;
-	if (incus && response.ok && metadata?.auth === "trusted")
+	if (incus && response.ok && metadata?.auth === "trusted") {
+		const method = metadata.auth_user_method;
+		if (method === "oidc" || method === "tls") setPreference("signIn", method);
 		return {
 			state: "trusted",
 			method: metadata.auth_user_method ?? "",
 			name: metadata.auth_user_name,
 		};
+	}
 	if (incus && response.ok && metadata?.auth === "untrusted")
 		return {
 			state: "untrusted",

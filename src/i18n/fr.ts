@@ -9,7 +9,6 @@ export const fr: Record<MessageKey, string> = {
 	"Token refused? Trust that computer's certificate on the server with incus config trust add-certificate.":
 		"Jeton refusé ? Approuvez le certificat de cet ordinateur sur le serveur avec incus config trust add-certificate.",
 	"Set up single sign-on": "Configurer la connexion unique",
-	"Use your usual account.": "Avec votre compte habituel.",
 	"First sign in as an administrator.":
 		"Connectez-vous d'abord en administrateur.",
 	"Run this on the server, as an administrator":
@@ -858,6 +857,7 @@ export const fr: Record<MessageKey, string> = {
 	"Session ended with exit code {code}":
 		"Session terminée avec le code de sortie {code}",
 	Settings: "Paramètres",
+	"Last used": "Dernier utilisé",
 	Severity: "Gravité",
 	"SFTP {name}": "SFTP {name}",
 	"SFTP connection": "Connexion SFTP",

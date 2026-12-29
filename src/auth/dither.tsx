@@ -14,7 +14,7 @@ const vertex = `
 attribute vec2 corner;
 void main() { gl_Position = vec4(corner, 0.0, 1.0); }`;
 
-/* One pixel of the canvas is one dot. Slow waves of noise give each a tone, which an
+/* First pass: one pixel is one dot. Slow waves of noise give each a tone, which an
    ordered 8x8 matrix turns into a few flat levels. */
 const fragment = `
 precision highp float;
@@ -81,6 +81,27 @@ void main() {
 	float tone = wave * mix(0.5, 1.0, near) * 0.8;
 	float alpha = tone > threshold ? veil * mix(0.7, 1.0, near) : 0.0;
 	gl_FragColor = vec4(ink * alpha, alpha);
+}`;
+
+/* Second pass: one pixel is one device pixel. Every dot spans the same whole number of
+   them and gets the same rounded shape, so no pixel ratio can beat against the grid. */
+const screen = `
+precision highp float;
+uniform vec2 size;
+uniform float height;
+uniform float cell;
+uniform sampler2D dots;
+
+void main() {
+	vec2 pixel = vec2(gl_FragCoord.x, height - gl_FragCoord.y);
+	vec2 index = floor(pixel / cell);
+	// The dot and its gap, on a square three units wide.
+	vec2 at = (pixel - index * cell) * 3.0 / cell - 1.5;
+	vec2 corner = abs(at) - 0.4;
+	float edge = length(max(corner, 0.0)) + min(max(corner.x, corner.y), 0.0) - 0.9;
+	float cover = clamp(0.5 - edge * cell / 3.0, 0.0, 1.0);
+	vec2 from = vec2(index.x + 0.5, size.y - index.y - 0.5) / size;
+	gl_FragColor = texture2D(dots, from) * cover;
 }`;
 
 /** The logo, large and drawn in a fine moving dither that spreads faintly around it. Purely decorative. */
@@ -178,11 +199,14 @@ function classify(pixels: Uint8ClampedArray, palette: readonly RGB[]): void {
 	}
 }
 
-function program(gl: WebGLRenderingContext): WebGLProgram | undefined {
+function program(
+	gl: WebGLRenderingContext,
+	fragmentSource: string,
+): WebGLProgram | undefined {
 	const made = gl.createProgram();
 	for (const [type, source] of [
 		[gl.VERTEX_SHADER, vertex],
-		[gl.FRAGMENT_SHADER, fragment],
+		[gl.FRAGMENT_SHADER, fragmentSource],
 	] as const) {
 		const shader = gl.createShader(type);
 		if (!shader) return;
@@ -190,6 +214,7 @@ function program(gl: WebGLRenderingContext): WebGLProgram | undefined {
 		gl.compileShader(shader);
 		gl.attachShader(made, shader);
 	}
+	gl.bindAttribLocation(made, 0, "corner");
 	gl.linkProgram(made);
 	return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : undefined;
 }
@@ -205,31 +230,67 @@ function channels(css: string): [number, number, number] {
 }
 
 function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
-	const host = canvas.parentElement;
 	const gl = canvas.getContext("webgl", { antialias: false });
-	const shader = gl && program(gl);
-	if (!host || !gl || !shader) return;
-	// biome-ignore lint/correctness/useHookAtTopLevel: A WebGL call, not a hook.
-	gl.useProgram(shader);
+	const field = gl && program(gl, fragment);
+	const view = gl && program(gl, screen);
+	if (!gl || !field || !view) return;
 	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
 	gl.bufferData(
 		gl.ARRAY_BUFFER,
 		new Float32Array([-1, -1, 3, -1, -1, 3]),
 		gl.STATIC_DRAW,
 	);
-	const corner = gl.getAttribLocation(shader, "corner");
-	gl.enableVertexAttribArray(corner);
-	gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-	gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-	for (const [name, value] of [
-		[gl.TEXTURE_MIN_FILTER, gl.NEAREST],
-		[gl.TEXTURE_MAG_FILTER, gl.NEAREST],
-		[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-		[gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-	] as const)
-		gl.texParameteri(gl.TEXTURE_2D, name, value);
-	const uniform = (name: string) => gl.getUniformLocation(shader, name);
+	gl.enableVertexAttribArray(0);
+	gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+	const texture = (unit: number) => {
+		gl.activeTexture(unit);
+		gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+		for (const [name, value] of [
+			[gl.TEXTURE_MIN_FILTER, gl.NEAREST],
+			[gl.TEXTURE_MAG_FILTER, gl.NEAREST],
+			[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+			[gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+		] as const)
+			gl.texParameteri(gl.TEXTURE_2D, name, value);
+	};
+	// The dots of a frame, drawn small and then enlarged by the second pass.
+	texture(gl.TEXTURE1);
+	const allocate = (width: number, height: number) => {
+		gl.activeTexture(gl.TEXTURE1);
+		gl.texImage2D(
+			gl.TEXTURE_2D,
+			0,
+			gl.RGBA,
+			width,
+			height,
+			0,
+			gl.RGBA,
+			gl.UNSIGNED_BYTE,
+			null,
+		);
+		gl.activeTexture(gl.TEXTURE0);
+	};
+	allocate(1, 1);
+	const target = gl.createFramebuffer();
+	gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+	gl.activeTexture(gl.TEXTURE1);
+	gl.framebufferTexture2D(
+		gl.FRAMEBUFFER,
+		gl.COLOR_ATTACHMENT0,
+		gl.TEXTURE_2D,
+		gl.getParameter(gl.TEXTURE_BINDING_2D),
+		0,
+	);
+	texture(gl.TEXTURE0);
+	const uniform = (name: string) => gl.getUniformLocation(field, name);
+	const shown = (name: string) => gl.getUniformLocation(view, name);
+	// biome-ignore lint/correctness/useHookAtTopLevel: A WebGL call, not a hook.
+	gl.useProgram(view);
+	gl.uniform1i(shown("dots"), 1);
 	const now = uniform("time");
+	let columns = 0;
+	let rows = 0;
+	let clock = 0;
 
 	const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 	const image = new Image();
@@ -239,8 +300,18 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 	let timer = 0;
 
 	const paint = (time: number) => {
-		if (!ready) return;
+		clock = time;
+		if (!ready || !columns) return;
+		gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+		gl.viewport(0, 0, columns, rows);
+		// biome-ignore lint/correctness/useHookAtTopLevel: A WebGL call, not a hook.
+		gl.useProgram(field);
 		gl.uniform1f(now, 40 + time / 1000);
+		gl.drawArrays(gl.TRIANGLES, 0, 3);
+		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+		gl.viewport(0, 0, canvas.width, canvas.height);
+		// biome-ignore lint/correctness/useHookAtTopLevel: A WebGL call, not a hook.
+		gl.useProgram(view);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 	};
 	// Sleep between frames rather than wake at the screen's rate to skip most of them.
@@ -260,28 +331,56 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 		else if (!document.hidden) request = requestAnimationFrame(tick);
 	};
 
-	const fit = () => {
-		const { clientWidth, clientHeight } = host;
+	/** Gives the canvas exactly the device pixels it covers, when the browser can tell. */
+	let told: ResizeObserverSize | undefined;
+	const layout = () => {
+		const { clientWidth, clientHeight } = canvas;
 		if (!clientWidth || !clientHeight) return;
-		const columns = Math.ceil(clientWidth / DOT);
-		const rows = Math.ceil(clientHeight / DOT);
-		canvas.width = columns;
-		canvas.height = rows;
-		canvas.style.width = `${columns * DOT}px`;
-		canvas.style.height = `${rows * DOT}px`;
-		gl.viewport(0, 0, columns, rows);
+		const ratio = window.devicePixelRatio || 1;
+		// Emulated pixel ratios report the device box in CSS pixels: only trust it
+		// when it agrees with the ratio.
+		const pixels = (css: number, exact?: number) =>
+			exact !== undefined && Math.abs(exact - css * ratio) <= ratio + 1
+				? exact
+				: Math.round(css * ratio);
+		const width = pixels(clientWidth, told?.inlineSize);
+		const height = pixels(clientHeight, told?.blockSize);
+		const cell = Math.max(1, Math.round(DOT * ratio));
+		canvas.width = width;
+		canvas.height = height;
+		columns = Math.ceil(width / cell);
+		rows = Math.ceil(height / cell);
+		allocate(columns, rows);
 		// Wide screens run the logo off the right edge; narrow ones let it bleed
-		// above the top edge and stop just before the sign-in header.
+		// above the top edge and stop just before the sign-in header. Measured in
+		// steps of DOT CSS pixels, so the logo keeps its size at any pixel ratio.
 		const wide = window.innerWidth >= WIDE;
-		const width = wide
-			? Math.max(columns * 0.62, rows * 0.95)
-			: Math.min(104, Math.max(64, columns * 0.76));
-		const height = (width * 162) / 175.2;
-		const left = wide ? columns * 0.53 : columns - width * 0.9;
-		const top = wide ? (rows - height) / 2 : Math.min(6, 68 - height);
+		const across = clientWidth / DOT;
+		const down = clientHeight / DOT;
+		const span = wide
+			? Math.max(across * 0.62, down * 0.95)
+			: Math.min(104, Math.max(64, across * 0.76));
+		const tall = (span * 162) / 175.2;
+		const left = wide ? across * 0.53 : across - span * 0.9;
+		const top = wide ? (down - tall) / 2 : Math.min(6, 68 - tall);
+		const scale = (DOT * ratio) / cell;
+		// biome-ignore lint/correctness/useHookAtTopLevel: A WebGL call, not a hook.
+		gl.useProgram(view);
+		gl.uniform2f(shown("size"), columns, rows);
+		gl.uniform1f(shown("height"), height);
+		gl.uniform1f(shown("cell"), cell);
+		// biome-ignore lint/correctness/useHookAtTopLevel: A WebGL call, not a hook.
+		gl.useProgram(field);
 		gl.uniform2f(uniform("size"), columns, rows);
-		gl.uniform4f(uniform("place"), left, top, width, height);
+		gl.uniform4f(
+			uniform("place"),
+			left * scale,
+			top * scale,
+			span * scale,
+			tall * scale,
+		);
 		gl.uniform1f(uniform("reach"), wide ? 1.15 : 3.4);
+		paint(clock);
 		play();
 	};
 	const dress = () => {
@@ -296,6 +395,8 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 				Math.round(blue * 255),
 			];
 		});
+		// biome-ignore lint/correctness/useHookAtTopLevel: A WebGL call, not a hook.
+		gl.useProgram(field);
 		gl.uniform3f(
 			uniform("ink"),
 			...channels(root.getPropertyValue("--foreground")),
@@ -329,8 +430,29 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 	};
 
 	image.addEventListener("load", load);
-	const resize = new ResizeObserver(fit);
-	resize.observe(host);
+	const resize = new ResizeObserver(([entry]) => {
+		told = entry?.devicePixelContentBoxSize?.[0];
+		layout();
+	});
+	try {
+		resize.observe(canvas, { box: "device-pixel-content-box" });
+	} catch {
+		resize.observe(canvas);
+	}
+	// A zoom can keep the size in device pixels, and a new screen the size in CSS
+	// pixels: the observer above then stays silent.
+	let density: MediaQueryList | undefined;
+	const zoomed = () => {
+		watch();
+		layout();
+	};
+	const watch = () => {
+		density?.removeEventListener("change", zoomed);
+		density = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+		density.addEventListener("change", zoomed);
+	};
+	watch();
+	window.addEventListener("resize", zoomed);
 	// The theme is a class on the document, and the colours follow it.
 	const theme = new MutationObserver(dress);
 	theme.observe(document.documentElement, { attributeFilter: ["class"] });
@@ -341,6 +463,8 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 		stop();
 		image.removeEventListener("load", load);
 		resize.disconnect();
+		density?.removeEventListener("change", zoomed);
+		window.removeEventListener("resize", zoomed);
 		theme.disconnect();
 		document.removeEventListener("visibilitychange", play);
 		still.removeEventListener("change", play);

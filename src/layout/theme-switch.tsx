@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Select as BaseSelect } from "@base-ui/react/select";
+import { useLocation } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { languages, locales, setLocale, useLocale, useT } from "@/i18n";
+import { Glyph } from "./controls";
 import {
 	CheckMarkIcon,
 	LanguageIcon,
@@ -28,12 +30,15 @@ function PreferenceMenu<T extends string>({
 	value,
 	choices,
 	onChange,
+	picker,
 }: {
 	label: string;
 	icon: Icon;
 	value: T;
 	choices: Choice<T>[];
 	onChange(value: T): void;
+	/** On the sign-in pages: a chevron naming the open list, which drops below the button. */
+	picker?: boolean;
 }) {
 	const current = choices.find((choice) => choice.value === value)?.label;
 	return (
@@ -46,20 +51,28 @@ function PreferenceMenu<T extends string>({
 			<BaseSelect.Trigger
 				aria-label={label}
 				title={label}
-				className="preference-trigger"
+				className={`preference-trigger group ${picker ? "gap-1.5" : ""}`}
 			>
 				<TriggerIcon className="size-[18px] shrink-0" />
 				<span className="preference-label">{current}</span>
+				{picker && (
+					<Glyph
+						name="down"
+						className="ml-auto text-[15px] leading-none transition-transform duration-150 group-data-popup-open:rotate-90"
+					/>
+				)}
 			</BaseSelect.Trigger>
 			<BaseSelect.Portal>
 				<BaseSelect.Positioner
-					side="top"
+					side={picker ? "bottom" : "top"}
 					align="start"
 					sideOffset={6}
 					alignItemWithTrigger={false}
 					className="z-70 outline-none"
 				>
-					<BaseSelect.Popup className="floating max-h-[min(20rem,var(--available-height))] min-w-40 overflow-y-auto">
+					<BaseSelect.Popup
+						className={`floating max-h-[min(20rem,var(--available-height))] overflow-y-auto ${picker ? "min-w-(--anchor-width)" : "min-w-40"}`}
+					>
 						<BaseSelect.List>
 							{choices.map((choice) => (
 								<BaseSelect.Item
@@ -88,6 +101,8 @@ export function ThemeSwitch() {
 	const t = useT();
 	const theme = useTheme();
 	const locale = useLocale();
+	const { pathname } = useLocation();
+	const picker = pathname.startsWith("/auth");
 	const themes = [
 		{ value: "light" as const, label: t("Light"), icon: SunIcon },
 		{ value: "dark" as const, label: t("Dark"), icon: MoonIcon },
@@ -101,6 +116,7 @@ export function ThemeSwitch() {
 				value={theme}
 				choices={themes}
 				onChange={setTheme}
+				picker={picker}
 			/>
 			<PreferenceMenu
 				label={t("Language")}
@@ -111,6 +127,7 @@ export function ThemeSwitch() {
 					label: languages[value].name,
 				}))}
 				onChange={setLocale}
+				picker={picker}
 			/>
 		</div>
 	);

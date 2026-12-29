@@ -92,82 +92,96 @@ export function SignInMethods({
 		<AuthScreen
 			server={session.state === "untrusted" ? session.title : undefined}
 		>
-			{error ? (
-				<Announcement
-					title={t("Sign-in failed")}
-					message={readableMessage(error)}
-				/>
-			) : (
-				refused && (
+			<div className="flex flex-col gap-6">
+				{error ? (
 					<Announcement
-						title={t("Access refused")}
-						message={t("Signing in did not give access to this server.")}
+						title={t("Sign-in failed")}
+						message={readableMessage(error)}
 					/>
-				)
-			)}
-			{!sso && !certificate && (
-				<Announcement
-					tone="warning"
-					title={t("No sign-in method")}
-					message={t("This server offers no method this page can use.")}
-				/>
-			)}
-			{setup && (
-				<section className="flex flex-col gap-3 text-sm">
-					<p className="text-muted-foreground">
-						{t("Single sign-on is not set up.")}
-					</p>
-					<p>{t("On the Incus server, as an administrator, run:")}</p>
-					<TokenLifetimeSelect value={lifetime} onChange={setLifetime} />
-					<Command value={firstToken(lifetime)} />
-					<p className="text-muted-foreground">
-						{t(
-							"This gives your command line full access. If its certificate is already trusted, the token still works.",
-						)}
-					</p>
-					<p>{t("Paste the token it prints:")}</p>
-					<TokenForm
-						label={t("Access token")}
-						action={t("Sign in")}
-						busy={t("Signing in…")}
-						submit={signInWithToken}
-						done={() =>
-							location.assign(
-								`/ui${after === "/" ? "/access/settings" : after}`,
-							)
-						}
+				) : (
+					refused && (
+						<Announcement
+							title={t("Access refused")}
+							message={t("Signing in did not give access to this server.")}
+						/>
+					)
+				)}
+				{!sso && !certificate && (
+					<Announcement
+						tone="warning"
+						title={t("No sign-in method")}
+						message={t("This server offers no method this page can use.")}
 					/>
-				</section>
-			)}
-			<div className="flex flex-col gap-2">
-				{sso && (
-					<button
-						type="button"
-						className="primary w-full"
-						disabled={opening}
-						onClick={() => {
-							setOpening(true);
-							setError(undefined);
-							startSingleSignOn(safeReturn(returnTo)).catch((reason: Error) => {
-								setOpening(false);
-								setError(reason.message);
-							});
-						}}
-					>
-						<SignInIcon className="size-4" />
-						{opening ? t("Signing in…") : t("Continue with SSO")}
-					</button>
 				)}
-				{certificate && (
-					<Link
-						to="/auth/tls"
-						search={returnTo ? { return: returnTo } : {}}
-						className={sso || setup ? "auth-method" : "primary w-full"}
-					>
-						<CertificateIcon className="size-4" />
-						{t("Use a certificate")}
-					</Link>
+				{setup && (
+					<section className="flex flex-col gap-7">
+						<div className="flex flex-col gap-4">
+							<div className="flex flex-col gap-2">
+								<h2 className="auth-title">
+									{t("Single sign-on is not set up.")}
+								</h2>
+								<p className="auth-prose">
+									{t("On the Incus server, as an administrator, run:")}
+								</p>
+							</div>
+							<div className="flex flex-col gap-3">
+								<TokenLifetimeSelect value={lifetime} onChange={setLifetime} />
+								<Command value={firstToken(lifetime)} />
+								<p className="auth-help">
+									{t(
+										"This gives your command line full access. If its certificate is already trusted, the token still works.",
+									)}
+								</p>
+							</div>
+						</div>
+						<div className="flex flex-col gap-3">
+							<p className="auth-prose">{t("Paste the token it prints:")}</p>
+							<TokenForm
+								label={t("Access token")}
+								action={t("Sign in")}
+								busy={t("Signing in…")}
+								submit={signInWithToken}
+								done={() =>
+									location.assign(
+										`/ui${after === "/" ? "/access/settings" : after}`,
+									)
+								}
+							/>
+						</div>
+					</section>
 				)}
+				<div className="flex flex-col gap-3">
+					{sso && (
+						<button
+							type="button"
+							className="primary w-full"
+							disabled={opening}
+							onClick={() => {
+								setOpening(true);
+								setError(undefined);
+								startSingleSignOn(safeReturn(returnTo)).catch(
+									(reason: Error) => {
+										setOpening(false);
+										setError(reason.message);
+									},
+								);
+							}}
+						>
+							<SignInIcon className="size-4" />
+							{opening ? t("Signing in…") : t("Continue with SSO")}
+						</button>
+					)}
+					{certificate && (
+						<Link
+							to="/auth/tls"
+							search={returnTo ? { return: returnTo } : {}}
+							className={sso || setup ? "auth-method" : "primary w-full"}
+						>
+							<CertificateIcon className="size-4" />
+							{t("Use a certificate")}
+						</Link>
+					)}
+				</div>
 			</div>
 		</AuthScreen>
 	);

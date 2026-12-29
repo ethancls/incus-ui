@@ -89,10 +89,10 @@ export function CertificateSignIn({
 			body: (
 				<>
 					<Command value={bundleKey} />
-					<p className="text-muted-foreground">
-						{t("On macOS, run this instead:")}
-					</p>
-					<Command value={bundleKey.replace("-export", "-export -legacy")} />
+					<div className="flex flex-col gap-2">
+						<p className="auth-help">{t("On macOS, run this instead:")}</p>
+						<Command value={bundleKey.replace("-export", "-export -legacy")} />
+					</div>
 				</>
 			),
 		},
@@ -117,42 +117,40 @@ export function CertificateSignIn({
 					</p>
 				</Info>
 			),
-			body: (
-				<p className="text-muted-foreground">
-					{t("Then restart the browser.")}
-				</p>
-			),
+			body: <p className="auth-prose">{t("Then restart the browser.")}</p>,
 		},
 		{
 			title: t("Trust it from the server."),
 			body: (
 				<>
 					<Command value="incus config trust add-certificate incus-ui.crt" />
-					<p className="text-muted-foreground">
-						{t("Or paste a trust token.")}
-					</p>
-					<p className="text-muted-foreground">
-						{t("It works once, even if this fails.")}
-					</p>
-					<TokenForm
-						label={t("Trust token")}
-						action={t("Trust this browser")}
-						busy={t("Adding…")}
-						submit={trustBrowser}
-						done={enter}
-					/>
-					{untrusted && (
-						<div role="alert" className="flex flex-col gap-1">
-							<p className="text-destructive">
-								{t("This browser is not trusted yet.")}
-							</p>
-							<p className="text-xs text-muted-foreground">
-								{t(
-									"Only works when the browser connects straight to Incus, without a proxy that ends TLS.",
-								)}
-							</p>
-						</div>
-					)}
+					<div className="flex flex-col gap-2">
+						<p className="auth-prose">{t("Or paste a trust token.")}</p>
+						<p className="auth-help">
+							{t("It works once, even if this fails.")}
+						</p>
+					</div>
+					<div className="flex flex-col gap-3">
+						<TokenForm
+							label={t("Trust token")}
+							action={t("Trust this browser")}
+							busy={t("Adding…")}
+							submit={trustBrowser}
+							done={enter}
+						/>
+						{untrusted && (
+							<div role="alert" className="flex flex-col gap-1.5">
+								<p className="text-sm leading-6 text-destructive">
+									{t("This browser is not trusted yet.")}
+								</p>
+								<p className="auth-help">
+									{t(
+										"Only works when the browser connects straight to Incus, without a proxy that ends TLS.",
+									)}
+								</p>
+							</div>
+						)}
+					</div>
 				</>
 			),
 		},
@@ -162,7 +160,7 @@ export function CertificateSignIn({
 	const last = active === steps.length - 1;
 	return (
 		<AuthScreen server={session.title} back={back}>
-			<div className="flex flex-col gap-4">
+			<div className="flex flex-col gap-6">
 				{tokens && (
 					<Segmented<Way>
 						label={t("Sign-in method")}
@@ -172,26 +170,32 @@ export function CertificateSignIn({
 							{ value: "token", label: t("Access token") },
 							{ value: "certificate", label: t("Browser certificate") },
 						]}
+						className="mt-0"
 					/>
 				)}
 				{shown === "token" ? (
-					<section className="flex flex-col gap-3 text-sm">
-						<div className="flex flex-col gap-3">
-							<p>{t("On the Incus server, run:")}</p>
-							<TokenLifetimeSelect value={lifetime} onChange={setLifetime} />
-							<Command value={`incus remote get-client-token ${lifetime}`} />
+					<section className="flex flex-col gap-6">
+						<div className="flex flex-col gap-4">
+							<p className="auth-prose">{t("On the Incus server, run:")}</p>
+							<div className="flex flex-col gap-3">
+								<TokenLifetimeSelect value={lifetime} onChange={setLifetime} />
+								<Command value={`incus remote get-client-token ${lifetime}`} />
+							</div>
 						</div>
-						<TokenForm
-							label={t("Access token")}
-							action={t("Sign in")}
-							busy={t("Signing in…")}
-							submit={signInWithToken}
-							done={enter}
-						/>
+						<div className="flex flex-col gap-3">
+							<p className="auth-prose">{t("Paste the token it prints:")}</p>
+							<TokenForm
+								label={t("Access token")}
+								action={t("Sign in")}
+								busy={t("Signing in…")}
+								submit={signInWithToken}
+								done={enter}
+							/>
+						</div>
 					</section>
 				) : (
-					<section className="flex flex-col gap-3 text-sm">
-						<div className="flex flex-col gap-3">
+					<section className="flex flex-col gap-7">
+						<div className="flex flex-col gap-5">
 							<ol className="auth-steps" aria-label={t("Steps")}>
 								{steps.map((item, index) => (
 									<li
@@ -229,21 +233,19 @@ export function CertificateSignIn({
 									</li>
 								))}
 							</ol>
-							<div className="flex flex-col gap-2">
-								<div className="flex items-center gap-1.5">
-									<h2 className="text-sm font-medium text-foreground">
-										{current.title}
-									</h2>
+							<div className="flex flex-col gap-4">
+								<div className="flex items-center gap-2">
+									<h2 className="auth-title">{current.title}</h2>
 									{current.info}
 								</div>
-								{current.body}
+								<div className="flex flex-col gap-4">{current.body}</div>
 							</div>
 						</div>
-						<div className="flex items-center justify-between gap-3">
+						<div className="auth-footer">
 							{active > 0 ? (
 								<button
 									type="button"
-									className="control justify-center"
+									className="auth-back"
 									onClick={() => move(active - 1)}
 								>
 									<Glyph name="back" />
@@ -255,7 +257,7 @@ export function CertificateSignIn({
 							{last ? (
 								<button
 									type="button"
-									className="control justify-center"
+									className="auth-secondary"
 									onClick={() => void recheck()}
 								>
 									{t("Check again")}

@@ -31,8 +31,8 @@ export function AuthScreen({
 				<DitherLogo />
 			</div>
 			<main className="relative flex min-h-svh min-w-0 flex-col gap-4 px-4 pt-52 pb-4 sm:pt-60 md:pt-80 lg:w-1/2 lg:px-14 lg:py-28">
-				<div className="m-auto flex w-full max-w-sm flex-col gap-5">
-					<div className="flex flex-col gap-3">
+				<div className="m-auto flex w-full max-w-sm flex-col gap-6">
+					<div className="flex flex-col gap-4">
 						{back}
 						<header className="min-w-0">
 							<div className="flex items-center gap-2 text-2xl">

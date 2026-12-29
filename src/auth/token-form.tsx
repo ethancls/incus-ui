@@ -25,9 +25,9 @@ export function TokenLifetimeSelect({
 }) {
 	const t = useT();
 	return (
-		<div className="flex flex-col gap-1.5">
-			<div className="flex items-center gap-1">
-				<span className="text-xs text-muted-foreground">
+		<div className="flex flex-col gap-2">
+			<div className="flex items-center gap-1.5">
+				<span className="text-[13px] leading-5 font-medium text-muted-foreground">
 					{t("Token lifetime")}
 				</span>
 				<Info
@@ -58,7 +58,7 @@ export function TokenLifetimeSelect({
 /** A command to run elsewhere, copied by pressing it. */
 export function Command({ value }: { value: string }) {
 	return (
-		<div className="rounded-lg border px-3 py-2 [&_span]:break-normal! [&_span]:wrap-anywhere">
+		<div className="auth-command [&_span]:break-normal! [&_span]:wrap-anywhere">
 			<Copy value={value} mono>
 				{/* Lines break between words only, never inside an option such as -out. */}
 				{value.split(" ").map((word, index) => (
@@ -103,7 +103,7 @@ export function TokenForm({
 		}
 	};
 	return (
-		<form className="flex flex-col gap-2" onSubmit={send}>
+		<form className="flex flex-col gap-3" onSubmit={send}>
 			<input
 				type="password"
 				autoComplete="off"
@@ -115,7 +115,10 @@ export function TokenForm({
 				onChange={(event) => setToken(event.target.value)}
 			/>
 			{error && (
-				<p role="alert" className="break-words text-destructive">
+				<p
+					role="alert"
+					className="text-[13px] leading-5 break-words text-destructive"
+				>
 					{error}
 				</p>
 			)}

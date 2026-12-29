@@ -22,12 +22,14 @@ export {
 	ClockCircleIcon as ExpiryIcon,
 	ClockCircleIcon as ClockChartIcon,
 } from "@solar-icons/react/bold-duotone/clock-circle";
-export { CloseCircleIcon as RemoveIcon } from "@solar-icons/react/bold-duotone/close-circle";
+export {
+	CloseCircleIcon as RemoveIcon,
+	CloseCircleIcon as ErrorIcon,
+} from "@solar-icons/react/bold-duotone/close-circle";
 export { CodeSquareIcon as TerminalIcon } from "@solar-icons/react/bold-duotone/code-square";
 export { ContainerIcon as ContainersIcon } from "@solar-icons/react/bold-duotone/container";
 export { CopyIcon } from "@solar-icons/react/bold-duotone/copy";
 export { CpuIcon } from "@solar-icons/react/bold-duotone/cpu";
-export { DangerCircleIcon as ErrorIcon } from "@solar-icons/react/bold-duotone/danger-circle";
 export { DangerTriangleIcon as WarningIcon } from "@solar-icons/react/bold-duotone/danger-triangle";
 export { DatabaseIcon as StorageIcon } from "@solar-icons/react/bold-duotone/database";
 export { DiceIcon } from "@solar-icons/react/bold-duotone/dice";

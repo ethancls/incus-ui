@@ -5,6 +5,7 @@ import type { MessageKey } from "./en";
 
 /** French catalog, keyed by the English source message. */
 export const fr: Record<MessageKey, string> = {
+	Account: "Compte",
 	" = {value}": " = {value}",
 	" of {total} used": " sur {total} utilisés",
 	" on ": " sur ",

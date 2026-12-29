@@ -86,6 +86,7 @@ export {
 export { UploadMinimalisticIcon as UploadIcon } from "@solar-icons/react/bold-duotone/upload-minimalistic";
 export { UsbIcon } from "@solar-icons/react/bold-duotone/usb";
 export { UserIdIcon as ProfilesIcon } from "@solar-icons/react/bold-duotone/user-id";
+export { UserRoundedIcon as UserIcon } from "@solar-icons/react/bold-duotone/user-rounded";
 export { VinylIcon as DiscIcon } from "@solar-icons/react/bold-duotone/vinyl";
 export { Widget5Icon as OverviewIcon } from "@solar-icons/react/bold-duotone/widget-5";
 export { IconBrandGithubFilled as GithubIcon } from "@tabler/icons-react";

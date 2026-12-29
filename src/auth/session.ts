@@ -7,7 +7,7 @@ import { translate } from "@/i18n";
 import { getPreference, setPreference } from "@/layout/preferences";
 
 export type Session =
-	| { state: "trusted"; method: string }
+	| { state: "trusted"; method: string; name?: string }
 	| { state: "untrusted"; methods: string[]; title?: string }
 	| { state: "refused" }
 	| { state: "unreachable"; message: string };
@@ -20,6 +20,7 @@ type Answer = {
 		auth?: string;
 		auth_methods?: string[] | null;
 		auth_user_method?: string;
+		auth_user_name?: string;
 		config?: Record<string, string> | null;
 	} | null;
 };
@@ -55,7 +56,11 @@ export async function readSession(): Promise<Session> {
 	const incus = !!body && "metadata" in body;
 	const metadata = body?.metadata;
 	if (incus && response.ok && metadata?.auth === "trusted")
-		return { state: "trusted", method: metadata.auth_user_method ?? "" };
+		return {
+			state: "trusted",
+			method: metadata.auth_user_method ?? "",
+			name: metadata.auth_user_name,
+		};
 	if (incus && response.ok && metadata?.auth === "untrusted")
 		return {
 			state: "untrusted",
@@ -194,6 +199,12 @@ const subscribe = (listener: () => void) => {
 		listeners.delete(listener);
 	};
 };
+
+/** Who Incus says is signed in; it gives an identifier and no picture. */
+export function useAccount() {
+	const session = useSyncExternalStore(subscribe, () => current);
+	return session?.state === "trusted" ? session : undefined;
+}
 
 /** The sessions this page can end: single sign-on, and the access tokens it signed in with. */
 export function useSignOut(): (() => Promise<void>) | undefined {

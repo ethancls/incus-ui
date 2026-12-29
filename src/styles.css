@@ -230,8 +230,73 @@
   .app-sidebar :is([data-slot="sidebar-menu"], [data-slot="sidebar-menu-sub"]) {
     @apply gap-0.5;
     }
+  /* A press keeps the hover look: nothing squashes, springs back or flashes. */
   .app-sidebar [data-slot="sidebar-menu-button"]:active {
     background-color: var(--sidebar-accent);
+    }
+  :is(.app-sidebar, .vem-sidebar-branch-popup) .vem-sidebar-press {
+    --press-scale-x: 1;
+    --press-scale-y: 1;
+    }
+  :is(.app-sidebar, .vem-sidebar-branch-popup) .vem-sidebar-press::before {
+    transition: opacity 120ms ease-out;
+    }
+  .app-sidebar .primary:active {
+    transform: none;
+    }
+  .app-sidebar [data-slot="sidebar-content"] [data-slot="sidebar-group"] + [data-slot="sidebar-group"] {
+    padding-top: 0.5rem;
+    }
+  .sidebar-home img {
+    display: block;
+    }
+  .sidebar-home {
+    @apply rounded-lg outline-none transition-colors duration-150 hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60;
+    }
+  .account-button {
+    @apply flex h-9 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 text-left text-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
+    }
+  .account-button:is(:hover, [data-popup-open]) {
+    background-color: var(--sidebar-accent);
+    color: var(--foreground);
+    }
+  .account-avatar {
+    @apply grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-medium text-foreground;
+    background-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+    }
+  /* The narrow rail: one 36 px column, with a hairline above each group. */
+  [data-collapsible="icon"] .app-sidebar [data-slot="sidebar-content"] {
+    overflow: hidden auto;
+    }
+  [data-collapsible="icon"] .app-sidebar [data-slot="sidebar-group-label"] {
+    align-self: stretch;
+    overflow: hidden;
+    }
+  [data-collapsible="icon"] .app-sidebar [data-slot="sidebar-group"] {
+    align-items: center;
+    padding: 0.5rem 0 0;
+    }
+  [data-collapsible="icon"] .app-sidebar [data-slot="sidebar-footer"] [data-slot="sidebar-group"] {
+    padding-bottom: 0.25rem;
+    gap: 0.125rem;
+    }
+  [data-collapsible="icon"] .app-sidebar [data-slot="sidebar-group"]::before {
+    @apply mb-2 h-px w-6 shrink-0;
+    background-color: color-mix(in oklab, var(--foreground) 12%, transparent);
+    content: "";
+    }
+  [data-collapsible="icon"] .app-sidebar nav, [data-collapsible="icon"] .app-sidebar [data-slot="sidebar-menu"] {
+    @apply flex flex-col items-center;
+    }
+  [data-collapsible="icon"] .app-sidebar :is([data-slot="sidebar-menu-button"], .vem-sidebar-branch-row) {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    }
+  [data-collapsible="icon"] .app-sidebar [data-slot="sidebar-menu-button"] > svg {
+    margin-inline: 0.5625rem;
+    }
+  [data-collapsible="icon"] .account-button {
+    @apply w-9 justify-center gap-0 px-0 pointer-coarse:w-11;
     }
   /* The list fades out at the bottom while there is more of it to scroll. */
   .app-sidebar [data-slot="sidebar-content"] {
@@ -261,11 +326,6 @@
     }
   .app-sidebar [data-slot="sidebar-menu-button"]:is(:hover, [data-active]) {
     color: var(--foreground);
-    }
-  /* Signing out turns red under the pointer, label and icon together. */
-  .app-sidebar [data-slot="sidebar-menu-button"][data-leave]:is(:hover, :focus-visible),
-  .app-sidebar [data-slot="sidebar-menu-button"][data-leave]:is(:hover, :focus-visible) svg {
-    color: var(--destructive);
     }
   .incus-project-selector:not([data-open]) :is(input, [data-slot="input-group-addon"]) {
     cursor: pointer;
@@ -334,15 +394,6 @@
     }
   .auth-screen .auth-duration {
     @apply mt-0;
-    }
-  .auth-screen .preference-trigger {
-    @apply border-0 bg-transparent;
-    color: var(--muted-foreground);
-    }
-  .auth-screen .preference-trigger:is(:hover, :focus-visible, [data-popup-open]),
-  .auth-screen .preference-trigger:is(:hover, :focus-visible, [data-popup-open]) :is(svg, .glyph) {
-    background-color: transparent;
-    color: var(--primary);
     }
   .auth-screen .auth-method {
     @apply inline-flex h-9 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-transparent px-3 text-sm font-medium whitespace-nowrap outline-none transition-[color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background pointer-coarse:h-11;
@@ -766,28 +817,35 @@
   .segmented-short {
     display: none;
     }
-  /* Theme and language share one row at the foot of the sidebar. */
+  /* Theme and language: two quiet halves of one row, in the sidebar and on sign-in. */
   .sidebar-switches {
-    @apply mt-3 flex gap-2;
+    @apply flex items-center gap-1;
+    }
+  .app-sidebar .sidebar-switches {
+    @apply mt-1;
     }
   .preference-trigger {
-    @apply flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg border bg-card px-2.5 text-[13px] text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
+    @apply flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-[13px] text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
     }
   .preference-trigger:hover, .preference-trigger[data-popup-open] {
-    background-color: var(--hover);
+    background-color: var(--sidebar-accent);
     color: var(--foreground);
+    }
+  .preference-divider {
+    @apply h-4 w-px shrink-0;
+    background-color: color-mix(in oklab, var(--foreground) 12%, transparent);
     }
   .preference-label {
     @apply truncate;
     }
   [data-collapsible="icon"] .preference-trigger {
-    @apply w-9 flex-none justify-center border-transparent bg-transparent px-0;
+    @apply w-9 flex-none px-0 pointer-coarse:w-11;
     }
-  [data-collapsible="icon"] .preference-label {
+  [data-collapsible="icon"] :is(.preference-label, .preference-divider) {
     display: none;
     }
   [data-collapsible="icon"] .sidebar-switches {
-    @apply flex-col items-center gap-1;
+    @apply mt-0 flex-col gap-0.5;
     }
   [data-collapsible="icon"] .segmented-switch {
     grid-template-columns: 1fr;
@@ -1003,7 +1061,7 @@
     }
 }
 
-/* Footer resource links: Documentation turns yellow, GitHub violet on hover or focus. */
+/* Account menu: Documentation turns yellow, GitHub violet and Sign out red when highlighted. */
 :root {
     --link-docs: #8f5f00;
     --link-github: #6e40c9;
@@ -1013,13 +1071,17 @@
     --link-github: #a78bfa;
     }
 @layer components {
-  .app-sidebar [data-slot="sidebar-menu-button"][data-link="docs"]:is(:hover, :focus-visible),
-  .app-sidebar [data-slot="sidebar-menu-button"][data-link="docs"]:is(:hover, :focus-visible) svg {
+  .account-menu .floating-item[data-link="docs"][data-highlighted],
+  .account-menu .floating-item[data-link="docs"][data-highlighted] > svg {
     color: var(--link-docs);
     }
-  .app-sidebar [data-slot="sidebar-menu-button"][data-link="github"]:is(:hover, :focus-visible),
-  .app-sidebar [data-slot="sidebar-menu-button"][data-link="github"]:is(:hover, :focus-visible) svg {
+  .account-menu .floating-item[data-link="github"][data-highlighted],
+  .account-menu .floating-item[data-link="github"][data-highlighted] > svg {
     color: var(--link-github);
+    }
+  .account-menu .floating-item[data-leave][data-highlighted],
+  .account-menu .floating-item[data-leave][data-highlighted] > svg {
+    color: var(--destructive);
     }
 }
 

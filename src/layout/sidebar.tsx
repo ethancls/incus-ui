@@ -15,19 +15,18 @@ import {
 	SidebarMenuSub,
 	SidebarMenuSubButton,
 	SidebarMenuSubItem,
-	SidebarNavigation,
 	useSidebar,
 } from "@hyecompany/vem-ui";
 import { Link, useLocation, useMatchRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { FailureBell } from "@/activity/parts";
 import logo from "@/assets/logo.svg";
-import { SignOutEntry } from "@/auth/sign-out";
 import { useClustered } from "@/cluster/api";
 import { useNewCreate } from "@/create/button";
 import { useT } from "@/i18n";
 import { Hint } from "@/layout/controls";
 import { useMonitor } from "@/monitoring/monitor";
+import { AccountMenu } from "./account-menu";
 import {
 	AccessIcon,
 	AclIcon,
@@ -39,8 +38,6 @@ import {
 	ClusterIcon,
 	ContainersIcon,
 	DiscIcon,
-	DocsIcon,
-	GithubIcon,
 	ImagesIcon,
 	InstancesIcon,
 	IntegrationsIcon,
@@ -156,21 +153,6 @@ const groups: { label?: string; items: NavigationItem[] }[] = [
 				],
 			},
 		],
-	},
-];
-
-const links = [
-	{
-		title: "Documentation",
-		href: "https://linuxcontainers.org/incus/docs/main/",
-		icon: DocsIcon,
-		tone: "docs",
-	},
-	{
-		title: "GitHub",
-		href: "https://github.com/ethancls/incus-ui",
-		icon: GithubIcon,
-		tone: "github",
 	},
 ];
 
@@ -292,19 +274,33 @@ export function UiSidebar() {
 	const t = useT();
 	const { server } = useMonitor();
 	const clustered = useClustered();
+	const { isMobile, setOpenMobile, state } = useSidebar();
+	const collapsed = !isMobile && state === "collapsed";
+	const closeMobile = () => {
+		if (isMobile) setOpenMobile(false);
+	};
 	return (
 		<Sidebar collapsible="icon" variant="inset" className="app-sidebar">
 			<SidebarHeader className="px-4 pt-5 pb-5 group-data-[collapsible=icon]:px-0">
 				<div className="flex w-full items-center group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-4">
-					<img
-						src={logo}
-						alt={t("Linux Containers logo")}
-						className="w-10 shrink-0 transition-[width] duration-200 group-data-[collapsible=icon]:w-8"
-					/>
+					<Link
+						to="/"
+						aria-label={t("Overview")}
+						title={t("Overview")}
+						className="sidebar-home -m-1 shrink-0 p-1 group-data-[collapsible=icon]:-m-0.5 group-data-[collapsible=icon]:p-0.5"
+						onClick={closeMobile}
+					>
+						<img
+							src={logo}
+							alt=""
+							className="w-10 transition-[width] duration-200 group-data-[collapsible=icon]:w-8"
+						/>
+					</Link>
 					{server && (
 						<Link
 							to="/settings"
-							className="my-auto ml-4 min-w-0 rounded-sm leading-tight outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 group-data-[collapsible=icon]:hidden"
+							className="sidebar-home my-auto ml-2 min-w-0 px-2 py-0.5 leading-tight group-data-[collapsible=icon]:hidden"
+							onClick={closeMobile}
 						>
 							<span className="block truncate text-sm font-medium text-foreground">
 								{server.name}
@@ -319,7 +315,7 @@ export function UiSidebar() {
 			</SidebarSearch>
 			<SidebarContent>
 				{groups.map(({ label, items }) => (
-					<SidebarGroup key={label ?? "main"} className="not-first:pt-2">
+					<SidebarGroup key={label ?? "main"}>
 						{label && (
 							<SidebarGroupLabel className="font-normal">
 								{t(label)}
@@ -341,25 +337,8 @@ export function UiSidebar() {
 			</SidebarContent>
 			<SidebarFooter className="p-0">
 				<SidebarGroup>
-					<SidebarNavigation
-						aria-label={t("Resources")}
-						items={links.map((link) => ({
-							key: link.href,
-							label: t(link.title),
-							icon: <link.icon />,
-							render: (
-								// biome-ignore lint/a11y/useAnchorContent: SidebarNavigation supplies the label.
-								<a
-									href={link.href}
-									target="_blank"
-									rel="noreferrer"
-									data-link={link.tone}
-								/>
-							),
-						}))}
-					/>
-					<SignOutEntry />
-					<ThemeSwitch />
+					<AccountMenu collapsed={collapsed} />
+					<ThemeSwitch collapsed={collapsed} />
 				</SidebarGroup>
 			</SidebarFooter>
 		</Sidebar>

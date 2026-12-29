@@ -3,6 +3,7 @@
 
 /** English source catalog: every translatable message, keyed by its English text. */
 export const en = [
+	"Account",
 	" = {value}",
 	" of {total} used",
 	" on ",

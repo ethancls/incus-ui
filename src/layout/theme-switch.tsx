@@ -5,7 +5,6 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import { useLocation } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { languages, locales, setLocale, useLocale, useT } from "@/i18n";
-import { Glyph } from "./controls";
 import {
 	CheckMarkIcon,
 	LanguageIcon,
@@ -30,15 +29,14 @@ function PreferenceMenu<T extends string>({
 	value,
 	choices,
 	onChange,
-	picker,
+	side,
 }: {
 	label: string;
 	icon: Icon;
 	value: T;
 	choices: Choice<T>[];
 	onChange(value: T): void;
-	/** On the sign-in pages: a chevron naming the open list, which drops below the button. */
-	picker?: boolean;
+	side: "top" | "bottom" | "right";
 }) {
 	const current = choices.find((choice) => choice.value === value)?.label;
 	return (
@@ -51,28 +49,20 @@ function PreferenceMenu<T extends string>({
 			<BaseSelect.Trigger
 				aria-label={label}
 				title={label}
-				className={`preference-trigger group ${picker ? "gap-1.5" : ""}`}
+				className="preference-trigger"
 			>
 				<TriggerIcon className="size-[18px] shrink-0" />
 				<span className="preference-label">{current}</span>
-				{picker && (
-					<Glyph
-						name="down"
-						className="ml-auto text-[15px] leading-none transition-transform duration-150 group-data-popup-open:rotate-90"
-					/>
-				)}
 			</BaseSelect.Trigger>
 			<BaseSelect.Portal>
 				<BaseSelect.Positioner
-					side={picker ? "bottom" : "top"}
+					side={side}
 					align="start"
 					sideOffset={6}
 					alignItemWithTrigger={false}
 					className="z-70 outline-none"
 				>
-					<BaseSelect.Popup
-						className={`floating max-h-[min(20rem,var(--available-height))] overflow-y-auto ${picker ? "min-w-(--anchor-width)" : "min-w-40"}`}
-					>
+					<BaseSelect.Popup className="floating max-h-[min(20rem,var(--available-height))] min-w-[max(10rem,var(--anchor-width))] overflow-y-auto">
 						<BaseSelect.List>
 							{choices.map((choice) => (
 								<BaseSelect.Item
@@ -97,12 +87,21 @@ function PreferenceMenu<T extends string>({
 	);
 }
 
-export function ThemeSwitch() {
+export function ThemeSwitch({
+	collapsed,
+}: {
+	/** The narrow sidebar, where the lists open beside the buttons. */
+	collapsed?: boolean;
+}) {
 	const t = useT();
 	const theme = useTheme();
 	const locale = useLocale();
 	const { pathname } = useLocation();
-	const picker = pathname.startsWith("/auth");
+	const side = collapsed
+		? "right"
+		: pathname.startsWith("/auth")
+			? "bottom"
+			: "top";
 	const themes = [
 		{ value: "light" as const, label: t("Light"), icon: SunIcon },
 		{ value: "dark" as const, label: t("Dark"), icon: MoonIcon },
@@ -116,8 +115,9 @@ export function ThemeSwitch() {
 				value={theme}
 				choices={themes}
 				onChange={setTheme}
-				picker={picker}
+				side={side}
 			/>
+			<span aria-hidden="true" className="preference-divider" />
 			<PreferenceMenu
 				label={t("Language")}
 				icon={LanguageIcon}
@@ -127,7 +127,7 @@ export function ThemeSwitch() {
 					label: languages[value].name,
 				}))}
 				onChange={setLocale}
-				picker={picker}
+				side={side}
 			/>
 		</div>
 	);

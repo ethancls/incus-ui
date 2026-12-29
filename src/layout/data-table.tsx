@@ -84,7 +84,7 @@ export function DataTable<T>({
 					: { key, descending: true },
 		);
 	return (
-		<div className="overflow-x-auto">
+		<div className="relative overflow-x-auto">
 			<table aria-label={label} aria-busy={loading} className="data-table">
 				<thead>
 					<tr>

@@ -164,11 +164,13 @@ const links = [
 		title: "Documentation",
 		href: "https://linuxcontainers.org/incus/docs/main/",
 		icon: DocsIcon,
+		tone: "docs",
 	},
 	{
 		title: "GitHub",
 		href: "https://github.com/ethancls/incus-ui",
 		icon: GithubIcon,
+		tone: "github",
 	},
 ];
 
@@ -345,8 +347,15 @@ export function UiSidebar() {
 							key: link.href,
 							label: t(link.title),
 							icon: <link.icon />,
-							// biome-ignore lint/a11y/useAnchorContent: SidebarNavigation supplies the label.
-							render: <a href={link.href} target="_blank" rel="noreferrer" />,
+							render: (
+								// biome-ignore lint/a11y/useAnchorContent: SidebarNavigation supplies the label.
+								<a
+									href={link.href}
+									target="_blank"
+									rel="noreferrer"
+									data-link={link.tone}
+								/>
+							),
 						}))}
 					/>
 					<SignOutEntry />

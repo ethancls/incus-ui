@@ -981,3 +981,23 @@
       }
     }
 }
+
+/* Footer resource links: Documentation turns yellow, GitHub violet on hover or focus. */
+:root {
+    --link-docs: #8f5f00;
+    --link-github: #6e40c9;
+    }
+.dark {
+    --link-docs: #facc15;
+    --link-github: #a78bfa;
+    }
+@layer components {
+  .app-sidebar [data-slot="sidebar-menu-button"][data-link="docs"]:is(:hover, :focus-visible),
+  .app-sidebar [data-slot="sidebar-menu-button"][data-link="docs"]:is(:hover, :focus-visible) svg {
+    color: var(--link-docs);
+    }
+  .app-sidebar [data-slot="sidebar-menu-button"][data-link="github"]:is(:hover, :focus-visible),
+  .app-sidebar [data-slot="sidebar-menu-button"][data-link="github"]:is(:hover, :focus-visible) svg {
+    color: var(--link-github);
+    }
+}

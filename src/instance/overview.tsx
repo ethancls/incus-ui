@@ -253,8 +253,7 @@ function DeviceValue({ field, value }: { field: string; value: string }) {
 	if (!page) return value;
 	return (
 		<Link
-			to="/$"
-			params={{ _splat: page }}
+			to={`/${page}` as never}
 			search={{ [field]: value } as never}
 			className="item-link"
 		>
@@ -394,8 +393,7 @@ export function InstanceOverview() {
 					<Row label={t("Image")}>
 						{image && config["volatile.base_image"] ? (
 							<Link
-								to="/$"
-								params={{ _splat: "images" }}
+								to={"/images" as never}
 								search={{ image: config["volatile.base_image"] } as never}
 								className="item-link"
 							>

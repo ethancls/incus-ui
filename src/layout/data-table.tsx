@@ -3,7 +3,7 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { type ReactNode, useRef, useState } from "react";
-import { useT } from "@/i18n";
+import { formatNumber, useT } from "@/i18n";
 import { Checkbox, Glyph } from "./controls";
 import { SearchIcon } from "./icons";
 import { useShortcut } from "./shortcut";
@@ -231,10 +231,14 @@ export function Ring({
 	const t = useT();
 	if (value === undefined) return t("None");
 	const share = Math.min(100, Math.max(0, value));
+	const percent = formatNumber(share / 100, {
+		style: "percent",
+		maximumFractionDigits: share < 9.95 ? 1 : 0,
+	});
 	return (
 		<span
 			role="img"
-			aria-label={`${t(label)} ${Math.round(share)}%`}
+			aria-label={`${t(label)} ${percent}`}
 			className="inline-flex items-center gap-2 tabular-nums"
 		>
 			<span
@@ -243,7 +247,7 @@ export function Ring({
 					{ "--share": `${share}%`, "--series": color } as React.CSSProperties
 				}
 			/>
-			{share < 9.95 ? Number(share.toFixed(1)) : Math.round(share)}%
+			{percent}
 		</span>
 	);
 }

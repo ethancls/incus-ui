@@ -91,8 +91,7 @@ function ItemLink({
 }) {
 	return (
 		<Link
-			to="/$"
-			params={{ _splat: page }}
+			to={`/${page}` as never}
 			search={search as never}
 			className="item-link"
 		>

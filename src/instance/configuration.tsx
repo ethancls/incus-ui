@@ -462,7 +462,7 @@ function Form({
 							className="input"
 							value={draft.disk}
 							placeholder={
-								rootOf(instance.expanded_devices)?.[1].size || "Not set"
+								rootOf(instance.expanded_devices)?.[1].size || t("Not set")
 							}
 							onChange={(event) => change({ disk: event.target.value })}
 						/>

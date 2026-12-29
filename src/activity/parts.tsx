@@ -45,8 +45,7 @@ export function EntityLink({ path }: { path: string }) {
 		return <span className="inline-block max-w-64 truncate">{label}</span>;
 	return (
 		<Link
-			to="/$"
-			params={{ _splat: target.page }}
+			to={`/${target.page}` as never}
 			search={{ [target.search ?? ""]: label } as never}
 			className="item-link"
 			onClick={(event) => event.stopPropagation()}

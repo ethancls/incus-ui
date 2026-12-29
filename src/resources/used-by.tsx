@@ -322,8 +322,7 @@ function EntryLink({
 	if (entry.page)
 		return (
 			<Link
-				to="/$"
-				params={{ _splat: entry.page }}
+				to={`/${entry.page}` as never}
 				search={(entry.search ?? {}) as never}
 				title={entry.title}
 				className="used-link"

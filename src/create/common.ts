@@ -54,8 +54,7 @@ export function useLead() {
 		announceCreated();
 		if (project) showProject(project);
 		void navigate({
-			to: "/$",
-			params: { _splat: page },
+			to: `/${page}` as never,
 			search: search as never,
 		});
 	};

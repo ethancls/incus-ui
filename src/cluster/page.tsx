@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { useT } from "@/i18n";
+import { formatNumber, useT } from "@/i18n";
 import { formatDate } from "@/instance/api";
 import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
@@ -176,7 +176,10 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 					<Ring label={t("Load")} value={cpu(member)} />
 					{member.loadAverage !== undefined && (
 						<span className="text-muted-foreground">
-							{member.loadAverage.toFixed(2)}
+							{formatNumber(member.loadAverage, {
+								minimumFractionDigits: 2,
+								maximumFractionDigits: 2,
+							})}
 						</span>
 					)}
 				</span>

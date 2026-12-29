@@ -279,7 +279,7 @@ function NewEntry() {
 					openNew();
 				}}
 			>
-				<NewIcon className="size-[18px]" />
+				<NewIcon className="size-6" />
 			</Link>
 		</Hint>
 	);
@@ -291,7 +291,7 @@ export function UiSidebar() {
 	const clustered = useClustered();
 	return (
 		<Sidebar collapsible="icon" variant="inset" className="app-sidebar">
-			<SidebarHeader className="px-4 pt-4 pb-3 group-data-[collapsible=icon]:px-0">
+			<SidebarHeader className="px-4 pt-5 pb-5 group-data-[collapsible=icon]:px-0">
 				<div className="flex w-full items-center group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-4">
 					<img
 						src={logo}
@@ -301,7 +301,7 @@ export function UiSidebar() {
 					{server && (
 						<Link
 							to="/settings"
-							className="my-auto ml-3 min-w-0 rounded-sm leading-tight outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 group-data-[collapsible=icon]:hidden"
+							className="my-auto ml-4 min-w-0 rounded-sm leading-tight outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 group-data-[collapsible=icon]:hidden"
 						>
 							<span className="block truncate text-sm font-medium text-foreground">
 								{server.name}

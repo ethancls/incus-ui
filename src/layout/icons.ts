@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export { AddIcon as PlusIcon } from "@solar-icons/react/bold-duotone/add";
-export { AddCircleIcon as AddIcon } from "@solar-icons/react/bold-duotone/add-circle";
+export {
+	AddCircleIcon as AddIcon,
+	AddCircleIcon as NewIcon,
+} from "@solar-icons/react/bold-duotone/add-circle";
 export { AddFolderIcon as NewFolderIcon } from "@solar-icons/react/bold-duotone/add-folder";
 export { AltArrowDownIcon as SortDownIcon } from "@solar-icons/react/bold-duotone/alt-arrow-down";
 export { AltArrowRightIcon as ExpandIcon } from "@solar-icons/react/bold-duotone/alt-arrow-right";
@@ -26,6 +29,7 @@ export { DiceIcon } from "@solar-icons/react/bold-duotone/dice";
 export { DiplomaIcon as CertificateIcon } from "@solar-icons/react/bold-duotone/diploma";
 export { DocumentTextIcon as LogsIcon } from "@solar-icons/react/bold-duotone/document-text";
 export { DownloadMinimalisticIcon as DownloadIcon } from "@solar-icons/react/bold-duotone/download-minimalistic";
+export { EarthIcon as LanguageIcon } from "@solar-icons/react/bold-duotone/earth";
 export { EraserIcon as RebuildIcon } from "@solar-icons/react/bold-duotone/eraser";
 export { FileIcon } from "@solar-icons/react/bold-duotone/file";
 export { FolderIcon } from "@solar-icons/react/bold-duotone/folder";
@@ -52,7 +56,6 @@ export { MinusIcon } from "@solar-icons/react/bold-duotone/minus";
 export { MoonIcon } from "@solar-icons/react/bold-duotone/moon";
 export { PauseIcon as FreezeIcon } from "@solar-icons/react/bold-duotone/pause";
 export { PenIcon as RenameIcon } from "@solar-icons/react/bold-duotone/pen";
-export { PenNewSquareIcon as NewIcon } from "@solar-icons/react/bold-duotone/pen-new-square";
 export { PlayIcon as StartIcon } from "@solar-icons/react/bold-duotone/play";
 export { PlugIcon } from "@solar-icons/react/bold-duotone/plug";
 export { PlugCircleIcon as IntegrationsIcon } from "@solar-icons/react/bold-duotone/plug-circle";

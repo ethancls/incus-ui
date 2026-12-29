@@ -12,8 +12,20 @@ import { setPreference, usePreference } from "@/layout/preferences";
 import type { MessageKey } from "./en";
 import { fr } from "./fr";
 
-export type Locale = "en" | "fr";
-export const locales = ["en", "fr"] as const;
+/**
+ * Every language of the interface. A new one needs its catalog and a line here:
+ * the selector, the default choice and the lookup all read this list.
+ */
+export const languages = {
+	en: { name: "English", messages: undefined },
+	fr: { name: "Français", messages: fr },
+} satisfies Record<
+	string,
+	{ name: string; messages: Record<MessageKey, string> | undefined }
+>;
+
+export type Locale = keyof typeof languages;
+export const locales = Object.keys(languages) as Locale[];
 export type TranslateParams = Record<
 	string,
 	string | number | boolean | undefined | null
@@ -23,10 +35,11 @@ export type Translate = (
 	params?: TranslateParams,
 ) => string;
 
-/** Locale used when nothing has been chosen yet: French for fr*, English otherwise. */
+/** Locale used when nothing has been chosen yet: the browser's, or English. */
 export function defaultLocale(): Locale {
 	if (typeof navigator === "undefined") return "en";
-	return /^fr(?:-|$)/i.test(navigator.language ?? "") ? "fr" : "en";
+	const wanted = (navigator.language ?? "").toLowerCase().split("-")[0];
+	return locales.find((locale) => locale === wanted) ?? "en";
 }
 
 let activeLocale: Locale = defaultLocale();
@@ -38,7 +51,7 @@ function translateFor(
 	key: string,
 	params?: TranslateParams,
 ): string {
-	const template = locale === "fr" ? (fr[key as MessageKey] ?? key) : key;
+	const template = languages[locale].messages?.[key as MessageKey] ?? key;
 	if (!params) return template;
 	return template.replace(/\{(\w+)\}/g, (match, name: string) => {
 		const value = params[name];

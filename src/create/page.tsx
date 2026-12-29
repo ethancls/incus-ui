@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { PageHeader } from "@/layout/page-header";
 import { UnsavedGuard } from "@/layout/unsaved";
@@ -44,6 +44,16 @@ const home: Record<CreateKind, string> = {
 	iso: "/storage/isos",
 	project: "/projects",
 };
+
+/** The same families as the main navigation. */
+const groups: { label: string; kinds: CreateKind[] }[] = [
+	{ label: "Compute", kinds: ["instance", "image", "profile", "project"] },
+	{
+		label: "Network",
+		kinds: ["network", "acl", "address-set", "zone", "integration"],
+	},
+	{ label: "Storage", kinds: ["pool", "volume", "bucket", "iso"] },
+];
 
 /** Every field of one form, so a change and its undo compare equal. */
 function serialize(root: HTMLElement): string {
@@ -139,6 +149,18 @@ export function CreatePage({
 }) {
 	const t = useT();
 	const frame = useRef<HTMLDivElement>(null);
+	const menu = useRef<HTMLElement>(null);
+	// On a phone the menu is one row, which must show the current kind.
+	useEffect(() => {
+		const row = menu.current;
+		const item = row?.querySelector<HTMLElement>(`[data-kind="${kind}"]`);
+		row?.closest(".view-body")?.scrollTo(0, 0);
+		if (row && item)
+			row.scrollLeft +=
+				item.getBoundingClientRect().left -
+				row.getBoundingClientRect().left -
+				(row.clientWidth - item.offsetWidth) / 2;
+	}, [kind]);
 	const router = useRouter();
 	const navigate = useNavigate();
 	const [dirty, setDirty] = useState(false);
@@ -320,21 +342,26 @@ export function CreatePage({
 				description={t("What you typed has not been created yet.")}
 			/>
 			<div className="grid gap-6 text-sm md:grid-cols-[13rem_minmax(0,1fr)]">
-				<nav
-					aria-label={t("New")}
-					className="scroll-fade -mx-3 flex gap-1 overflow-x-auto px-3 md:mx-0 md:flex-col md:overflow-visible md:px-0 md:[mask-image:none]"
-				>
-					{kinds.map(({ kind: item, label, icon: Icon }) => (
-						<Link
-							key={item}
-							to="/new/$kind"
-							params={{ kind: kindSlug[item] }}
-							aria-current={item === kind ? "page" : undefined}
-							className="row flex h-9 shrink-0 items-center gap-2.5 px-2.5 text-muted-foreground hover:text-foreground aria-current:bg-primary/10 aria-current:text-primary"
-						>
-							<Icon className="size-4" />
-							<span className="whitespace-nowrap">{t(label)}</span>
-						</Link>
+				<nav aria-label={t("New")} ref={menu} className="scroll-fade side-nav">
+					{groups.map(({ label: group, kinds: members }) => (
+						<Fragment key={group}>
+							<span className="side-nav-label">{t(group)}</span>
+							{kinds
+								.filter((item) => members.includes(item.kind))
+								.map(({ kind: item, label, icon: Icon }) => (
+									<Link
+										key={item}
+										to="/new/$kind"
+										params={{ kind: kindSlug[item] }}
+										aria-current={item === kind ? "page" : undefined}
+										data-kind={item}
+										className="side-nav-item"
+									>
+										<Icon />
+										{t(label)}
+									</Link>
+								))}
+						</Fragment>
 					))}
 				</nav>
 				<div ref={frame} className="min-w-0">

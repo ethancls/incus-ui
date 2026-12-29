@@ -396,7 +396,7 @@ export function Form({
 			{aside ? (
 				<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
 					{fields}
-					<div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+					<div className="space-y-4 lg:sticky lg:top-0 lg:self-start">
 						<div>{aside}</div>
 						{actions}
 					</div>

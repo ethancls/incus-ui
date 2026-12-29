@@ -30,6 +30,7 @@ const MINUTE = 60_000;
 const RINGS = [144, 100, 56];
 const HEIGHT = 36;
 const CENTER = 200;
+const CORNER = 2.5;
 
 /** Milliseconds since local midnight, so hours fall where a clock has them. */
 const localTime = (time: number) =>
@@ -68,19 +69,17 @@ export function TickRing({
 		<div className="relative mx-auto aspect-square w-full max-w-44">
 			<svg viewBox="0 0 200 200" aria-hidden="true" className="size-full">
 				{TICKS.map((index) => (
-					<line
+					<rect
 						key={index}
-						x1={100}
-						x2={100}
-						y1={4}
-						y2={28}
-						strokeWidth={5}
+						x={97}
+						y={3}
+						width={6}
+						height={26}
+						rx={2.5}
 						transform={`rotate(${((index + 0.5) / TICKS.length) * 360} 100 100)`}
 						// Anything in use lights at least one bar.
-						stroke={
-							(index / TICKS.length) * 100 < value ? color : "var(--track)"
-						}
-						className="transition-[stroke] duration-300"
+						fill={(index / TICKS.length) * 100 < value ? color : "var(--track)"}
+						className="transition-[fill] duration-300"
 					/>
 				))}
 			</svg>
@@ -135,9 +134,6 @@ export function UsageClock({
 		const turn = Math.atan2(y, x) / (2 * Math.PI) + 0.25 - start;
 		onActive(Math.floor((turn - Math.floor(turn)) * count));
 	};
-	const [handX, handY] = point(start, RINGS[0] + HEIGHT + 1);
-	const [rootX, rootY] = point(start, RINGS[2] - 3);
-
 	return (
 		<div className="flex flex-col items-center gap-8 pt-12 md:flex-row md:justify-center md:gap-16 md:pt-2">
 			<div className="relative aspect-square w-full max-w-92 shrink-0">
@@ -158,7 +154,7 @@ export function UsageClock({
 						const top = ceiling(Math.max(minimumTop, ...bars.map(sum)), binary);
 						const thickness = ((2 * Math.PI * inner) / count) * 0.58;
 						return (
-							<g key={key} strokeWidth={thickness}>
+							<g key={key}>
 								{bars.map((bar, index) => {
 									const degrees = (start + (index + 0.5) / count) * 360;
 									let from = 0;
@@ -174,30 +170,37 @@ export function UsageClock({
 													: undefined
 											}
 										>
-											<line
-												x1={CENTER}
-												x2={CENTER}
-												y1={CENTER - inner}
-												y2={CENTER - inner - HEIGHT}
-												stroke="var(--track)"
+											<rect
+												x={CENTER - thickness / 2}
+												y={CENTER - inner - HEIGHT}
+												width={thickness}
+												height={HEIGHT}
+												rx={CORNER}
+												// The slot of the current time stands out.
+												fill={
+													index === count - 1
+														? "var(--clock-now)"
+														: "var(--track)"
+												}
 											/>
 											{bar?.values.map((value, part) => {
 												if (!value) return null;
 												const height = Math.max(
-													part ? 0 : 2,
+													part ? 0 : 3,
 													(value / top) * HEIGHT,
 												);
 												const y = CENTER - inner - from;
 												from += height;
 												return (
-													<line
+													<rect
 														// biome-ignore lint/suspicious/noArrayIndexKey: Parts keep their order.
 														key={part}
-														x1={CENTER}
-														x2={CENTER}
-														y1={y}
-														y2={y - height}
-														stroke={
+														x={CENTER - thickness / 2}
+														y={y - height}
+														width={thickness}
+														height={height}
+														rx={Math.min(CORNER, height / 2)}
+														fill={
 															part
 																? `color-mix(in oklab, ${color} 40%, var(--background))`
 																: color
@@ -211,15 +214,6 @@ export function UsageClock({
 							</g>
 						);
 					})}
-					<line
-						x1={rootX}
-						y1={rootY}
-						x2={handX}
-						y2={handY}
-						stroke="var(--foreground)"
-						strokeWidth={1.5}
-						strokeLinecap="round"
-					/>
 					{dial(span, end).map(({ turn, label }) => {
 						const [x, y] = point(turn, 191);
 						return (

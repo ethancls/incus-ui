@@ -318,7 +318,37 @@
     background: conic-gradient(var(--series, var(--primary)) var(--share), var(--track) 0);
     mask: radial-gradient(closest-side, transparent 58%, #000 62%);
     }
+  /* The kinds of the New page, drawn like the main sidebar. */
+  .side-nav {
+    @apply -mx-3 flex gap-1 overflow-x-auto px-3 md:mx-0 md:flex-col md:gap-0.5 md:sticky md:top-0 md:max-h-[calc(100svh-8rem)] md:self-start md:overflow-x-hidden md:overflow-y-auto md:px-0 md:[mask-image:none];
+    }
+  /* Only the form scrolls: the header and the menu stay in place. */
+  @media (width >= 48rem) {
+    #main-content:has(.side-nav) {
+      height: calc(100svh - 1rem);
+      }
+    #main-content:has(.side-nav) .view-body {
+      @apply min-h-0 overflow-y-auto;
+      }
+    }
+  .side-nav-label {
+    @apply hidden h-8 items-center px-2 text-xs text-muted-foreground md:flex md:not-first:mt-3;
+    }
+  .side-nav-item {
+    @apply flex h-9 shrink-0 items-center gap-3 rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
+    }
+  .side-nav-item:is(:hover, [aria-current]) {
+    background-color: var(--sidebar-accent);
+    color: var(--foreground);
+    }
+  .side-nav-item svg {
+    @apply size-[18px] shrink-0 transition-colors duration-150;
+    }
+  .side-nav-item[aria-current] svg {
+    color: var(--primary);
+    }
   .usage-clock {
+    --clock-now: color-mix(in srgb, var(--foreground) 32%, var(--background));
     touch-action: pan-y;
     }
   .usage-clock-slot {
@@ -414,8 +444,8 @@
     }
   .tick-gauge {
     @apply h-6;
-    background: linear-gradient(to right, var(--series-3) var(--share), var(--track) 0);
-    mask: repeating-linear-gradient(to right, #000 0 3px, transparent 3px 7px);
+    background: linear-gradient(to right, var(--series-3) round(up, var(--share), 7px), var(--track) 0);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='24'%3E%3Crect width='4' height='24' rx='1.75'/%3E%3C/svg%3E") left / 7px 100% repeat-x;
     }
   .tick-gauge[data-full] {
     --series-3: var(--destructive);

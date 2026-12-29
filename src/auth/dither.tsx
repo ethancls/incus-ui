@@ -177,20 +177,26 @@ function sample(
 	const left = Math.round((across - columns * cell) / 2);
 	const top = Math.round((down - rows * cell) / 2);
 	const dots: Dot[] = [];
+	/** Which face a cell falls on; -1 between two faces, on a white line or outside. */
+	const faceAt = (x: number, y: number) => {
+		if (x < 0 || y < 0 || x >= columns || y >= rows) return -1;
+		const at = ((y * 3 + 1) * probe.width + x * 3 + 1) * 4;
+		const [red = 0, green = 0, blue = 0, alpha = 0] = data.subarray(at, at + 4);
+		if (alpha < 200) return -1;
+		return faces.findIndex(
+			([r, g, b]) =>
+				Math.abs(red - r) + Math.abs(green - g) + Math.abs(blue - b) < 40,
+		);
+	};
 	for (let y = 0; y < rows; y++) {
 		for (let x = 0; x < columns; x++) {
-			const at = ((y * 3 + 1) * probe.width + x * 3 + 1) * 4;
-			const [red = 0, green = 0, blue = 0, alpha = 0] = data.subarray(
-				at,
-				at + 4,
-			);
-			// A reading between two faces, or on a white line, stays empty: the shape reads.
-			const face = faces.findIndex(
-				([r, g, b]) =>
-					Math.abs(red - r) + Math.abs(green - g) + Math.abs(blue - b) < 40,
-			);
-			const color = alpha > 200 ? colors[face] : undefined;
-			if (!color) continue;
+			const face = faceAt(x, y);
+			const color = colors[face];
+			// The blend along an edge can look like another face: a real one has neighbours.
+			const real =
+				(faceAt(x - 1, y) === face || faceAt(x + 1, y) === face) &&
+				(faceAt(x, y - 1) === face || faceAt(x, y + 1) === face);
+			if (!color || !real) continue;
 			dots.push({
 				x: left + x * cell,
 				y: top + y * cell,

@@ -261,8 +261,11 @@
     color: var(--foreground);
     }
   .account-avatar {
-    @apply grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-medium text-foreground;
+    @apply relative block size-6 shrink-0 overflow-hidden rounded-full;
     background-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+    }
+  .account-avatar > * {
+    @apply absolute inset-0 size-full object-cover;
     }
   /* The narrow rail: one 36 px column, with a hairline above each group. */
   [data-collapsible="icon"] .app-sidebar [data-slot="sidebar-content"] {
@@ -1116,12 +1119,11 @@
     }
 }
 
-/* The announcement strip is one thin line in a solid tone; its controls only ever gain contrast. */
+/* The announcement strip is one thin centred line in a solid tone, with bare icon and text actions. */
 @layer components {
   .announcement-strip {
     --announce-bg: #c4211c;
     --announce-fg: #ffffff;
-    --announce-shade: #000000;
     background-color: var(--announce-bg);
     color: var(--announce-fg);
     font-size: 13px;
@@ -1133,7 +1135,6 @@
   .announcement-strip[data-tone="warning"] {
     --announce-bg: #f5a314;
     --announce-fg: #1d1303;
-    --announce-shade: #ffffff;
     }
   .dark .announcement-strip {
     --announce-bg: #b3231f;
@@ -1144,22 +1145,57 @@
   .dark .announcement-strip[data-tone="warning"] {
     --announce-bg: #e8970c;
     }
+  .announcement-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem 1rem;
+    padding: 0.25rem 0.75rem;
+    }
+  .announcement-message {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 1.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    }
+  .announcement-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    }
+  /* Equal side columns keep the message in the middle of the page whatever the actions weigh. */
+  @media (min-width: 64rem) {
+    .announcement-line {
+      display: grid;
+      grid-template-columns: 1fr minmax(0, calc(100% - 34rem)) 1fr;
+      column-gap: 0;
+      }
+    .announcement-message {
+      grid-column: 2;
+      }
+    .announcement-actions {
+      grid-column: 3;
+      justify-self: end;
+      }
+    }
   .announcement-strip :is(.control, .announcement-toggle) {
     border: 0;
-    background-color: color-mix(in srgb, var(--announce-shade) 20%, var(--announce-bg));
+    background-color: transparent;
     color: var(--announce-fg);
     box-shadow: none;
-    }
-  .announcement-strip .announcement-toggle {
-    background-color: transparent;
     }
   .announcement-strip .control {
     height: 1.75rem;
     gap: 0.375rem;
-    padding-inline: 0.625rem;
-    border-radius: 0.375rem;
+    padding-inline: 0;
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
     }
   .announcement-strip .control:disabled {
@@ -1175,8 +1211,9 @@
     cursor: pointer;
     }
   .announcement-strip :is(.control:hover:not(:disabled), .announcement-toggle:hover) {
-    background-color: color-mix(in srgb, var(--announce-shade) 34%, var(--announce-bg));
+    background-color: transparent;
     color: var(--announce-fg);
+    opacity: 0.75;
     }
   .announcement-link {
     display: inline-flex;

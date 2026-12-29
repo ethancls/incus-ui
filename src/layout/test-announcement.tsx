@@ -4,8 +4,7 @@
 import { useState } from "react";
 import { useLocale } from "@/i18n";
 import { Announcement, documentation } from "./announcement";
-import { Glyph } from "./controls";
-import { InfoIcon, RefreshIcon } from "./icons";
+import { RefreshIcon, RemoveIcon } from "./icons";
 
 const copy = {
 	en: {
@@ -67,7 +66,6 @@ export function TestAnnouncement() {
 		<Announcement
 			flush
 			tone={tone}
-			icon={tone === "info" ? InfoIcon : undefined}
 			title={title}
 			message={message}
 			hint={hint}
@@ -88,7 +86,7 @@ export function TestAnnouncement() {
 						onClick={() => setHidden(true)}
 						className="control"
 					>
-						<Glyph name="remove" />
+						<RemoveIcon className="size-4" />
 						{text.hide}
 					</button>
 				</>

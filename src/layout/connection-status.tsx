@@ -5,7 +5,7 @@ import { client } from "virtual:incus-client";
 import { useState, useSyncExternalStore } from "react";
 import { useT } from "@/i18n";
 import { Announcement, readErrorHelp } from "./announcement";
-import { InfoIcon, RefreshIcon } from "./icons";
+import { RefreshIcon } from "./icons";
 import { BusyLabel } from "./spinner";
 
 export function ConnectionStatus() {
@@ -57,7 +57,6 @@ export function ConnectionStatus() {
 			message: t(
 				"Preparing the update and waiting for the shared session to close.",
 			),
-			icon: InfoIcon,
 		},
 		update: {
 			tone: "info",
@@ -65,7 +64,6 @@ export function ConnectionStatus() {
 			message: t(
 				"A newer application version is available. The shared session is still using the previous version.",
 			),
-			icon: InfoIcon,
 		},
 		incompatible: {
 			tone: "danger",
@@ -73,7 +71,6 @@ export function ConnectionStatus() {
 			message: t(
 				"This page and the active application session use incompatible versions. Close the other Incus UI tabs, then reconnect.",
 			),
-			icon: undefined,
 		},
 		interrupted: {
 			tone: "warning",
@@ -81,7 +78,6 @@ export function ConnectionStatus() {
 			message: t(
 				"The connection was interrupted. Accepted server work may still be running.",
 			),
-			icon: undefined,
 		},
 	} as const;
 	const content = contents[state];
@@ -90,7 +86,6 @@ export function ConnectionStatus() {
 			title={content.title}
 			message={content.message}
 			tone={content.tone}
-			icon={content.icon}
 			flush
 			hint={help.hint}
 			error={upgradeError}

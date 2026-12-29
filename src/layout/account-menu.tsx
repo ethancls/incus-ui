@@ -6,7 +6,8 @@ import { useState } from "react";
 import { useAccount } from "@/auth/session";
 import { useSignOutEntry } from "@/auth/sign-out";
 import { useT } from "@/i18n";
-import { DocsIcon, GithubIcon, SignOutIcon, UserIcon } from "./icons";
+import { Avatar } from "./avatar";
+import { DocsIcon, GithubIcon, SignOutIcon } from "./icons";
 
 const links = [
 	{
@@ -23,19 +24,6 @@ const links = [
 	},
 ];
 
-const opaque = /^[\da-f]{8}-[\da-f-]{27,}$|^[\da-f]{32,}$|^\d+$/i;
-
-/** Up to two letters from a name or an email address; none for a bare identifier. */
-export function initials(name: string): string {
-	if (opaque.test(name)) return "";
-	return (name.split("@")[0] ?? "")
-		.split(/[\s._+-]+/)
-		.map((word) => /\p{L}/u.exec(word)?.[0] ?? "")
-		.join("")
-		.slice(0, 2)
-		.toUpperCase();
-}
-
 /** Who is signed in, with the links and the way out behind it. */
 export function AccountMenu({
 	collapsed,
@@ -51,13 +39,10 @@ export function AccountMenu({
 	const person = account?.method === "oidc" ? account.name : undefined;
 	const name =
 		person || (account?.method === "tls" ? t("Certificate") : t("Account"));
-	const letters = person ? initials(person) : "";
 	return (
 		<Menu.Root modal={false} open={open} onOpenChange={setOpen}>
 			<Menu.Trigger className="account-button" title={name}>
-				<span aria-hidden="true" className="account-avatar">
-					{letters || <UserIcon className="size-4" />}
-				</span>
+				<Avatar seed={account?.name || name} email={person} />
 				<span className={collapsed ? "sr-only" : "truncate"}>{name}</span>
 			</Menu.Trigger>
 			<Menu.Portal>

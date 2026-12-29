@@ -4,7 +4,7 @@
 import { type ComponentType, type ReactNode, useId, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { Glyph } from "./controls";
-import { WarningIcon } from "./icons";
+import { OpenIcon, SortDownIcon, WarningIcon } from "./icons";
 
 interface AnnouncementProps {
 	title: string;
@@ -48,9 +48,9 @@ function Strip({
 	const foldable = !!(message || hint || details || error || docs);
 	return (
 		<div role="alert" data-tone={tone} className="announcement-strip">
-			<div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1">
-				<div className="flex min-h-7 min-w-0 flex-1 items-center gap-2 sm:basis-64">
-					<Icon className="size-4 shrink-0" />
+			<div className="announcement-line">
+				<div className="announcement-message">
+					{tone !== "info" && <Icon className="size-4 shrink-0" />}
 					<p className="min-w-0 break-words max-sm:line-clamp-2 sm:truncate">
 						<span className="font-semibold">{title}</span>
 						{error ? (
@@ -68,24 +68,19 @@ function Strip({
 							onClick={() => setOpen(!open)}
 							className="announcement-toggle"
 						>
-							<Glyph
-								name="down"
-								className={`transition-transform duration-150 ${open ? "-rotate-90" : ""}`}
+							<SortDownIcon
+								className={`size-4 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
 							/>
 						</button>
 					)}
 				</div>
-				{actions && (
-					<div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
-						{actions}
-					</div>
-				)}
+				{actions && <div className="announcement-actions">{actions}</div>}
 			</div>
 			{foldable && (
 				<div
 					id={panel}
 					hidden={!open}
-					className="max-h-[40svh] overflow-y-auto break-words px-3 pb-2 pl-9"
+					className="max-h-[40svh] overflow-y-auto break-words px-3 pb-2 text-center"
 				>
 					{message && <p>{message}</p>}
 					{error && <p className="mt-1">{error}</p>}
@@ -104,7 +99,7 @@ function Strip({
 							className="announcement-link"
 						>
 							{t("Documentation")}
-							<Glyph name="open" />
+							<OpenIcon className="size-4" />
 						</a>
 					)}
 				</div>

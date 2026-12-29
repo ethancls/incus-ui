@@ -195,13 +195,13 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<section aria-label={title} className="min-w-0">
 			<h2 className="mb-2 text-sm font-medium">{title}</h2>
-			<dl className="striped -mx-3 text-sm">{children}</dl>
+			<dl className="striped -mx-1.5 text-sm sm:-mx-3">{children}</dl>
 		</section>
 	);
 }
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-	<div className="flex min-h-10 items-center justify-between gap-4 rounded-lg px-3 py-2">
+	<div className="flex min-h-10 items-center justify-between gap-4 rounded-lg px-1.5 py-2 sm:px-3">
 		<dt className="shrink-0 text-muted-foreground">{label}</dt>
 		<dd className="min-w-0 text-right break-all tabular-nums">{children}</dd>
 	</div>
@@ -274,7 +274,7 @@ function Devices({
 	return (
 		<section aria-label={t("Devices")} className="min-w-0">
 			<h2 className="mb-2 text-sm font-medium">{t("Devices")}</h2>
-			<div className="-mx-3 space-y-4 text-sm">
+			<div className="-mx-1.5 space-y-4 text-sm sm:-mx-3">
 				{entries.map(([name, device]) => {
 					const Icon = deviceIcons[device.type];
 					const fields = Object.entries(device).filter(
@@ -282,7 +282,7 @@ function Devices({
 					);
 					return (
 						<div key={name}>
-							<div className="flex min-h-10 items-center gap-2.5 px-3">
+							<div className="flex min-h-10 items-center gap-2.5 px-1.5 sm:px-3">
 								{Icon ? (
 									<Icon className="size-4 shrink-0 text-muted-foreground" />
 								) : (

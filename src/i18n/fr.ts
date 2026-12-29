@@ -377,14 +377,15 @@ export const fr: Record<MessageKey, string> = {
 	English: "English",
 	"Enter a target address and a port from 1 to 65535.":
 		"Saisissez une adresse cible et un port entre 1 et 65535.",
-	"Enter Open": "Entrée Ouvrir",
+	Enter: "Entrée",
+	Open: "Ouvrir",
 	"Enter the value as pairs of hexadecimal digits.":
 		"Saisissez la valeur sous forme de paires de chiffres hexadécimaux.",
 	Entity: "Entité",
 	Entries: "Entrées",
 	Entry: "Entrée",
 	Error: "Erreur",
-	"Esc Close": "Échap Fermer",
+	Esc: "Échap",
 	Evacuate: "Évacuer",
 	"Evacuate {server_name}?": "Évacuer {server_name} ?",
 	Evacuated: "Évacué",

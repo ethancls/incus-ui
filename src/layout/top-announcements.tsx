@@ -28,7 +28,7 @@ export function TopAnnouncements() {
 		<div
 			ref={ref}
 			data-announcement=""
-			className="sticky top-0 z-40 flex flex-col empty:hidden"
+			className="fixed inset-x-0 top-0 z-90 flex flex-col empty:hidden"
 		>
 			<ConnectionStatus />
 			<ReadErrorBanner />

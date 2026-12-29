@@ -488,12 +488,12 @@
     }
   /* The kinds of the New page, drawn like the main sidebar. */
   .side-nav {
-    @apply -mx-3 flex gap-1 overflow-x-auto px-3 md:mx-0 md:flex-col md:gap-0.5 md:sticky md:top-0 md:max-h-[calc(100svh-8rem)] md:self-start md:overflow-x-hidden md:overflow-y-auto md:px-0 md:[mask-image:none];
+    @apply -mx-3 flex gap-1 overflow-x-auto px-3 md:mx-0 md:flex-col md:gap-0.5 md:sticky md:top-(--announcement-h,0px) md:max-h-[calc(100svh-8rem)] md:self-start md:overflow-x-hidden md:overflow-y-auto md:px-0 md:[mask-image:none];
     }
   /* Only the form scrolls: the header and the menu stay in place. */
   @media (width >= 48rem) {
     #main-content:has(.side-nav) {
-      height: calc(100svh - 1rem);
+      height: calc(100svh - 1rem - var(--announcement-h, 0px));
       }
     #main-content:has(.side-nav) .view-body {
       @apply min-h-0 overflow-y-auto;
@@ -1111,11 +1111,25 @@
     }
 }
 
-/* The announcement bar spans the app, so the fixed sidebar starts below it. */
+/* The announcement bar stays above everything, so whatever is fixed or stuck starts below it. */
 @layer components {
   .app-sidebar[data-slot="sidebar-container"] {
     top: var(--announcement-h, 0px) !important;
     height: calc(100svh - var(--announcement-h, 0px)) !important;
+    }
+  [data-slot="sheet-content"] {
+    top: var(--announcement-h, 0px);
+    }
+  .drawer[data-side="right"] {
+    top: calc(var(--announcement-h, 0px) + 0.5rem);
+    }
+  .drawer[data-side="bottom"] {
+    max-height: calc(100svh - var(--announcement-h, 0px) - 1rem);
+    }
+  @media (max-width: 40rem) {
+    .drawer[data-side="right"] {
+      top: calc(var(--announcement-h, 0px) + 0.75rem);
+      }
     }
 }
 

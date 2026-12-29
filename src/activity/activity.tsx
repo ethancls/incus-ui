@@ -425,7 +425,7 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 							{beside && (
 								<aside
 									aria-label={t("Details")}
-									className="card sticky top-4 max-h-[calc(100svh-6rem)] overflow-y-auto p-4"
+									className="card sticky top-[calc(var(--announcement-h,0px)+1rem)] max-h-[calc(100svh-var(--announcement-h,0px)-6rem)] overflow-y-auto p-4"
 								>
 									{detail || (
 										<p className="text-sm text-muted-foreground">

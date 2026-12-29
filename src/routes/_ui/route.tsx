@@ -37,7 +37,7 @@ function AppFrame() {
 			<Toaster>
 				<ActivityToasts label={activityLabel} />
 				<SessionWatch />
-				<div className="flex min-h-svh w-full flex-col">
+				<div className="flex min-h-svh w-full flex-col pt-(--announcement-h,0px)">
 					<TopAnnouncements />
 					<SidebarProvider
 						open={sidebar === "open"}

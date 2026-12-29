@@ -263,11 +263,22 @@ function SearchPanel({
 					)}
 					<div className="search-footer" aria-hidden="true">
 						<span>
-							<Glyph name="up" />
-							<Glyph name="falling" /> {t("Navigate")}
+							<kbd>
+								<Glyph name="up" />
+							</kbd>
+							<kbd>
+								<Glyph name="falling" />
+							</kbd>
+							{t("Navigate")}
 						</span>
-						<span>{t("Enter Open")}</span>
-						<span>{t("Esc Close")}</span>
+						<span>
+							<kbd>{t("Enter")}</kbd>
+							{t("Open")}
+						</span>
+						<span>
+							<kbd>{t("Esc")}</kbd>
+							{t("Close")}
+						</span>
 					</div>
 				</BaseDialog.Popup>
 			</BaseDialog.Portal>

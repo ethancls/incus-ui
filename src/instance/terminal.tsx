@@ -8,15 +8,32 @@ import { useInstance } from "./context.ts";
 import { Session } from "./session.tsx";
 import { StartButton } from "./ui.tsx";
 
-export function InstanceTerminal() {
-	const { instance } = useInstance();
+export interface TerminalTarget {
+	project: string;
+	name: string;
+	type: string;
+	status: string;
+	state?: { processes?: number } | null;
+}
+
+export function TerminalView({
+	instance,
+	onStart,
+}: {
+	instance: TerminalTarget;
+	/** Starts the instance from the empty state, when the caller knows how. */
+	onStart?(): void;
+}) {
 	const [turn, setTurn] = useState(0);
 	const [open, setOpen] = useState(instance.status === "Running");
 	// A session that was open stays on screen when the instance stops, with its last output.
 	if (!open && instance.status === "Running") setOpen(true);
 	if (!open)
 		return (
-			<Empty icon={TerminalIcon} action={<StartButton />}>
+			<Empty
+				icon={TerminalIcon}
+				action={<StartButton instance={instance} onStart={onStart} />}
+			>
 				The instance is {instance.status.toLowerCase()}
 			</Empty>
 		);
@@ -35,8 +52,14 @@ export function InstanceTerminal() {
 				key={turn}
 				kind="exec"
 				instance={instance}
+				compact={!!onStart}
 				onReconnect={() => setTurn(turn + 1)}
 			/>
 		</>
 	);
+}
+
+export function InstanceTerminal() {
+	const { instance } = useInstance();
+	return <TerminalView instance={instance} />;
 }

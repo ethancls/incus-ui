@@ -54,12 +54,15 @@ export function Session({
 	instance,
 	kind,
 	force = false,
+	compact = false,
 	onReconnect,
 	onTakeOver,
 }: {
 	instance: InstanceId;
 	kind: SessionKind;
 	force?: boolean;
+	/** Fits a bottom drawer rather than a page. */
+	compact?: boolean;
 	onReconnect(): void;
 	onTakeOver?(): void;
 }) {
@@ -229,7 +232,9 @@ export function Session({
 					</div>
 				)}
 			</div>
-			<div className="h-[calc(100svh-19rem)] min-h-80 overflow-hidden rounded-xl border bg-background p-2">
+			<div
+				className={`${compact ? "h-[min(20rem,50svh)]" : "h-[calc(100svh-19rem)] min-h-80"} overflow-hidden rounded-xl border bg-background p-2`}
+			>
 				<div ref={host} className="size-full" />
 			</div>
 		</div>

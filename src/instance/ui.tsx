@@ -2,11 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Skeleton } from "@hyecompany/vem-ui";
-import { type ComponentType, type ReactNode, useId, useState } from "react";
-import { Checkbox, Hint, Dialog as Window } from "@/layout/controls";
+import {
+	type ComponentType,
+	type ReactNode,
+	useContext,
+	useId,
+	useState,
+} from "react";
+import { Checkbox, Drawer, Hint, Dialog as Window } from "@/layout/controls";
 import { StartIcon } from "@/layout/icons";
 import { changeState, message } from "./api.ts";
-import { useInstance } from "./context.ts";
+import { InstanceContext } from "./context.ts";
 
 /** A form in a window that stays open with Incus's own message when Incus refuses. */
 export function Dialog({
@@ -145,11 +151,20 @@ export const Check = (props: {
 	defaultChecked?: boolean;
 }) => <Checkbox {...props} />;
 
-/** Starts or resumes the instance from an empty tab. */
-export function StartButton() {
-	const { instance, refresh } = useInstance();
+/** Starts or resumes the instance from an empty tab or a list drawer. */
+export function StartButton({
+	instance: given,
+	onStart,
+}: {
+	instance?: { project: string; name: string; status: string };
+	onStart?(): void;
+} = {}) {
+	const context = useContext(InstanceContext);
+	const instance = given ?? context?.instance;
+	const refresh = context?.refresh;
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
+	if (!instance) return null;
 	const frozen = instance.status === "Frozen";
 	return (
 		<>
@@ -158,6 +173,10 @@ export function StartButton() {
 				className="control primary disabled:opacity-50"
 				disabled={busy}
 				onClick={async () => {
+					if (onStart) {
+						onStart();
+						return;
+					}
 					setBusy(true);
 					setError(undefined);
 					try {
@@ -166,7 +185,7 @@ export function StartButton() {
 						setError(message(cause));
 					}
 					setBusy(false);
-					refresh();
+					refresh?.();
 				}}
 			>
 				<StartIcon className="size-4" />
@@ -176,5 +195,71 @@ export function StartButton() {
 			</button>
 			{error && <p role="alert">{error}</p>}
 		</>
+	);
+}
+
+/** A short form in a right drawer; the submit button shows only once something changed. */
+export function DrawerForm({
+	title,
+	submit,
+	danger = false,
+	dirty = true,
+	onSubmit,
+	onClose,
+	children,
+}: {
+	title: string;
+	submit: string;
+	danger?: boolean;
+	dirty?: boolean;
+	onSubmit(): Promise<unknown>;
+	onClose(): void;
+	children?: ReactNode;
+}) {
+	const form = useId();
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string>();
+	return (
+		<Drawer title={title} open onClose={onClose}>
+			<form
+				id={form}
+				className="flex min-h-full flex-col gap-4 text-sm"
+				onSubmit={async (event) => {
+					event.preventDefault();
+					setBusy(true);
+					setError(undefined);
+					try {
+						await onSubmit();
+						onClose();
+					} catch (cause) {
+						setError(message(cause));
+						setBusy(false);
+					}
+				}}
+			>
+				<div className="space-y-3">
+					{children}
+					{error && (
+						<p role="alert" className="break-words text-destructive">
+							{error}
+						</p>
+					)}
+				</div>
+				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
+					<button type="button" className="control" onClick={onClose}>
+						Cancel
+					</button>
+					{dirty && (
+						<button
+							type="submit"
+							disabled={busy}
+							className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
+						>
+							<span className={busy ? "animate-pulse" : ""}>{submit}</span>
+						</button>
+					)}
+				</div>
+			</form>
+		</Drawer>
 	);
 }

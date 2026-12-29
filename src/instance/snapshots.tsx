@@ -2,15 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { AddButton, Checkbox, Select } from "@/layout/controls";
+import { Checkbox, Drawer, Select, type SelectOption } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
-import {
-	DeleteIcon,
-	ExpiryIcon,
-	RenameIcon,
-	RestoreIcon,
-	SnapshotsIcon,
-} from "@/layout/icons";
+import { DeleteIcon, RestoreIcon, SnapshotsIcon } from "@/layout/icons";
 import { formatDate, instancePath, json, list, run } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { ListTab } from "./table.tsx";
@@ -24,31 +18,6 @@ interface Snapshot {
 	stateful: boolean;
 }
 
-type Open =
-	| { kind: "create" }
-	| { kind: "restore" | "rename" | "expiry" | "delete"; snapshot: Snapshot };
-
-const columns: Column<Snapshot>[] = [
-	{ key: "name", label: "Name", value: ({ name }) => name },
-	{
-		key: "created",
-		label: "Created",
-		value: ({ created_at }) => created_at,
-		cell: ({ created_at }) => formatDate(created_at),
-	},
-	{
-		key: "expires",
-		label: "Expires",
-		value: ({ expires_at }) => expires_at,
-		cell: ({ expires_at }) => formatDate(expires_at),
-	},
-	{
-		key: "stateful",
-		label: "Memory state",
-		value: ({ stateful }) => (stateful ? "Saved" : "–"),
-	},
-];
-
 const NEVER = "0001-01-01T00:00:00Z";
 const DAY = 86_400_000;
 const lifetimes = [
@@ -58,6 +27,11 @@ const lifetimes = [
 	["3 months", 91 * DAY],
 	["1 year", 365 * DAY],
 ] as const;
+
+const lifetimeOptions: SelectOption[] = [
+	{ value: "", label: "Never" },
+	...lifetimes.map(([label]) => ({ value: label, label: `In ${label}` })),
+];
 
 /** The Incus date for a chosen lifetime, counted from now, or for a written date. */
 export const fromInput = (value: FormDataEntryValue | null) => {
@@ -90,14 +64,185 @@ export function Expiry({ value }: { value?: string }) {
 				defaultValue={current}
 				options={[
 					...(current ? [{ value: current, label: formatDate(current) }] : []),
-					{ value: "", label: "Never" },
-					...lifetimes.map(([label]) => ({
-						value: label,
-						label: `In ${label}`,
-					})),
+					...lifetimeOptions,
 				]}
 			/>
 		</div>
+	);
+}
+
+function CreateSnapshot({ onDone }: { onDone(): void }) {
+	const { instance } = useInstance();
+	const [name, setName] = useState("");
+	const [expires, setExpires] = useState("");
+	const [stateful, setStateful] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string>();
+	return (
+		<form
+			aria-label="New snapshot"
+			className="flex flex-wrap items-center gap-2"
+			onSubmit={async (event) => {
+				event.preventDefault();
+				if (!name.trim()) return;
+				setBusy(true);
+				setError(undefined);
+				try {
+					await run(
+						instancePath(instance, "/snapshots"),
+						json("POST", {
+							name: name.trim(),
+							stateful,
+							...(expires && { expires_at: fromInput(expires) }),
+						}),
+					);
+					setName("");
+					setExpires("");
+					setStateful(false);
+					onDone();
+				} catch (cause) {
+					setError(cause instanceof Error ? cause.message : String(cause));
+				}
+				setBusy(false);
+			}}
+		>
+			<input
+				aria-label="Snapshot name"
+				placeholder="Snapshot name"
+				className="input w-48!"
+				value={name}
+				onChange={(event) => setName(event.target.value)}
+			/>
+			<Select
+				label="Expires"
+				value={expires}
+				onChange={setExpires}
+				options={lifetimeOptions}
+				className="w-36!"
+			/>
+			{instance.status === "Running" && instance.type === "virtual-machine" && (
+				<Checkbox
+					label="Include memory state"
+					checked={stateful}
+					onChange={setStateful}
+				/>
+			)}
+			<button
+				type="submit"
+				disabled={busy || !name.trim()}
+				className="control primary ml-auto disabled:opacity-40"
+			>
+				<span className={busy ? "animate-pulse" : ""}>Create</span>
+			</button>
+			{error && (
+				<p role="alert" className="w-full break-words text-sm text-destructive">
+					{error}
+				</p>
+			)}
+		</form>
+	);
+}
+
+function SnapshotDrawer({
+	snapshot,
+	onClose,
+	onDone,
+}: {
+	snapshot: Snapshot;
+	onClose(): void;
+	onDone(): void;
+}) {
+	const { instance } = useInstance();
+	const [name, setName] = useState(snapshot.name);
+	const initialExpires = snapshot.expires_at.startsWith("0001")
+		? ""
+		: snapshot.expires_at;
+	const [expires, setExpires] = useState(initialExpires);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string>();
+	const renamed = name.trim() !== "" && name.trim() !== snapshot.name;
+	const expired = expires !== initialExpires;
+	const one = (target: string) =>
+		instancePath(instance, `/snapshots/${encodeURIComponent(target)}`);
+	return (
+		<Drawer title={snapshot.name} open onClose={onClose}>
+			<form
+				className="flex min-h-full flex-col gap-4 text-sm"
+				onSubmit={async (event) => {
+					event.preventDefault();
+					if (!renamed && !expired) return;
+					setBusy(true);
+					setError(undefined);
+					try {
+						let current = snapshot.name;
+						if (renamed) {
+							current = name.trim();
+							await run(one(snapshot.name), json("POST", { name: current }));
+						}
+						if (expired)
+							await run(
+								one(current),
+								json("PUT", { expires_at: fromInput(expires) }),
+							);
+						onDone();
+					} catch (cause) {
+						setError(cause instanceof Error ? cause.message : String(cause));
+						setBusy(false);
+					}
+				}}
+			>
+				<dl className="space-y-3">
+					<div>
+						<dt className="text-[13px] text-muted-foreground">Created</dt>
+						<dd className="mt-0.5 tabular-nums">
+							{formatDate(snapshot.created_at)}
+						</dd>
+					</div>
+					<div>
+						<dt className="text-[13px] text-muted-foreground">Memory state</dt>
+						<dd className="mt-0.5">
+							{snapshot.stateful ? "Saved" : "Not saved"}
+						</dd>
+					</div>
+				</dl>
+				<Field label="Name">
+					<input
+						className="input"
+						value={name}
+						onChange={(event) => setName(event.target.value)}
+					/>
+				</Field>
+				<Field label="Expires">
+					<Select
+						label="Expires"
+						value={expires}
+						onChange={setExpires}
+						options={[
+							...(expires
+								? [{ value: expires, label: formatDate(expires) }]
+								: []),
+							...lifetimeOptions.filter((option) => option.value !== expires),
+						]}
+					/>
+				</Field>
+				{error && (
+					<p role="alert" className="break-words text-destructive">
+						{error}
+					</p>
+				)}
+				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
+					{(renamed || expired) && (
+						<button
+							type="submit"
+							disabled={busy}
+							className="control primary disabled:opacity-50"
+						>
+							<span className={busy ? "animate-pulse" : ""}>Save</span>
+						</button>
+					)}
+				</div>
+			</form>
+		</Drawer>
 	);
 }
 
@@ -109,7 +254,11 @@ export function InstanceSnapshots() {
 		(signal) => list<Snapshot>(path, signal),
 		10_000,
 	);
-	const [open, setOpen] = useState<Open>();
+	const [confirm, setConfirm] = useState<{
+		kind: "restore" | "delete";
+		snapshot: Snapshot;
+	}>();
+	const [opened, setOpened] = useState<Snapshot>();
 	const one = (snapshot: Snapshot) =>
 		instancePath(instance, `/snapshots/${encodeURIComponent(snapshot.name)}`);
 	const done = async (work: Promise<void>) => {
@@ -117,142 +266,112 @@ export function InstanceSnapshots() {
 		refresh();
 		refreshInstance();
 	};
-	const close = () => setOpen(undefined);
+	const columns: Column<Snapshot>[] = [
+		{
+			key: "name",
+			label: "Name",
+			value: ({ name }) => name,
+			cell: (snapshot) => (
+				<button
+					type="button"
+					className="item-link"
+					onClick={() => setOpened(snapshot)}
+				>
+					{snapshot.name}
+				</button>
+			),
+		},
+		{
+			key: "created",
+			label: "Created",
+			value: ({ created_at }) => created_at,
+			cell: ({ created_at }) => formatDate(created_at),
+		},
+		{
+			key: "expires",
+			label: "Expires",
+			value: ({ expires_at }) => expires_at,
+			cell: ({ expires_at }) => formatDate(expires_at),
+		},
+		{
+			key: "stateful",
+			label: "Memory state",
+			value: ({ stateful }) => (stateful ? "Saved" : "-"),
+		},
+	];
 
 	return (
 		<>
-			<ListTab
-				label="Snapshots"
-				emptyIcon={SnapshotsIcon}
-				rows={data}
-				error={error}
-				columns={columns}
-				rowKey={(snapshot) => snapshot.name}
-				toolbar={
-					<AddButton onClick={() => setOpen({ kind: "create" })}>
-						Snapshot
-					</AddButton>
-				}
-				actions={(snapshot) => (
-					<div className="flex justify-end">
-						{(
-							[
-								["restore", "Restore", RestoreIcon],
-								["rename", "Rename", RenameIcon],
-								["expiry", "Change expiry", ExpiryIcon],
-								["delete", "Delete", DeleteIcon],
-							] as const
-						).map(([kind, label, icon]) => (
+			<div className="space-y-4">
+				<CreateSnapshot
+					onDone={() => {
+						refresh();
+						refreshInstance();
+					}}
+				/>
+				<ListTab
+					label="Snapshots"
+					emptyIcon={SnapshotsIcon}
+					rows={data}
+					error={error}
+					columns={columns}
+					rowKey={(snapshot) => snapshot.name}
+					actions={(snapshot) => (
+						<div className="flex justify-end">
 							<IconAction
-								key={kind}
-								label={label}
-								icon={icon}
-								danger={kind === "delete"}
-								onClick={() => setOpen({ kind, snapshot })}
+								label={`Restore ${snapshot.name}`}
+								icon={RestoreIcon}
+								onClick={() => setConfirm({ kind: "restore", snapshot })}
 							/>
-						))}
-					</div>
-				)}
-			/>
-			{open?.kind === "create" && (
-				<Dialog
-					title="New snapshot"
-					submit="Create"
-					onClose={close}
-					onSubmit={(form) =>
-						done(
-							run(
-								instancePath(instance, "/snapshots"),
-								json("POST", {
-									name: String(form.get("name")),
-									stateful: !!form.get("stateful"),
-									...(form.get("expires") && {
-										expires_at: fromInput(form.get("expires")),
-									}),
-								}),
-							),
-						)
-					}
-				>
-					<Field label="Name">
-						<input name="name" placeholder="Automatic" className="input" />
-					</Field>
-					<Expiry />
-					{instance.status === "Running" &&
-						instance.type === "virtual-machine" && (
-							<Checkbox name="stateful" label="Include memory state" />
-						)}
-				</Dialog>
+							<IconAction
+								label={`Delete ${snapshot.name}`}
+								icon={DeleteIcon}
+								danger
+								onClick={() => setConfirm({ kind: "delete", snapshot })}
+							/>
+						</div>
+					)}
+				/>
+			</div>
+			{opened && (
+				<SnapshotDrawer
+					key={opened.name}
+					snapshot={opened}
+					onClose={() => setOpened(undefined)}
+					onDone={() => {
+						setOpened(undefined);
+						refresh();
+						refreshInstance();
+					}}
+				/>
 			)}
-			{open?.kind === "restore" && (
+			{confirm && (
 				<Dialog
-					title={`Restore ${open.snapshot.name}?`}
-					submit="Restore"
+					title={
+						confirm.kind === "restore"
+							? `Restore ${confirm.snapshot.name}?`
+							: `Delete ${confirm.snapshot.name}?`
+					}
+					submit={confirm.kind === "restore" ? "Restore" : "Delete"}
 					danger
-					onClose={close}
+					onClose={() => setConfirm(undefined)}
 					onSubmit={() =>
 						done(
-							run(
-								instancePath(instance),
-								json("PUT", { restore: open.snapshot.name }),
-							),
+							confirm.kind === "restore"
+								? run(
+										instancePath(instance),
+										json("PUT", { restore: confirm.snapshot.name }),
+									)
+								: run(one(confirm.snapshot), { method: "DELETE" }),
 						)
 					}
 				>
-					<p className="text-muted-foreground">
-						Changes made since this snapshot are lost.
-					</p>
+					{confirm.kind === "restore" && (
+						<p className="text-muted-foreground">
+							Changes made since this snapshot are lost.
+						</p>
+					)}
 				</Dialog>
-			)}
-			{open?.kind === "rename" && (
-				<Dialog
-					title={`Rename ${open.snapshot.name}`}
-					submit="Rename"
-					onClose={close}
-					onSubmit={(form) =>
-						done(
-							run(
-								one(open.snapshot),
-								json("POST", { name: String(form.get("name")) }),
-							),
-						)
-					}
-				>
-					<Field label="Name">
-						<input
-							name="name"
-							required
-							defaultValue={open.snapshot.name}
-							className="input"
-						/>
-					</Field>
-				</Dialog>
-			)}
-			{open?.kind === "expiry" && (
-				<Dialog
-					title={`Expiry of ${open.snapshot.name}`}
-					submit="Save"
-					onClose={close}
-					onSubmit={(form) =>
-						done(
-							run(
-								one(open.snapshot),
-								json("PUT", { expires_at: fromInput(form.get("expires")) }),
-							),
-						)
-					}
-				>
-					<Expiry value={open.snapshot.expires_at} />
-				</Dialog>
-			)}
-			{open?.kind === "delete" && (
-				<Dialog
-					title={`Delete ${open.snapshot.name}?`}
-					submit="Delete"
-					danger
-					onClose={close}
-					onSubmit={() => done(run(one(open.snapshot), { method: "DELETE" }))}
-				/>
 			)}
 		</>
 	);

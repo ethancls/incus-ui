@@ -35,6 +35,7 @@ export {
 	InboxIcon as EmptyIcon,
 } from "@solar-icons/react/bold-duotone/inbox";
 export { InfoCircleIcon as InfoIcon } from "@solar-icons/react/bold-duotone/info-circle";
+export { KeyMinimalisticSquare2Icon as AccessIcon } from "@solar-icons/react/bold-duotone/key-minimalistic-square-2";
 export { LaptopMinimalisticIcon as SystemIcon } from "@solar-icons/react/bold-duotone/laptop-minimalistic";
 export { LayersIcon as ImagesIcon } from "@solar-icons/react/bold-duotone/layers";
 export { LinkMinimalisticIcon as SymlinkIcon } from "@solar-icons/react/bold-duotone/link-minimalistic";

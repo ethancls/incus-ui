@@ -3,7 +3,9 @@
 
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ActionMenu } from "@/layout/controls";
+import { LogsView } from "@/instance/logs";
+import { TerminalView } from "@/instance/terminal";
+import { ActionMenu, Drawer } from "@/layout/controls";
 import {
 	LogsIcon,
 	RestartIcon,
@@ -61,62 +63,93 @@ export function QuickActions({
 	const { project, name } = instance;
 	const params = { project, name };
 	const running = isRunning(instance);
+	const [open, setOpen] = useState<"terminal" | "logs">();
+	const full =
+		open === "terminal"
+			? "/instances/$project/$name/terminal"
+			: "/instances/$project/$name/logs";
 	return (
-		<ActionMenu
-			label={`Actions for ${name}`}
-			entries={[
-				...(running
-					? [
-							{
-								label: "Terminal",
-								icon: TerminalIcon,
-								link: (
-									<Link
-										to="/instances/$project/$name/terminal"
-										params={params}
-									/>
-								),
-							},
-						]
-					: []),
-				{
-					label: "Logs",
-					icon: LogsIcon,
-					link: <Link to="/instances/$project/$name/logs" params={params} />,
-				},
-				{
-					label: "Snapshots",
-					icon: SnapshotsIcon,
-					link: (
-						<Link to="/instances/$project/$name/snapshots" params={params} />
-					),
-				},
-				...(running
-					? [
-							{
-								label: "Restart",
-								icon: RestartIcon,
-								separated: true,
-								disabled: !!pending,
-								onSelect: () => onAction("restart"),
-							},
-							{
-								label: "Stop",
-								icon: StopIcon,
-								disabled: !!pending,
-								onSelect: () => onAction("stop"),
-							},
-						]
-					: [
-							{
-								label: "Start",
-								icon: StartIcon,
-								separated: true,
-								disabled: !!pending,
-								onSelect: () => onAction("start"),
-							},
-						]),
-			]}
-		/>
+		<>
+			<ActionMenu
+				label={`Actions for ${name}`}
+				entries={[
+					...(running
+						? [
+								{
+									label: "Terminal",
+									icon: TerminalIcon,
+									onSelect: () => setOpen("terminal"),
+								},
+							]
+						: []),
+					{
+						label: "Logs",
+						icon: LogsIcon,
+						onSelect: () => setOpen("logs"),
+					},
+					{
+						label: "Snapshots",
+						icon: SnapshotsIcon,
+						link: (
+							<Link to="/instances/$project/$name/snapshots" params={params} />
+						),
+					},
+					...(running
+						? [
+								{
+									label: "Restart",
+									icon: RestartIcon,
+									separated: true,
+									disabled: !!pending,
+									onSelect: () => onAction("restart"),
+								},
+								{
+									label: "Stop",
+									icon: StopIcon,
+									disabled: !!pending,
+									onSelect: () => onAction("stop"),
+								},
+							]
+						: [
+								{
+									label: "Start",
+									icon: StartIcon,
+									separated: true,
+									disabled: !!pending,
+									onSelect: () => onAction("start"),
+								},
+							]),
+				]}
+			/>
+			<Drawer
+				title={open === "terminal" ? `Terminal, ${name}` : `Logs, ${name}`}
+				open={!!open}
+				side="bottom"
+				actions={
+					open && (
+						<Link to={full} params={params} className="control">
+							Full page
+						</Link>
+					)
+				}
+				onClose={() => setOpen(undefined)}
+			>
+				{open === "terminal" && (
+					<TerminalView
+						instance={{
+							...params,
+							type: instance.type,
+							status: instance.status,
+							state: instance.state as
+								| { processes?: number }
+								| null
+								| undefined,
+						}}
+						onStart={() => onAction("start")}
+					/>
+				)}
+				{open === "logs" && <LogsView instance={params} />}
+			</Drawer>
+		</>
 	);
 }

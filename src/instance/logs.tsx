@@ -14,10 +14,13 @@ import { useLoad } from "./use-load.ts";
 /** The end of a log is what matters, and a huge one would freeze the page. */
 const SHOWN = 500_000;
 
-export function InstanceLogs() {
-	const { instance } = useInstance();
+export function LogsView({
+	instance,
+}: {
+	instance: { project: string; name: string };
+}) {
 	const index = instancePath(instance, "/logs");
-	const logs = useLoad(index, async (signal) => {
+	const logs = useLoad(`${index}:${instance.name}`, async (signal) => {
 		const [files, outputs] = await Promise.all([
 			list<string>(index, signal),
 			// Incus answers "not found" when no command output was ever recorded.
@@ -74,4 +77,9 @@ export function InstanceLogs() {
 			{content.data && <pre className="log">{content.data.slice(-SHOWN)}</pre>}
 		</div>
 	);
+}
+
+export function InstanceLogs() {
+	const { instance } = useInstance();
+	return <LogsView instance={instance} />;
 }

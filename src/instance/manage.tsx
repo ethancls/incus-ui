@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useState } from "react";
 import { TargetSelect } from "@/cluster/location";
 import { Checkbox, Select, type SelectOption } from "@/layout/controls";
 import {
@@ -11,7 +12,7 @@ import {
 	list,
 	run,
 } from "./api.ts";
-import { Dialog, Field } from "./ui.tsx";
+import { Dialog, DrawerForm, Field } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 export type ManageKind = "rename" | "copy" | "move" | "rebuild" | "delete";
@@ -23,6 +24,34 @@ type Image = {
 	aliases: Named[] | null;
 	properties: Record<string, string> | null;
 };
+
+function SelectField({
+	label,
+	options,
+	value,
+	onChange,
+}: {
+	label: string;
+	options: SelectOption[];
+	value: string;
+	onChange(value: string): void;
+}) {
+	return (
+		<div>
+			<span className="mb-1 block text-[13px] text-muted-foreground">
+				{label}
+			</span>
+			<Select
+				key={options.length}
+				label={label}
+				placeholder={options.find((option) => !option.value)?.label}
+				value={value}
+				onChange={onChange}
+				options={options}
+			/>
+		</div>
+	);
+}
 
 export function ManageDialog({
 	kind,
@@ -61,40 +90,27 @@ export function ManageDialog({
 			images: images.filter((image) => image.type === instance.type),
 		};
 	});
+	const [nextName, setNextName] = useState(name);
+	const [targetProject, setTargetProject] = useState(project);
+	const [targetPool, setTargetPool] = useState("");
+	const [member, setMember] = useState("");
+	const [snapshots, setSnapshots] = useState(true);
+	const [fingerprint, setFingerprint] = useState("");
+
 	const root = Object.entries(instance.expanded_devices ?? {}).find(
 		([, device]) => device.type === "disk" && device.path === "/",
 	);
-	const select = (
-		label: string,
-		field: string,
-		options: SelectOption[],
-		value: string,
-	) => (
-		<div>
-			<span className="mb-1 block text-[13px] text-muted-foreground">
-				{label}
-			</span>
-			<Select
-				key={options.length}
-				label={label}
-				name={field}
-				placeholder={options.find((option) => !option.value)?.label}
-				defaultValue={value}
-				options={options}
-			/>
-		</div>
-	);
-	const projects = (choices.data?.projects ?? [{ name: project }]).map(
-		({ name }) => ({ value: name, label: name }),
-	);
-	const pools = [
+	const projectOptions: SelectOption[] = (
+		choices.data?.projects ?? [{ name: project }]
+	).map(({ name: item }) => ({ value: item, label: item }));
+	const poolOptions: SelectOption[] = [
 		{ value: "", label: "Same pool" },
-		...(choices.data?.pools ?? []).map(({ name }) => ({
-			value: name,
-			label: name,
+		...(choices.data?.pools ?? []).map(({ name: item }) => ({
+			value: item,
+			label: item,
 		})),
 	];
-	const images = [
+	const imageOptions: SelectOption[] = [
 		...(choices.data?.images ?? []).map((image) => ({
 			value: image.fingerprint,
 			label:
@@ -104,38 +120,51 @@ export function ManageDialog({
 		})),
 		{ value: "", label: "Empty disk" },
 	];
+	const selectedImage = imageOptions.some(
+		(option) => option.value === fingerprint,
+	)
+		? fingerprint
+		: (imageOptions[0]?.value ?? "");
+	const failure = choices.error && (
+		<p role="alert" className="text-destructive">
+			{choices.error}
+		</p>
+	);
 
 	if (kind === "rename")
 		return (
-			<Dialog
+			<DrawerForm
 				title={`Rename ${name}`}
 				submit="Rename"
+				dirty={nextName.trim() !== "" && nextName.trim() !== name}
 				onClose={onClose}
-				onSubmit={async (data) => {
-					const next = String(data.get("name"));
-					if (next === name) return;
+				onSubmit={async () => {
+					const next = nextName.trim();
 					await run(instancePath(instance), json("POST", { name: next }));
 					onMoved({ project, name: next });
 				}}
 			>
 				<Field label="Name">
-					<input name="name" required defaultValue={name} className="input" />
+					<input
+						className="input"
+						value={nextName}
+						onChange={(event) => setNextName(event.target.value)}
+					/>
 				</Field>
-			</Dialog>
+			</DrawerForm>
 		);
 
 	if (kind === "copy")
 		return (
-			<Dialog
+			<DrawerForm
 				title={`Copy ${name}`}
 				submit="Copy"
+				dirty={nextName.trim() !== ""}
 				onClose={onClose}
-				onSubmit={async (data) => {
-					const next = String(data.get("name"));
-					const target = String(data.get("project"));
-					const pool = String(data.get("pool"));
+				onSubmit={async () => {
+					const next = nextName.trim();
 					await run(
-						`/1.0/instances?project=${encodeURIComponent(target)}`,
+						`/1.0/instances?project=${encodeURIComponent(targetProject)}`,
 						json("POST", {
 							name: next,
 							architecture: instance.architecture,
@@ -147,8 +176,11 @@ export function ManageDialog({
 								),
 							),
 							devices:
-								pool && root
-									? { ...instance.devices, [root[0]]: { ...root[1], pool } }
+								targetPool && root
+									? {
+											...instance.devices,
+											[root[0]]: { ...root[1], pool: targetPool },
+										}
 									: instance.devices,
 							profiles: instance.profiles,
 							description: instance.description,
@@ -157,39 +189,50 @@ export function ManageDialog({
 								type: "copy",
 								source: name,
 								project,
-								instance_only: !data.get("snapshots"),
+								instance_only: !snapshots,
 							},
 						}),
 					);
-					onMoved({ project: target, name: next });
+					onMoved({ project: targetProject, name: next });
 				}}
 			>
 				<Field label="Name">
 					<input
-						name="name"
-						required
-						defaultValue={`${name}-copy`}
 						className="input"
+						value={nextName}
+						onChange={(event) => setNextName(event.target.value)}
 					/>
 				</Field>
-				{select("Project", "project", projects, project)}
-				{select("Storage pool", "pool", pools, "")}
-				<Checkbox name="snapshots" label="Include snapshots" defaultChecked />
-				{choices.error && <p role="alert">{choices.error}</p>}
-			</Dialog>
+				<SelectField
+					label="Project"
+					options={projectOptions}
+					value={targetProject}
+					onChange={setTargetProject}
+				/>
+				<SelectField
+					label="Storage pool"
+					options={poolOptions}
+					value={targetPool}
+					onChange={setTargetPool}
+				/>
+				<Checkbox
+					label="Include snapshots"
+					checked={snapshots}
+					onChange={setSnapshots}
+				/>
+				{failure}
+			</DrawerForm>
 		);
 
 	if (kind === "move")
 		return (
-			<Dialog
+			<DrawerForm
 				title={`Move ${name}`}
 				submit="Move"
+				dirty={targetProject !== project || !!targetPool || !!member}
 				onClose={onClose}
-				onSubmit={async (data) => {
-					const target = String(data.get("project"));
-					const pool = String(data.get("pool"));
-					const member = String(data.get("target") ?? "");
-					if (target === project && !pool && !member)
+				onSubmit={async () => {
+					if (targetProject === project && !targetPool && !member)
 						throw new Error("Choose another destination.");
 					await run(
 						instancePath(
@@ -200,64 +243,80 @@ export function ManageDialog({
 							name,
 							migration: true,
 							...(member && { live: instance.status === "Running" }),
-							...(target !== project && { project: target }),
-							...(pool && { pool }),
+							...(targetProject !== project && { project: targetProject }),
+							...(targetPool && { pool: targetPool }),
 						}),
 					);
-					onMoved({ project: target, name });
+					onMoved({ project: targetProject, name });
 					onChanged();
 				}}
 			>
-				{select("Project", "project", projects, project)}
-				{select("Storage pool", "pool", pools, "")}
-				<TargetSelect />
-				{choices.error && <p role="alert">{choices.error}</p>}
-			</Dialog>
+				<SelectField
+					label="Project"
+					options={projectOptions}
+					value={targetProject}
+					onChange={setTargetProject}
+				/>
+				<SelectField
+					label="Storage pool"
+					options={poolOptions}
+					value={targetPool}
+					onChange={setTargetPool}
+				/>
+				<TargetSelect value={member} onChange={setMember} />
+				{failure}
+			</DrawerForm>
 		);
 
 	if (kind === "rebuild")
 		return (
-			<Dialog
+			<DrawerForm
 				title={`Rebuild ${name}`}
 				submit="Rebuild"
 				danger
+				dirty={!!choices.data && selectedImage !== ""}
 				onClose={onClose}
-				onSubmit={async (data) => {
-					const fingerprint = String(data.get("image"));
+				onSubmit={async () => {
 					await run(
 						instancePath(instance, "/rebuild"),
 						json("POST", {
-							source: fingerprint
-								? { type: "image", fingerprint }
+							source: selectedImage
+								? { type: "image", fingerprint: selectedImage }
 								: { type: "none" },
 						}),
 					);
 					onChanged();
 				}}
 			>
-				{choices.data &&
-					select("Image", "image", images, images[0]?.value ?? "")}
+				<SelectField
+					label="Image"
+					options={imageOptions}
+					value={selectedImage}
+					onChange={setFingerprint}
+				/>
 				<p className="text-muted-foreground">
 					The root disk is erased. This cannot be undone.
 				</p>
-				{choices.error && <p role="alert">{choices.error}</p>}
-			</Dialog>
+				{failure}
+			</DrawerForm>
 		);
 
-	return (
-		<Dialog
-			title={`Delete ${name}?`}
-			submit="Delete"
-			danger
-			onClose={onClose}
-			onSubmit={async () => {
-				await run(instancePath(instance), { method: "DELETE" });
-				onDeleted();
-			}}
-		>
-			<p className="text-muted-foreground">
-				Its disk and snapshots go with it. This cannot be undone.
-			</p>
-		</Dialog>
-	);
+	if (kind === "delete")
+		return (
+			<Dialog
+				title={`Delete ${name}?`}
+				submit="Delete"
+				danger
+				onClose={onClose}
+				onSubmit={async () => {
+					await run(instancePath(instance), { method: "DELETE" });
+					onDeleted();
+				}}
+			>
+				<p className="text-muted-foreground">
+					Its disk and snapshots go with it. This cannot be undone.
+				</p>
+			</Dialog>
+		);
+	return null;
 }

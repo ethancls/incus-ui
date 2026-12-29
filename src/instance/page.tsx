@@ -1,0 +1,118 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import { Skeleton } from "@hyecompany/vem-ui";
+import { Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { PageHeader } from "@/layout/page-header";
+import { LoadError, RefreshButton, StatusDot } from "@/monitoring/panels";
+import { Actions } from "./actions.tsx";
+import { type InstanceId, readInstance } from "./api.ts";
+import { InstanceContext } from "./context.ts";
+import { Lines } from "./ui.tsx";
+import { useLoad } from "./use-load.ts";
+
+const tabs = [
+	["", "Overview"],
+	["/terminal", "Terminal"],
+	["/console", "Console"],
+	["/snapshots", "Snapshots"],
+	["/backups", "Backups"],
+	["/files", "Files"],
+	["/logs", "Logs"],
+	["/configuration", "Configuration"],
+] as const;
+
+export function InstancePage({ project, name }: InstanceId) {
+	const key = `${project}/${name}`;
+	const { data, error, refresh } = useLoad(
+		key,
+		(signal) => readInstance({ project, name }, signal),
+		5000,
+	);
+	const [failure, setFailure] = useState<string>();
+	const navigate = useNavigate();
+	return (
+		<>
+			<PageHeader title={name}>
+				<RefreshButton onRefresh={refresh} />
+			</PageHeader>
+			<div className="space-y-5 sm:px-2">
+				{error && (
+					<LoadError message={error} stale={!!data} onRetry={refresh} />
+				)}
+				<div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
+					{data ? (
+						<p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+							<span
+								aria-live="polite"
+								className="flex items-center gap-2 text-foreground"
+							>
+								<StatusDot status={data.status} />
+								{data.status}
+							</span>
+							<span>
+								{data.type === "container" ? "Container" : "Virtual machine"}
+							</span>
+							<span>{project}</span>
+						</p>
+					) : (
+						!error && <Skeleton className="h-4 w-56" />
+					)}
+					{data && (
+						<Actions
+							instance={data}
+							refresh={refresh}
+							onFailure={setFailure}
+							onMoved={(target) =>
+								void navigate({
+									to: "/instances/$project/$name",
+									params: target,
+									replace: true,
+								})
+							}
+							onDeleted={() => void navigate({ to: "/instances" })}
+						/>
+					)}
+				</div>
+				{failure && (
+					<div
+						role="alert"
+						className="flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
+					>
+						<p className="min-w-0 break-words">{failure}</p>
+						<button
+							type="button"
+							className="row shrink-0 px-2 text-muted-foreground"
+							onClick={() => setFailure(undefined)}
+						>
+							Dismiss
+						</button>
+					</div>
+				)}
+				<nav aria-label="Instance" className="tabs">
+					{tabs.map(([path, label]) => (
+						<Link
+							key={label}
+							to={`/instances/$project/$name${path}`}
+							params={{ project, name }}
+							activeOptions={{ exact: true, includeSearch: false }}
+							className="tab"
+						>
+							{label}
+						</Link>
+					))}
+				</nav>
+				{data ? (
+					<InstanceContext value={{ instance: data, refresh }}>
+						<div key={key}>
+							<Outlet />
+						</div>
+					</InstanceContext>
+				) : (
+					!error && <Lines />
+				)}
+			</div>
+		</>
+	);
+}

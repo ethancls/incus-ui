@@ -24,7 +24,7 @@ function LastUsed({ method }: { method: "oidc" | "tls" }) {
 	const t = useT();
 	if (getPreference("signIn") !== method) return null;
 	return (
-		<span className="absolute right-3 text-xs font-normal opacity-60">
+		<span className="absolute right-2 rounded-full bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] px-2 py-0.5 text-[11px] leading-4 font-medium text-(--primary)">
 			{t("Last used")}
 		</span>
 	);

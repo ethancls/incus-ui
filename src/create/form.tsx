@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Spinner } from "@hyecompany/vem-ui";
 import {
 	type ComponentProps,
 	createContext,
@@ -18,6 +17,7 @@ import { flushSync } from "react-dom";
 import { useT } from "@/i18n";
 import { Glyph, Hint, Select } from "@/layout/controls";
 import { DiceIcon, UploadIcon } from "@/layout/icons";
+import { Spinner } from "@/layout/spinner";
 import { formatBytes } from "@/monitoring/format";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { type Progress, path, type Report, useList } from "./api.ts";
@@ -331,7 +331,7 @@ export function Form({
 			{progress && (
 				<div aria-live="polite" className="space-y-2">
 					<p className="flex items-center gap-2 text-[13px] text-muted-foreground">
-						{progress.percent === undefined && <Spinner />}
+						{progress.percent === undefined && <Spinner size="sm" decorative />}
 						<span className="truncate tabular-nums">{t(progress.label)}</span>
 					</p>
 					{progress.percent !== undefined && (

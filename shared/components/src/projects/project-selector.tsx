@@ -14,7 +14,7 @@ import {
 	useComboboxAnchor,
 } from "@hyecompany/vem-ui";
 import { IconAlertCircle, IconSearch, IconWorld } from "@tabler/icons-react";
-import { type RefObject, useId, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 import type { ResourceScope } from "../../../data/src/index.ts";
 import type { ProjectSelectionStatus } from "../../../state/src/index.ts";
 import {
@@ -47,6 +47,8 @@ export interface ProjectSelectorProps {
 	locale?: string | string[];
 	/** Offer aggregate scope alongside named projects. Does not grant access. */
 	allowAllProjects?: boolean;
+	/** Replaces the default loading indicator; must carry its own accessible name. */
+	spinner?: ReactNode;
 }
 
 export function ProjectSelector({
@@ -60,6 +62,7 @@ export function ProjectSelector({
 	messages: suppliedMessages,
 	locale,
 	allowAllProjects = true,
+	spinner,
 }: ProjectSelectorProps) {
 	const messages = resolveProjectMessages(suppliedMessages);
 	const descriptionId = useId();
@@ -172,7 +175,7 @@ export function ProjectSelector({
 							}}
 						>
 							{open && (options.pending || options.reads.pending) ? (
-								<Spinner size="sm" aria-label={messages.loading} />
+								(spinner ?? <Spinner size="sm" aria-label={messages.loading} />)
 							) : warning ? (
 								<IconAlertCircle
 									className="incus-project-selector-icon incus-project-selector-danger"

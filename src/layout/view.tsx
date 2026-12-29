@@ -13,6 +13,7 @@ import {
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { SidebarIcon } from "./icons";
 import { ShortcutButton } from "./shortcut";
+import { Spinner } from "./spinner";
 
 const HeaderContext = createContext<HTMLDivElement | null | undefined>(
 	undefined,
@@ -72,6 +73,7 @@ export function View({ children }: { children: ReactNode }) {
 						onScopeChange={setScope}
 						messages={messages}
 						locale={locale}
+						spinner={<Spinner size="sm" />}
 						className="incus-app-project-selector"
 						popupClassName="incus-app-project-selector-popup"
 					/>

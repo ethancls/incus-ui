@@ -1,0 +1,109 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import type { Column } from "@/layout/data-table";
+import { formatBytes } from "@/monitoring/format";
+import { deleteVolume, readIsos, readVolumes, type Volume } from "./api.ts";
+import {
+	dateColumn,
+	nameColumn,
+	projectColumn,
+	scopedKey,
+	usedColumn,
+} from "./columns.tsx";
+import { configFields, type Field } from "./details.tsx";
+import { ResourcePage } from "./resource-page.tsx";
+import { VolumeEditor } from "./volume-editor.tsx";
+
+const pool: Column<Volume> = {
+	key: "pool",
+	label: "Pool",
+	value: (volume) => volume.pool,
+};
+const created = dateColumn<Volume>("Created", (volume) => volume.created_at);
+
+const volumeColumns: Column<Volume>[] = [
+	{
+		...nameColumn<Volume>(),
+		// Image volumes are named after a full fingerprint.
+		cell: ({ type, name }) => (type === "image" ? name.slice(0, 12) : name),
+	},
+	{ key: "type", label: "Type", value: (volume) => volume.type },
+	{ key: "content", label: "Content", value: (v) => v.content_type },
+	pool,
+	projectColumn(),
+	created,
+	usedColumn(),
+];
+
+const size = (volume: Volume) => Number(volume.config?.size) || undefined;
+
+const isoColumns: Column<Volume>[] = [
+	nameColumn(),
+	pool,
+	{
+		key: "size",
+		label: "Size",
+		value: size,
+		cell: (volume) => formatBytes(size(volume)),
+		align: "right",
+	},
+	projectColumn(),
+	created,
+	usedColumn(),
+];
+
+const details = (volume: Volume): Field[] => [
+	["Description", volume.description],
+	["Type", volume.type],
+	["Content", volume.content_type],
+	["Pool", volume.pool],
+	["Project", volume.project],
+	...configFields(volume.config),
+];
+
+/** Instance and image volumes follow their owner; snapshots are removed from their volume. */
+const removable = (volume: Volume) =>
+	volume.type === "custom" &&
+	!volume.name.includes("/") &&
+	!volume.used_by?.length;
+
+const usedBy = (volume: Volume) => volume.used_by;
+
+export function VolumesPage() {
+	return (
+		<ResourcePage<Volume>
+			title="Volumes"
+			read={readVolumes}
+			columns={volumeColumns}
+			rowKey={scopedKey}
+			rowLabel={(volume) => volume.name}
+			details={details}
+			usedBy={usedBy}
+			remove={deleteVolume}
+			panel={(volume, { refresh, open }) => (
+				<VolumeEditor volume={volume} refresh={refresh} open={open} />
+			)}
+			removable={removable}
+		/>
+	);
+}
+
+export function IsosPage() {
+	return (
+		<ResourcePage<Volume>
+			title="ISOs"
+			read={readIsos}
+			columns={isoColumns}
+			rowKey={scopedKey}
+			rowLabel={(volume) => volume.name}
+			details={details}
+			usedBy={usedBy}
+			remove={deleteVolume}
+			panel={(volume, { refresh, open }) => (
+				<VolumeEditor volume={volume} refresh={refresh} open={open} />
+			)}
+			removable={removable}
+		/>
+	);
+}

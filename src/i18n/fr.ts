@@ -1390,4 +1390,7 @@ export const fr: Record<MessageKey, string> = {
 	low: "faible",
 	moderate: "modérée",
 	high: "élevée",
+	deduced: "déduit",
+	"Deduced from an event recorded on the same object at that moment, as is the address.":
+		"Déduit d’un événement enregistré sur le même objet au même moment, tout comme l’adresse.",
 };

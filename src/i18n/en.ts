@@ -1204,6 +1204,8 @@ export const en = [
 	"low",
 	"moderate",
 	"high",
+	"deduced",
+	"Deduced from an event recorded on the same object at that moment, as is the address.",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

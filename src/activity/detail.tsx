@@ -109,6 +109,7 @@ function who(
 	t: ReturnType<typeof useT>,
 	requestor: Requestor | undefined,
 	names: Record<string, string>,
+	deduced = false,
 ): [string, ReactNode][] {
 	const name = actor(requestor, names);
 	return [
@@ -121,6 +122,13 @@ function who(
 						<span className="text-muted-foreground">
 							{" "}
 							({requestor.protocol})
+						</span>
+					)}
+					{deduced && (
+						<span className="mt-0.5 block text-[13px] text-muted-foreground">
+							{t(
+								"Deduced from an event recorded on the same object at that moment, as is the address.",
+							)}
 						</span>
 					)}
 				</>
@@ -230,7 +238,7 @@ function OperationBody({
 			{running && <Progress operation={operation} />}
 			<Rows
 				rows={[
-					...who(t, entry.requestor, names),
+					...who(t, entry.requestor, names, true),
 					[t("Started"), when(operation.created_at)],
 					[t("Ended"), running ? undefined : when(operation.updated_at)],
 					[

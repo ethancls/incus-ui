@@ -174,6 +174,19 @@ function Target({ path }: { path: string }) {
 	);
 }
 
+/** A name; one this page worked out itself says so. */
+function Who({ name, deduced }: { name?: string; deduced: boolean }) {
+	const t = useT();
+	return (
+		<>
+			<strong className="font-medium">{name}</strong>
+			{deduced && (
+				<span className="text-muted-foreground"> ({t("deduced")})</span>
+			)}
+		</>
+	);
+}
+
 /** What happened, in words, with a link to what it happened to. */
 export function Sentence({
 	entry,
@@ -187,13 +200,14 @@ export function Sentence({
 		action: string,
 		source: string,
 		requestor: Requestor | undefined,
+		deduced = false,
 	) => {
 		const parsed = parseAction(action);
 		if (!parsed) return undefined;
 		const who = actor(requestor, names);
 		const [someone, unknown] = verbs[parsed.verb] as [string, string];
 		return fill(t(who ? someone : unknown), {
-			who: <strong className="font-medium">{who}</strong>,
+			who: <Who name={who} deduced={deduced} />,
 			object: fill(t(objects[parsed.object] as string), {
 				name: <Target path={source} />,
 			}),
@@ -227,7 +241,7 @@ export function Sentence({
 	const { operation, events, requestor, state } = entry;
 	const first = events[0];
 	if (state === "done" && first) {
-		const sentence = change(first.message, first.source ?? "", requestor);
+		const sentence = change(first.message, first.source ?? "", requestor, true);
 		if (sentence) return <>{sentence}</>;
 	}
 	const who = actor(requestor, names);
@@ -239,7 +253,7 @@ export function Sentence({
 					<Target path={path} />{" "}
 				</Fragment>
 			))}
-			{who && fill(t("by {who}"), { who: <strong>{who}</strong> })}
+			{who && fill(t("by {who}"), { who: <Who name={who} deduced /> })}
 		</>
 	);
 }

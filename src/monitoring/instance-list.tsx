@@ -62,6 +62,9 @@ function address(instance: Instance): string | undefined {
 
 const image = ({ config }: Instance) =>
 	[config?.["image.os"], config?.["image.release"]].filter(Boolean).join(" ") ||
+	// An application image has no system, only a name such as prom/prometheus.
+	config?.["image.id"] ||
+	config?.["image.description"] ||
 	undefined;
 
 /** Values of one device option, such as the pool of every disk. */
@@ -342,7 +345,8 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 				<Ring
 					label={t("Processor")}
 					color="var(--primary)"
-					value={usageOf(instance)?.cpuLoad}
+					value={isRunning(instance) ? usageOf(instance)?.cpuLoad : 0}
+					warming={history.length < 2}
 				/>
 			),
 		},
@@ -359,7 +363,8 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 					<Ring
 						label={t("Memory")}
 						color="var(--series-2)"
-						value={usageOf(instance)?.memoryLoad}
+						value={isRunning(instance) ? usageOf(instance)?.memoryLoad : 0}
+						warming={history.length < 2}
 					/>
 				</Hint>
 			),

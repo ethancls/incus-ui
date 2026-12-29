@@ -25,6 +25,7 @@ export interface Instance {
 	status: string;
 	created_at: string;
 	config: Record<string, string>;
+	expanded_config?: Record<string, string>;
 	expanded_devices?: Record<string, Record<string, string>>;
 	state?: InstanceState | null;
 }

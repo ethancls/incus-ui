@@ -16,7 +16,7 @@ import {
 	VolumesIcon,
 } from "@/layout/icons";
 import { formatBytes, formatPercent, formatRate } from "@/monitoring/format";
-import { measure, POLL_INTERVAL_MS } from "@/monitoring/monitor";
+import { allocatedTime, measure, POLL_INTERVAL_MS } from "@/monitoring/monitor";
 import { Tween, timeRanges, toBars, UsageBars } from "@/monitoring/usage-bars";
 import { formatDate, type InstanceDetail } from "./api.ts";
 import { useInstance } from "./context.ts";
@@ -64,7 +64,7 @@ function useHistory(instance: InstanceDetail) {
 			counters = {
 				time,
 				cpu: state.cpu.usage,
-				allocated: state.cpu.allocated_time,
+				allocated: allocatedTime(instance),
 				received,
 				sent,
 			};

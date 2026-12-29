@@ -349,7 +349,8 @@ export function Overview() {
 												<Ring
 													label={t("Processor")}
 													color="var(--primary)"
-													value={usage?.cpuLoad}
+													value={isRunning(instance) ? usage?.cpuLoad : 0}
+													warming={history.length < 2}
 												/>
 											</span>
 										</Hint>
@@ -362,7 +363,8 @@ export function Overview() {
 												<Ring
 													label={t("Memory")}
 													color="var(--series-2)"
-													value={usage?.memoryLoad}
+													value={isRunning(instance) ? usage?.memoryLoad : 0}
+													warming={history.length < 2}
 												/>
 											</span>
 										</Hint>

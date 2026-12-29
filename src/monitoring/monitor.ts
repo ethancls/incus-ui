@@ -165,6 +165,32 @@ export const instanceKey = ({
 
 export const isRunning = (instance: Instance) => instance.status === "Running";
 
+/** Threads named by limits.cpu: a count such as 4, or a set such as 0-3,8. */
+function threadCount(limit: string | undefined): number {
+	// Incus gives a virtual machine one processor unless told otherwise.
+	if (!limit) return 1;
+	if (/^\d+$/.test(limit)) return Number(limit);
+	return limit.split(",").reduce((sum, part) => {
+		const [first, last = first] = part.split("-").map(Number);
+		return sum + last - first + 1;
+	}, 0);
+}
+
+/** Processor time the instance may use each second, in nanoseconds. */
+export function allocatedTime({
+	type,
+	state,
+	expanded_config: config,
+}: Pick<Instance, "type" | "state" | "expanded_config">): number | undefined {
+	// Incus leaves it at 0 for a virtual machine measured by its agent.
+	return (
+		state?.cpu?.allocated_time ||
+		(type === "virtual-machine"
+			? threadCount(config?.["limits.cpu"]) * 1e9
+			: undefined)
+	);
+}
+
 function readCounters(instance: Instance, time: number): Counters | undefined {
 	const { state } = instance;
 	if (!isRunning(instance) || !state?.cpu) return undefined;
@@ -178,7 +204,7 @@ function readCounters(instance: Instance, time: number): Counters | undefined {
 	return {
 		time,
 		cpu: state.cpu.usage,
-		allocated: state.cpu.allocated_time,
+		allocated: allocatedTime(instance),
 		received,
 		sent,
 	};

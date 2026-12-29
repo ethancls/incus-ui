@@ -223,13 +223,17 @@ export function Ring({
 	value,
 	label,
 	color = "var(--primary)",
+	warming = false,
 }: {
 	value: number | undefined;
+	/** The first measure is on its way, so nothing is known yet. */
+	warming?: boolean;
 	label: string;
 	color?: string;
 }) {
 	const t = useT();
-	if (value === undefined) return t("None");
+	if (value === undefined)
+		return warming ? <Skeleton className="h-3.5 w-12" /> : t("Unknown");
 	const share = Math.min(100, Math.max(0, value));
 	const percent = formatNumber(share / 100, {
 		style: "percent",

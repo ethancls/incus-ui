@@ -22,6 +22,7 @@ export function SignOutEntry() {
 			<SidebarMenuItem>
 				<SidebarMenuButton
 					tooltip={label}
+					data-leave=""
 					onClick={() => {
 						setFailed(false);
 						signOut().catch(() => setFailed(true));

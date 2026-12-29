@@ -262,6 +262,11 @@
   .app-sidebar [data-slot="sidebar-menu-button"]:is(:hover, [data-active]) {
     color: var(--foreground);
     }
+  /* Signing out turns red under the pointer, label and icon together. */
+  .app-sidebar [data-slot="sidebar-menu-button"][data-leave]:is(:hover, :focus-visible),
+  .app-sidebar [data-slot="sidebar-menu-button"][data-leave]:is(:hover, :focus-visible) svg {
+    color: var(--destructive);
+    }
   .incus-project-selector:not([data-open]) :is(input, [data-slot="input-group-addon"]) {
     cursor: pointer;
     }

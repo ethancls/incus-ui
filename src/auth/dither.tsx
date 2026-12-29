@@ -59,7 +59,7 @@ void main() {
 	float drift = time * 0.05;
 	vec2 bend = vec2(layers(p + drift), layers(p + vec2(5.2, 1.3) - drift));
 	float wave = layers(p * 1.3 + bend * 2.2 + vec2(-drift, drift * 0.6));
-	wave = smoothstep(0.28, 0.72, wave);
+	wave = smoothstep(0.36, 0.64, wave);
 	wave += 0.35 * exp(-dot(dot_ - pointer, dot_ - pointer) / 900.0);
 	float threshold = bayer(floor(dot_));
 
@@ -70,7 +70,7 @@ void main() {
 		// The white lines between the faces stay empty.
 		if (min(face.r, min(face.g, face.b)) > 0.97) { gl_FragColor = vec4(0.0); return; }
 		float level = floor(wave * 3.0 + threshold) / 3.0;
-		float alpha = mix(0.56, 1.0, clamp(level, 0.0, 1.0));
+		float alpha = mix(0.28, 1.0, clamp(level, 0.0, 1.0));
 		gl_FragColor = vec4(face.rgb * alpha, alpha);
 		return;
 	}
@@ -95,9 +95,9 @@ export function DitherLogo() {
 function coloured(dark: boolean, primary: string): string {
 	const fills: Record<string, string> = {
 		"#dd4814": primary,
-		"#333333": dark ? "#626262" : "#2b2b2b",
-		"#888888": dark ? "#a0a0a0" : "#858585",
-		"#cdcdcd": dark ? "#ececec" : "#bdbdbd",
+		"#333333": dark ? "#747474" : "#262626",
+		"#888888": dark ? "#a0a0a0" : "#6e6e6e",
+		"#cdcdcd": dark ? "#ececec" : "#a6a6a6",
 	};
 	const file = logo
 		.replace(/#(?:dd4814|333333|888888|cdcdcd)/g, (fill) => fills[fill] ?? fill)

@@ -27,8 +27,8 @@ export function AuthScreen({
 			>
 				<DitherLogo />
 			</div>
-			<main className="relative flex min-h-[calc(100svh-12rem)] min-w-0 flex-col gap-10 px-4 py-6 lg:min-h-svh lg:w-1/2 lg:px-14 lg:py-12">
-				<div className="mt-auto flex w-full max-w-sm flex-col gap-6 max-lg:mx-auto max-lg:my-auto">
+			<main className="relative flex min-h-[calc(100svh-12rem)] min-w-0 flex-col gap-10 px-4 py-6 lg:min-h-svh lg:w-1/2 lg:px-14 lg:py-28">
+				<div className="m-auto flex w-full max-w-sm flex-col gap-6">
 					<header className="min-w-0">
 						<div className="flex items-center gap-2">
 							<h1 className="font-heading text-2xl font-medium">
@@ -57,7 +57,7 @@ export function AuthScreen({
 					</header>
 					{children}
 				</div>
-				<div className="w-full max-w-64 max-lg:mx-auto lg:order-first">
+				<div className="w-full max-w-64 max-lg:mx-auto lg:absolute lg:top-12 lg:left-14">
 					<ThemeSwitch />
 				</div>
 			</main>

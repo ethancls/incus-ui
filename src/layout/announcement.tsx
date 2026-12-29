@@ -4,7 +4,7 @@
 import { type ComponentType, type ReactNode, useId, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { Glyph } from "./controls";
-import { OpenIcon, SortDownIcon, WarningIcon } from "./icons";
+import { WarningIcon } from "./icons";
 
 interface AnnouncementProps {
 	title: string;
@@ -68,8 +68,9 @@ function Strip({
 							onClick={() => setOpen(!open)}
 							className="announcement-toggle"
 						>
-							<SortDownIcon
-								className={`size-4 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+							<Glyph
+								name="down"
+								className={`transition-transform duration-150 ${open ? "-rotate-90" : ""}`}
 							/>
 						</button>
 					)}
@@ -96,10 +97,10 @@ function Strip({
 							href={docs}
 							target="_blank"
 							rel="noreferrer"
-							className="announcement-link"
+							className="info-doc"
 						>
 							{t("Documentation")}
-							<OpenIcon className="size-4" />
+							<Glyph name="open" />
 						</a>
 					)}
 				</div>

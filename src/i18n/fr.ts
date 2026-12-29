@@ -71,6 +71,7 @@ export const fr: Record<MessageKey, string> = {
 	"5 min": "5 min",
 	"64 KiB": "64 Kio",
 	"7 days": "7 jours",
+	"8 h": "8 h",
 	"A browser cannot listen on a local port, so run the command above and keep this page open for its details.":
 		"Un navigateur ne peut pas écouter sur un port local : exécutez la commande ci-dessus et gardez cette page ouverte pour suivre les connexions.",
 	"A cluster ties several servers together so they share instances, storage pools and networks.":
@@ -1093,8 +1094,6 @@ export const fr: Record<MessageKey, string> = {
 	"Create a certificate on your computer.":
 		"Créez un certificat sur votre ordinateur.",
 	"No sign-in method": "Aucun moyen de connexion",
-	"On a computer that already has access, run:":
-		"Sur un ordinateur qui a déjà accès, lancez :",
 	"Only works when the browser connects straight to Incus, without a proxy that ends TLS.":
 		"Ne fonctionne que si le navigateur se connecte directement à Incus, sans proxy qui termine TLS.",
 	"Server unreachable": "Serveur injoignable",
@@ -1121,7 +1120,7 @@ export const fr: Record<MessageKey, string> = {
 	"This is not an access token.": "Ce n'est pas un jeton d'accès.",
 	"This server offers no method this page can use.":
 		"Ce serveur ne propose aucun moyen que cette page sache utiliser.",
-	"Trust it from the server:": "Approuvez-le depuis le serveur :",
+	"Trust it from the server.": "Approuvez-le depuis le serveur.",
 	"Trust this browser": "Approuver ce navigateur",
 	"Trust token": "Jeton de confiance",
 	"Use a certificate": "Utiliser un certificat",
@@ -1129,11 +1128,16 @@ export const fr: Record<MessageKey, string> = {
 		"Vous êtes connecté, mais ce serveur ne vous donne aucun accès.",
 	"Single sign-on is not set up.":
 		"L'authentification unique n'est pas configurée.",
-	"On the server, as an administrator, run:":
-		"Sur le serveur, en tant qu'administrateur, lancez :",
+	"On the Incus server, as an administrator, run:":
+		"Sur le serveur Incus, en tant qu'administrateur, lancez :",
+	"On the Incus server, run:": "Sur le serveur Incus, lancez :",
 	"This gives your command line full access. If its certificate is already trusted, the token still works.":
 		"Cela donne à votre ligne de commande un accès complet. Si son certificat est déjà approuvé, le jeton fonctionne quand même.",
 	"Paste the token it prints:": "Collez le jeton affiché :",
+	"Token lifetime": "Durée du jeton",
+	Previous: "Précédent",
+	"Step {step} of {total}": "Étape {step} sur {total}",
+	Steps: "Étapes",
 	Review: "Vérification",
 	Administrator: "Administrateur",
 	Member: "Membre",

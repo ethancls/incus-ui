@@ -14,8 +14,8 @@ const vertex = `
 attribute vec2 corner;
 void main() { gl_Position = vec4(corner, 0.0, 1.0); }`;
 
-/* One pixel of the canvas is one dot. Slow waves of noise give each a tone, which an
-   ordered 8x8 matrix turns into a few flat levels. */
+/* One pixel of the canvas is one dot. A single diagonal band of light travels across
+   the page, and an ordered 8x8 matrix turns its tone into a few flat levels. */
 const fragment = `
 precision highp float;
 uniform vec2 size;
@@ -26,28 +26,6 @@ uniform vec3 ink;
 uniform float veil;
 uniform sampler2D faces;
 
-float hash(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
-float noise(vec2 p) {
-	vec2 cell = floor(p), at = fract(p);
-	at = at * at * (3.0 - 2.0 * at);
-	return mix(
-		mix(hash(cell), hash(cell + vec2(1.0, 0.0)), at.x),
-		mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), at.x),
-		at.y);
-}
-float layers(vec2 p) {
-	float sum = 0.0, weight = 0.5;
-	for (int i = 0; i < 4; i++) {
-		sum += weight * noise(p);
-		p = p * 2.03 + 17.0;
-		weight *= 0.5;
-	}
-	return sum / 0.9375;
-}
 float bayer2(vec2 p) { p = floor(mod(p, 2.0)); return fract(p.x * 0.5 + p.y * 0.75); }
 float bayer(vec2 p) {
 	return bayer2(p * 0.25) * 0.0625 + bayer2(p * 0.5) * 0.25 + bayer2(p);
@@ -55,12 +33,11 @@ float bayer(vec2 p) {
 
 void main() {
 	vec2 dot_ = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y);
-	vec2 p = dot_ / 150.0;
-	float drift = time * 0.05;
-	vec2 bend = vec2(layers(p + drift), layers(p + vec2(5.2, 1.3) - drift));
-	float wave = layers(p * 1.3 + bend * 2.2 + vec2(-drift, drift * 0.6));
-	wave = smoothstep(0.36, 0.64, wave);
-	wave += 0.35 * exp(-dot(dot_ - pointer, dot_ - pointer) / 900.0);
+	// One diagonal band of light travels across the page; no noise warps it.
+	vec2 unit = dot_ / max(size.x, max(size.y, 1.0));
+	float phase = dot(unit, vec2(0.66, 0.75)) * 6.0 - time * 0.38;
+	float wave = 0.5 + 0.5 * sin(phase);
+	wave = clamp(wave + 0.35 * exp(-dot(dot_ - pointer, dot_ - pointer) / 900.0), 0.0, 1.0);
 	float threshold = bayer(floor(dot_));
 
 	vec2 at = (dot_ - place.xy) / place.zw;
@@ -74,7 +51,7 @@ void main() {
 		gl_FragColor = vec4(face.rgb * alpha, alpha);
 		return;
 	}
-	// Around the logo the same waves go on, barely visible, and fade away from it.
+	// Around the logo the same band goes on, barely visible, and fades away from it.
 	float away = length((at - 0.5) * vec2(1.0, 0.95));
 	float tone = wave * (1.0 - smoothstep(0.35, 1.05, away)) * 0.8;
 	float alpha = tone > threshold ? veil : 0.0;
@@ -205,9 +182,9 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 		const wide = window.innerWidth >= WIDE;
 		const width = wide
 			? Math.max(columns * 0.62, rows * 0.95)
-			: Math.min(columns * 0.9, rows * 1.04);
+			: Math.min(columns * 0.88, rows * 0.9);
 		const height = (width * 162) / 175.2;
-		const left = wide ? columns * 0.53 : columns - width * 0.72;
+		const left = wide ? columns * 0.53 : columns - width * 0.9;
 		gl.uniform2f(uniform("size"), columns, rows);
 		gl.uniform4f(uniform("place"), left, (rows - height) / 2, width, height);
 		gl.uniform2f(pointer, -9999, -9999);

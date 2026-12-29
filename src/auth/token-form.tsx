@@ -2,7 +2,46 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type FormEvent, Fragment, useState } from "react";
-import { Copy } from "@/layout/controls";
+import { useT } from "@/i18n";
+import { Copy, Segmented } from "@/layout/controls";
+
+/** How long the access token printed by `incus remote get-client-token` stays valid. */
+export type TokenLifetime = "1h" | "8h" | "24h" | "168h";
+
+const lifetimes: readonly { value: TokenLifetime; label: string }[] = [
+	{ value: "1h", label: "1 h" },
+	{ value: "8h", label: "8 h" },
+	{ value: "24h", label: "24 h" },
+	{ value: "168h", label: "7 days" },
+];
+
+/** Picks the lifetime passed to `get-client-token`, so the token carries it. */
+export function TokenLifetimeSelect({
+	value,
+	onChange,
+}: {
+	value: TokenLifetime;
+	onChange(value: TokenLifetime): void;
+}) {
+	const t = useT();
+	return (
+		<div className="flex flex-col gap-1.5">
+			<span className="text-xs text-muted-foreground">
+				{t("Token lifetime")}
+			</span>
+			<Segmented<TokenLifetime>
+				label={t("Token lifetime")}
+				value={value}
+				onChange={onChange}
+				choices={lifetimes.map(({ value, label }) => ({
+					value,
+					label: t(label),
+				}))}
+				className="auth-duration"
+			/>
+		</div>
+	);
+}
 
 /** A command to run elsewhere, copied by pressing it. */
 export function Command({ value }: { value: string }) {

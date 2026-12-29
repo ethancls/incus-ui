@@ -15,11 +15,16 @@ import {
 	startSingleSignOn,
 	supportsAccessToken,
 } from "./session";
-import { Command, TokenForm } from "./token-form";
+import {
+	Command,
+	TokenForm,
+	type TokenLifetime,
+	TokenLifetimeSelect,
+} from "./token-form";
 
 /** Prints a token signed by the command line certificate, then trusts that certificate. */
-const firstToken =
-	"incus remote get-client-token 8h && incus config trust add-certificate ~/.config/incus/client.crt";
+const firstToken = (lifetime: TokenLifetime) =>
+	`incus remote get-client-token ${lifetime} && incus config trust add-certificate ~/.config/incus/client.crt`;
 
 export function SignInMethods({
 	session,
@@ -34,6 +39,7 @@ export function SignInMethods({
 	const [opening, setOpening] = useState(false);
 	const [error, setError] = useState<string>();
 	const [tokens, setTokens] = useState(false);
+	const [lifetime, setLifetime] = useState<TokenLifetime>("8h");
 	const withoutSso =
 		session.state === "untrusted" && !session.methods.includes("oidc");
 	useEffect(() => {
@@ -111,8 +117,9 @@ export function SignInMethods({
 					<p className="text-muted-foreground">
 						{t("Single sign-on is not set up.")}
 					</p>
-					<p>{t("On the server, as an administrator, run:")}</p>
-					<Command value={firstToken} />
+					<p>{t("On the Incus server, as an administrator, run:")}</p>
+					<TokenLifetimeSelect value={lifetime} onChange={setLifetime} />
+					<Command value={firstToken(lifetime)} />
 					<p className="text-muted-foreground">
 						{t(
 							"This gives your command line full access. If its certificate is already trusted, the token still works.",
@@ -155,7 +162,7 @@ export function SignInMethods({
 					<Link
 						to="/auth/tls"
 						search={returnTo ? { return: returnTo } : {}}
-						className={`control w-full justify-center ${sso || setup ? "" : "primary"}`}
+						className={sso || setup ? "auth-method" : "primary w-full"}
 					>
 						<CertificateIcon className="size-4" />
 						{t("Use a certificate")}

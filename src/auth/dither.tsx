@@ -64,15 +64,16 @@ void main() {
 
 	vec2 at = (dot_ - place.xy) / place.zw;
 	if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) {
-		// Inside the logo box, transparent areas and the white lines between the
-		// faces stay empty; only the faces themselves are drawn.
+		// Texels: alpha 0 is outside the logo, ~0.5 the gaps between faces, 1 a
+		// face. Outside falls through to the same veil as beyond the box.
 		vec4 face = texture2D(faces, at);
-		if (face.a <= 0.5) { gl_FragColor = vec4(0.0); return; }
-		if (min(face.r, min(face.g, face.b)) > 0.97) { gl_FragColor = vec4(0.0); return; }
-		float level = floor(wave * 3.0 + threshold) / 3.0;
-		float alpha = mix(0.28, 1.0, clamp(level, 0.0, 1.0));
-		gl_FragColor = vec4(face.rgb * alpha, alpha);
-		return;
+		if (face.a >= 0.75) {
+			float level = floor(wave * 3.0 + threshold) / 3.0;
+			float alpha = mix(0.28, 1.0, clamp(level, 0.0, 1.0));
+			gl_FragColor = vec4(face.rgb * alpha, alpha);
+			return;
+		}
+		if (face.a >= 0.25) { gl_FragColor = vec4(0.0); return; }
 	}
 	// Around the logo the same waves go on, barely visible, and fade away from it.
 	float away = length((at - 0.5) * vec2(1.0, 0.95));
@@ -91,13 +92,21 @@ export function DitherLogo() {
 	return <canvas ref={ref} data-dither="" className="dither" />;
 }
 
+/** The three greys of the logo, beside the theme's primary colour. */
+function shades(dark: boolean): [string, string, string] {
+	return dark
+		? ["#5e5e5e", "#8c8c8c", "#b8b8b8"]
+		: ["#262626", "#6e6e6e", "#a6a6a6"];
+}
+
 /** The logo file in the colours of the theme, without smoothing: a dot belongs to one face. */
 function coloured(dark: boolean, primary: string): string {
+	const [darkGrey, midGrey, lightGrey] = shades(dark);
 	const fills: Record<string, string> = {
 		"#dd4814": primary,
-		"#333333": dark ? "#5e5e5e" : "#262626",
-		"#888888": dark ? "#8c8c8c" : "#6e6e6e",
-		"#cdcdcd": dark ? "#b8b8b8" : "#a6a6a6",
+		"#333333": darkGrey,
+		"#888888": midGrey,
+		"#cdcdcd": lightGrey,
 	};
 	const file = logo
 		.replace(/#(?:dd4814|333333|888888|cdcdcd)/g, (fill) => fills[fill] ?? fill)
@@ -107,6 +116,65 @@ function coloured(dark: boolean, primary: string): string {
 		)
 		.replace("<svg ", '<svg width="1752" height="1620" ');
 	return `data:image/svg+xml,${encodeURIComponent(file)}`;
+}
+
+type RGB = readonly [number, number, number];
+
+function distance(
+	red: number,
+	green: number,
+	blue: number,
+	colour: RGB,
+): number {
+	const dr = red - colour[0];
+	const dg = green - colour[1];
+	const db = blue - colour[2];
+	return dr * dr + dg * dg + db * db;
+}
+
+/**
+ * Sorts every rasterised pixel into a face, a gap marker (alpha 128) or the
+ * outside (alpha 0). Blends with the white stroke become gaps too, so no
+ * near-white anti-aliased texel ever paints a bright dot.
+ */
+function classify(pixels: Uint8ClampedArray, palette: readonly RGB[]): void {
+	const first = palette[0];
+	if (!first) return;
+	const white: RGB = [255, 255, 255];
+	for (let at = 0; at < pixels.length; at += 4) {
+		const alpha = pixels[at + 3] ?? 0;
+		if (alpha < 24) {
+			pixels[at] = 0;
+			pixels[at + 1] = 0;
+			pixels[at + 2] = 0;
+			pixels[at + 3] = 0;
+			continue;
+		}
+		const red = pixels[at] ?? 0;
+		const green = pixels[at + 1] ?? 0;
+		const blue = pixels[at + 2] ?? 0;
+		let nearest = first;
+		let nearestDistance = distance(red, green, blue, nearest);
+		for (let index = 1; index < palette.length; index++) {
+			const candidate = palette[index] ?? first;
+			const candidateDistance = distance(red, green, blue, candidate);
+			if (candidateDistance < nearestDistance) {
+				nearest = candidate;
+				nearestDistance = candidateDistance;
+			}
+		}
+		if (distance(red, green, blue, white) < nearestDistance) {
+			pixels[at] = 0;
+			pixels[at + 1] = 0;
+			pixels[at + 2] = 0;
+			pixels[at + 3] = 128;
+			continue;
+		}
+		pixels[at] = nearest[0];
+		pixels[at + 1] = nearest[1];
+		pixels[at + 2] = nearest[2];
+		pixels[at + 3] = 255;
+	}
 }
 
 function program(gl: WebGLRenderingContext): WebGLProgram | undefined {
@@ -164,6 +232,7 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 
 	const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 	const image = new Image();
+	let palette: readonly RGB[] = [];
 	let ready = false;
 	let request = 0;
 	let timer = 0;
@@ -217,20 +286,43 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 	const dress = () => {
 		const dark = document.documentElement.classList.contains("dark");
 		const root = getComputedStyle(document.documentElement);
+		const primary = root.getPropertyValue("--primary").trim();
+		palette = [primary, ...shades(dark)].map((css): RGB => {
+			const [red = 0, green = 0, blue = 0] = channels(css);
+			return [
+				Math.round(red * 255),
+				Math.round(green * 255),
+				Math.round(blue * 255),
+			];
+		});
 		gl.uniform3f(
 			uniform("ink"),
 			...channels(root.getPropertyValue("--foreground")),
 		);
 		gl.uniform1f(uniform("veil"), dark ? 0.07 : 0.06);
-		image.src = coloured(dark, root.getPropertyValue("--primary").trim());
+		image.src = coloured(dark, primary);
 	};
 	const load = () => {
 		const { naturalWidth, naturalHeight } = image;
 		const flat = document.createElement("canvas");
 		flat.width = naturalWidth;
 		flat.height = naturalHeight;
-		flat.getContext("2d")?.drawImage(image, 0, 0);
-		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, flat);
+		const sketch = flat.getContext("2d");
+		if (!sketch) return;
+		sketch.drawImage(image, 0, 0);
+		const pixels = sketch.getImageData(0, 0, naturalWidth, naturalHeight);
+		classify(pixels.data, palette);
+		gl.texImage2D(
+			gl.TEXTURE_2D,
+			0,
+			gl.RGBA,
+			naturalWidth,
+			naturalHeight,
+			0,
+			gl.RGBA,
+			gl.UNSIGNED_BYTE,
+			new Uint8Array(pixels.data),
+		);
 		ready = true;
 		play();
 	};

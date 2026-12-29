@@ -1,12 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { useLocation } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { languages, locales, setLocale, useLocale, useT } from "@/i18n";
+import { Glyph } from "./controls";
 import {
 	CheckMarkIcon,
 	LanguageIcon,
@@ -31,12 +30,15 @@ function PreferenceMenu<T extends string>({
 	value,
 	choices,
 	onChange,
+	picker,
 }: {
 	label: string;
 	icon: Icon;
 	value: T;
 	choices: Choice<T>[];
 	onChange(value: T): void;
+	/** On the sign-in pages: a chevron naming the open list, which drops below the button. */
+	picker?: boolean;
 }) {
 	const current = choices.find((choice) => choice.value === value)?.label;
 	return (
@@ -49,26 +51,40 @@ function PreferenceMenu<T extends string>({
 			<BaseSelect.Trigger
 				aria-label={label}
 				title={label}
-				className="preference-trigger"
+				className={`preference-trigger group ${picker ? "gap-1.5" : ""}`}
 			>
 				<TriggerIcon className="size-[18px] shrink-0" />
 				<span className="preference-label">{current}</span>
+				{picker && (
+					<Glyph
+						name="down"
+						className="ml-auto text-[15px] leading-none transition-transform duration-150 group-data-popup-open:rotate-90"
+					/>
+				)}
 			</BaseSelect.Trigger>
 			<BaseSelect.Portal>
 				<BaseSelect.Positioner
-					side="top"
+					side={picker ? "bottom" : "top"}
 					align="start"
 					sideOffset={6}
 					alignItemWithTrigger={false}
 					className="z-70 outline-none"
 				>
-					<BaseSelect.Popup className="floating max-h-[min(20rem,var(--available-height))] min-w-40 overflow-y-auto">
+					<BaseSelect.Popup
+						className={
+							picker
+								? "max-h-[min(20rem,var(--available-height))] min-w-(--anchor-width) overflow-y-auto outline-none"
+								: "floating max-h-[min(20rem,var(--available-height))] min-w-40 overflow-y-auto"
+						}
+					>
 						<BaseSelect.List>
 							{choices.map((choice) => (
 								<BaseSelect.Item
 									key={choice.value}
 									value={choice.value}
-									className="floating-item"
+									className={
+										picker ? "floating-item -mx-2 px-2" : "floating-item"
+									}
 								>
 									{choice.icon && (
 										<choice.icon className="size-[18px] text-muted-foreground" />
@@ -87,91 +103,17 @@ function PreferenceMenu<T extends string>({
 	);
 }
 
-/** The choices laid out in place, with a line that slides under the one in use. */
-function InlineChoices<T extends string>({
-	label,
-	value,
-	choices,
-	onChange,
-	icons,
-}: {
-	label: string;
-	value: T;
-	choices: Choice<T>[];
-	onChange(value: T): void;
-	/** Names the choices by their icons alone, with the name kept for screen readers. */
-	icons?: boolean;
-}) {
-	return (
-		<RadioGroup
-			aria-label={label}
-			value={value}
-			onValueChange={(next) => {
-				if (typeof next === "string") onChange(next as T);
-			}}
-			className={`flex items-center ${icons ? "gap-2.5" : "gap-3"}`}
-		>
-			{choices.map((choice) => {
-				const active = choice.value === value;
-				return (
-					<Radio.Root
-						key={choice.value}
-						value={choice.value}
-						aria-label={icons ? choice.label : undefined}
-						title={icons ? choice.label : undefined}
-						className={`relative inline-flex cursor-pointer items-center gap-1.5 pb-1 text-[13px] outline-none transition-colors duration-150 focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring/60 ${active ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-					>
-						{choice.icon && (
-							<choice.icon
-								className={`shrink-0 ${icons ? "size-4" : "size-[15px]"}`}
-							/>
-						)}
-						{!icons && choice.label}
-						<span
-							aria-hidden="true"
-							className={`absolute inset-x-0 bottom-0 h-px origin-center bg-primary transition-transform duration-200 ${active ? "scale-x-100" : "scale-x-0"}`}
-						/>
-					</Radio.Root>
-				);
-			})}
-		</RadioGroup>
-	);
-}
-
 export function ThemeSwitch() {
 	const t = useT();
 	const theme = useTheme();
 	const locale = useLocale();
 	const { pathname } = useLocation();
+	const picker = pathname.startsWith("/auth");
 	const themes = [
 		{ value: "light" as const, label: t("Light"), icon: SunIcon },
 		{ value: "dark" as const, label: t("Dark"), icon: MoonIcon },
 		{ value: "system" as const, label: t("System"), icon: SystemIcon },
 	];
-	const offered = locales.map((value) => ({
-		value,
-		label: languages[value].name,
-	}));
-	// Sign-in pages show every choice in place, with no list to open.
-	if (pathname.startsWith("/auth"))
-		return (
-			<div className="sidebar-switches items-center gap-5">
-				<InlineChoices
-					label={t("Theme")}
-					value={theme}
-					choices={themes}
-					onChange={setTheme}
-					icons
-				/>
-				<span aria-hidden="true" className="h-4 w-px shrink-0 bg-border" />
-				<InlineChoices
-					label={t("Language")}
-					value={locale}
-					choices={offered}
-					onChange={setLocale}
-				/>
-			</div>
-		);
 	return (
 		<div className="sidebar-switches">
 			<PreferenceMenu
@@ -180,13 +122,18 @@ export function ThemeSwitch() {
 				value={theme}
 				choices={themes}
 				onChange={setTheme}
+				picker={picker}
 			/>
 			<PreferenceMenu
 				label={t("Language")}
 				icon={LanguageIcon}
 				value={locale}
-				choices={offered}
+				choices={locales.map((value) => ({
+					value,
+					label: languages[value].name,
+				}))}
 				onChange={setLocale}
+				picker={picker}
 			/>
 		</div>
 	);

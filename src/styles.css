@@ -616,3 +616,12 @@
     position: relative;
     }
 }
+
+@layer components {
+  .editor {
+    @apply block h-full min-h-72 w-full resize-none overflow-auto py-2 font-mono text-[13px] leading-5 whitespace-pre;
+    field-sizing: fixed;
+    tab-size: 4;
+    }
+}
+

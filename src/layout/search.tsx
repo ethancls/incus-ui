@@ -13,6 +13,7 @@ import {
 	useState,
 } from "react";
 import { statusLabel, useT } from "@/i18n";
+import { Spinner } from "@/layout/spinner";
 import { Empty } from "@/monitoring/panels";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { Glyph, Hint } from "./controls";
@@ -248,7 +249,10 @@ function SearchPanel({
 								</div>
 							))}
 							{loading && !flat.length && (
-								<p className="search-status">{t("Searching")}</p>
+								<p className="search-status">
+									<Spinner size="xs" decorative className="mr-2 align-[-2px]" />
+									{t("Searching")}
+								</p>
 							)}
 							{!loading && term && !flat.length && (
 								<Empty icon={SearchIcon}>

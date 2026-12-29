@@ -17,6 +17,7 @@ import {
 	SymlinkIcon,
 	UploadIcon,
 } from "@/layout/icons";
+import { BusyLabel, Spinner } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { formatBytes } from "@/monitoring/format";
 import { Empty } from "@/monitoring/panels";
@@ -307,9 +308,10 @@ function EditorForm({
 							type="button"
 							className="control primary disabled:opacity-40"
 							disabled={busy || (!file && !name.trim())}
+							aria-busy={busy}
 							onClick={() => void save()}
 						>
-							<span className={busy ? "animate-pulse" : ""}>{t("Save")}</span>
+							<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
 						</button>
 					</div>
 				)}
@@ -687,6 +689,7 @@ export function InstanceFiles() {
 			className="drop-area"
 			data-over={over ? "" : undefined}
 			disabled={!!uploading}
+			aria-busy={!!uploading}
 			onClick={() => input.current?.click()}
 			onDragOver={(event) => {
 				event.preventDefault();
@@ -699,9 +702,13 @@ export function InstanceFiles() {
 				if (!uploading) receive([...event.dataTransfer.files]);
 			}}
 		>
-			<UploadIcon className="size-4 text-primary" />
 			{uploading ? (
-				<span className="animate-pulse truncate">
+				<Spinner size="sm" decorative className="text-primary" />
+			) : (
+				<UploadIcon className="size-4 text-primary" />
+			)}
+			{uploading ? (
+				<span className="truncate">
 					{t("Uploading")} {uploading}
 				</span>
 			) : (

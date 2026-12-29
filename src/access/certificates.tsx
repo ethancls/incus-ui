@@ -22,6 +22,7 @@ import {
 	UploadIcon,
 } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Empty, LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import {
@@ -252,9 +253,10 @@ function AddCertificate({
 					<button
 						type="submit"
 						disabled={busy || !name.trim() || !pem.trim()}
+						aria-busy={busy}
 						className="primary disabled:opacity-50"
 					>
-						<span className={busy ? "animate-pulse" : ""}>{t("Add")}</span>
+						<BusyLabel busy={busy}>{t("Add")}</BusyLabel>
 					</button>
 				</div>
 			</form>
@@ -328,11 +330,10 @@ function JoinTokenDrawer({ onClose }: { onClose(): void }) {
 						<button
 							type="submit"
 							disabled={busy || !name.trim()}
+							aria-busy={busy}
 							className="primary disabled:opacity-50"
 						>
-							<span className={busy ? "animate-pulse" : ""}>
-								{t("Create token")}
-							</span>
+							<BusyLabel busy={busy}>{t("Create token")}</BusyLabel>
 						</button>
 					</div>
 				</form>
@@ -527,11 +528,10 @@ function EditCertificate({
 									<button
 										type="submit"
 										disabled={busy || !name.trim()}
+										aria-busy={busy}
 										className="primary disabled:opacity-50"
 									>
-										<span className={busy ? "animate-pulse" : ""}>
-											{t("Save")}
-										</span>
+										<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
 									</button>
 								)}
 							</div>

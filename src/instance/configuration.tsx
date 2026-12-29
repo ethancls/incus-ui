@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { translate, useT } from "@/i18n";
 import { AddButton, Info, RemoveButton, Select } from "@/layout/controls";
+import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { request } from "@/monitoring/api";
 import type { Config } from "@/resources/editing/api.ts";
@@ -613,8 +614,9 @@ function Form({
 								type="submit"
 								className="control primary disabled:opacity-40"
 								disabled={!dirty || saving}
+								aria-busy={saving}
 							>
-								{saving ? t("Saving") : t("Save")}
+								<BusyLabel busy={saving}>{t("Save")}</BusyLabel>
 							</button>
 						</div>
 					</div>

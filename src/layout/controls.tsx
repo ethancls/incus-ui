@@ -22,6 +22,7 @@ import {
 	useState,
 } from "react";
 import { useT } from "@/i18n";
+import { BusyLabel } from "@/layout/spinner";
 import {
 	CheckIcon,
 	CheckMarkIcon,
@@ -549,9 +550,10 @@ export function LeavePrompt({
 							type="button"
 							className="primary"
 							disabled={saving}
+							aria-busy={saving}
 							onClick={() => void save()}
 						>
-							<span className={saving ? "animate-pulse" : ""}>{t("Save")}</span>
+							<BusyLabel busy={saving}>{t("Save")}</BusyLabel>
 						</button>
 					)}
 				</>

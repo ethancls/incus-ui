@@ -6,6 +6,7 @@ import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Dialog } from "@/layout/controls";
 import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
+import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { patch } from "./editing/api.ts";
 import { useKeys } from "./editing/keys.ts";
@@ -113,9 +114,10 @@ export function ServerConfig({
 						<button
 							type="submit"
 							disabled={busy}
+							aria-busy={busy}
 							className="primary disabled:opacity-50"
 						>
-							<span className={busy ? "animate-pulse" : ""}>{t("Save")}</span>
+							<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
 						</button>
 					</div>
 				)}

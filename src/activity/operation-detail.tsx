@@ -6,6 +6,7 @@ import { useT } from "@/i18n";
 import { Failure, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { Copy, Drawer } from "@/layout/controls";
+import { BusyLabel } from "@/layout/spinner";
 import { Status } from "@/monitoring/panels";
 import { cancelOperation, type Operation, readOperation } from "./api.ts";
 import { EntityLink, formatDuration, formatTime } from "./parts.tsx";
@@ -68,11 +69,10 @@ export function OperationDetail({
 						type="button"
 						className="control"
 						disabled={cancelling}
+						aria-busy={cancelling}
 						onClick={() => void cancel()}
 					>
-						<span className={cancelling ? "animate-pulse" : ""}>
-							{t("Cancel")}
-						</span>
+						<BusyLabel busy={cancelling}>{t("Cancel")}</BusyLabel>
 					</button>
 				)
 			}

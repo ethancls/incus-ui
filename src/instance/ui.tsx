@@ -18,6 +18,7 @@ import {
 	Dialog as Window,
 } from "@/layout/controls";
 import { StartIcon } from "@/layout/icons";
+import { BusyLabel, Spinner } from "@/layout/spinner";
 import { changeState, message } from "./api.ts";
 import { InstanceContext } from "./context.ts";
 
@@ -55,13 +56,10 @@ export function Dialog({
 						type="submit"
 						form={form}
 						disabled={busy}
+						aria-busy={busy}
 						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
 					>
-						{busy ? (
-							<span className="animate-pulse">{t(submit)}</span>
-						) : (
-							t(submit)
-						)}
+						<BusyLabel busy={busy}>{t(submit)}</BusyLabel>
 					</button>
 				</>
 			}
@@ -190,6 +188,7 @@ export function StartButton({
 				type="button"
 				className="control primary disabled:opacity-50"
 				disabled={busy}
+				aria-busy={busy}
 				onClick={async () => {
 					if (onStart) {
 						onStart();
@@ -206,10 +205,12 @@ export function StartButton({
 					refresh?.();
 				}}
 			>
-				<StartIcon className="size-4" />
-				<span className={busy ? "animate-pulse" : ""}>
-					{frozen ? t("Resume") : t("Start")}
-				</span>
+				{busy ? (
+					<Spinner size="sm" decorative />
+				) : (
+					<StartIcon className="size-4" />
+				)}
+				{frozen ? t("Resume") : t("Start")}
 			</button>
 			{error && <p role="alert">{error}</p>}
 		</>
@@ -288,9 +289,10 @@ export function DrawerForm({
 						<button
 							type="submit"
 							disabled={busy}
+							aria-busy={busy}
 							className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
 						>
-							<span className={busy ? "animate-pulse" : ""}>{submit}</span>
+							<BusyLabel busy={busy}>{submit}</BusyLabel>
 						</button>
 					)}
 				</div>

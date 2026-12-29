@@ -9,6 +9,7 @@ import { AddButton, Drawer } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { SearchIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { BusyLabel } from "@/layout/spinner";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
 import { useProjectScope } from "../../shared/state/src/index.ts";
@@ -228,10 +229,11 @@ export function ResourcePage<T>({
 							<button
 								type="button"
 								disabled={!targets.length || deleting}
+								aria-busy={deleting}
 								onClick={() => setConfirming(targets)}
 								className="row h-9 px-3 text-destructive disabled:opacity-40"
 							>
-								{deleting ? t("Deleting") : t("Delete")}
+								<BusyLabel busy={deleting}>{t("Delete")}</BusyLabel>
 							</button>
 							<button
 								type="button"

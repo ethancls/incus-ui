@@ -13,6 +13,7 @@ import {
 	NewFolderIcon,
 	UploadIcon,
 } from "@/layout/icons";
+import { Spinner } from "@/layout/spinner";
 import { Empty } from "@/monitoring/panels";
 import { readText } from "./editing/api.ts";
 import {
@@ -146,7 +147,11 @@ export function VolumeFiles({
 					if (!busy) void upload([...event.dataTransfer.files]);
 				}}
 			>
-				<UploadIcon className="size-4 text-muted-foreground" />
+				{busy ? (
+					<Spinner size="sm" decorative />
+				) : (
+					<UploadIcon className="size-4 text-muted-foreground" />
+				)}
 				{busy ? t("Uploading {busy}", { busy: busy }) : t("Upload files")}
 				<input
 					type="file"

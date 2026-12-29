@@ -15,6 +15,7 @@ import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { AddButton } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
+import { BusyLabel } from "@/layout/spinner";
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
@@ -154,6 +155,7 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 							<button
 								type="button"
 								disabled={saving}
+								aria-busy={saving}
 								className="control primary disabled:opacity-50"
 								onClick={async () => {
 									setFailure(undefined);
@@ -171,7 +173,7 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 									setSaving(false);
 								}}
 							>
-								{t("Save")}
+								<BusyLabel busy={saving}>{t("Save")}</BusyLabel>
 							</button>
 							<button
 								type="button"

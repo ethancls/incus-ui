@@ -7,6 +7,7 @@ import { path } from "@/create/api";
 import { translate, useT } from "@/i18n";
 import { formatDate, json, message, run } from "@/instance/api";
 import { Copy, Drawer, DrawerCancel } from "@/layout/controls";
+import { BusyLabel } from "@/layout/spinner";
 import { request } from "@/monitoring/api";
 import type { Image } from "./api.ts";
 import { Failure } from "./editing/ui.tsx";
@@ -173,9 +174,10 @@ export function PushImageDrawer({
 						<button
 							type="submit"
 							disabled={busy}
+							aria-busy={busy}
 							className="primary disabled:opacity-50"
 						>
-							<span className={busy ? "animate-pulse" : ""}>{t("Push")}</span>
+							<BusyLabel busy={busy}>{t("Push")}</BusyLabel>
 						</button>
 					</div>
 				</form>

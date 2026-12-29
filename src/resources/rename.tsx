@@ -4,6 +4,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
+import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { post } from "./editing/api.ts";
 import { Failure, Label } from "./editing/ui.tsx";
@@ -68,8 +69,13 @@ export function Rename({
 					/>
 				</label>
 				{changed && (
-					<button type="submit" disabled={busy} className="control primary">
-						{busy ? t("Renaming") : t("Rename")}
+					<button
+						type="submit"
+						disabled={busy}
+						aria-busy={busy}
+						className="control primary"
+					>
+						<BusyLabel busy={busy}>{t("Rename")}</BusyLabel>
 					</button>
 				)}
 			</div>

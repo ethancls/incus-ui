@@ -6,6 +6,7 @@ import { translate, useT } from "@/i18n";
 import { Checkbox, Drawer, Select, type SelectOption } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { DeleteIcon, RestoreIcon, SnapshotsIcon } from "@/layout/icons";
+import { BusyLabel } from "@/layout/spinner";
 import { request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
 import { formatDate, instancePath, json, list, run } from "./api.ts";
@@ -142,9 +143,10 @@ function CreateSnapshot({ onDone }: { onDone(): void }) {
 			<button
 				type="submit"
 				disabled={busy || !name.trim()}
+				aria-busy={busy}
 				className="control primary ml-auto disabled:opacity-40"
 			>
-				<span className={busy ? "animate-pulse" : ""}>{t("Create")}</span>
+				<BusyLabel busy={busy}>{t("Create")}</BusyLabel>
 			</button>
 			{error && (
 				<p role="alert" className="w-full break-words text-sm text-destructive">
@@ -287,9 +289,10 @@ function SnapshotDrawer({
 						<button
 							type="submit"
 							disabled={busy}
+							aria-busy={busy}
 							className="control primary disabled:opacity-50"
 						>
-							<span className={busy ? "animate-pulse" : ""}>{t("Save")}</span>
+							<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
 						</button>
 					)}
 				</div>

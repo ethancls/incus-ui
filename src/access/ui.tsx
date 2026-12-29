@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Dialog } from "@/layout/controls";
+import { BusyLabel } from "@/layout/spinner";
 
 export function Field({
 	label,
@@ -105,10 +106,11 @@ export function ConfirmDialog({
 					<button
 						type="button"
 						disabled={busy}
+						aria-busy={busy}
 						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
 						onClick={() => void confirm()}
 					>
-						<span className={busy ? "animate-pulse" : ""}>{t(submit)}</span>
+						<BusyLabel busy={busy}>{t(submit)}</BusyLabel>
 					</button>
 				</>
 			}

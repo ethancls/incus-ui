@@ -8,6 +8,7 @@ import { useLoad } from "@/instance/use-load";
 import { useDrawerGuard } from "@/layout/controls";
 import { CheckMarkIcon } from "@/layout/icons";
 import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
+import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { type Config, patch, put, readTagged } from "./api.ts";
 import type { KeyInfo } from "./keys.ts";
@@ -126,8 +127,9 @@ function Form<T extends object>({
 						type="submit"
 						className="control primary disabled:opacity-40"
 						disabled={saving}
+						aria-busy={saving}
 					>
-						{saving ? t("Saving") : t("Save")}
+						<BusyLabel busy={saving}>{t("Save")}</BusyLabel>
 					</button>
 				</div>
 			) : (

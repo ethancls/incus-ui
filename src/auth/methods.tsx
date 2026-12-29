@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
 import { Announcement, readableMessage } from "@/layout/announcement";
 import { CertificateIcon, SignInIcon } from "@/layout/icons";
+import { Spinner } from "@/layout/spinner";
 import { AuthScreen, Unreachable } from "./screen";
 import {
 	type Session,
@@ -139,7 +140,6 @@ export function SignInMethods({
 							<TokenForm
 								label={t("Access token")}
 								action={t("Sign in")}
-								busy={t("Signing in…")}
 								submit={signInWithToken}
 								done={() =>
 									location.assign(
@@ -156,6 +156,7 @@ export function SignInMethods({
 							type="button"
 							className="primary w-full"
 							disabled={opening}
+							aria-busy={opening}
 							onClick={() => {
 								setOpening(true);
 								setError(undefined);
@@ -167,8 +168,12 @@ export function SignInMethods({
 								);
 							}}
 						>
-							<SignInIcon className="size-4" />
-							{opening ? t("Signing in…") : t("Continue with SSO")}
+							{opening ? (
+								<Spinner size="sm" decorative />
+							) : (
+								<SignInIcon className="size-4" />
+							)}
+							{t("Continue with SSO")}
 						</button>
 					)}
 					{certificate && (

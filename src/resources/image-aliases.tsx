@@ -7,6 +7,7 @@ import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Copy, useDrawerGuard } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
+import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { request } from "@/monitoring/api";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
@@ -184,9 +185,10 @@ function AliasEditor({
 					<button
 						type="submit"
 						disabled={busy}
+						aria-busy={busy}
 						className="primary disabled:opacity-50"
 					>
-						<span className={busy ? "animate-pulse" : ""}>{t("Save")}</span>
+						<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
 					</button>
 				</div>
 			)}

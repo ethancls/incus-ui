@@ -4,6 +4,7 @@
 import { type FormEvent, Fragment, useState } from "react";
 import { useT } from "@/i18n";
 import { Copy, Info, Segmented } from "@/layout/controls";
+import { BusyLabel } from "@/layout/spinner";
 
 /** How long the access token printed by `incus remote get-client-token` stays valid. */
 export type TokenLifetime = "1h" | "8h" | "24h" | "168h";
@@ -77,13 +78,11 @@ export function Command({ value }: { value: string }) {
 export function TokenForm({
 	label,
 	action,
-	busy,
 	submit,
 	done,
 }: {
 	label: string;
 	action: string;
-	busy: string;
 	submit(token: string): Promise<void>;
 	done(): void;
 }) {
@@ -126,8 +125,9 @@ export function TokenForm({
 				type="submit"
 				className="primary w-full"
 				disabled={sending || !token.trim()}
+				aria-busy={sending}
 			>
-				{sending ? busy : action}
+				<BusyLabel busy={sending}>{action}</BusyLabel>
 			</button>
 		</form>
 	);

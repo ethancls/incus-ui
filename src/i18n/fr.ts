@@ -793,7 +793,6 @@ export const fr: Record<MessageKey, string> = {
 	Save: "Enregistrer",
 	"Save changes": "Enregistrer les modifications",
 	Saved: "Enregistré",
-	Saving: "Enregistrement",
 	Scopes: "Scopes",
 	Scriptlet: "Scriptlet",
 	"Scriptlet authorization": "Autorisation par scriptlet",
@@ -1086,7 +1085,6 @@ export const fr: Record<MessageKey, string> = {
 	Zones: "Zones",
 	"Access refused": "Accès refusé",
 	"Access token": "Jeton d'accès",
-	"Adding…": "Ajout…",
 	"Browser certificate": "Certificat navigateur",
 	"This browser is not trusted yet.":
 		"Ce navigateur n'est pas encore approuvé.",
@@ -1106,7 +1104,6 @@ export const fr: Record<MessageKey, string> = {
 	"Sign-out failed, try again": "Échec de la déconnexion, réessayez",
 	"Signing in did not give access to this server.":
 		"La connexion n'a pas donné accès à ce serveur.",
-	"Signing in…": "Connexion…",
 	"The browser did not keep the sign-in cookie.":
 		"Le navigateur n'a pas conservé le cookie de connexion.",
 	"The browser presented no certificate. It must connect straight to Incus, without a proxy that ends TLS; the trust token is now used up.":

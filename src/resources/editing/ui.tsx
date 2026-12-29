@@ -7,6 +7,7 @@ import { useT } from "@/i18n";
 import { formatDate, message } from "@/instance/api";
 import { Hint, LeavePrompt, Select, useDrawerGuard } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
+import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Empty } from "@/monitoring/panels";
 
@@ -113,9 +114,10 @@ export function InlineForm({
 					<button
 						type="submit"
 						disabled={busy}
+						aria-busy={busy}
 						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
 					>
-						<span className={busy ? "animate-pulse" : ""}>{t(submit)}</span>
+						<BusyLabel busy={busy}>{t(submit)}</BusyLabel>
 					</button>
 				</div>
 				<UnsavedGuard

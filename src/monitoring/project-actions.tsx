@@ -5,6 +5,7 @@ import { type ComponentType, useState } from "react";
 import { useT } from "@/i18n";
 import { ActionMenu, Dialog } from "@/layout/controls";
 import { FreezeIcon, RestartIcon, StartIcon, StopIcon } from "@/layout/icons";
+import { BusyLabel } from "@/layout/spinner";
 import { type BulkAction, changeInstancesState } from "./api.ts";
 
 const labels: Record<BulkAction, string> = {
@@ -100,11 +101,10 @@ export function ProjectActions({
 								type="button"
 								className={`control disabled:opacity-50 ${confirm === "stop" ? "text-destructive!" : "primary"}`}
 								disabled={busy}
+								aria-busy={busy}
 								onClick={() => void submit()}
 							>
-								<span className={busy ? "animate-pulse" : ""}>
-									{labels[confirm]}
-								</span>
+								<BusyLabel busy={busy}>{labels[confirm]}</BusyLabel>
 							</button>
 						</>
 					}

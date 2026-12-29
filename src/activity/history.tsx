@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { statusLabel, translate, useT } from "@/i18n";
 import { Dialog, Drawer, Info } from "@/layout/controls";
 import { ActivityIcon } from "@/layout/icons";
+import { BusyLabel } from "@/layout/spinner";
 import { formatBytes } from "@/monitoring/format";
 import { Empty, LoadError, Status } from "@/monitoring/panels";
 import {
@@ -205,11 +206,10 @@ export function History() {
 					type="button"
 					className="control"
 					disabled={metricsBusy}
+					aria-busy={metricsBusy}
 					onClick={loadMetrics}
 				>
-					<span className={metricsBusy ? "animate-pulse" : ""}>
-						{metricsBusy ? t("Reading") : t("Read metrics")}
-					</span>
+					<BusyLabel busy={metricsBusy}>{t("Read metrics")}</BusyLabel>
 				</button>
 			</section>
 			<Drawer

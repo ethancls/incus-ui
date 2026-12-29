@@ -134,7 +134,6 @@ export function CertificateSignIn({
 						<TokenForm
 							label={t("Trust token")}
 							action={t("Trust this browser")}
-							busy={t("Adding…")}
 							submit={trustBrowser}
 							done={enter}
 						/>
@@ -187,7 +186,6 @@ export function CertificateSignIn({
 							<TokenForm
 								label={t("Access token")}
 								action={t("Sign in")}
-								busy={t("Signing in…")}
 								submit={signInWithToken}
 								done={enter}
 							/>

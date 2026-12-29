@@ -15,6 +15,7 @@ import {
 import { SignInIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
+import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Empty, LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import {
@@ -440,9 +441,10 @@ function SettingsForm({
 						<button
 							type="submit"
 							disabled={busy}
+							aria-busy={busy}
 							className="primary disabled:opacity-50"
 						>
-							<span className={busy ? "animate-pulse" : ""}>{t("Save")}</span>
+							<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
 						</button>
 					</div>
 				)}

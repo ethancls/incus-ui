@@ -7,6 +7,7 @@ import { message } from "@/instance/api";
 import { CheckedConnection } from "@/instance/connection-details";
 import { Checkbox, Dialog, Drawer } from "@/layout/controls";
 import { RebuildIcon } from "@/layout/icons";
+import { BusyLabel } from "@/layout/spinner";
 import { post } from "./editing/api.ts";
 import { Failure } from "./editing/ui.tsx";
 
@@ -113,6 +114,7 @@ export function RebuildAction({
 								type="button"
 								className="control text-destructive! disabled:opacity-50"
 								disabled={busy}
+								aria-busy={busy}
 								onClick={async () => {
 									setBusy(true);
 									setError(undefined);
@@ -127,7 +129,7 @@ export function RebuildAction({
 									}
 								}}
 							>
-								{busy ? t("Rebuilding") : t("Rebuild")}
+								<BusyLabel busy={busy}>{t("Rebuild")}</BusyLabel>
 							</button>
 						</>
 					}

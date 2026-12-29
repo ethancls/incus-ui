@@ -13,6 +13,7 @@ import {
 	Select,
 } from "@/layout/controls";
 import type { AddIcon } from "@/layout/icons";
+import { BusyLabel, Spinner } from "@/layout/spinner";
 import type { Config } from "./api.ts";
 import type { KeyInfo } from "./keys.ts";
 import { Label, options } from "./ui.tsx";
@@ -69,6 +70,7 @@ export function ActionButton({
 				type="button"
 				className="control disabled:opacity-50"
 				disabled={busy}
+				aria-busy={busy}
 				onClick={async () => {
 					setBusy(true);
 					setError(undefined);
@@ -80,8 +82,18 @@ export function ActionButton({
 					setBusy(false);
 				}}
 			>
-				{Icon && <Icon className="size-4 text-muted-foreground" />}
-				<span className={busy ? "animate-pulse" : ""}>{children}</span>
+				{Icon ? (
+					<>
+						{busy ? (
+							<Spinner size="sm" decorative />
+						) : (
+							<Icon className="size-4 text-muted-foreground" />
+						)}
+						<span>{children}</span>
+					</>
+				) : (
+					<BusyLabel busy={busy}>{children}</BusyLabel>
+				)}
 			</button>
 			{error && (
 				<p role="alert" className="w-full break-words text-destructive">

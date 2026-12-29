@@ -13,6 +13,7 @@ import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Dialog, Drawer, DrawerCancel } from "@/layout/controls";
 import { UploadIcon } from "@/layout/icons";
+import { BusyLabel } from "@/layout/spinner";
 
 function useSubmit(
 	onSubmit: (data: FormData) => Promise<unknown>,
@@ -150,9 +151,10 @@ export function DrawerForm({
 							<button
 								type="submit"
 								disabled={busy}
+								aria-busy={busy}
 								className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
 							>
-								<span className={busy ? "animate-pulse" : ""}>{submit}</span>
+								<BusyLabel busy={busy}>{submit}</BusyLabel>
 							</button>
 						)}
 					</div>
@@ -201,9 +203,10 @@ export function Confirm({
 						type="submit"
 						form={form}
 						disabled={busy}
+						aria-busy={busy}
 						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
 					>
-						<span className={busy ? "animate-pulse" : ""}>{submit}</span>
+						<BusyLabel busy={busy}>{submit}</BusyLabel>
 					</button>
 				</>
 			}

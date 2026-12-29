@@ -7,6 +7,7 @@ import { message } from "@/instance/api";
 import { Failure, Field, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { Copy, Drawer, Select, useDrawerGuard } from "@/layout/controls";
+import { BusyLabel } from "@/layout/spinner";
 import { patchWarning, readWarning, type Warning } from "./api.ts";
 import { EntityLink, formatTime } from "./parts.tsx";
 
@@ -81,9 +82,10 @@ function StatusEditor({
 				<button
 					type="submit"
 					disabled={busy}
+					aria-busy={busy}
 					className="control primary disabled:opacity-50"
 				>
-					<span className={busy ? "animate-pulse" : ""}>{t("Save")}</span>
+					<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
 				</button>
 			)}
 		</form>

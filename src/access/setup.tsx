@@ -14,6 +14,7 @@ import {
 	Segmented,
 	Select,
 } from "@/layout/controls";
+import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Status } from "@/monitoring/panels";
 import { changeServerConfig, type Project, type ServerState } from "./api";
@@ -949,11 +950,10 @@ export function SignInSetup({
 							type="button"
 							className="primary"
 							disabled={!ready || busy}
+							aria-busy={busy}
 							onClick={() => void enable()}
 						>
-							<span className={busy ? "animate-pulse" : ""}>
-								{on ? t("Save") : t("Enable")}
-							</span>
+							<BusyLabel busy={busy}>{on ? t("Save") : t("Enable")}</BusyLabel>
 						</button>
 					)
 				)}

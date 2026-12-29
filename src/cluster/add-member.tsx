@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Copy, Drawer, DrawerCancel } from "@/layout/controls";
+import { BusyLabel } from "@/layout/spinner";
 import { createJoinToken } from "./api.ts";
 import { Labelled } from "./form.tsx";
 
@@ -77,11 +78,10 @@ export function AddMember({ onClose }: { onClose(): void }) {
 						<button
 							type="submit"
 							disabled={busy}
+							aria-busy={busy}
 							className="control primary disabled:opacity-50"
 						>
-							<span className={busy ? "animate-pulse" : ""}>
-								{t("Create token")}
-							</span>
+							<BusyLabel busy={busy}>{t("Create token")}</BusyLabel>
 						</button>
 					)}
 				</div>

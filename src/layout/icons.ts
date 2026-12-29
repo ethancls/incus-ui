@@ -18,6 +18,7 @@ export { CloseCircleIcon as RemoveIcon } from "@solar-icons/react/bold-duotone/c
 export { CodeSquareIcon as TerminalIcon } from "@solar-icons/react/bold-duotone/code-square";
 export { ContainerIcon as ContainersIcon } from "@solar-icons/react/bold-duotone/container";
 export { CopyIcon } from "@solar-icons/react/bold-duotone/copy";
+export { CpuIcon } from "@solar-icons/react/bold-duotone/cpu";
 export { DatabaseIcon as StorageIcon } from "@solar-icons/react/bold-duotone/database";
 export { DiplomaIcon as CertificateIcon } from "@solar-icons/react/bold-duotone/diploma";
 export { DocumentTextIcon as LogsIcon } from "@solar-icons/react/bold-duotone/document-text";
@@ -48,6 +49,7 @@ export { MoonIcon } from "@solar-icons/react/bold-duotone/moon";
 export { PauseIcon as FreezeIcon } from "@solar-icons/react/bold-duotone/pause";
 export { PenIcon as RenameIcon } from "@solar-icons/react/bold-duotone/pen";
 export { PlayIcon as StartIcon } from "@solar-icons/react/bold-duotone/play";
+export { PlugIcon } from "@solar-icons/react/bold-duotone/plug";
 export { PlugCircleIcon as IntegrationsIcon } from "@solar-icons/react/bold-duotone/plug-circle";
 export { PulseIcon as ActivityIcon } from "@solar-icons/react/bold-duotone/pulse";
 export { RefreshIcon } from "@solar-icons/react/bold-duotone/refresh";
@@ -61,8 +63,10 @@ export { SsdSquareIcon as VolumesIcon } from "@solar-icons/react/bold-duotone/ss
 export { StopIcon } from "@solar-icons/react/bold-duotone/stop";
 export { Sun2Icon as SunIcon } from "@solar-icons/react/bold-duotone/sun-2";
 export { TransferHorizontalIcon as MoveIcon } from "@solar-icons/react/bold-duotone/transfer-horizontal";
+export { TransmissionIcon } from "@solar-icons/react/bold-duotone/transmission";
 export { TrashBinMinimalisticIcon as DeleteIcon } from "@solar-icons/react/bold-duotone/trash-bin-minimalistic";
 export { UploadMinimalisticIcon as UploadIcon } from "@solar-icons/react/bold-duotone/upload-minimalistic";
+export { UsbIcon } from "@solar-icons/react/bold-duotone/usb";
 export { UserIdIcon as ProfilesIcon } from "@solar-icons/react/bold-duotone/user-id";
 export { VinylIcon as DiscIcon } from "@solar-icons/react/bold-duotone/vinyl";
 export { Widget5Icon as OverviewIcon } from "@solar-icons/react/bold-duotone/widget-5";

@@ -4,7 +4,16 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
-import { Copy } from "@/layout/controls";
+import { Copy, Glyph } from "@/layout/controls";
+import {
+	CertificateIcon,
+	CpuIcon,
+	NetworksIcon,
+	PlugIcon,
+	TransmissionIcon,
+	UsbIcon,
+	VolumesIcon,
+} from "@/layout/icons";
 import { formatBytes, formatPercent, formatRate } from "@/monitoring/format";
 import { measure, POLL_INTERVAL_MS } from "@/monitoring/monitor";
 import { timeRanges, toBars, UsageBars } from "@/monitoring/usage-bars";
@@ -179,6 +188,117 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 	</div>
 );
 
+const deviceIcons: Record<string, typeof NetworksIcon> = {
+	nic: NetworksIcon,
+	disk: VolumesIcon,
+	gpu: CpuIcon,
+	pci: CpuIcon,
+	usb: UsbIcon,
+	proxy: TransmissionIcon,
+	"unix-char": PlugIcon,
+	"unix-block": PlugIcon,
+	tpm: CertificateIcon,
+};
+
+/** Names people recognise for the device fields they usually set. */
+const deviceFields: Record<string, string> = {
+	network: "Network",
+	parent: "Parent",
+	pool: "Pool",
+	path: "Path",
+	size: "Size",
+	source: "Source",
+	hwaddr: "MAC",
+	host_name: "Interface",
+	listen: "Listen",
+	connect: "Connect",
+	pci: "PCI",
+	vendorid: "Vendor",
+	productid: "Product",
+	serial: "Serial",
+	gputype: "GPU type",
+	mode: "Mode",
+	uid: "UID",
+	gid: "GID",
+	required: "Required",
+};
+
+/** Fields that name something this application has a page for. */
+const devicePages: Record<string, string> = {
+	network: "networks",
+	pool: "storage-pools",
+};
+
+function DeviceValue({ field, value }: { field: string; value: string }) {
+	const page = devicePages[field];
+	if (!page) return value;
+	return (
+		<Link
+			to="/$"
+			params={{ _splat: page }}
+			search={{ [field]: value } as never}
+			className="item-link"
+		>
+			{value}
+			<Glyph name="open" />
+		</Link>
+	);
+}
+
+function Devices({
+	devices,
+}: {
+	devices: Record<string, Record<string, string>>;
+}) {
+	const entries = Object.entries(devices);
+	if (!entries.length) return null;
+	return (
+		<section aria-label="Devices" className="min-w-0">
+			<h2 className="mb-2 text-sm font-medium">Devices</h2>
+			<div className="space-y-7 text-sm">
+				{entries.map(([name, device]) => {
+					const Icon = deviceIcons[device.type];
+					const fields = Object.entries(device).filter(
+						([key, value]) => key !== "type" && key !== "name" && value !== "",
+					);
+					return (
+						<div key={name}>
+							<div className="flex min-h-10 items-center gap-2.5 px-3">
+								{Icon ? (
+									<Icon className="size-4 shrink-0 text-muted-foreground" />
+								) : (
+									<span className="size-4 shrink-0" />
+								)}
+								<span className="min-w-0 truncate">{name}</span>
+								<span className="ml-auto shrink-0 text-[13px] text-muted-foreground">
+									{device.type}
+								</span>
+							</div>
+							{fields.length > 0 && (
+								<dl className="mt-0.5 pl-[1.625rem]">
+									{fields.map(([key, value]) => (
+										<div
+											key={key}
+											className="flex min-h-9 items-center justify-between gap-4 rounded-lg px-3"
+										>
+											<dt className="shrink-0 text-muted-foreground">
+												{deviceFields[key] ?? key}
+											</dt>
+											<dd className="min-w-0 text-right break-all tabular-nums">
+												<DeviceValue field={key} value={value} />
+											</dd>
+										</div>
+									))}
+								</dl>
+							)}
+						</div>
+					);
+				})}
+			</div>
+		</section>
+	);
+}
+
 export function InstanceOverview() {
 	const { instance } = useInstance();
 	const points = useHistory(instance);
@@ -275,23 +395,7 @@ export function InstanceOverview() {
 						)}
 					</Group>
 				</div>
-				<Group title="Devices">
-					{Object.entries(instance.expanded_devices ?? {}).map(
-						([name, device]) => (
-							<Row key={name} label={name}>
-								{[
-									device.type,
-									device.pool,
-									device.network ?? device.parent,
-									device.path ?? device.source,
-									device.size,
-								]
-									.filter(Boolean)
-									.join(" · ")}
-							</Row>
-						),
-					)}
-				</Group>
+				<Devices devices={instance.expanded_devices ?? {}} />
 			</div>
 		</div>
 	);

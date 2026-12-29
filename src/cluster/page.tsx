@@ -1,0 +1,305 @@
+// SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
+// SPDX-License-Identifier: Apache-2.0
+
+import { useState } from "react";
+import { formatDate } from "@/instance/api";
+import { Failure, IconAction } from "@/instance/ui";
+import { useLoad } from "@/instance/use-load";
+import { Hint } from "@/layout/controls";
+import { type Column, DataTable, Ring } from "@/layout/data-table";
+import {
+	AddIcon,
+	CertificateIcon,
+	DeleteIcon,
+	EvacuateIcon,
+	RemoveIcon,
+	RenameIcon,
+	RestoreIcon,
+} from "@/layout/icons";
+import { PageHeader } from "@/layout/page-header";
+import { formatBytes } from "@/monitoring/format";
+import { LoadError, RefreshButton, StatusDot } from "@/monitoring/panels";
+import { AddMember } from "./add-member.tsx";
+import {
+	type MemberUsage,
+	readGroups,
+	readInvitations,
+	readUsage,
+	revokeInvitation,
+} from "./api.ts";
+import { CertificateDialog } from "./certificate.tsx";
+import { GroupDialog, Groups, type GroupTarget } from "./groups.tsx";
+import {
+	EditMember,
+	EvacuateMember,
+	RemoveMember,
+	RestoreMember,
+} from "./member-dialogs.tsx";
+
+const dialogs = {
+	edit: EditMember,
+	evacuate: EvacuateMember,
+	restore: RestoreMember,
+	remove: RemoveMember,
+};
+
+const cpu = ({ loadAverage, threads }: MemberUsage) =>
+	loadAverage === undefined || !threads
+		? undefined
+		: (loadAverage / threads) * 100;
+const memory = ({ memory }: MemberUsage) =>
+	memory?.total ? (memory.used / memory.total) * 100 : undefined;
+
+export function ClusterPage() {
+	const members = useLoad("members", readUsage, 10000);
+	const groups = useLoad("groups", readGroups, 30000);
+	const invitations = useLoad("invitations", readInvitations, 10000);
+	const [tab, setTab] = useState<"members" | "groups">("members");
+	const [open, setOpen] = useState<{
+		kind: keyof typeof dialogs;
+		member: MemberUsage;
+	}>();
+	const [group, setGroup] = useState<GroupTarget>();
+	const [adding, setAdding] = useState(false);
+	const [certificate, setCertificate] = useState(false);
+	const [failure, setFailure] = useState<string>();
+	const refresh = () => {
+		members.refresh();
+		groups.refresh();
+		invitations.refresh();
+	};
+	const error = members.error ?? groups.error;
+	const OpenDialog = open && dialogs[open.kind];
+
+	const columns: Column<MemberUsage>[] = [
+		{
+			key: "name",
+			label: "Name",
+			value: (member) => member.server_name,
+			cell: (member) => (
+				<Hint text={member.url}>
+					<button
+						type="button"
+						className="item-link"
+						onClick={() => setOpen({ kind: "edit", member })}
+					>
+						{member.server_name}
+					</button>
+				</Hint>
+			),
+		},
+		{
+			key: "state",
+			label: "State",
+			value: (member) => member.status,
+			cell: (member) => (
+				<Hint text={member.message}>
+					<span className="flex w-fit items-center gap-2">
+						<StatusDot
+							status={member.status === "Online" ? "Running" : member.status}
+						/>
+						{member.status}
+					</span>
+				</Hint>
+			),
+		},
+		{
+			key: "roles",
+			label: "Roles",
+			value: (member) => member.roles?.join(", ") || undefined,
+		},
+		{
+			key: "groups",
+			label: "Groups",
+			value: (member) => member.groups?.join(", ") || undefined,
+		},
+		{
+			key: "architecture",
+			label: "Architecture",
+			value: (member) => member.architecture,
+		},
+		{
+			key: "instances",
+			label: "Instances",
+			value: (member) => member.instances,
+			align: "right",
+		},
+		{
+			key: "load",
+			label: "Load",
+			value: (member) => member.loadAverage,
+			cell: (member) => (
+				<span className="flex items-center gap-2 tabular-nums">
+					<Ring label="Load" value={cpu(member)} />
+					{member.loadAverage !== undefined && (
+						<span className="text-muted-foreground">
+							{member.loadAverage.toFixed(2)}
+						</span>
+					)}
+				</span>
+			),
+		},
+		{
+			key: "memory",
+			label: "Memory",
+			value: memory,
+			cell: (member) => (
+				<span className="flex items-center gap-2 tabular-nums">
+					<Ring label="Memory" color="var(--series-2)" value={memory(member)} />
+					{member.memory && (
+						<span className="text-muted-foreground">
+							{formatBytes(member.memory.used)}
+						</span>
+					)}
+				</span>
+			),
+		},
+	];
+
+	return (
+		<>
+			<PageHeader title="Cluster">
+				<IconAction
+					label="Replace certificate"
+					icon={CertificateIcon}
+					onClick={() => setCertificate(true)}
+				/>
+				<RefreshButton onRefresh={refresh} />
+				<button
+					type="button"
+					className="primary ml-2"
+					onClick={() => (tab === "members" ? setAdding(true) : setGroup({}))}
+				>
+					<AddIcon className="size-4" />
+					{tab === "members" ? "Add member" : "New group"}
+				</button>
+			</PageHeader>
+			<div className="space-y-4">
+				{error && (
+					<LoadError message={error} stale={!!members.data} onRetry={refresh} />
+				)}
+				{failure && <Failure>{failure}</Failure>}
+				<nav aria-label="Cluster" className="tabs">
+					{(["members", "groups"] as const).map((key) => (
+						<button
+							key={key}
+							type="button"
+							aria-current={tab === key ? "page" : undefined}
+							className={`tab capitalize ${tab === key ? "active" : ""}`}
+							onClick={() => setTab(key)}
+						>
+							{key}
+						</button>
+					))}
+				</nav>
+				{tab === "members" ? (
+					<>
+						<DataTable
+							label="Cluster members"
+							loading={!members.data && !members.error}
+							rows={members.data ?? []}
+							columns={columns}
+							rowKey={(member) => member.server_name}
+							rowLabel={(member) => member.server_name}
+							load={(member) => Math.max(cpu(member) ?? 0, memory(member) ?? 0)}
+							actions={(member) => {
+								const name = member.server_name;
+								const evacuated = member.status === "Evacuated";
+								return (
+									<div className="flex justify-end">
+										<IconAction
+											label={`Edit ${name}`}
+											icon={RenameIcon}
+											onClick={() => setOpen({ kind: "edit", member })}
+										/>
+										<IconAction
+											label={`${evacuated ? "Restore" : "Evacuate"} ${name}`}
+											icon={evacuated ? RestoreIcon : EvacuateIcon}
+											onClick={() =>
+												setOpen({
+													kind: evacuated ? "restore" : "evacuate",
+													member,
+												})
+											}
+										/>
+										<IconAction
+											label={`Remove ${name}`}
+											icon={DeleteIcon}
+											danger
+											onClick={() => setOpen({ kind: "remove", member })}
+										/>
+									</div>
+								);
+							}}
+						/>
+						{!!invitations.data?.length && (
+							<section>
+								<h2 className="mb-1 px-3 text-sm font-medium">
+									Pending invitations
+								</h2>
+								<ul className="striped text-sm">
+									{invitations.data.map((item) => (
+										<li
+											key={item.id}
+											className="flex h-12 items-center gap-3 rounded-lg px-3"
+										>
+											<span className="min-w-0 truncate">{item.name}</span>
+											<span className="ml-auto text-muted-foreground">
+												{item.expires && `Expires ${formatDate(item.expires)}`}
+											</span>
+											<IconAction
+												label={`Revoke the invitation of ${item.name}`}
+												icon={RemoveIcon}
+												danger
+												onClick={() => {
+													setFailure(undefined);
+													revokeInvitation(item.id).then(
+														invitations.refresh,
+														(cause: Error) => setFailure(cause.message),
+													);
+												}}
+											/>
+										</li>
+									))}
+								</ul>
+							</section>
+						)}
+					</>
+				) : (
+					<Groups
+						groups={groups.data ?? []}
+						loading={!groups.data && !groups.error}
+						onOpen={setGroup}
+					/>
+				)}
+			</div>
+			{open && OpenDialog && (
+				<OpenDialog
+					member={open.member}
+					groups={groups.data ?? []}
+					onClose={() => setOpen(undefined)}
+					onDone={refresh}
+				/>
+			)}
+			{group && (
+				<GroupDialog
+					target={group}
+					members={members.data ?? []}
+					onClose={() => setGroup(undefined)}
+					onDone={refresh}
+				/>
+			)}
+			{adding && (
+				<AddMember
+					onClose={() => {
+						setAdding(false);
+						invitations.refresh();
+					}}
+				/>
+			)}
+			{certificate && (
+				<CertificateDialog onClose={() => setCertificate(false)} />
+			)}
+		</>
+	);
+}

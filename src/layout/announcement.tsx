@@ -1,31 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ComponentType, ReactNode } from "react";
+import { type ComponentType, type ReactNode, useId, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { Glyph } from "./controls";
 import { WarningIcon } from "./icons";
 
-/** A coloured banner at the top of the app, with its details and actions beside it. */
-export function Announcement({
-	title,
-	message,
-	tone = "danger",
-	icon: Icon = WarningIcon,
-	hint,
-	details,
-	error,
-	docs,
-	actions,
-	flush,
-}: {
+interface AnnouncementProps {
 	title: string;
 	/** The detail, already made readable. */
 	message?: string;
 	/** Warning is softer, for a connection that only stopped answering. */
 	tone?: "danger" | "warning" | "info";
 	icon?: ComponentType<{ className?: string }>;
-	/** Span the app edge to edge: no rounding, no side or top border. */
+	/** A thin solid strip spanning the app, with everything but one line folded. */
 	flush?: boolean;
 	/** A short piece of advice shown under the message. */
 	hint?: string;
@@ -36,14 +24,111 @@ export function Announcement({
 	/** Where Documentation opens when the message points at the Incus API or certificates. */
 	docs?: string;
 	actions?: ReactNode;
-}) {
+}
+
+/** A coloured banner with its details and actions beside it. */
+export function Announcement({ flush, ...props }: AnnouncementProps) {
+	return flush ? <Strip {...props} /> : <Card {...props} />;
+}
+
+function Strip({
+	title,
+	message,
+	tone = "danger",
+	icon: Icon = WarningIcon,
+	hint,
+	details,
+	error,
+	docs,
+	actions,
+}: Omit<AnnouncementProps, "flush">) {
+	const t = useT();
+	const panel = useId();
+	const [open, setOpen] = useState(false);
+	const foldable = !!(message || hint || details || error || docs);
+	return (
+		<div role="alert" data-tone={tone} className="announcement-strip">
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1">
+				<div className="flex min-h-7 min-w-0 flex-1 basis-64 items-center gap-2">
+					<Icon className="size-4 shrink-0" />
+					<p className="min-w-0 break-words sm:truncate">
+						<span className="font-semibold">{title}</span>
+						{(error || message) && (
+							<span className="ml-2">{error || message}</span>
+						)}
+					</p>
+					{foldable && (
+						<button
+							type="button"
+							aria-label={t("Details")}
+							aria-expanded={open}
+							aria-controls={panel}
+							onClick={() => setOpen(!open)}
+							className="announcement-toggle"
+						>
+							<Glyph
+								name="down"
+								className={`transition-transform duration-150 ${open ? "-rotate-90" : ""}`}
+							/>
+						</button>
+					)}
+				</div>
+				{actions && (
+					<div className="flex shrink-0 flex-wrap items-center justify-end gap-2 max-sm:w-full">
+						{actions}
+					</div>
+				)}
+			</div>
+			{foldable && (
+				<div
+					id={panel}
+					hidden={!open}
+					className="max-h-[40svh] overflow-y-auto break-words px-3 pb-2 pl-9"
+				>
+					{message && <p>{message}</p>}
+					{error && <p className="mt-1">{error}</p>}
+					{hint && <p className="mt-1">{hint}</p>}
+					{details && (
+						<div className="mt-1">
+							<p className="font-medium">{t("Connection details")}</p>
+							{details}
+						</div>
+					)}
+					{docs && (
+						<a
+							href={docs}
+							target="_blank"
+							rel="noreferrer"
+							className="announcement-link"
+						>
+							{t("Documentation")}
+							<Glyph name="open" />
+						</a>
+					)}
+				</div>
+			)}
+		</div>
+	);
+}
+
+function Card({
+	title,
+	message,
+	tone = "danger",
+	icon: Icon = WarningIcon,
+	hint,
+	details,
+	error,
+	docs,
+	actions,
+}: Omit<AnnouncementProps, "flush">) {
 	const t = useT();
 	const palette = tones[tone];
 	return (
 		<div
 			role="alert"
 			data-tone={tone}
-			className={`flex w-full flex-wrap items-start gap-x-3 gap-y-2 border px-4 py-3 text-sm ${flush ? "rounded-none border-x-0 border-t-0" : "rounded-xl"} ${palette.box}`}
+			className={`flex w-full flex-wrap items-start gap-x-3 gap-y-2 rounded-xl border px-4 py-3 text-sm ${palette.box}`}
 		>
 			<Icon className={`mt-0.5 size-5 shrink-0 ${palette.icon}`} />
 			<div className="min-w-0 flex-1 basis-64">

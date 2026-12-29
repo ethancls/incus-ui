@@ -93,12 +93,13 @@
     --hover: #efeff0;
     --stripe: #f8f8f8;
     --series-2: #4d98fe;
+    --series-3: #8b6ce7;
     --positive: #18b170;
     --positive-text: #0e8351;
     --track: #ececee;
     --grid: #f0f0f1;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
-    /* One chart leads in the accent; the others stay in ink. */
+    /* Each chart keeps its own colour series. */
     --chart-lead: var(--primary);
     --chart-quiet: color-mix(in oklab, var(--foreground) 58%, var(--background));
 }
@@ -141,6 +142,7 @@
     --hover: #252525;
     --stripe: #1c1c1c;
     --series-2: #69a7fb;
+    --series-3: #a68df5;
     --positive: #1ec47e;
     --positive-text: #1ec47e;
     --track: #2a2a2a;

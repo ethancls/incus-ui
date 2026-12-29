@@ -40,7 +40,7 @@ const metrics = [
 	},
 	{
 		key: "memory",
-		color: "var(--chart-quiet)",
+		color: "var(--series-2)",
 		binary: true,
 		title: "Memory",
 		read: ({ memory }: Measured) => [memory],
@@ -49,7 +49,7 @@ const metrics = [
 	},
 	{
 		key: "network",
-		color: "var(--chart-quiet)",
+		color: "var(--positive)",
 		binary: true,
 		title: "Network",
 		read: ({ received, sent }: Measured) => [received, sent],
@@ -356,7 +356,7 @@ export function Overview() {
 											<span className="flex items-center">
 												<Ring
 													label={t("Memory")}
-													color="var(--chart-quiet)"
+													color="var(--series-2)"
 													value={usage?.memoryLoad}
 												/>
 											</span>

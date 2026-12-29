@@ -354,7 +354,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 				>
 					<Ring
 						label={t("Memory")}
-						color="var(--chart-quiet)"
+						color="var(--series-2)"
 						value={usageOf(instance)?.memoryLoad}
 					/>
 				</Hint>

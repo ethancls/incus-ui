@@ -100,7 +100,7 @@ const metrics = [
 	{
 		key: "memory",
 		title: "Memory",
-		color: "var(--chart-quiet)",
+		color: "var(--series-2)",
 		binary: true,
 		read: ({ memory }: Point) => [memory],
 		format: formatBytes,
@@ -109,7 +109,7 @@ const metrics = [
 	{
 		key: "network",
 		title: "Network",
-		color: "var(--chart-quiet)",
+		color: "var(--positive)",
 		binary: true,
 		read: ({ received, sent }: Point) => [received, sent],
 		format: formatRate,
@@ -118,7 +118,7 @@ const metrics = [
 	{
 		key: "disk",
 		title: "Disk",
-		color: "var(--chart-quiet)",
+		color: "var(--series-3)",
 		binary: true,
 		read: ({ disk }: Point) => [disk],
 		format: formatBytes,

@@ -5,6 +5,7 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import { useLocation } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { languages, locales, setLocale, useLocale, useT } from "@/i18n";
+import { Glyph } from "./controls";
 import {
 	CheckMarkIcon,
 	LanguageIcon,
@@ -50,10 +51,16 @@ function PreferenceMenu<T extends string>({
 			<BaseSelect.Trigger
 				aria-label={label}
 				title={label}
-				className="preference-trigger"
+				className={`preference-trigger group ${picker ? "gap-1.5" : ""}`}
 			>
 				<TriggerIcon className="size-[18px] shrink-0" />
 				<span className="preference-label">{current}</span>
+				{picker && (
+					<Glyph
+						name="down"
+						className="ml-auto text-[15px] leading-none transition-transform duration-150 group-data-popup-open:rotate-90"
+					/>
+				)}
 			</BaseSelect.Trigger>
 			<BaseSelect.Portal>
 				<BaseSelect.Positioner

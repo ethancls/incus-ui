@@ -4,6 +4,7 @@
 import { type ReactNode, useState } from "react";
 import { message } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
+import { UnsavedGuard } from "@/layout/unsaved";
 import { type Config, put, readTagged } from "./api.ts";
 import type { KeyInfo } from "./keys.ts";
 import { ConfigEditor } from "./parts.tsx";
@@ -46,7 +47,7 @@ function Form<T extends object>({
 		setDirty(true);
 	};
 	const fields = draft as { description?: string; config?: Config };
-	const save = async () => {
+	const save = async (): Promise<boolean> => {
 		setSaving(true);
 		setError(undefined);
 		try {
@@ -55,9 +56,11 @@ function Form<T extends object>({
 			);
 			await put(props.url, body, etag);
 			onDone();
+			return true;
 		} catch (cause) {
 			setError(message(cause));
 			setSaving(false);
+			return false;
 		}
 	};
 	return (
@@ -106,6 +109,7 @@ function Form<T extends object>({
 			) : (
 				saved && <output className="block text-muted-foreground">Saved</output>
 			)}
+			<UnsavedGuard dirty={dirty} onSave={save} />
 		</form>
 	);
 }

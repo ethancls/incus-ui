@@ -378,14 +378,14 @@ export function Dialog({
 			<BaseDialog.Portal>
 				<BaseDialog.Backdrop className="dialog-backdrop" />
 				<BaseDialog.Popup className="dialog-window" data-size={size}>
-					<BaseDialog.Title className="px-6 pt-5 text-[15px] font-medium break-words">
-						{title}
-					</BaseDialog.Title>
-					<div className="min-h-0 flex-1 overflow-y-auto px-6 pt-3 pb-6">
-						{children}
+					<div className="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-5">
+						<BaseDialog.Title className="text-lg leading-7 font-medium tracking-tight break-words">
+							{title}
+						</BaseDialog.Title>
+						{children && <div className="mt-2.5 text-sm">{children}</div>}
 					</div>
 					{footer && (
-						<div className="flex justify-end gap-2 border-t px-6 py-4">
+						<div className="flex shrink-0 justify-end gap-2 px-6 pb-5">
 							{footer}
 						</div>
 					)}

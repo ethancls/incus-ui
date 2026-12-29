@@ -23,11 +23,7 @@ import { TokenSteps } from "./token-form";
 function LastUsed({ method }: { method: "oidc" | "tls" }) {
 	const t = useT();
 	if (getPreference("signIn") !== method) return null;
-	return (
-		<span className="auth-last-used">
-			{t("Last used")}
-		</span>
-	);
+	return <span className="auth-last-used">{t("Last used")}</span>;
 }
 
 /** Starts single sign-on, spinning until the provider's page replaces this one. */

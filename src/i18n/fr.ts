@@ -5,6 +5,45 @@ import type { MessageKey } from "./en";
 
 /** French catalog, keyed by the English source message. */
 export const fr: Record<MessageKey, string> = {
+	"Sign in to Incus": "Se connecter à Incus",
+	"Token refused? Trust that computer's certificate on the server with incus config trust add-certificate.":
+		"Jeton refusé ? Approuvez le certificat de cet ordinateur sur le serveur avec incus config trust add-certificate.",
+	"Set up single sign-on": "Configurer la connexion unique",
+	"Use your usual account.": "Avec votre compte habituel.",
+	"First sign in as an administrator.":
+		"Connectez-vous d'abord en administrateur.",
+	"Run this on the server, as an administrator":
+		"Lancez ceci sur le serveur, en administrateur",
+	"Run this on a computer that manages the server":
+		"Lancez ceci sur un poste qui gère le serveur",
+	"Token valid for": "Jeton valable",
+	"This gives that command line full access to the server.":
+		"Cette ligne de commande obtient un accès complet au serveur.",
+	"Paste the token it prints": "Collez le jeton affiché",
+	"Sign in with a certificate": "Connexion par certificat",
+	"For administrators who use the incus command.":
+		"Pour les administrateurs qui utilisent la commande incus.",
+	"Create a certificate": "Créez un certificat",
+	"Run this on your computer.": "Lancez ceci sur votre ordinateur.",
+	"Package it for the browser": "Préparez-le pour le navigateur",
+	"Run this in the same folder. The password can stay empty.":
+		"Lancez ceci dans le même dossier. Le mot de passe peut rester vide.",
+	"Your system": "Votre système",
+	"Import it into the browser": "Importez-le dans le navigateur",
+	"Import incus-ui.pfx, then restart the browser.":
+		"Importez incus-ui.pfx, puis redémarrez le navigateur.",
+	"Trust it on the server": "Approuvez-le sur le serveur",
+	"Get a trust token on the server, then paste it. It works once.":
+		"Créez un jeton de confiance sur le serveur, puis collez-le. Il ne sert qu'une fois.",
+	"Run this on the server, in the folder holding incus-ui.crt.":
+		"Lancez ceci sur le serveur, dans le dossier qui contient incus-ui.crt.",
+	"Use the certificate file instead":
+		"Utiliser plutôt le fichier du certificat",
+	"Use a trust token instead": "Utiliser plutôt un jeton de confiance",
+	"Works only if the browser connects straight to Incus, without a proxy.":
+		"Fonctionne seulement si le navigateur joint Incus directement, sans proxy.",
+	"An access token works everywhere": "Un jeton d'accès fonctionne partout",
+	"Check and sign in": "Vérifier et se connecter",
 	Account: "Compte",
 	" = {value}": " = {value}",
 	" of {total} used": " sur {total} utilisés",
@@ -833,14 +872,6 @@ export const fr: Record<MessageKey, string> = {
 		"Utilise votre compte habituel. Vos groupes décident de vos droits.",
 	"For administrators, and when single sign-on is not available.":
 		"Pour les administrateurs, ou quand l'authentification unique n'est pas disponible.",
-	"Bundle it for the browser.": "Préparez-le pour le navigateur.",
-	"On macOS, run this instead:": "Sur macOS, lancez plutôt :",
-	"Import incus-ui.pfx into the browser.":
-		"Importez incus-ui.pfx dans le navigateur.",
-	"Then restart the browser.": "Puis redémarrez le navigateur.",
-	"Or paste a trust token.": "Ou collez un jeton de confiance.",
-	"It works once, even if this fails.":
-		"Il ne sert qu'une fois, même en cas d'échec.",
 	"Show as charts": "Afficher en graphes",
 	"Show as a clock": "Afficher en horloge",
 	"Show as a ring": "Afficher en anneau",
@@ -1075,12 +1106,7 @@ export const fr: Record<MessageKey, string> = {
 	"Browser certificate": "Certificat navigateur",
 	"This browser is not trusted yet.":
 		"Ce navigateur n'est pas encore approuvé.",
-	"Check again": "Vérifier à nouveau",
-	"Create a certificate on your computer.":
-		"Créez un certificat sur votre ordinateur.",
 	"No sign-in method": "Aucun moyen de connexion",
-	"Only works when the browser connects straight to Incus, without a proxy that ends TLS.":
-		"Ne fonctionne que si le navigateur se connecte directement à Incus, sans proxy qui termine TLS.",
 	"Server unreachable": "Serveur injoignable",
 	"Sign in": "Se connecter",
 	"Continue with SSO": "Continuer avec SSO",
@@ -1102,31 +1128,18 @@ export const fr: Record<MessageKey, string> = {
 	"This is not an access token.": "Ce n'est pas un jeton d'accès.",
 	"This server offers no method this page can use.":
 		"Ce serveur ne propose aucun moyen que cette page sache utiliser.",
-	"Trust it from the server.": "Approuvez-le depuis le serveur.",
 	"Trust this browser": "Approuver ce navigateur",
 	"Trust token": "Jeton de confiance",
 	"Use a certificate": "Utiliser un certificat",
 	"You are signed in, but this server gives you no access.":
 		"Vous êtes connecté, mais ce serveur ne vous donne aucun accès.",
-	"Single sign-on is not set up.":
-		"L'authentification unique n'est pas configurée.",
-	"On the Incus server, as an administrator, run:":
-		"Sur le serveur Incus, en tant qu'administrateur, lancez :",
-	"On the Incus server, run:": "Sur le serveur Incus, lancez :",
-	"This gives your command line full access. If its certificate is already trusted, the token still works.":
-		"Cela donne à votre ligne de commande un accès complet. Si son certificat est déjà approuvé, le jeton fonctionne quand même.",
-	"Paste the token it prints:": "Collez le jeton affiché :",
-	"token lifetime": "durée du jeton",
 	"importing a browser certificate": "l'import d'un certificat navigateur",
-	"The command prints a token valid for this time. The browser must sign in again once it expires.":
-		"La commande imprime un jeton valable pendant cette durée. Le navigateur devra se reconnecter une fois qu'il a expiré.",
 	"Chrome and Edge: Settings → Privacy and security → Security → Manage certificates → Import.":
 		"Chrome et Edge : Paramètres → Confidentialité et sécurité → Sécurité → Gérer les certificats → Importer.",
 	"Firefox: Settings → Privacy & Security → Certificates → View Certificates → Import.":
 		"Firefox : Paramètres → Vie privée et sécurité → Certificats → Afficher les certificats → Importer.",
 	"The password is the one chosen when bundling the file, empty if none.":
 		"Le mot de passe est celui choisi lors de la création du fichier, vide s'il n'y en a pas.",
-	"Token lifetime": "Durée du jeton",
 	Previous: "Précédent",
 	"Step {step} of {total}": "Étape {step} sur {total}",
 	Steps: "Étapes",

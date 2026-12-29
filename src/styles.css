@@ -392,9 +392,6 @@
   .auth-screen .primary, .auth-screen .control {
     @apply pointer-coarse:h-11;
     }
-  .auth-screen .auth-duration {
-    @apply mt-0;
-    }
   .auth-screen .auth-method {
     @apply inline-flex h-9 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-transparent px-3 text-sm font-medium whitespace-nowrap outline-none transition-[color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background pointer-coarse:h-11;
     color: var(--muted-foreground);
@@ -406,29 +403,55 @@
   .auth-screen .auth-method:active {
     transform: scale(0.98);
     }
-  .auth-screen .auth-back {
-    @apply -ml-2 inline-flex h-9 w-fit cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground outline-none transition-colors duration-150 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
+  .auth-screen .auth-other {
+    @apply flex flex-col gap-3 border-t pt-4;
+    }
+  /* One height for every tab and step, so the title and the footer stay put. */
+  .auth-screen .auth-ways {
+    @apply flex flex-col gap-6 lg:min-h-120;
+    }
+  .auth-screen .auth-task {
+    @apply flex items-center gap-2.5 text-sm leading-5 font-medium text-foreground;
+    }
+  .auth-screen .auth-number {
+    @apply grid size-6 shrink-0 place-items-center rounded-full text-[11px] tabular-nums;
+    background-color: var(--muted);
     }
   .auth-screen .auth-title {
     @apply text-base leading-6 font-medium text-foreground;
     }
-  .auth-screen .auth-prose {
-    @apply text-sm leading-6 text-foreground;
-    }
   .auth-screen .auth-help {
     @apply text-[13px] leading-5 text-muted-foreground;
     }
+  .auth-screen .auth-note {
+    @apply flex flex-col items-start rounded-xl bg-muted/60 px-3 py-2 text-[13px] leading-5 text-foreground;
+    }
+  .auth-screen .auth-switch {
+    @apply w-fit cursor-pointer rounded-sm py-1 text-left text-[13px] leading-5 text-muted-foreground underline underline-offset-4 outline-none transition-colors duration-150 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:py-3;
+    }
   .auth-screen .auth-command {
-    @apply rounded-xl border bg-muted/40 px-4 py-3 text-[13px] leading-6;
+    @apply rounded-xl border bg-card text-xs leading-5 sm:text-[13px] sm:leading-6;
+    }
+  .auth-screen .auth-command-text {
+    @apply px-3 py-2.5;
     }
   .auth-screen .auth-command .copy {
     @apply w-full justify-between gap-3;
     }
-  .auth-screen .auth-secondary {
-    @apply inline-flex h-9 w-fit shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground outline-none transition-colors duration-150 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
+  .auth-screen .auth-command-setting {
+    @apply flex flex-wrap items-center justify-between gap-2 border-t px-3 py-1.5 text-muted-foreground;
+    }
+  .auth-screen .auth-lifetime {
+    @apply mt-0 w-52;
+    }
+  .auth-screen .auth-lifetime .segmented-item {
+    @apply h-6 text-xs whitespace-nowrap pointer-coarse:h-10;
+    }
+  .auth-screen .auth-lifetime::before {
+    height: auto;
     }
   .auth-screen .auth-footer {
-    @apply flex items-center justify-between gap-4;
+    @apply mt-auto flex items-center justify-between gap-4 border-t pt-4;
     }
   .auth-screen .auth-steps {
     @apply flex flex-1 items-center gap-2;

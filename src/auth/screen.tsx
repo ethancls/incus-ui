@@ -12,13 +12,18 @@ import { DitherLogo } from "./dither";
 /** The full page around signing in, outside the app frame: the form, and the logo beside it. */
 export function AuthScreen({
 	server,
-	back,
+	title,
+	lead,
+	other,
 	children,
 }: {
 	/** The name the server gives itself to visitors. */
 	server?: string;
-	/** A quiet way back, shown above the title. */
-	back?: ReactNode;
+	/** The task of this screen; "Sign in to Incus" by default. */
+	title?: string;
+	lead?: string;
+	/** The way to the other method, set apart under the form. */
+	other?: ReactNode;
 	children: ReactNode;
 }) {
 	const t = useT();
@@ -30,40 +35,48 @@ export function AuthScreen({
 			>
 				<DitherLogo />
 			</div>
-			<main className="relative flex min-h-svh min-w-0 flex-col gap-4 px-4 pt-52 pb-4 sm:pt-60 md:pt-80 lg:w-1/2 lg:px-14 lg:py-28">
+			<main className="relative flex min-h-svh min-w-0 flex-col gap-4 px-4 pt-52 pb-4 sm:pt-60 md:pt-80 lg:w-1/2 lg:px-14 lg:pt-24 lg:pb-8">
 				<div className="m-auto flex w-full max-w-sm flex-col gap-6">
-					<div className="flex flex-col gap-4">
-						{back}
-						<header className="min-w-0">
-							<div className="flex items-center gap-2 text-2xl">
-								<h1 className="font-heading text-2xl font-medium">
-									{t("Sign in")}
-								</h1>
-								<Info about="sign-in methods" page="authentication/">
-									<p>
-										<strong>{t("Single sign-on")}</strong>
-										{t(
-											"Uses your usual account. Your groups decide what you can do.",
-										)}
-									</p>
-									<p>
-										<strong>{t("Certificate")}</strong>
-										{t(
-											"For administrators, and when single sign-on is not available.",
-										)}
-									</p>
-								</Info>
-							</div>
-							{server && (
-								<p className="mt-1 text-sm break-words text-muted-foreground">
-									{server}
+					<header className="min-w-0">
+						{server && (
+							<p className="mb-1 text-sm break-words text-muted-foreground">
+								{server}
+							</p>
+						)}
+						<div className="flex items-center gap-2 text-2xl">
+							<h1 className="font-heading text-2xl font-medium text-balance">
+								{title ?? t("Sign in to Incus")}
+							</h1>
+							<Info about="sign-in methods" page="authentication/">
+								<p>
+									<strong>{t("Single sign-on")}</strong>
+									{t(
+										"Uses your usual account. Your groups decide what you can do.",
+									)}
 								</p>
-							)}
-						</header>
-					</div>
+								<p>
+									<strong>{t("Certificate")}</strong>
+									{t(
+										"For administrators, and when single sign-on is not available.",
+									)}
+								</p>
+								<p>
+									{t(
+										"Token refused? Trust that computer's certificate on the server with incus config trust add-certificate.",
+									)}
+								</p>
+							</Info>
+						</div>
+						{lead && (
+							<p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+								{lead}
+							</p>
+						)}
+					</header>
 					{children}
+					{other && <div className="auth-other">{other}</div>}
 				</div>
-				<div className="w-full max-w-64 max-lg:mx-auto lg:absolute lg:top-12 lg:left-14">
+				<div className="w-full max-w-64 max-lg:mx-auto lg:absolute lg:top-8 lg:left-14">
 					<ThemeSwitch />
 				</div>
 			</main>

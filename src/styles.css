@@ -373,6 +373,13 @@
       transition: none;
       }
     }
+  .failure-bell {
+    color: var(--destructive);
+    }
+  .app-sidebar :is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"]) .failure-bell,
+  .app-sidebar :is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active] .failure-bell {
+    color: var(--destructive);
+    }
   .glyph {
     @apply inline-block w-[1em] shrink-0 text-center leading-none font-normal;
     }

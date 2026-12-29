@@ -20,7 +20,7 @@ import {
 } from "@hyecompany/vem-ui";
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { FailureCount } from "@/activity/parts";
+import { FailureBell } from "@/activity/parts";
 import logo from "@/assets/logo.svg";
 import { useClustered } from "@/cluster/api";
 import { NewMenu } from "@/create/button";
@@ -149,7 +149,7 @@ function NavigationEntry({ item }: { item: NavigationItem }) {
 		>
 			<item.icon />
 			<span>{item.title}</span>
-			{item.route === "/activity" && <FailureCount />}
+			{item.route === "/activity" && <FailureBell />}
 		</SidebarMenuButton>
 	);
 	return (

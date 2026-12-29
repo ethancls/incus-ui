@@ -3,6 +3,7 @@
 
 import { Link } from "@tanstack/react-router";
 import { Glyph } from "@/layout/controls";
+import { BellIcon } from "@/layout/icons";
 import { useUnseenFailures } from "./stream.ts";
 
 const pages: Record<string, { page: string; search?: string }> = {
@@ -74,14 +75,14 @@ export function formatDuration(milliseconds: number): string {
 		: `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
-/** Marks the sidebar entry while a failed operation has not been looked at. */
-export function FailureCount() {
+/** Rings beside the sidebar entry while a failed operation has not been looked at. */
+export function FailureBell() {
 	const unseen = useUnseenFailures();
 	if (!unseen) return null;
 	return (
-		<span className="ml-auto text-xs text-destructive tabular-nums">
-			{unseen}
-			<span className="sr-only"> failed operations</span>
+		<span className="ml-auto grid shrink-0 place-items-center group-data-[collapsible=icon]:hidden">
+			<BellIcon className="failure-bell size-[18px]" />
+			<span className="sr-only">{unseen} failed operations</span>
 		</span>
 	);
 }

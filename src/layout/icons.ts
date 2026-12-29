@@ -7,6 +7,7 @@ export { AltArrowDownIcon as SortDownIcon } from "@solar-icons/react/bold-duoton
 export { AltArrowRightIcon as ExpandIcon } from "@solar-icons/react/bold-duotone/alt-arrow-right";
 export { AltArrowUpIcon as SortUpIcon } from "@solar-icons/react/bold-duotone/alt-arrow-up";
 export { ArrowRightUpIcon as OpenIcon } from "@solar-icons/react/bold-duotone/arrow-right-up";
+export { BellIcon } from "@solar-icons/react/bold-duotone/bell";
 export { Book2Icon as DocsIcon } from "@solar-icons/react/bold-duotone/book-2";
 export { BoxIcon as InstancesIcon } from "@solar-icons/react/bold-duotone/box";
 export { CameraIcon as SnapshotsIcon } from "@solar-icons/react/bold-duotone/camera";

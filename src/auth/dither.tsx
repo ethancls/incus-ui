@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useRef } from "react";
-import logo from "@/assets/logo.svg";
+import logo from "@/assets/logo.svg?raw";
 
 /** The 8×8 Bayer matrix, as thresholds between 0 and 1. */
 const bayer = [
@@ -12,9 +12,13 @@ const bayer = [
 	61, 29, 53, 21,
 ].map((value) => (value + 0.5) / 64);
 
-const frame = 1000 / 12;
+const FRAME = 1000 / 12;
+/** Wider lines between the faces, so a whole row of dots stays empty there. */
+const source = `data:image/svg+xml,${encodeURIComponent(
+	logo.replace('stroke-width="1"', 'stroke-width="2.4"'),
+)}`;
 
-/** The logo, large and redrawn in ordered dither. Purely decorative. */
+/** The logo, large and drawn in rounded dots that a slow light passes over. Purely decorative. */
 export function DitherLogo() {
 	const ref = useRef<HTMLCanvasElement>(null);
 	useEffect(() => {
@@ -22,22 +26,28 @@ export function DitherLogo() {
 		return canvas ? animate(canvas) : undefined;
 	}, []);
 	return (
-		<canvas
-			ref={ref}
-			data-dither=""
-			className="absolute top-0 left-0 [image-rendering:pixelated]"
-		/>
+		<canvas ref={ref} data-dither="" className="absolute inset-0 size-full" />
 	);
 }
 
-/** One cell of the grid: how dense its dots are, and in which colour. */
-type Cell = {
-	at: number;
+/** The fills of the logo file, in the order of the colours that replace them. */
+const faces = [
+	[0xdd, 0x48, 0x14],
+	[0x33, 0x33, 0x33],
+	[0x88, 0x88, 0x88],
+	[0xcd, 0xcd, 0xcd],
+] as const;
+
+interface Dot {
 	x: number;
 	y: number;
-	density: number;
-	color: number;
-};
+	/** Place in the Bayer matrix. */
+	threshold: number;
+	/** Place along the light, from the top left. */
+	along: number;
+	color: string;
+	large?: boolean;
+}
 
 function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 	const host = canvas.parentElement;
@@ -45,24 +55,26 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 	if (!host || !context) return;
 	const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 	const image = new Image();
-	image.src = logo;
-	let cells: Cell[] = [];
-	let pixels: ImageData | undefined;
+	image.src = source;
+	let dots: Dot[] = [];
+	let sprites = new Map<string, HTMLCanvasElement>();
+	let cell = 0;
 	let request = 0;
 	let timer = 0;
 	let last = 0;
 
 	const paint = (time: number) => {
-		if (!pixels) return;
-		const buffer = new Uint32Array(pixels.data.buffer);
-		buffer.fill(0);
-		const phase = still.matches ? 0 : time / 1100;
-		for (const { at, x, y, density, color } of cells) {
-			const wave = Math.sin((x + y) * 0.07 - phase);
-			const threshold = bayer[(y & 7) * 8 + (x & 7)] ?? 1;
-			if (density * (0.88 + 0.22 * wave) > threshold) buffer[at] = color;
+		const phase = still.matches ? 0.9 : time / 1600;
+		for (const dot of dots) {
+			const tone = 0.62 + 0.42 * Math.sin(dot.along - phase);
+			const large = tone > dot.threshold;
+			// Only the dots that change are drawn again.
+			if (large === dot.large) continue;
+			dot.large = large;
+			const sprite = sprites.get(`${dot.color} ${large}`);
+			context.clearRect(dot.x, dot.y, cell, cell);
+			if (sprite) context.drawImage(sprite, dot.x, dot.y);
 		}
-		context.putImageData(pixels, 0, 0);
 	};
 
 	// Sleep between frames rather than wake at the screen's rate to skip most of them.
@@ -71,7 +83,7 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 		paint(time);
 		timer = window.setTimeout(() => {
 			request = requestAnimationFrame(tick);
-		}, frame);
+		}, FRAME);
 	};
 
 	const stop = () => {
@@ -86,17 +98,19 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 	};
 
 	const build = () => {
-		const { clientWidth: width, clientHeight: height } = host;
-		if (!width || !height || !image.complete || !image.naturalWidth) return;
-		const size = width < 640 && height < 320 ? 3 : 5;
-		const columns = Math.ceil(width / size);
-		const rows = Math.ceil(height / size);
-		canvas.width = columns;
-		canvas.height = rows;
-		canvas.style.width = `${columns * size}px`;
-		canvas.style.height = `${rows * size}px`;
-		cells = sample(image, columns, rows);
-		pixels = context.createImageData(columns, rows);
+		const { clientWidth, clientHeight } = host;
+		if (!clientWidth || !clientHeight || !image.complete) return;
+		const scale = Math.max(1, window.devicePixelRatio || 1);
+		canvas.width = Math.round(clientWidth * scale);
+		canvas.height = Math.round(clientHeight * scale);
+		const ratio = 175.2 / 162;
+		const width = Math.min(clientWidth * 0.76, clientHeight * 0.8 * ratio, 720);
+		cell = Math.max(2, Math.round((width < 300 ? 2.5 : 4) * scale));
+		dots = sample(image, canvas, width * scale, (width * scale) / ratio, cell);
+		sprites = new Map();
+		for (const color of new Set(dots.map((dot) => dot.color)))
+			for (const large of [true, false])
+				sprites.set(`${color} ${large}`, draw(color, cell, large ? 0.84 : 0.5));
 		paint(last);
 		play();
 	};
@@ -119,76 +133,72 @@ function animate(canvas: HTMLCanvasElement): (() => void) | undefined {
 	};
 }
 
-/** Turns any CSS colour into the little-endian pixel an ImageData holds. */
-function pixel(css: string, alpha: number): number {
-	const probe = document.createElement("canvas").getContext("2d");
-	if (!probe) return 0;
-	probe.fillStyle = css;
-	probe.fillRect(0, 0, 1, 1);
-	const [red = 0, green = 0, blue = 0] = probe.getImageData(0, 0, 1, 1).data;
-	return ((alpha << 24) | (blue << 16) | (green << 8) | red) >>> 0;
+/** One rounded dot, drawn once and then copied. */
+function draw(color: string, cell: number, share: number): HTMLCanvasElement {
+	const sprite = document.createElement("canvas");
+	sprite.width = cell;
+	sprite.height = cell;
+	const context = sprite.getContext("2d");
+	if (!context) return sprite;
+	const size = cell * share;
+	context.fillStyle = color;
+	context.beginPath();
+	context.roundRect((cell - size) / 2, (cell - size) / 2, size, size, size / 3);
+	context.fill();
+	return sprite;
 }
 
+/** One dot per cell of the grid that falls on a face of the logo, in the colour of that face. */
 function sample(
 	image: HTMLImageElement,
-	columns: number,
-	rows: number,
-): Cell[] {
+	{ width: across, height: down }: HTMLCanvasElement,
+	width: number,
+	height: number,
+	cell: number,
+): Dot[] {
+	const columns = Math.round(width / cell);
+	const rows = Math.round(height / cell);
 	const probe = document.createElement("canvas");
-	probe.width = columns;
-	probe.height = rows;
+	// Three readings a side, of which the middle one counts, keep the edges sharp.
+	probe.width = columns * 3;
+	probe.height = rows * 3;
 	const context = probe.getContext("2d", { willReadFrequently: true });
 	if (!context) return [];
-	const ratio = image.naturalWidth / image.naturalHeight;
-	const height = Math.min(rows * 0.82, (columns * 0.72) / ratio);
-	const width = height * ratio;
-	context.drawImage(
-		image,
-		(columns - width) / 2,
-		(rows - height) / 2,
-		width,
-		height,
-	);
-	const { data } = context.getImageData(0, 0, columns, rows);
+	context.drawImage(image, 0, 0, probe.width, probe.height);
+	const { data } = context.getImageData(0, 0, probe.width, probe.height);
 	const root = getComputedStyle(document.documentElement);
 	const dark = document.documentElement.classList.contains("dark");
-	const primary = root.getPropertyValue("--primary");
-	const foreground = root.getPropertyValue("--foreground");
-	const orange = pixel(primary, 255);
-	const neutral = pixel(foreground, dark ? 215 : 230);
-	const halo = pixel(primary, 90);
-	const cells: Cell[] = [];
+	const colors = [
+		root.getPropertyValue("--primary").trim(),
+		...(dark
+			? ["#565656", "#929292", "#e2e2e2"]
+			: ["#333333", "#888888", "#c4c4c4"]),
+	];
+	const left = Math.round((across - columns * cell) / 2);
+	const top = Math.round((down - rows * cell) / 2);
+	const dots: Dot[] = [];
 	for (let y = 0; y < rows; y++) {
 		for (let x = 0; x < columns; x++) {
-			const at = y * columns + x;
+			const at = ((y * 3 + 1) * probe.width + x * 3 + 1) * 4;
 			const [red = 0, green = 0, blue = 0, alpha = 0] = data.subarray(
-				at * 4,
-				at * 4 + 4,
+				at,
+				at + 4,
 			);
-			if (alpha < 128) {
-				// A faint glow of dots around the mark.
-				const distance = Math.hypot(
-					(x - columns / 2) / width,
-					(y - rows / 2) / height,
-				);
-				const density = 0.14 * (1 - distance / 1.1);
-				if (density > 0) cells.push({ at, x, y, density, color: halo });
-				continue;
-			}
-			const light = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
-			// The white edges between the faces stay empty, so the shape reads.
-			if (light > 0.93) continue;
-			if (red - blue > 80)
-				cells.push({ at, x, y, density: 0.86, color: orange });
-			else
-				cells.push({
-					at,
-					x,
-					y,
-					density: dark ? 0.12 + 0.9 * light : 1.03 - 0.86 * light,
-					color: neutral,
-				});
+			// A reading between two faces, or on a white line, stays empty: the shape reads.
+			const face = faces.findIndex(
+				([r, g, b]) =>
+					Math.abs(red - r) + Math.abs(green - g) + Math.abs(blue - b) < 40,
+			);
+			const color = alpha > 200 ? colors[face] : undefined;
+			if (!color) continue;
+			dots.push({
+				x: left + x * cell,
+				y: top + y * cell,
+				threshold: bayer[(y & 7) * 8 + (x & 7)] ?? 1,
+				along: ((x + y) / (columns + rows)) * 7,
+				color,
+			});
 		}
 	}
-	return cells;
+	return dots;
 }

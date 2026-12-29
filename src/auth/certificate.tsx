@@ -4,7 +4,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
-import { documentation } from "@/layout/announcement";
 import { Glyph, Segmented } from "@/layout/controls";
 import { AuthScreen, Unreachable } from "./screen";
 import {
@@ -142,18 +141,7 @@ export function CertificateSignIn({
 					</button>
 				</section>
 			)}
-			<div className="flex flex-wrap items-center justify-center gap-4">
-				{back}
-				<a
-					href={documentation.certificates}
-					target="_blank"
-					rel="noreferrer"
-					className="inline-flex items-center gap-1 rounded-sm text-sm text-(--primary-soft) outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-				>
-					{t("Documentation")}
-					<Glyph name="open" />
-				</a>
-			</div>
+			{back}
 		</AuthScreen>
 	);
 }

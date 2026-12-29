@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { useT } from "@/i18n";
 import { Announcement, readableMessage } from "@/layout/announcement";
+import { Info } from "@/layout/controls";
 import { RefreshIcon } from "@/layout/icons";
 import { ThemeSwitch } from "@/layout/theme-switch";
 import { DitherLogo } from "./dither";
@@ -29,12 +30,30 @@ export function AuthScreen({
 			<main className="flex min-h-[calc(100svh-10rem)] min-w-0 flex-col items-center gap-8 px-4 py-6 lg:min-h-svh">
 				<div className="my-auto flex w-full max-w-sm flex-col gap-6">
 					<header className="min-w-0">
-						<h1 className="font-heading text-2xl font-medium">
-							{t("Sign in")}
-						</h1>
-						<p className="mt-1 text-sm break-all text-muted-foreground">
-							{server ? `${server} · ${location.host}` : location.host}
-						</p>
+						<div className="flex items-center gap-2">
+							<h1 className="font-heading text-2xl font-medium">
+								{t("Sign in")}
+							</h1>
+							<Info about="sign-in methods" page="authentication/">
+								<p>
+									<strong>{t("Single sign-on")}</strong>
+									{t(
+										"Uses your usual account. Your groups decide what you can do.",
+									)}
+								</p>
+								<p>
+									<strong>{t("Certificate")}</strong>
+									{t(
+										"For administrators, and when single sign-on is not available.",
+									)}
+								</p>
+							</Info>
+						</div>
+						{server && (
+							<p className="mt-1 text-sm break-words text-muted-foreground">
+								{server}
+							</p>
+						)}
 					</header>
 					{children}
 				</div>

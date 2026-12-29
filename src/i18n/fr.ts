@@ -837,6 +837,12 @@ export const fr: Record<MessageKey, string> = {
 	"Shares the host kernel. Light, starts in a second, and runs programs directly.":
 		"Partage le noyau de l'hôte. Léger, démarre en une seconde et exécute directement les programmes.",
 	"Full bar: {value}": "Barre pleine : {value}",
+	"sign-in methods": "les méthodes de connexion",
+	"Single sign-on": "Authentification unique",
+	"Uses your usual account. Your groups decide what you can do.":
+		"Utilise votre compte habituel. Vos groupes décident de vos droits.",
+	"For administrators, and when single sign-on is not available.":
+		"Pour les administrateurs, ou quand l'authentification unique n'est pas disponible.",
 	"Show as charts": "Afficher en graphes",
 	"Show as a clock": "Afficher en horloge",
 	"Show as a ring": "Afficher en anneau",

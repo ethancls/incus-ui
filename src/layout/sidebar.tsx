@@ -149,7 +149,14 @@ const links = [
 	},
 ];
 
-function NavigationEntry({ item }: { item: NavigationItem }) {
+function NavigationEntry({
+	item,
+	quiet = false,
+}: {
+	item: NavigationItem;
+	/** An entry that exists but is not active yet: greyed until hovered. */
+	quiet?: boolean;
+}) {
 	const matchRoute = useMatchRoute();
 	const { isMobile, setOpenMobile, state } = useSidebar();
 	const isCurrent = ({ route }: NavigationItem) =>
@@ -177,6 +184,7 @@ function NavigationEntry({ item }: { item: NavigationItem }) {
 			tooltip={item.subItems ? undefined : item.title}
 			render={<Link to={item.route} />}
 			onClick={closeMobile}
+			{...(quiet && { className: "cluster-quiet" })}
 		>
 			<item.icon />
 			<span>{item.title}</span>
@@ -254,11 +262,13 @@ export function UiSidebar() {
 						)}
 						<nav aria-label={label ?? "Main navigation"}>
 							<SidebarMenu>
-								{items
-									.filter((item) => clustered || item.route !== "/cluster")
-									.map((item) => (
-										<NavigationEntry key={item.route} item={item} />
-									))}
+								{items.map((item) => (
+									<NavigationEntry
+										key={item.route}
+										item={item}
+										quiet={item.route === "/cluster" && !clustered}
+									/>
+								))}
 							</SidebarMenu>
 						</nav>
 					</SidebarGroup>

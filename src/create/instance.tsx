@@ -109,7 +109,8 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 	const nic = Object.entries(inherited).find(
 		([, device]) => device.type === "nic",
 	);
-	const rootPool = pool || (root ? "" : (pools?.[0]?.name ?? ""));
+	const rootPool = pool || (root ? "profile" : (pools?.[0]?.name ?? ""));
+	const poolName = rootPool === "profile" ? root?.[1].pool : rootPool;
 
 	const changeType = (next: InstanceType) => {
 		setType(next);
@@ -138,11 +139,15 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 		["Memory", memory ? `${memory} GiB` : "Default"],
 		[
 			"Root disk",
-			[size && `${size} GiB`, rootPool || root?.[1].pool]
-				.filter(Boolean)
-				.join(" on ") || "Default",
+			[size && `${size} GiB`, poolName].filter(Boolean).join(" on ") ||
+				"Default",
 		],
-		["Network", network || nic?.[1].network || nic?.[1].parent || "None"],
+		[
+			"Network",
+			(network && network !== "profile" ? network : nic?.[1].network) ||
+				nic?.[1].parent ||
+				"None",
+		],
 		["Project", project],
 	];
 
@@ -166,15 +171,15 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				);
 				if (source === "iso" && !volume) throw new Error("Choose an ISO.");
 				const devices: Record<string, Record<string, string>> = {};
-				if (size || rootPool)
+				if (size || (rootPool && rootPool !== "profile"))
 					devices[root?.[0] ?? "root"] = compact({
 						...root?.[1],
 						type: "disk",
 						path: "/",
-						pool: rootPool || root?.[1].pool,
+						pool: poolName,
 						size: gibibytes(size) ?? root?.[1].size,
 					});
-				if (network) {
+				if (network && network !== "profile") {
 					const device = nic?.[0] ?? "eth0";
 					devices[device] = { type: "nic", name: device, network };
 				}
@@ -233,8 +238,16 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				<Label
 					info={
 						<Info about="instance types" page="explanation/instances/">
-							A container shares the host kernel and is light. A virtual machine
-							runs its own kernel.
+							<p>
+								<strong>Container</strong>
+								Shares the host kernel. Light, starts in a second, and runs
+								programs directly.
+							</p>
+							<p>
+								<strong>Virtual machine</strong>
+								Runs its own kernel inside an emulated computer. Heavier, and
+								boots like a real machine.
+							</p>
 						</Info>
 					}
 				>
@@ -345,7 +358,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 					value={rootPool}
 					onChange={setPool}
 					options={[
-						...(root ? [{ value: "", label: "From profile" }] : []),
+						...(root ? [{ value: "profile", label: "From profile" }] : []),
 						...(pools ?? []).map(({ name }) => ({ value: name, label: name })),
 					]}
 				/>
@@ -355,7 +368,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				value={network}
 				onChange={setNetwork}
 				options={[
-					{ value: "", label: "From profile" },
+					{ value: "profile", label: "From profile" },
 					...(networks ?? []).map(({ name }) => ({ value: name, label: name })),
 				]}
 			/>

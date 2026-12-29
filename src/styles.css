@@ -63,6 +63,7 @@
     --popover: #ffffff;
     --popover-foreground: #202020;
     --primary: #fd4b23;
+    --primary-soft: color-mix(in oklab, var(--primary) 68%, white);
     --primary-foreground: #ffffff;
     --secondary: #ececed;
     --secondary-foreground: #202020;
@@ -108,6 +109,7 @@
     --popover: #161616;
     --popover-foreground: #ededed;
     --primary: #f0562f;
+    --primary-soft: color-mix(in oklab, var(--primary) 78%, white);
     --primary-foreground: #ffffff;
     --secondary: #262626;
     --secondary-foreground: #ededed;
@@ -393,6 +395,28 @@
     }
   .add-button .glyph {
     color: var(--primary);
+    }
+  .info-popup {
+    @apply relative w-80 max-w-[calc(100vw-2rem)] p-3! pr-8! text-[13px] leading-5;
+    }
+  .info-close {
+    @apply absolute top-1.5 right-1.5 grid size-6 cursor-pointer place-items-center rounded-md text-base leading-none text-(--faint) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60;
+    }
+  .info-body {
+    @apply space-y-2 text-muted-foreground;
+    }
+  .info-body > :first-child {
+    margin-top: 0;
+    }
+  .info-body strong, .info-body b {
+    @apply block font-medium text-foreground;
+    }
+  .info-body code {
+    @apply rounded bg-muted px-1 font-mono text-xs;
+    }
+  .info-doc {
+    @apply mt-3 inline-flex items-center gap-1 rounded-sm text-[13px] font-medium outline-none transition-colors duration-150 hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring/60;
+    color: var(--primary-soft);
     }
   .info-button {
     @apply inline-grid size-5 cursor-pointer place-items-center rounded-full align-middle text-(--faint) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 data-popup-open:text-foreground;

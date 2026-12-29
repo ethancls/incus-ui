@@ -121,8 +121,15 @@ export function NetworkForm() {
 				label="Type"
 				info={
 					<Info about="network types" page="explanation/networks/">
-						A bridge is a network Incus runs itself. The other types attach to
-						an existing interface, or to OVN.
+						<p>
+							<strong>Bridge</strong>A network Incus runs itself, with its own
+							IP range and DHCP.
+						</p>
+						<p>
+							<strong>Other types</strong>
+							Attach instances to an existing interface (physical, macvlan,
+							sriov) or to OVN.
+						</p>
 					</Info>
 				}
 				value={type}

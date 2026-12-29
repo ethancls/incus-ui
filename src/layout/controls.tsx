@@ -100,8 +100,9 @@ export function Info({
 	/** Path in the Incus documentation, such as "reference/instance_options/#boot". */
 	page?: string;
 }) {
+	const [open, setOpen] = useState(false);
 	return (
-		<BasePopover.Root>
+		<BasePopover.Root open={open} onOpenChange={setOpen}>
 			<BasePopover.Trigger
 				aria-label={`About ${about}`}
 				openOnHover
@@ -112,18 +113,18 @@ export function Info({
 			</BasePopover.Trigger>
 			<BasePopover.Portal>
 				<BasePopover.Positioner sideOffset={6} className="z-70 outline-none">
-					<BasePopover.Popup className="floating w-72 p-3! text-[13px] leading-5">
-						<BasePopover.Description
-							render={<div />}
-							className="text-muted-foreground"
-						>
+					<BasePopover.Popup className="floating info-popup">
+						<BasePopover.Close aria-label="Close" className="info-close">
+							<Glyph name="remove" />
+						</BasePopover.Close>
+						<BasePopover.Description render={<div />} className="info-body">
 							{children}
 						</BasePopover.Description>
 						<a
 							href={documentation + page}
 							target="_blank"
 							rel="noreferrer"
-							className="item-link mt-2 font-medium"
+							className="info-doc"
 						>
 							Documentation
 							<Glyph name="open" />

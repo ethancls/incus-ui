@@ -36,7 +36,7 @@ export function AuthScreen({
 				<DitherLogo />
 			</div>
 			<main className="relative flex min-h-svh min-w-0 flex-col gap-4 px-4 pt-52 pb-4 sm:pt-60 md:pt-80 lg:w-1/2 lg:px-14 lg:pt-24 lg:pb-8">
-				<div className="m-auto flex w-full max-w-sm flex-col gap-6">
+				<div className="m-auto flex w-full max-w-sm flex-col gap-6 max-lg:mt-0">
 					<header className="min-w-0">
 						{server && (
 							<p className="mb-1 text-sm break-words text-muted-foreground">

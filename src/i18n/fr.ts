@@ -5,6 +5,15 @@ import type { MessageKey } from "./en";
 
 /** French catalog, keyed by the English source message. */
 export const fr: Record<MessageKey, string> = {
+	"A port from 1 to 65535": "Un port entre 1 et 65535",
+	"Expose a port": "Exposer un port",
+	"Folder on the server": "Dossier du serveur",
+	"Folder path": "Chemin du dossier",
+	"Instance port": "Port de l'instance",
+	"Mount path": "Point de montage",
+	"Other device": "Autre périphérique",
+	"Other options": "Autres options",
+	"Server port": "Port sur le serveur",
 	"The secret could not be copied.": "Le secret n’a pas pu être copié.",
 	Copied: "Copié",
 	"Hide secret key": "Masquer la clé secrète",
@@ -20,6 +29,8 @@ export const fr: Record<MessageKey, string> = {
 	"1 GiB": "1 Gio",
 	"512 MiB": "512 Mio",
 	"No limit": "Sans limite",
+	"Tunnel to my computer": "Tunnel vers mon ordinateur",
+	"Tunnel to my computer, {name}": "Tunnel vers mon ordinateur, {name}",
 	"{size} used": "{size} utilisés",
 	"{size} free": "{size} libres",
 	"Loki needs an update: Incus or this interface has changed.":
@@ -112,8 +123,6 @@ export const fr: Record<MessageKey, string> = {
 	"{minutes}m {value}s": "{minutes} min {value} s",
 	"{name} is set twice or managed by Incus.":
 		"{name} est défini deux fois ou géré par Incus.",
-	'{name}: "{line}" is not key=value.':
-		"{name} : « {line} » n'est pas au format key=value.",
 	"{name}: {value}": "{name} : {value}",
 	"{noun} {value} {label}": "{noun} {value} : {label}",
 	"{os} {release}": "{os} {release}",
@@ -748,7 +757,6 @@ export const fr: Record<MessageKey, string> = {
 	Operations: "Opérations",
 	"Optimized storage": "Stockage optimisé",
 	Options: "Options",
-	"Options of {value}": "Options de {value}",
 	Other: "Autre",
 	"Other types": "Autres types",
 	Override: "Personnaliser ici",
@@ -786,8 +794,6 @@ export const fr: Record<MessageKey, string> = {
 	Pool: "Pool",
 	"Pool-optimized": "Optimisé pour le pool",
 	Port: "Port",
-	"Tunnel to my computer": "Tunnel vers mon ordinateur",
-	"Tunnel to my computer, {name}": "Tunnel vers mon ordinateur, {name}",
 	Ports: "Ports",
 	Preparing: "Préparation",
 	"Preparing the update and waiting for the shared session to close.":

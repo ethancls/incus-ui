@@ -43,6 +43,7 @@ export function ProfileEditor({
 			>
 				{(draft, change) => (
 					<DevicesEditor
+						project={project}
 						value={draft.devices}
 						onChange={(devices) => change({ devices })}
 					/>

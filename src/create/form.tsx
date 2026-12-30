@@ -226,9 +226,11 @@ export const Row = ({ children }: { children: ReactNode }) => (
 );
 
 export function Advanced({
+	label = "Advanced",
 	defaultOpen = false,
 	children,
 }: {
+	label?: string;
 	defaultOpen?: boolean;
 	children: ReactNode;
 }) {
@@ -249,7 +251,7 @@ export function Advanced({
 					name="next"
 					className={`transition-transform duration-150 ${open ? "rotate-90" : ""}`}
 				/>
-				{t("Advanced")}
+				{t(label)}
 			</button>
 			<div id={id} hidden={!open} className="space-y-4 pt-3">
 				{children}

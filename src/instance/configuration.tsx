@@ -6,11 +6,16 @@ import { useEffect, useRef, useState } from "react";
 import { LowLevel } from "@/cluster/low-level/low-level";
 import { Advanced } from "@/create/form";
 import { translate, useT } from "@/i18n";
-import { AddButton, Info, RemoveButton, Select } from "@/layout/controls";
+import { Info, RemoveButton, Select } from "@/layout/controls";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { type HostResources, readResources, request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
+import {
+	DeviceList,
+	type DeviceRow,
+	deviceRows,
+} from "@/resources/devices-editor.tsx";
 import type { Config } from "@/resources/editing/api.ts";
 import { useKeys } from "@/resources/editing/keys.ts";
 import { ConfigEditor } from "@/resources/editing/parts.tsx";
@@ -28,20 +33,15 @@ import { useInstance } from "./context.ts";
 import { Failure, Field, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
-type Device = { id: number; name: string; options: string };
-
 interface Draft {
 	description: string;
 	/** Common keys with their own field; empty means not set. */
 	keys: Record<string, string>;
 	disk: string;
 	config: Config;
-	devices: Device[];
+	devices: DeviceRow[];
 	profiles: string[];
 }
-
-let lastId = 0;
-const newId = () => ++lastId;
 
 /** Keys Incus manages itself, kept as they are on save. */
 const managed = (key: string) =>
@@ -214,31 +214,6 @@ const rootOf = (devices: Devices | undefined) =>
 		([, device]) => device.type === "disk" && device.path === "/",
 	);
 
-const toOptions = (device: Record<string, string>) =>
-	Object.entries(device)
-		.map(([key, value]) => `${key}=${value}`)
-		.join("\n");
-
-function fromOptions(name: string, text: string): Record<string, string> {
-	return Object.fromEntries(
-		text
-			.split("\n")
-			.map((line) => line.trim())
-			.filter(Boolean)
-			.map((line) => {
-				const at = line.indexOf("=");
-				if (at < 1)
-					throw new Error(
-						translate('{name}: "{line}" is not key=value.', {
-							name: name,
-							line: line,
-						}),
-					);
-				return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
-			}),
-	);
-}
-
 const draftOf = (instance: InstanceDetail): Draft => ({
 	description: instance.description,
 	keys: Object.fromEntries(
@@ -257,11 +232,7 @@ const draftOf = (instance: InstanceDetail): Draft => ({
 				!commonFor(instance.type).some((item) => item.key === key),
 		),
 	),
-	devices: Object.entries(instance.devices).map(([name, device]) => ({
-		id: newId(),
-		name,
-		options: toOptions(device),
-	})),
+	devices: deviceRows(instance.devices),
 	profiles: instance.profiles,
 });
 
@@ -292,7 +263,7 @@ function definitionOf(instance: InstanceDetail, draft: Draft) {
 			throw new Error(
 				translate("Two devices are named {label}.", { label: label }),
 			);
-		devices[label] = fromOptions(label, options);
+		devices[label] = { ...options };
 	}
 	const size = draft.disk.trim();
 	const local = rootOf(devices);
@@ -322,7 +293,10 @@ function definitionOf(instance: InstanceDetail, draft: Draft) {
 const content = ({ config, devices, ...draft }: Draft) => ({
 	...draft,
 	config,
-	devices: devices.map(({ name, options }) => [name, options]),
+	devices: devices.map(({ name, options }) => [
+		name,
+		Object.entries(options).sort(([a], [b]) => a.localeCompare(b)),
+	]),
 });
 
 function Form({
@@ -594,92 +568,13 @@ function Form({
 					onChange={(config) => change({ config })}
 				/>
 
-				<fieldset className="space-y-3">
-					<legend className="mb-2 text-sm font-medium">{t("Devices")}</legend>
-					{draft.devices.map((device) => {
-						const edit = (next: Partial<Device>) =>
-							change({
-								devices: draft.devices.map((item) =>
-									item.id === device.id ? { ...item, ...next } : item,
-								),
-							});
-						return (
-							<div key={device.id} className="flex items-start gap-2">
-								<div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[12rem_minmax(0,1fr)]">
-									<input
-										aria-label={t("Device name")}
-										placeholder={t("Name")}
-										className="input"
-										value={device.name}
-										onChange={(event) => edit({ name: event.target.value })}
-									/>
-									<textarea
-										aria-label={t("Options of {value}", {
-											value: device.name || "new device",
-										})}
-										placeholder={"type=disk\nsource=/path\npath=/mnt"}
-										className="input font-mono"
-										rows={1}
-										value={device.options}
-										onChange={(event) => edit({ options: event.target.value })}
-									/>
-								</div>
-								<RemoveButton
-									label={t("Remove {value}", {
-										value: device.name || "device",
-									})}
-									onClick={() =>
-										change({
-											devices: draft.devices.filter(
-												(item) => item.id !== device.id,
-											),
-										})
-									}
-								/>
-							</div>
-						);
-					})}
-					{inherited.map(([name, device]) => (
-						<div
-							key={name}
-							className="flex items-center justify-between gap-3 text-sm"
-						>
-							<span className="min-w-0 truncate text-muted-foreground">
-								<span className="mr-3 text-foreground">{name}</span>
-								{[device.type, device.pool, device.network, device.path]
-									.filter(Boolean)
-									.join(" · ")}
-							</span>
-							<button
-								type="button"
-								className="row h-8 shrink-0 px-3"
-								onClick={() => {
-									const { name: _, ...options } = device;
-									change({
-										devices: [
-											...draft.devices,
-											{ id: newId(), name, options: toOptions(options) },
-										],
-									});
-								}}
-							>
-								{t("Override")}
-							</button>
-						</div>
-					))}
-					<AddButton
-						onClick={() =>
-							change({
-								devices: [
-									...draft.devices,
-									{ id: newId(), name: "", options: "" },
-								],
-							})
-						}
-					>
-						{t("Device")}
-					</AddButton>
-				</fieldset>
+				<DeviceList
+					rows={draft.devices}
+					project={instance.project}
+					vm={instance.type === "virtual-machine"}
+					inherited={inherited}
+					onChange={(devices) => change({ devices })}
+				/>
 
 				{(dirty || error) && (
 					<div className="sticky bottom-0 space-y-3 bg-background py-3">

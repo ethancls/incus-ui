@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { type ComponentProps, useState } from "react";
+import { useState } from "react";
 import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
@@ -24,7 +24,6 @@ import {
 	InlineForm,
 	Lines,
 } from "./editing/ui.tsx";
-import { SftpAction } from "./volume-connections.tsx";
 
 interface Entry {
 	name: string;
@@ -45,13 +44,7 @@ async function send(url: string, init: RequestInit) {
 }
 
 /** The files of a custom filesystem volume; `base` is its files address with a query. */
-export function VolumeFiles({
-	base,
-	sftp,
-}: {
-	base: string;
-	sftp?: ComponentProps<typeof SftpAction>;
-}) {
+export function VolumeFiles({ base }: { base: string }) {
 	const t = useT();
 	const [path, setPath] = useState("/");
 	const url = (target: string) => `${base}&path=${encodeURIComponent(target)}`;
@@ -128,7 +121,6 @@ export function VolumeFiles({
 					))}
 				</nav>
 				<div className="flex items-center gap-2">
-					{sftp && <SftpAction {...sftp} />}
 					<button
 						type="button"
 						className="control"

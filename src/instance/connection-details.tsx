@@ -89,7 +89,7 @@ export function ConnectionDetails({
 	children,
 }: {
 	url: string;
-	protocol: "nbd" | "sftp" | "tcp";
+	protocol: "nbd" | "tcp";
 	command: string;
 	body?: unknown;
 	children?: ReactNode;

@@ -12,7 +12,6 @@ import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import { UsageControls } from "@/monitoring/usage-controls";
 import { Actions } from "./actions.tsx";
 import { type InstanceId, readInstance } from "./api.ts";
-import { SftpConnectionButton } from "./connections.tsx";
 import { InstanceContext } from "./context.ts";
 import { Lines } from "./ui.tsx";
 import { RefreshSignal, useLoad } from "./use-load.ts";
@@ -81,7 +80,6 @@ export function InstancePage({ project, name }: InstanceId) {
 					</Link>
 				</Hint>
 			)}
-			<SftpConnectionButton instance={data} />
 			<Actions
 				instance={data}
 				pending={pending}

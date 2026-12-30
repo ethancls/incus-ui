@@ -869,9 +869,6 @@ export const fr: Record<MessageKey, string> = {
 	Settings: "Paramètres",
 	"Last used": "Dernier utilisé",
 	Severity: "Gravité",
-	"SFTP {name}": "SFTP {name}",
-	"SFTP connection": "Connexion SFTP",
-	"SFTP, {name}": "SFTP, {name}",
 	"Share image": "Partager l'image",
 	"Share secret": "Partager le secret",
 	"Shares the host kernel. Light, starts in a second, and runs programs directly.":
@@ -1431,12 +1428,4 @@ export const fr: Record<MessageKey, string> = {
 	"Create bucket": "Créer un bucket",
 	"Create ISO": "Créer une ISO",
 	"Create project": "Créer un projet",
-	"A browser cannot open SFTP. Run one of these on a computer whose Incus client is connected to this server.":
-		"Un navigateur ne peut pas ouvrir le SFTP. Lancez l’une de ces commandes sur un ordinateur dont le client Incus est connecté à ce serveur.",
-	"With FileZilla or another client": "Avec FileZilla ou un autre client",
-	"The command shows the user name and password to enter.":
-		"La commande affiche l’identifiant et le mot de passe à saisir.",
-	"As a folder": "Comme un dossier",
-	"Needs sshfs. The folder stays until the command is stopped.":
-		"Nécessite sshfs. Le dossier reste monté tant que la commande tourne.",
 };

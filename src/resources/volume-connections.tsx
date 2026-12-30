@@ -5,7 +5,6 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { CheckedConnection } from "@/instance/connection-details";
-import { SftpAccess } from "@/instance/sftp";
 import { Checkbox, Dialog, Drawer } from "@/layout/controls";
 import { RebuildIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
@@ -49,31 +48,6 @@ export function NbdAction({ url, name, command }: ConnectionAction) {
 							command={writable ? `${command} --writable` : command}
 						/>
 					</div>
-				</Drawer>
-			)}
-		</>
-	);
-}
-
-export function SftpAction({ url, name, command }: ConnectionAction) {
-	const t = useT();
-	const [open, setOpen] = useState(false);
-	return (
-		<>
-			<button type="button" className="control" onClick={() => setOpen(true)}>
-				SFTP
-			</button>
-			{open && (
-				<Drawer
-					title={t("SFTP {name}", { name: name })}
-					open
-					onClose={() => setOpen(false)}
-				>
-					<SftpAccess
-						url={url}
-						serve={command}
-						mount={`mkdir -p ${name} && ${command.replace(" --project", ` ${name} --project`)}`}
-					/>
 				</Drawer>
 			)}
 		</>

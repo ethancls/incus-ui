@@ -436,20 +436,7 @@ export function VolumeEditor({
 					custom &&
 						content === "filesystem" && {
 							label: "Files",
-							content: (
-								<VolumeFiles
-									base={sub("files")}
-									sftp={{
-										// Incus finds the member itself and refuses another target here.
-										url: path(
-											["storage-pools", pool, "volumes", type, name, "sftp"],
-											{ project },
-										),
-										name,
-										command: `incus storage volume file mount ${pool} ${name} --project ${project}`,
-									}}
-								/>
-							),
+							content: <VolumeFiles base={sub("files")} />,
 						},
 					content === "block" && {
 						label: "Bitmaps",

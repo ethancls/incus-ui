@@ -3,9 +3,9 @@
 
 import { useState } from "react";
 import { useT } from "@/i18n";
-import { Copy, Drawer, Hint } from "@/layout/controls";
-import { CheckIcon, TransmissionIcon } from "@/layout/icons";
-import { type InstanceDetail, type InstanceId, instancePath } from "./api.ts";
+import { Copy, Drawer } from "@/layout/controls";
+import { CheckIcon } from "@/layout/icons";
+import { type InstanceDetail, instancePath } from "./api.ts";
 import {
 	ask,
 	CheckedConnection,
@@ -13,40 +13,8 @@ import {
 	Detail,
 	Outcome,
 } from "./connection-details.tsx";
-import { SftpAccess } from "./sftp.tsx";
 import { Field } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
-
-export function SftpConnectionButton({ instance }: { instance: InstanceId }) {
-	const t = useT();
-	const [open, setOpen] = useState(false);
-	return (
-		<>
-			<Hint text={t("SFTP connection")}>
-				<button
-					type="button"
-					className="control px-2!"
-					aria-label={t("SFTP connection")}
-					onClick={() => setOpen(true)}
-				>
-					<TransmissionIcon className="size-4 text-primary" />
-					<span className="max-sm:hidden">SFTP</span>
-				</button>
-			</Hint>
-			<Drawer
-				title={t("SFTP, {name}", { name: instance.name })}
-				open={open}
-				onClose={() => setOpen(false)}
-			>
-				<SftpAccess
-					url={instancePath(instance, "/sftp")}
-					serve={`incus file mount ${instance.name} --project ${instance.project}`}
-					mount={`mkdir -p ${instance.name} && incus file mount ${instance.name}/ ${instance.name} --project ${instance.project}`}
-				/>
-			</Drawer>
-		</>
-	);
-}
 
 export function NbdConnection({ instance }: { instance: InstanceDetail }) {
 	const t = useT();

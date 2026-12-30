@@ -784,9 +784,6 @@ export const en = [
 	"Settings",
 	"Last used",
 	"Severity",
-	"SFTP {name}",
-	"SFTP connection",
-	"SFTP, {name}",
 	"Share image",
 	"Share secret",
 	"Shares the host kernel. Light, starts in a second, and runs programs directly.",
@@ -1238,11 +1235,6 @@ export const en = [
 	"Create bucket",
 	"Create ISO",
 	"Create project",
-	"A browser cannot open SFTP. Run one of these on a computer whose Incus client is connected to this server.",
-	"With FileZilla or another client",
-	"The command shows the user name and password to enter.",
-	"As a folder",
-	"Needs sshfs. The folder stays until the command is stopped.",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

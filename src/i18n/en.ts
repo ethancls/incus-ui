@@ -1303,6 +1303,8 @@ export const en = [
 	"Restore {snapshot}",
 	"The snapshot is removed. This cannot be undone.",
 	"The backup is removed. This cannot be undone.",
+	"Personal",
+	"Filter by type",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

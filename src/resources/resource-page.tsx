@@ -39,11 +39,17 @@ export function ResourcePage<T>({
 	create,
 	full = false,
 	tabs,
+	filters,
 	noun: name,
 }: {
 	title: string;
 	/** Sub-page tabs under the header. */
 	tabs?: ReactNode;
+	/** A kind filter above the list, with its count. The first option is the opening one. */
+	filters?: {
+		label: string;
+		options: { key: string; label: string; match(row: T): boolean }[];
+	};
 	/** What rows are called in search and the empty state; the title by default. */
 	noun?: string;
 	read(scope: ResourceScope, signal: AbortSignal): Promise<T[]>;
@@ -83,6 +89,10 @@ export function ResourcePage<T>({
 	const [confirming, setConfirming] = useState<T[]>();
 	const [deleting, setDeleting] = useState(false);
 	const [failures, setFailures] = useState<string[]>([]);
+	const [view, setView] = useState<string>();
+	const activeFilter =
+		filters?.options.find((option) => option.key === view) ??
+		filters?.options[0];
 	const params: Record<string, unknown> = useSearch({ strict: false });
 	const { pathname } = useLocation();
 	const navigate = useNavigate();
@@ -95,7 +105,10 @@ export function ResourcePage<T>({
 			search: (id === undefined ? {} : { [param]: id }) as never,
 		});
 	const term = search.trim().toLowerCase();
-	const rows = data?.filter((row) =>
+	const baseRows = data?.filter(
+		(row) => !activeFilter || activeFilter.match(row),
+	);
+	const rows = baseRows?.filter((row) =>
 		columns
 			.map(({ value }) => value?.(row) ?? "")
 			.join(" ")
@@ -283,6 +296,32 @@ export function ResourcePage<T>({
 								{t("Clear")}
 							</button>
 						</div>
+					) : filters ? (
+						<fieldset className="tabs enter min-w-0">
+							<legend className="sr-only">{t(filters.label)}</legend>
+							{filters.options.map(({ key, label, match }) => {
+								const active = activeFilter?.key === key;
+								return (
+									<button
+										key={key}
+										type="button"
+										aria-pressed={active}
+										onClick={() => {
+											setView(key);
+											setSelected(new Set());
+										}}
+										className={`tab ${active ? "active" : ""}`}
+									>
+										{t(label)}
+										{data && (
+											<span className="ml-1.5 text-muted-foreground tabular-nums">
+												{data.filter(match).length}
+											</span>
+										)}
+									</button>
+								);
+							})}
+						</fieldset>
 					) : (
 						(tabs ?? <span />)
 					)}
@@ -301,13 +340,13 @@ export function ResourcePage<T>({
 						loading={!data}
 						empty={
 							<Empty
-								icon={data?.length ? SearchIcon : undefined}
+								icon={baseRows?.length ? SearchIcon : undefined}
 								action={
-									!data?.length &&
+									!baseRows?.length &&
 									offer && <AddButton onClick={offer}>{t("New")}</AddButton>
 								}
 							>
-								{data?.length
+								{baseRows?.length
 									? t("Nothing matches")
 									: t("No {noun} yet", { noun })}
 							</Empty>

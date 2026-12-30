@@ -89,6 +89,27 @@ export function VolumesPage() {
 		<ResourcePage<Volume>
 			title={t("Volumes")}
 			read={readVolumes}
+			filters={{
+				label: "Filter by type",
+				options: [
+					{
+						key: "custom",
+						label: "Personal",
+						match: (volume) => volume.type === "custom",
+					},
+					{
+						key: "instances",
+						label: "Instances",
+						match: (volume) =>
+							volume.type === "container" || volume.type === "virtual-machine",
+					},
+					{
+						key: "images",
+						label: "Images",
+						match: (volume) => volume.type === "image",
+					},
+				],
+			}}
 			columns={columns}
 			rowKey={(volume) => `${scopedKey(volume)}/${volume.location}`}
 			itemId={scopedKey}

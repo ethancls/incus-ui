@@ -1509,4 +1509,6 @@ export const fr: Record<MessageKey, string> = {
 		"L’instantané est supprimé. Cette action est irréversible.",
 	"The backup is removed. This cannot be undone.":
 		"La sauvegarde est supprimée. Cette action est irréversible.",
+	Personal: "Personnels",
+	"Filter by type": "Filtrer par type",
 };

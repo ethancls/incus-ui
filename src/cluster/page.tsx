@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatNumber, useT } from "@/i18n";
 import { formatDate } from "@/instance/api";
@@ -15,7 +16,6 @@ import {
 	RestoreIcon,
 } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
-import { usePreference } from "@/layout/preferences";
 import { formatBytes } from "@/monitoring/format";
 import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import { AddMember } from "./add-member.tsx";
@@ -97,10 +97,14 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 	const members = useLoad("members", readUsage, 10000);
 	const groups = useLoad("groups", readGroups, 30000);
 	const invitations = useLoad("invitations", readInvitations, 10000);
-	const [tab, setTab] = usePreference("cluster.tab", "members", [
-		"members",
-		"groups",
-	]);
+	const params = useSearch({ strict: false }) as { tab?: unknown };
+	const navigate = useNavigate();
+	const tab = params.tab === "groups" ? "groups" : "members";
+	const setTab = (next: "members" | "groups") =>
+		void navigate({
+			to: ".",
+			search: (next === "members" ? {} : { tab: next }) as never,
+		});
 	const [open, setOpen] = useState<{
 		kind: keyof typeof dialogs;
 		member: MemberUsage;

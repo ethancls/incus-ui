@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { OsLogo } from "@/create/os-logo";
 import { translate, useT } from "@/i18n";
 import { Copy } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
-import { usePreference } from "@/layout/preferences";
 import { formatBytes } from "@/monitoring/format";
 import { deleteImage, type Image, readImages } from "./api.ts";
 import { dateColumn, projectColumn } from "./columns.tsx";
@@ -112,10 +112,22 @@ const columns: Column<Image>[] = [
 
 export function ImagesPage() {
 	const t = useT();
-	const [tab, setTab] = usePreference<ImageTab>("images.tab", "images", [
-		"images",
-		"aliases",
-	]);
+	const params = useSearch({ strict: false }) as {
+		tab?: unknown;
+		image?: unknown;
+	};
+	const navigate = useNavigate();
+	const tab: ImageTab =
+		params.image !== undefined
+			? "images"
+			: params.tab === "aliases"
+				? "aliases"
+				: "images";
+	const setTab = (next: ImageTab) =>
+		void navigate({
+			to: ".",
+			search: (next === "images" ? {} : { tab: next }) as never,
+		});
 	const tabs = <ImagesTabs tab={tab} onTab={setTab} />;
 	if (tab === "aliases") return <ImageAliasesPage tabs={tabs} />;
 	return (

@@ -1575,3 +1575,10 @@
         display: none !important;
         }
     }
+
+/* On a phone the announcement keeps one line and folds its actions behind the chevron. */
+@media (max-width: 40rem) {
+    .announcement-strip[data-foldable]:not([data-open]) .announcement-actions {
+        display: none;
+        }
+    }

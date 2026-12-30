@@ -54,7 +54,13 @@ function Strip({
 	const [open, setOpen] = useState(false);
 	const foldable = !!(message || hint || details || error);
 	return (
-		<div role="alert" data-tone={tone} className="announcement-strip">
+		<div
+			role="alert"
+			data-tone={tone}
+			data-foldable={foldable ? "" : undefined}
+			data-open={open ? "" : undefined}
+			className="announcement-strip"
+		>
 			<div className="announcement-line">
 				<div className="announcement-message">
 					<Icon className="size-4 shrink-0" />
@@ -232,6 +238,12 @@ export function readableMessage(message: string): string {
 		const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(text)?.[1]?.trim();
 		return title || translate("The server returned an unexpected response.");
 	}
+	if (
+		/\b(?:failed to fetch|load failed|networkerror|network request failed|network connection was lost)\b/i.test(
+			text,
+		)
+	)
+		return translate("Server unreachable");
 	return text;
 }
 

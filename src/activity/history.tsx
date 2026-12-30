@@ -16,6 +16,7 @@ import {
 	MetricsForbidden,
 	readHistoryStatus,
 	readMetrics,
+	repairHistory,
 	startHistory,
 } from "./history-api.ts";
 import { EntityLink, formatTime } from "./parts.tsx";
@@ -142,6 +143,13 @@ export function History() {
 							</>
 						)}
 					</dl>
+					{status.outdated && !working && (
+						<p role="alert" className="text-destructive">
+							{t(
+								"Prometheus is missing data: the certificate or members of Incus have changed.",
+							)}
+						</p>
+					)}
 					<div className="flex gap-2">
 						{!status.enabled ? (
 							<button
@@ -154,7 +162,17 @@ export function History() {
 							</button>
 						) : (
 							<>
-								{status.state === "Stopped" && (
+								{status.outdated && (
+									<button
+										type="button"
+										className="primary"
+										disabled={!!working}
+										onClick={() => void act("Repairing", repairHistory)}
+									>
+										{t("Repair")}
+									</button>
+								)}
+								{status.state === "Stopped" && !status.outdated && (
 									<button
 										type="button"
 										className="primary"

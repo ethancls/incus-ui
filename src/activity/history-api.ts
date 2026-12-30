@@ -84,8 +84,79 @@ export interface HistoryStatus {
 	memory?: number;
 	/** Time of the newest stored measurement. */
 	sampled?: number;
+	/** The certificate or members of Incus changed since the setup, so data is missing. */
+	outdated?: boolean;
 	/** Why it cannot be enabled here. */
 	blocked?: string;
+}
+
+/** Each member only measures its own instances, so Prometheus asks all of them. */
+async function readTargets(
+	{ server_clustered, addresses }: Server["environment"],
+	signal?: AbortSignal,
+): Promise<string[]> {
+	if (!server_clustered) return addresses?.slice(0, 1) ?? [];
+	const { metadata } = await request<{ url: string }[] | null>(
+		"/1.0/cluster/members?recursion=1",
+		{ signal },
+	);
+	return (metadata ?? []).map(({ url }) => new URL(url).host).sort();
+}
+
+/** The files that tell Prometheus which servers to read and how to trust them. */
+async function connection(
+	environment: Server["environment"],
+	signal?: AbortSignal,
+): Promise<Record<string, string>> {
+	// Members share one certificate but each answers with its own name, so
+	// a cluster is checked against the local address that certificate also covers.
+	const name = environment.server_clustered
+		? "127.0.0.1"
+		: environment.server_name;
+	return {
+		"/prometheus/server.crt": environment.certificate,
+		"/prometheus/prometheus.yml": `global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: incus
+    scheme: https
+    metrics_path: /1.0/metrics
+    static_configs:
+      - targets: ${JSON.stringify(await readTargets(environment, signal))}
+    tls_config:
+      ca_file: /prometheus/server.crt
+      cert_file: /prometheus/metrics.crt
+      key_file: /prometheus/metrics.key
+      server_name: ${JSON.stringify(name)}
+`,
+	};
+}
+
+const fileUrl = (path: string) =>
+	`${INSTANCE}/files?${PROJECT}&path=${encodeURIComponent(path)}`;
+
+/** Whether the stored connection still matches the server; unreadable files say nothing. */
+async function isOutdated(signal?: AbortSignal): Promise<boolean> {
+	try {
+		const { metadata } = await request<Server>("/1.0", { signal });
+		const expected = await connection(metadata.environment, signal);
+		const stored = await Promise.all(
+			Object.keys(expected).map(async (path) => {
+				const response = await fetch(fileUrl(path), {
+					credentials: "include",
+					cache: "no-store",
+					signal,
+				});
+				return response.ok ? response.text() : undefined;
+			}),
+		);
+		return Object.values(expected).some((content, index) => {
+			const found = stored[index];
+			return found !== undefined && found.trim() !== content.trim();
+		});
+	} catch {
+		return false;
+	}
 }
 
 export async function isEnabled(signal?: AbortSignal): Promise<boolean> {
@@ -114,16 +185,16 @@ export async function readHistoryStatus(
 			sampled: sample && sample * 1000,
 			state: metadata.status,
 			memory: metadata.memory?.usage,
+			outdated: await isOutdated(signal),
 		};
 	}
 	const { metadata } = await request<Server>("/1.0", { signal });
 	const blocked = !metadata.api_extensions.includes("instance_oci")
 		? translate("This Incus cannot run OCI containers")
-		: metadata.environment.server_clustered
-			? translate("Not available on a cluster yet")
-			: !metadata.environment.addresses?.length
-				? translate("Incus does not listen on the network")
-				: undefined;
+		: !metadata.environment.server_clustered &&
+				!metadata.environment.addresses?.length
+			? translate("Incus does not listen on the network")
+			: undefined;
 	return { enabled: false, blocked };
 }
 
@@ -157,8 +228,7 @@ export async function readHistoryFile(
 	range: HistoryRange,
 	signal: AbortSignal,
 ): Promise<HistoryFile | undefined> {
-	const path = encodeURIComponent(`${DATA}/${range}.json`);
-	const response = await fetch(`${INSTANCE}/files?${PROJECT}&path=${path}`, {
+	const response = await fetch(fileUrl(`${DATA}/${range}.json`), {
 		credentials: "include",
 		cache: "no-store",
 		signal,
@@ -189,27 +259,23 @@ async function run(path: string, method: string, body?: unknown) {
 }
 
 async function push(path: string, content: string, mode = "0600") {
-	await request(
-		`${INSTANCE}/files?${PROJECT}&path=${encodeURIComponent(path)}`,
-		{
-			method: "POST",
-			headers: {
-				"Content-Type": "application/octet-stream",
-				"X-Incus-type": "file",
-				"X-Incus-uid": OWNER,
-				"X-Incus-gid": OWNER,
-				"X-Incus-mode": mode,
-			},
-			body: content,
+	await request(fileUrl(path), {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/octet-stream",
+			"X-Incus-type": "file",
+			"X-Incus-uid": OWNER,
+			"X-Incus-gid": OWNER,
+			"X-Incus-mode": mode,
 		},
-	);
+		body: content,
+	});
 }
 
 export async function enableHistory(
 	step: (label: string) => void,
 ): Promise<void> {
 	const { metadata } = await request<Server>("/1.0");
-	const { addresses, certificate, server_name } = metadata.environment;
 	if (await isEnabled())
 		throw new Error(translate("History is already enabled."));
 	try {
@@ -236,29 +302,15 @@ export async function enableHistory(
 			},
 		});
 		step(translate("Configuring"));
-		await push("/prometheus/server.crt", certificate);
+		for (const [path, content] of Object.entries(
+			await connection(metadata.environment),
+		))
+			await push(path, content);
 		await push(
 			"/prometheus/metrics.crt",
 			pem("CERTIFICATE", client.certificate),
 		);
 		await push("/prometheus/metrics.key", client.key);
-		await push(
-			"/prometheus/prometheus.yml",
-			`global:
-  scrape_interval: 15s
-scrape_configs:
-  - job_name: incus
-    scheme: https
-    metrics_path: /1.0/metrics
-    static_configs:
-      - targets: [${JSON.stringify(addresses?.[0])}]
-    tls_config:
-      ca_file: /prometheus/server.crt
-      cert_file: /prometheus/metrics.crt
-      key_file: /prometheus/metrics.key
-      server_name: ${JSON.stringify(server_name)}
-`,
-		);
 		await push("/prometheus/run.sh", script(), "0700");
 		await run(`${INSTANCE}?${PROJECT}`, "PATCH", {
 			config: { "oci.entrypoint": "/bin/sh /prometheus/run.sh" },
@@ -279,6 +331,25 @@ async function removeCertificate() {
 	for (const item of metadata ?? [])
 		if (item.name === HISTORY_NAME && item.type === "metrics")
 			await run(`/1.0/certificates/${item.fingerprint}`, "DELETE");
+}
+
+/** Follows a server whose certificate or members changed, keeping what is stored. */
+export async function repairHistory(): Promise<void> {
+	const { metadata } = await request<Server>("/1.0");
+	for (const [path, content] of Object.entries(
+		await connection(metadata.environment),
+	))
+		await push(path, content);
+	const { metadata: state } = await request<{ status: string }>(
+		`${INSTANCE}/state?${PROJECT}`,
+	);
+	if (state.status !== "Running") return startHistory();
+	// Prometheus reads its files again on this signal, without stopping.
+	await run(`${INSTANCE}/exec?${PROJECT}`, "POST", {
+		command: ["/bin/sh", "-c", "kill -HUP $(pidof prometheus)"],
+		interactive: false,
+		"wait-for-websocket": false,
+	});
 }
 
 export async function startHistory(): Promise<void> {

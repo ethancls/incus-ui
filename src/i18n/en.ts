@@ -1277,6 +1277,9 @@ export const en = [
 	"Restore a backup",
 	"Backup file",
 	"Choose a backup file.",
+	"Some projects",
+	"Choose all projects or some projects.",
+	"Choose at least one project.",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

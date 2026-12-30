@@ -84,6 +84,8 @@ export async function addCertificate(certificate: {
 	name: string;
 	description: string;
 	certificate: string;
+	restricted: boolean;
+	projects: string[];
 }): Promise<void> {
 	await run(
 		"/1.0/certificates",
@@ -180,10 +182,14 @@ const quote = (value: string) =>
 		? value
 		: `'${value.replaceAll("'", "'\\''")}'`;
 
-export async function createJoinToken(name: string): Promise<JoinToken> {
+export async function createJoinToken(
+	name: string,
+	restricted: boolean,
+	projects: string[],
+): Promise<JoinToken> {
 	const { metadata: operation } = await request<TokenOperation>(
 		"/1.0/certificates",
-		json("POST", { name, type: "client", token: true }),
+		json("POST", { name, type: "client", token: true, restricted, projects }),
 	);
 	const data = operation?.metadata;
 	if (!data?.secret || !data.fingerprint)

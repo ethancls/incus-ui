@@ -1478,4 +1478,8 @@ export const fr: Record<MessageKey, string> = {
 	"Restore a backup": "Restaurer une sauvegarde",
 	"Backup file": "Fichier de sauvegarde",
 	"Choose a backup file.": "Choisissez une sauvegarde.",
+	"Some projects": "Certains projets",
+	"Choose all projects or some projects.":
+		"Choisissez tous les projets ou certains projets.",
+	"Choose at least one project.": "Choisissez au moins un projet.",
 };

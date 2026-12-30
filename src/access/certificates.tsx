@@ -13,6 +13,7 @@ import {
 	DrawerCancel,
 	Glyph,
 	Hint,
+	Segmented,
 } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
 import {
@@ -140,10 +141,67 @@ function Expiry({ certificate }: { certificate: Certificate }) {
 	);
 }
 
+type Scope = "all" | "some" | "";
+
+function ProjectScope({
+	projects,
+	scope,
+	onScope,
+	selected,
+	onSelected,
+}: {
+	projects: string[];
+	scope: Scope;
+	onScope(value: Scope): void;
+	selected: ReadonlySet<string>;
+	onSelected(value: ReadonlySet<string>): void;
+}) {
+	const t = useT();
+	const toggle = (project: string, checked: boolean) => {
+		const next = new Set(selected);
+		if (checked) next.add(project);
+		else next.delete(project);
+		onSelected(next);
+	};
+	return (
+		<div className="min-w-0 space-y-3">
+			<span className="block text-[13px] text-muted-foreground">
+				{t("Projects")}
+			</span>
+			<Segmented<Scope>
+				label={t("Projects")}
+				value={scope}
+				onChange={onScope}
+				choices={[
+					{ value: "all", label: t("All projects") },
+					{ value: "some", label: t("Some projects") },
+				]}
+			/>
+			{scope === "some" &&
+				(projects.length ? (
+					<div className="flex flex-wrap gap-x-4 gap-y-2">
+						{projects.map((project) => (
+							<Checkbox
+								key={project}
+								label={project}
+								checked={selected.has(project)}
+								onChange={(checked) => toggle(project, checked)}
+							/>
+						))}
+					</div>
+				) : (
+					<span className="text-muted-foreground">{t("No projects")}</span>
+				))}
+		</div>
+	);
+}
+
 function AddCertificate({
+	projects,
 	onClose,
 	onDone,
 }: {
+	projects: string[];
 	onClose(): void;
 	onDone(): void;
 }) {
@@ -152,13 +210,28 @@ function AddCertificate({
 	const [description, setDescription] = useState("");
 	const [pem, setPem] = useState("");
 	const [file, setFile] = useState<string>();
+	const [scope, setScope] = useState<Scope>("");
+	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
-	const dirty = name !== "" || description !== "" || pem !== "";
+	const dirty =
+		name !== "" ||
+		description !== "" ||
+		pem !== "" ||
+		scope !== "" ||
+		selected.size > 0;
+	const ready =
+		!!name.trim() &&
+		!!pem.trim() &&
+		(scope === "all" || (scope === "some" && selected.size > 0));
 	const persist = async () => {
 		if (busy) return;
 		if (!name.trim()) throw new Error(t("Name is required."));
 		if (!pem.trim()) throw new Error(t("Certificate is required."));
+		if (scope === "")
+			throw new Error(t("Choose all projects or some projects."));
+		if (scope === "some" && selected.size === 0)
+			throw new Error(t("Choose at least one project."));
 		setBusy(true);
 		setError(undefined);
 		try {
@@ -166,6 +239,11 @@ function AddCertificate({
 				name: name.trim(),
 				description: description.trim(),
 				certificate: `${pem.trim()}\n`,
+				restricted: scope === "some",
+				projects:
+					scope === "some"
+						? [...selected].sort((a, b) => a.localeCompare(b))
+						: [],
 			});
 		} catch (cause) {
 			const reason = message(cause);
@@ -212,6 +290,13 @@ function AddCertificate({
 							onChange={(event) => setDescription(event.target.value)}
 						/>
 					</Field>
+					<ProjectScope
+						projects={projects}
+						scope={scope}
+						onScope={setScope}
+						selected={selected}
+						onSelected={setSelected}
+					/>
 					<Field label={t("Certificate")}>
 						<TextArea
 							aria-label={t("Certificate")}
@@ -252,7 +337,7 @@ function AddCertificate({
 					<DrawerCancel />
 					<button
 						type="submit"
-						disabled={busy || !name.trim() || !pem.trim()}
+						disabled={busy || !ready}
 						aria-busy={busy}
 						className="primary disabled:opacity-50"
 					>
@@ -264,19 +349,38 @@ function AddCertificate({
 	);
 }
 
-function JoinTokenDrawer({ onClose }: { onClose(): void }) {
+function JoinTokenDrawer({
+	projects,
+	onClose,
+}: {
+	projects: string[];
+	onClose(): void;
+}) {
 	const t = useT();
 	const [name, setName] = useState("");
+	const [scope, setScope] = useState<Scope>("");
+	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [join, setJoin] = useState<JoinToken>();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
+	const ready =
+		!!name.trim() &&
+		(scope === "all" || (scope === "some" && selected.size > 0));
 	const submit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		if (busy || !name.trim()) return;
+		if (busy || !ready) return;
 		setBusy(true);
 		setError(undefined);
 		try {
-			setJoin(await createJoinToken(name.trim()));
+			setJoin(
+				await createJoinToken(
+					name.trim(),
+					scope === "some",
+					scope === "some"
+						? [...selected].sort((a, b) => a.localeCompare(b))
+						: [],
+				),
+			);
 		} catch (cause) {
 			setError(message(cause));
 		}
@@ -319,6 +423,13 @@ function JoinTokenDrawer({ onClose }: { onClose(): void }) {
 								onChange={(event) => setName(event.target.value)}
 							/>
 						</Field>
+						<ProjectScope
+							projects={projects}
+							scope={scope}
+							onScope={setScope}
+							selected={selected}
+							onSelected={setSelected}
+						/>
 					</div>
 					{error && (
 						<p role="alert" className="break-words text-destructive">
@@ -329,7 +440,7 @@ function JoinTokenDrawer({ onClose }: { onClose(): void }) {
 						<DrawerCancel />
 						<button
 							type="submit"
-							disabled={busy || !name.trim()}
+							disabled={busy || !ready}
 							aria-busy={busy}
 							className="primary disabled:opacity-50"
 						>
@@ -730,9 +841,18 @@ export function AccessPage() {
 				)}
 			</div>
 			{adding && (
-				<AddCertificate onClose={() => setAdding(false)} onDone={refresh} />
+				<AddCertificate
+					projects={data?.projects ?? []}
+					onClose={() => setAdding(false)}
+					onDone={refresh}
+				/>
 			)}
-			{tokenOpen && <JoinTokenDrawer onClose={() => setTokenOpen(false)} />}
+			{tokenOpen && (
+				<JoinTokenDrawer
+					projects={data?.projects ?? []}
+					onClose={() => setTokenOpen(false)}
+				/>
+			)}
 			{editing && (
 				<EditCertificate
 					key={editing.fingerprint}

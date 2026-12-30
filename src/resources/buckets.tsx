@@ -15,13 +15,21 @@ const columns: Column<Bucket>[] = [
 	{
 		key: "description",
 		label: "Description",
+		priority: 2,
+		clip: true,
 		value: (bucket) => bucket.description || undefined,
 		cell: (bucket) => muted(bucket.description),
 	},
-	{ key: "pool", label: "Pool", value: (bucket) => bucket.pool },
+	{
+		key: "pool",
+		label: "Pool",
+		value: (bucket) => bucket.pool,
+		card: "line",
+	},
 	{
 		key: "url",
 		label: "S3 URL",
+		card: "line",
 		value: (b) => b.s3_url || undefined,
 		cell: (b) =>
 			b.s3_url ? <Copy mono value={b.s3_url} /> : translate("None"),

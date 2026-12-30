@@ -616,12 +616,15 @@ function certificateColumns(
 		{
 			key: "type",
 			label: "Type",
+			card: "side",
 			value: ({ type }) => type,
 			cell: ({ type }) => typeLabel(type),
 		},
 		{
 			key: "fingerprint",
 			label: "Fingerprint",
+			priority: 2,
+			card: "line",
 			value: ({ fingerprint }) => fingerprint,
 			cell: ({ fingerprint }) => (
 				<Copy mono value={fingerprint}>
@@ -632,6 +635,7 @@ function certificateColumns(
 		{
 			key: "projects",
 			label: "Projects",
+			clip: true,
 			value: ({ restricted, projects }) =>
 				restricted
 					? projects?.join(", ") || translate("None")
@@ -651,11 +655,14 @@ function certificateColumns(
 		{
 			key: "description",
 			label: "Description",
+			priority: 2,
+			clip: true,
 			value: ({ description }) => description || undefined,
 		},
 		{
 			key: "expires",
 			label: "Expires",
+			card: "line",
 			value: (certificate) =>
 				certificateExpiry(certificate.certificate)?.getTime(),
 			cell: (certificate) => <Expiry certificate={certificate} />,

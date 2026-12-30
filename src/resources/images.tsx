@@ -74,6 +74,8 @@ const columns: Column<Image>[] = [
 	{
 		key: "os",
 		label: "OS",
+		card: "line",
+		brief: system,
 		value: system,
 		cell: (image) =>
 			system(image) ? (
@@ -88,23 +90,31 @@ const columns: Column<Image>[] = [
 	{
 		key: "type",
 		label: "Type",
+		card: "side",
 		value: (image) =>
 			image.type === "container"
 				? translate("Container")
 				: translate("Virtual machine"),
 	},
-	{ key: "architecture", label: "Architecture", value: (i) => i.architecture },
+	{
+		key: "architecture",
+		label: "Architecture",
+		value: (i) => i.architecture,
+		priority: 2,
+	},
 	{
 		key: "size",
 		label: "Size",
 		value: (image) => image.size,
 		cell: (image) => formatBytes(image.size),
 		align: "right",
+		card: "line",
 	},
 	projectColumn(),
 	{
 		key: "cached",
 		label: "Cached",
+		priority: 2,
 		value: (i) => (i.cached ? translate("Yes") : translate("No")),
 	},
 	dateColumn("Uploaded", (image) => image.uploaded_at),

@@ -25,6 +25,7 @@ export const nameColumn = <T extends { name: string }>(): Column<T> => ({
 export const projectColumn = <T extends { project: string }>(): Column<T> => ({
 	key: "project",
 	label: "Project",
+	priority: 2,
 	value: (row) => row.project,
 	cell: (row) => muted(row.project),
 });
@@ -45,6 +46,7 @@ export const dateColumn = <T,>(
 ): Column<T> => ({
 	key: "date",
 	label,
+	priority: 2,
 	value: (row) => Date.parse(date(row)) || undefined,
 	cell: (row) => {
 		const time = Date.parse(date(row));

@@ -44,11 +44,15 @@ const columns = (onOpen: (target: GroupTarget) => void): Column<Group>[] => [
 	{
 		key: "members",
 		label: "Members",
+		clip: true,
+		card: "line",
 		value: (group) => group.members?.join(", ") || undefined,
 	},
 	{
 		key: "description",
 		label: "Description",
+		priority: 2,
+		clip: true,
 		value: (group) => group.description || undefined,
 	},
 ];

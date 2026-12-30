@@ -170,6 +170,7 @@ export function InstanceSnapshots() {
 	const memoryColumn: Column<Snapshot> = {
 		key: "stateful",
 		label: t("Memory state"),
+		priority: 2,
 		value: (row) => (row.stateful ? t("Saved") : t("Not saved")),
 	};
 	return (

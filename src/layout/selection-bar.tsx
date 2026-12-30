@@ -5,7 +5,7 @@ import type { ComponentType, ReactNode } from "react";
 import { useT } from "@/i18n";
 import { BusyLabel } from "./spinner";
 
-/** The bar above a list, shared by every page where rows can be picked. */
+/** The bar above a list, or at the bottom of a phone, shared by every page where rows can be picked. */
 export function SelectionBar({
 	count,
 	onClear,
@@ -17,15 +17,17 @@ export function SelectionBar({
 }) {
 	const t = useT();
 	return (
-		<div className="enter flex flex-wrap items-center gap-1 text-sm">
+		<div className="selection-bar enter flex flex-wrap items-center gap-1 text-sm">
 			<span className="mr-2 pl-3 tabular-nums">
 				{t("{count} selected", { count })}
 			</span>
-			{children}
+			<div className="flex flex-wrap items-center gap-1 max-md:order-1 max-md:w-full">
+				{children}
+			</div>
 			<button
 				type="button"
 				onClick={onClear}
-				className="row h-9 px-3 text-muted-foreground pointer-coarse:h-11"
+				className="row h-9 px-3 text-muted-foreground pointer-coarse:h-11 max-md:ml-auto"
 			>
 				{t("Clear")}
 			</button>

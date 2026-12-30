@@ -846,6 +846,7 @@ export const en = [
 	"Secure boot",
 	"Select",
 	"Select {name}",
+	"Sort",
 	"Select all",
 	"selected",
 	"Sending",

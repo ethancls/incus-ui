@@ -552,7 +552,7 @@ export function ConfigEditor({
 						key={row.id}
 						className="enter group/pair flex items-start gap-2 max-sm:not-first-of-type:pt-2"
 					>
-						<div className="grid min-w-0 flex-1 gap-1 sm:grid-cols-2 sm:gap-2">
+						<div className="grid min-w-0 flex-1 gap-1 lg:grid-cols-2 lg:gap-2">
 							<div className="flex min-w-0 items-center gap-1">
 								<KeyInput
 									value={row.key}

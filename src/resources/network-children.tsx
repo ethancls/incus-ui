@@ -136,6 +136,8 @@ function listColumns<T extends Forward>(): Column<T>[] {
 		{
 			key: "ports",
 			label: "Ports",
+			clip: true,
+			card: "line",
 			value: (r) =>
 				r.ports?.map((port) => port.listen_port).join(", ") ||
 				translate("None"),
@@ -143,6 +145,8 @@ function listColumns<T extends Forward>(): Column<T>[] {
 		{
 			key: "description",
 			label: "Description",
+			priority: 2,
+			clip: true,
 			value: (r) => r.description || undefined,
 		},
 	];
@@ -289,6 +293,7 @@ const peerColumns: Column<Peer>[] = [
 	{
 		key: "target",
 		label: "Target",
+		card: "line",
 		value: (p) =>
 			p.target_integration ||
 			[p.target_project, p.target_network].filter(Boolean).join("/") ||
@@ -297,6 +302,8 @@ const peerColumns: Column<Peer>[] = [
 	{
 		key: "status",
 		label: "Status",
+		card: "side",
+		brief: (p) => <Status pill status={p.status} />,
 		value: (p) => p.status || undefined,
 		cell: (p) => (p.status ? <Status status={p.status} /> : translate("None")),
 	},

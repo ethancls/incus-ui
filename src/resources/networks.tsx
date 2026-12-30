@@ -23,15 +23,24 @@ const address = (network: Network, family: "ipv4" | "ipv6") => {
 
 const columns: Column<Network>[] = [
 	nameColumn(),
-	{ key: "type", label: "Type", value: (network) => network.type },
+	{
+		key: "type",
+		label: "Type",
+		value: (network) => network.type,
+		card: "line",
+	},
 	{
 		key: "managed",
 		label: "Managed",
+		priority: 2,
 		value: (network) => (network.managed ? translate("Yes") : translate("No")),
 	},
 	...(["ipv4", "ipv6"] as const).map((family) => ({
 		key: family,
 		label: family === "ipv4" ? "IPv4" : "IPv6",
+		...(family === "ipv4"
+			? { card: "line" as const }
+			: { priority: 2 as const }),
 		value: (n: Network) => address(n, family),
 		cell: (n: Network) => {
 			const value = address(n, family);
@@ -43,6 +52,8 @@ const columns: Column<Network>[] = [
 	{
 		key: "state",
 		label: "State",
+		card: "side",
+		brief: (n) => <Status pill status={n.status} />,
 		value: (n) => n.status || undefined,
 		cell: (n) => (n.status ? <Status status={n.status} /> : translate("None")),
 	},

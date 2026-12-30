@@ -23,10 +23,18 @@ const columns: Column<Profile>[] = [
 	{
 		key: "description",
 		label: "Description",
+		clip: true,
+		card: "line",
 		value: (profile) => profile.description || undefined,
 		cell: (profile) => muted(profile.description),
 	},
-	{ key: "devices", label: "Devices", value: (p) => devices(p) || undefined },
+	{
+		key: "devices",
+		label: "Devices",
+		value: (p) => devices(p) || undefined,
+		priority: 2,
+		clip: true,
+	},
 	projectColumn(),
 	usedColumn(),
 ];

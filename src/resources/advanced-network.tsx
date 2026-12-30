@@ -132,6 +132,8 @@ export function AclsPage() {
 		{
 			key: "description",
 			label: "Description",
+			clip: true,
+			card: "line",
 			value: (acl) => acl.description || undefined,
 		},
 		{
@@ -140,7 +142,12 @@ export function AclsPage() {
 			value: (acl) => (acl.ingress?.length ?? 0) + (acl.egress?.length ?? 0),
 			align: "right",
 		},
-		{ key: "project", label: "Project", value: (acl) => acl.project },
+		{
+			key: "project",
+			label: "Project",
+			value: (acl) => acl.project,
+			priority: 2,
+		},
 		{
 			key: "used",
 			label: t("Used by"),
@@ -255,6 +262,8 @@ export function AddressSetsPage() {
 		{
 			key: "description",
 			label: "Description",
+			clip: true,
+			card: "line",
 			value: (set) => set.description || undefined,
 		},
 		{
@@ -263,7 +272,12 @@ export function AddressSetsPage() {
 			value: (set) => set.addresses?.length ?? 0,
 			align: "right",
 		},
-		{ key: "project", label: "Project", value: (set) => set.project },
+		{
+			key: "project",
+			label: "Project",
+			value: (set) => set.project,
+			priority: 2,
+		},
 	];
 	return (
 		<ResourcePage<AddressSet>
@@ -388,6 +402,7 @@ const recordColumns: Column<ZoneRecord>[] = [
 	{
 		key: "type",
 		label: "Type",
+		card: "side",
 		value: (record) =>
 			[...new Set((record.entries ?? []).map(({ type }) => type))].join(", ") ||
 			undefined,
@@ -395,12 +410,16 @@ const recordColumns: Column<ZoneRecord>[] = [
 	{
 		key: "value",
 		label: "Value",
+		clip: true,
+		card: "line",
 		value: (record) =>
 			(record.entries ?? []).map(({ value }) => value).join(", ") || undefined,
 	},
 	{
 		key: "description",
 		label: "Description",
+		priority: 2,
+		clip: true,
 		value: (record) => record.description || undefined,
 	},
 ];
@@ -457,9 +476,16 @@ export function ZonesPage() {
 		{
 			key: "description",
 			label: "Description",
+			clip: true,
+			card: "line",
 			value: (zone) => zone.description || undefined,
 		},
-		{ key: "project", label: "Project", value: (zone) => zone.project },
+		{
+			key: "project",
+			label: "Project",
+			value: (zone) => zone.project,
+			priority: 2,
+		},
 		{
 			key: "used",
 			label: t("Used by"),
@@ -526,10 +552,17 @@ export function IntegrationsPage() {
 	const keys = useKeys("network_integration");
 	const columns: Column<Integration>[] = [
 		{ key: "name", label: "Name", value: (item) => item.name },
-		{ key: "type", label: "Type", value: (item) => item.type },
+		{
+			key: "type",
+			label: "Type",
+			value: (item) => item.type,
+			card: "side",
+		},
 		{
 			key: "description",
 			label: "Description",
+			clip: true,
+			card: "line",
 			value: (item) => item.description || undefined,
 		},
 		{
@@ -597,11 +630,22 @@ interface Allocation {
 
 const allocationColumns: Column<Allocation>[] = [
 	{ key: "network", label: "Network", value: (item) => item.network },
-	{ key: "project", label: "Project", value: (item) => item.project },
-	{ key: "type", label: "Type", value: (item) => item.type },
+	{
+		key: "project",
+		label: "Project",
+		value: (item) => item.project,
+		priority: 2,
+	},
+	{
+		key: "type",
+		label: "Type",
+		value: (item) => item.type,
+		card: "side",
+	},
 	{
 		key: "addresses",
 		label: "Address",
+		card: "line",
 		value: (item) => item.addresses,
 		cell: (item) => (
 			<span className="inline-flex gap-2">
@@ -617,11 +661,13 @@ const allocationColumns: Column<Allocation>[] = [
 	{
 		key: "hwaddr",
 		label: "MAC",
+		priority: 2,
 		value: (item) => item.hwaddr || undefined,
 	},
 	{
 		key: "nat",
 		label: "NAT",
+		priority: 2,
 		value: (item) => (item.nat ? translate("Yes") : translate("No")),
 	},
 	{

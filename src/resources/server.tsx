@@ -94,7 +94,7 @@ export function ServerPage({ tab }: { tab?: ServerTab }) {
 			<PageHeader title={t("Server")}>
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
-			<div className="mx-auto w-full max-w-[72rem] space-y-4">
+			<div data-view="form" className="space-y-4">
 				<nav aria-label={t("Server")} className="tabs">
 					{views.map((view) => (
 						<Link
@@ -114,11 +114,11 @@ export function ServerPage({ tab }: { tab?: ServerTab }) {
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
 				{current === "summary" && (data || loading) && (
-					<dl className="card grid gap-x-6 gap-y-0 px-4 text-sm sm:grid-cols-3 sm:gap-y-5 sm:py-5">
+					<dl className="card grid gap-x-6 gap-y-0 px-4 text-sm lg:grid-cols-3 lg:gap-y-5 lg:py-5">
 						{facts.map(([label, value]) => (
 							<div
 								key={label}
-								className="min-w-0 border-b py-3 last:border-b-0 sm:border-b-0 sm:py-0"
+								className="min-w-0 border-b py-3 last:border-b-0 lg:border-b-0 lg:py-0"
 							>
 								<dt className="text-[13px] text-muted-foreground">
 									{t(label)}

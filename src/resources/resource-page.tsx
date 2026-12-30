@@ -274,7 +274,7 @@ export function ResourcePage<T>({
 				)}
 				{openId === undefined && problems}
 				<div className="flex flex-wrap items-center justify-between gap-3">
-					{chosen.length > 0 ? (
+					{chosen.length > 0 && (
 						<SelectionBar
 							count={chosen.length}
 							onClear={() => setSelected(new Set())}
@@ -296,35 +296,39 @@ export function ResourcePage<T>({
 								/>
 							)}
 						</SelectionBar>
-					) : filters ? (
-						<fieldset className="tabs enter min-w-0">
-							<legend className="sr-only">{t(filters.label)}</legend>
-							{filters.options.map(({ key, label, match }) => {
-								const active = activeFilter?.key === key;
-								return (
-									<button
-										key={key}
-										type="button"
-										aria-pressed={active}
-										onClick={() => {
-											setView(key);
-											setSelected(new Set());
-										}}
-										className={`tab ${active ? "active" : ""}`}
-									>
-										{t(label)}
-										{data && (
-											<span className="ml-1.5 text-muted-foreground tabular-nums">
-												{data.filter(match).length}
-											</span>
-										)}
-									</button>
-								);
-							})}
-						</fieldset>
-					) : (
-						(tabs ?? <span />)
 					)}
+					{/* A phone keeps the filter in place: its bar sits at the bottom. */}
+					<div className={chosen.length > 0 ? "min-w-0 md:hidden" : "contents"}>
+						{filters ? (
+							<fieldset className="tabs enter min-w-0">
+								<legend className="sr-only">{t(filters.label)}</legend>
+								{filters.options.map(({ key, label, match }) => {
+									const active = activeFilter?.key === key;
+									return (
+										<button
+											key={key}
+											type="button"
+											aria-pressed={active}
+											onClick={() => {
+												setView(key);
+												setSelected(new Set());
+											}}
+											className={`tab ${active ? "active" : ""}`}
+										>
+											{t(label)}
+											{data && (
+												<span className="ml-1.5 text-muted-foreground tabular-nums">
+													{data.filter(match).length}
+												</span>
+											)}
+										</button>
+									);
+								})}
+							</fieldset>
+						) : (
+							(tabs ?? <span />)
+						)}
+					</div>
 					<div className="flex w-full items-center gap-2 sm:w-auto">
 						{creates && <CreateLink kind={creates} />}
 						<SearchField

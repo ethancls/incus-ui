@@ -406,11 +406,30 @@
   .incus-project-selector:not([data-open]) :is(input, [data-slot="input-group-addon"]) {
     cursor: pointer;
     }
+  /* The list measures itself, so a sidebar or a drawer counts as much as the screen. */
+  .data-box {
+    @apply relative overflow-x-auto;
+    container: table / inline-size;
+    }
+  @container table (width < 54rem) {
+    .data-table [data-priority="2"] {
+      display: none;
+      }
+    }
+  @container table (width < 75rem) {
+    .data-table [data-priority="3"] {
+      display: none;
+      }
+    }
   .data-table {
     @apply w-full border-separate border-spacing-0 text-sm whitespace-nowrap;
     }
   .data-table :is(th, td) {
-    @apply px-3 text-left font-normal;
+    @apply px-2 text-left font-normal first:pl-3 last:pr-3;
+    }
+  /* The name gives way first: it wraps, the other columns do not. */
+  .data-table [data-lead] {
+    @apply min-w-40 whitespace-normal wrap-anywhere;
     }
   .data-table [data-align="right"] {
     @apply text-right;
@@ -434,6 +453,56 @@
     }
   .data-table tbody tr[data-selected] {
     background-color: color-mix(in srgb, var(--primary) 7%, transparent);
+    }
+  .row-card {
+    @apply flex flex-col rounded-xl border bg-card px-3 py-1 text-sm;
+    background-image: linear-gradient(to right, transparent 35%, color-mix(in srgb, var(--primary) calc(var(--strain, 0) * 38%), transparent));
+    }
+  .row-card[data-selected] {
+    border-color: var(--primary-text);
+    background-color: color-mix(in srgb, var(--primary) 7%, var(--card));
+    }
+  .row-card-title {
+    @apply flex min-h-11 min-w-0 flex-1 items-center font-medium wrap-anywhere;
+    }
+  .row-card-title > * {
+    @apply min-w-0 flex-wrap;
+    }
+  .row-card-title .item-link {
+    @apply flex-nowrap;
+    }
+  .row-card-side {
+    @apply shrink-0 text-[13px] leading-5 text-muted-foreground;
+    }
+  .row-card-line {
+    @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 pb-2 text-[13px] leading-6 text-muted-foreground wrap-anywhere tabular-nums;
+    }
+  .row-card-line:not(:last-child) {
+    @apply pb-0;
+    }
+  /* On the line the target reaches past the text without spreading the lines apart. */
+  .row-card-line .copy {
+    @apply relative min-h-6;
+    }
+  .row-card-line .copy::after {
+    content: "";
+    position: absolute;
+    inset: -0.625rem -0.25rem;
+    }
+  .row-card .checkbox {
+    @apply size-6;
+    }
+  .card-tools {
+    @apply mb-1 flex min-h-11 items-center gap-3 pl-3;
+    }
+  .card-tools .checkbox {
+    @apply size-6;
+    }
+  .card-tool {
+    @apply inline-flex h-9 items-center gap-1.5 rounded-md text-[13px] leading-5 text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
+    }
+  .card-tool.ml-auto {
+    @apply px-3;
     }
   .sort-button {
     @apply -mx-2 inline-flex h-9 items-center gap-1 rounded-md px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
@@ -1074,12 +1143,6 @@
 }
 
 @layer components {
-  .cluster-table .overflow-x-auto {
-    position: relative;
-    }
-}
-
-@layer components {
   .editor {
     @apply block h-full min-h-72 w-full resize-none overflow-auto py-2 font-mono text-[13px] leading-5 whitespace-pre;
     field-sizing: fixed;
@@ -1179,27 +1242,15 @@
     animation-range: calc(100% - 1.5rem) 100%;
     animation-fill-mode: both;
     }
-  /* On narrow screens the name stays while the other columns slide under it. */
-  @media (max-width: 40rem) {
-    :where(.sticky-lead .data-table) tr {
-      background-color: var(--background);
+  /* On a phone the actions on the picked rows stay under the thumb. */
+  @media (max-width: 47.99rem) {
+    .selection-bar {
+      @apply fixed z-30 rounded-xl border bg-popover p-1 shadow-lg;
+      inset-inline: calc(0.5rem + env(safe-area-inset-left, 0px)) calc(0.5rem + env(safe-area-inset-right, 0px));
+      bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
       }
-    .sticky-lead .data-table tbody tr[data-selected] {
-      background-color: color-mix(in srgb, var(--primary) 7%, var(--background));
-      }
-    .sticky-lead .data-table :is(th, td):nth-child(-n + 2) {
-      position: sticky;
-      left: 0;
-      z-index: 1;
-      background-color: inherit;
-      }
-    .sticky-lead .data-table :is(th, td):nth-child(1) {
-      width: 2.5rem;
-      min-width: 2.5rem;
-      }
-    .sticky-lead .data-table :is(th, td):nth-child(2) {
-      left: 2.5rem;
-      box-shadow: 1px 0 0 var(--border);
+    .view-body:has(.selection-bar) {
+      padding-bottom: 8rem;
       }
     }
 }
@@ -1532,6 +1583,9 @@
         }
     .checkbox::after {
         inset: -0.875rem;
+        }
+    :is(.row-card, .card-tools) .checkbox::after {
+        inset: -0.625rem;
         }
     }
 

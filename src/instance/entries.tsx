@@ -258,12 +258,18 @@ export function SnapshotList<T extends SnapshotRow>({
 		{
 			key: "created",
 			label: "Created",
+			card: "line",
 			value: (row) => row.created_at,
 			cell: (row) => formatDate(row.created_at),
 		},
 		{
 			key: "expires",
 			label: "Expires",
+			card: "line",
+			brief: (row) =>
+				row.expires_at > "1971"
+					? t("Expires {expires}", { expires: formatDate(row.expires_at) })
+					: t("Never expires"),
 			value: (row) => row.expires_at,
 			cell: (row) => formatDate(row.expires_at),
 		},
@@ -480,12 +486,18 @@ export function BackupList<T extends BackupRow>({
 		{
 			key: "created",
 			label: "Created",
+			card: "line",
 			value: (row) => row.created_at,
 			cell: (row) => formatDate(row.created_at),
 		},
 		{
 			key: "expires",
 			label: "Expires",
+			card: "line",
+			brief: (row) =>
+				row.expires_at > "1971"
+					? t("Expires {expires}", { expires: formatDate(row.expires_at) })
+					: t("Never expires"),
 			value: (row) => row.expires_at,
 			cell: (row) => formatDate(row.expires_at),
 		},
@@ -494,6 +506,7 @@ export function BackupList<T extends BackupRow>({
 					{
 						key: "content",
 						label: "Content",
+						priority: 2,
 						value: (row: T) =>
 							(row[contentField] as boolean | undefined)
 								? contentField === "instance_only"

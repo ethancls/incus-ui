@@ -23,6 +23,7 @@ const pool: Column<Volume> = {
 	key: "pool",
 	label: "Pool",
 	value: (volume) => volume.pool,
+	card: "line",
 };
 const created = dateColumn<Volume>("Created", (volume) => volume.created_at);
 
@@ -32,8 +33,19 @@ const volumeColumns: Column<Volume>[] = [
 		// Image volumes are named after a full fingerprint.
 		cell: ({ type, name }) => (type === "image" ? name.slice(0, 12) : name),
 	},
-	{ key: "type", label: "Type", value: (volume) => volume.type },
-	{ key: "content", label: "Content", value: (v) => v.content_type },
+	{
+		key: "type",
+		label: "Type",
+		value: (volume) => volume.type,
+		card: "side",
+	},
+	{
+		key: "content",
+		label: "Content",
+		value: (v) => v.content_type,
+		priority: 2,
+		card: "line",
+	},
 	pool,
 	projectColumn(),
 	created,
@@ -51,6 +63,7 @@ const isoColumns: Column<Volume>[] = [
 		value: size,
 		cell: (volume) => formatBytes(size(volume)),
 		align: "right",
+		card: "side",
 	},
 	projectColumn(),
 	created,
@@ -81,7 +94,7 @@ export function VolumesPage() {
 	const columns = useClustered()
 		? [
 				...volumeColumns.slice(0, 4),
-				locationColumn<Volume>(),
+				{ ...locationColumn<Volume>(), card: "line" as const },
 				...volumeColumns.slice(4),
 			]
 		: volumeColumns;

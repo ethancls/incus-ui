@@ -362,7 +362,7 @@ export function Facts({
 }) {
 	const t = useT();
 	return (
-		<dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+		<dl className="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-3">
 			{fields.map(([label, value]) => (
 				<div key={label} className="min-w-0">
 					<dt className="text-[13px] text-muted-foreground">{t(label)}</dt>

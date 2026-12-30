@@ -16,7 +16,12 @@ const share = ({ space }: Pool) =>
 
 const columns: Column<Pool>[] = [
 	nameColumn(),
-	{ key: "driver", label: "Driver", value: (pool) => pool.driver },
+	{
+		key: "driver",
+		label: "Driver",
+		value: (pool) => pool.driver,
+		card: "line",
+	},
 	{
 		key: "usage",
 		label: "Usage",
@@ -32,6 +37,7 @@ const columns: Column<Pool>[] = [
 	{
 		key: "space",
 		label: "Space",
+		card: "line",
 		value: (pool) => pool.space?.used,
 		cell: (pool) =>
 			muted(
@@ -46,12 +52,15 @@ const columns: Column<Pool>[] = [
 	{
 		key: "volumes",
 		label: "Volumes",
+		priority: 2,
 		value: (pool) => pool.volumes,
 		align: "right",
 	},
 	{
 		key: "status",
 		label: "Status",
+		card: "side",
+		brief: (pool) => <Status pill status={pool.status} />,
 		value: (pool) => pool.status || undefined,
 		cell: (pool) =>
 			pool.status ? <Status status={pool.status} /> : translate("None"),

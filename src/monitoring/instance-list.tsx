@@ -292,6 +292,15 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		{
 			key: "state",
 			label: "State",
+			card: "side",
+			brief: (instance) => {
+				const working = pending[instanceKey(instance)];
+				return (
+					<Status pill status={instance.status} busy={!!working}>
+						{working && statusLabel(progress[working])}
+					</Status>
+				);
+			},
 			value: ({ status }) => status,
 			cell: (instance) => {
 				const working = pending[instanceKey(instance)];
@@ -306,6 +315,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		{
 			key: "address",
 			label: "Address",
+			card: "line",
 			value: address,
 			cell: (instance) => {
 				const ip = address(instance);
@@ -315,6 +325,9 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		{
 			key: "image",
 			label: "Image",
+			priority: 2,
+			card: "line",
+			brief: image,
 			value: image,
 			cell: (instance) => {
 				const name = image(instance);
@@ -331,6 +344,9 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		{
 			key: "network",
 			label: "Network",
+			priority: 3,
+			card: "line",
+			brief: (instance) => networks(instance).join(", "),
 			value: (instance) => networks(instance).join(" ") || undefined,
 			cell: (instance) => (
 				<DeviceLinks
@@ -343,6 +359,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		{
 			key: "pool",
 			label: t("Storage pool"),
+			priority: 3,
 			value: (instance) => pools(instance).join(" ") || undefined,
 			cell: (instance) => (
 				<DeviceLinks
@@ -355,6 +372,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		{
 			key: "cpu",
 			label: "Processor",
+			priority: 2,
 			value: (instance) => usageOf(instance)?.cpuLoad,
 			cell: (instance) => (
 				<Ring
@@ -368,6 +386,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		{
 			key: "memory",
 			label: "Memory",
+			priority: 2,
 			value: (instance) => usageOf(instance)?.memoryLoad,
 			cell: (instance) => (
 				<Hint
@@ -403,7 +422,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 					</div>
 				)}
 				<div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
-					{chosen.length ? (
+					{chosen.length > 0 && (
 						<SelectionBar
 							count={chosen.length}
 							onClear={() => setSelected(new Set())}
@@ -417,12 +436,14 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 									onClick={() => void act(eligible(action), action)}
 								/>
 							))}
-							<span className="ml-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+							<span className="ml-1 flex items-center gap-1.5 text-[13px] max-md:hidden text-muted-foreground">
 								<InfoIcon className="size-4 shrink-0" />
 								{t("Delete instances one by one.")}
 							</span>
 						</SelectionBar>
-					) : (
+					)}
+					{/* A phone keeps the filter in place: its bar sits at the bottom. */}
+					<div className={chosen.length > 0 ? "min-w-0 md:hidden" : "contents"}>
 						<fieldset className="tabs enter min-w-0">
 							<legend className="sr-only">{t("Filter by state")}</legend>
 							{filters.map(({ key, label }) => (
@@ -440,7 +461,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 								</button>
 							))}
 						</fieldset>
-					)}
+					</div>
 					<div className="flex w-full items-center gap-2 sm:w-auto">
 						{!type && !scope.allProjects && scope.project && (
 							<ProjectActions project={scope.project} onDone={refresh} />
@@ -454,53 +475,48 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 					</div>
 				</div>
 				{(instances || !error) && (
-					<div className="sticky-lead">
-						<DataTable
-							reveal
-							label={titles[type ?? "all"]}
-							loading={!instances}
-							empty={
-								<Empty
-									icon={instances?.length ? SearchIcon : InstancesIcon}
-									action={
-										!instances?.length && (
-											<Link
-												to="/new/$kind"
-												params={{ kind: "instance" }}
-												className="control"
-											>
-												{t("New instance")}
-											</Link>
-										)
-									}
-								>
-									{instances?.length
-										? t("Nothing matches")
-										: t("No instances yet")}
-								</Empty>
-							}
-							rows={rows}
-							columns={columns}
-							rowKey={(instance) => instanceKey(instance)}
-							rowLabel={({ name }) => name}
-							selected={selected}
-							onSelect={setSelected}
-							load={(instance) => {
-								const current = usageOf(instance);
-								return Math.max(
-									current?.cpuLoad ?? 0,
-									current?.memoryLoad ?? 0,
-								);
-							}}
-							actions={(instance) => (
-								<Actions
-									instance={instance}
-									pending={pending[instanceKey(instance)]}
-									onAction={(action) => void act([instance], action)}
-								/>
-							)}
-						/>
-					</div>
+					<DataTable
+						reveal
+						label={titles[type ?? "all"]}
+						loading={!instances}
+						empty={
+							<Empty
+								icon={instances?.length ? SearchIcon : InstancesIcon}
+								action={
+									!instances?.length && (
+										<Link
+											to="/new/$kind"
+											params={{ kind: "instance" }}
+											className="control"
+										>
+											{t("New instance")}
+										</Link>
+									)
+								}
+							>
+								{instances?.length
+									? t("Nothing matches")
+									: t("No instances yet")}
+							</Empty>
+						}
+						rows={rows}
+						columns={columns}
+						rowKey={(instance) => instanceKey(instance)}
+						rowLabel={({ name }) => name}
+						selected={selected}
+						onSelect={setSelected}
+						load={(instance) => {
+							const current = usageOf(instance);
+							return Math.max(current?.cpuLoad ?? 0, current?.memoryLoad ?? 0);
+						}}
+						actions={(instance) => (
+							<Actions
+								instance={instance}
+								pending={pending[instanceKey(instance)]}
+								onAction={(action) => void act([instance], action)}
+							/>
+						)}
+					/>
 				)}
 			</div>
 		</>

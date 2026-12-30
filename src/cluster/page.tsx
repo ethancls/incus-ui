@@ -142,6 +142,8 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 		{
 			key: "state",
 			label: "State",
+			card: "side",
+			brief: (member) => <Status pill status={member.status} />,
 			value: (member) => member.status,
 			cell: (member) => (
 				<Hint text={member.message}>
@@ -154,21 +156,26 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 		{
 			key: "roles",
 			label: "Roles",
+			priority: 2,
+			card: "line",
 			value: (member) => member.roles?.join(", ") || undefined,
 		},
 		{
 			key: "groups",
 			label: "Groups",
+			priority: 2,
 			value: (member) => member.groups?.join(", ") || undefined,
 		},
 		{
 			key: "architecture",
 			label: "Architecture",
+			priority: 2,
 			value: (member) => member.architecture,
 		},
 		{
 			key: "instances",
 			label: "Instances",
+			priority: 2,
 			value: (member) => member.instances,
 			align: "right",
 		},
@@ -221,7 +228,7 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 				/>
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
-			<div className="cluster-table space-y-4">
+			<div className="space-y-4">
 				{error && (
 					<LoadError message={error} stale={!!members.data} onRetry={refresh} />
 				)}

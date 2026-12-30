@@ -47,6 +47,8 @@ const columns: Column<Project>[] = [
 	{
 		key: "description",
 		label: "Description",
+		clip: true,
+		card: "line",
 		value: (project) => project.description || undefined,
 		cell: (project) => (
 			<span className="text-muted-foreground">
@@ -162,8 +164,18 @@ const accessColumns: Column<AccessEntry>[] = [
 		value: (entry) => entry.identifier,
 		cell: (entry) => <Copy mono value={entry.identifier} />,
 	},
-	{ key: "provider", label: "Provider", value: (entry) => entry.provider },
-	{ key: "role", label: "Role", value: (entry) => entry.role },
+	{
+		key: "provider",
+		label: "Provider",
+		value: (entry) => entry.provider,
+		card: "line",
+	},
+	{
+		key: "role",
+		label: "Role",
+		value: (entry) => entry.role,
+		card: "side",
+	},
 ];
 
 function Access({ url }: { url: string }) {

@@ -11,6 +11,7 @@ import { Labelled } from "./form.tsx";
 export const locationColumn = <T,>(): Column<T> => ({
 	key: "location",
 	label: "Location",
+	priority: 2,
 	value: (row) => (row as { location?: string }).location,
 });
 

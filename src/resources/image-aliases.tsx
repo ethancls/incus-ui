@@ -64,11 +64,14 @@ const columns: Column<ImageAlias>[] = [
 	{
 		key: "description",
 		label: "Description",
+		priority: 2,
+		clip: true,
 		value: (alias) => alias.description || undefined,
 	},
 	{
 		key: "target",
 		label: "Target",
+		card: "line",
 		value: (alias) => alias.target,
 		cell: (alias) => (
 			<Copy mono value={alias.target}>
@@ -79,6 +82,7 @@ const columns: Column<ImageAlias>[] = [
 	{
 		key: "type",
 		label: "Type",
+		card: "side",
 		value: (alias) =>
 			alias.type === "container"
 				? translate("Container")

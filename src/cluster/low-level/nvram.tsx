@@ -417,6 +417,7 @@ export function Nvram({ instance }: { instance: InstanceDetail }) {
 		{
 			key: "variables",
 			label: "Variables",
+			card: "side",
 			align: "right",
 			value: ({ count }) => count,
 			cell: ({ count }) => <span className="tabular-nums">{count}</span>,

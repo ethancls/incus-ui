@@ -2,9 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Skeleton } from "@hyecompany/vem-ui";
-import { type ReactNode, useState } from "react";
+import {
+	Fragment,
+	type ReactNode,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { formatNumber, useT } from "@/i18n";
-import { Checkbox, Glyph } from "./controls";
+import { ActionMenu, Checkbox, Glyph } from "./controls";
 import { SearchIcon } from "./icons";
 
 export interface Column<T> {
@@ -15,6 +21,40 @@ export interface Column<T> {
 	/** Defaults to the value. */
 	cell?(row: T): ReactNode;
 	align?: "right";
+	/** What leaves first when the table runs out of width: 3, then 2. Others stay. */
+	priority?: 2 | 3;
+	/** Cuts free text, such as a description, instead of widening the table. */
+	clip?: boolean;
+	/** Where the value goes on a card: beside the title or on the line under it. */
+	card?: "side" | "line";
+	/** What a card shows, when the cell is too rich for it. */
+	brief?(row: T): ReactNode;
+}
+
+/** Under this width in pixels, rows become cards. */
+const CARDS_UNDER = 640;
+
+/** Follows the width of the list itself, which a sidebar or a drawer changes too. */
+function useCards() {
+	const box = useRef<HTMLDivElement>(null);
+	const [cards, setCards] = useState(false);
+	useLayoutEffect(() => {
+		const element = box.current;
+		if (!element) return;
+		// The margin keeps a scrollbar that comes and goes from flipping the layout.
+		const measure = () => {
+			const width = element.clientWidth;
+			setCards(
+				(current) => width > 0 && width < CARDS_UNDER + (current ? 24 : 0),
+			);
+		};
+		measure();
+		if (typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, []);
+	return { box, cards };
 }
 
 type Sort = { key: string; descending: boolean };
@@ -70,6 +110,8 @@ export function DataTable<T>({
 	reveal?: boolean;
 }) {
 	const t = useT();
+	const { box, cards } = useCards();
+	const [picking, setPicking] = useState(false);
 	const [sort, setSort] = useState<Sort>();
 	const sorted = columns.find(({ key }) => key === sort?.key)?.value;
 	const ordered =
@@ -88,8 +130,166 @@ export function DataTable<T>({
 					: { key, descending: true },
 		);
 	const isEmpty = !loading && !rows.length && !!empty;
+	const toggleAll =
+		selected && onSelect
+			? () => {
+					const next = new Set(selected);
+					for (const key of keys)
+						if (all) next.delete(key);
+						else next.add(key);
+					onSelect(next);
+				}
+			: undefined;
+	const toggle = (key: string) => {
+		const next = new Set(selected);
+		if (!next.delete(key)) next.add(key);
+		onSelect?.(next);
+	};
+	const render = (column: Column<T>, row: T) =>
+		column.cell ? column.cell(row) : (column.value?.(row) ?? t("None"));
+
+	if (cards) {
+		const [title, ...others] = columns;
+		const sides = others.filter(({ card }) => card === "side");
+		const lines = others.filter(({ card }) => card === "line");
+		const sortable = columns.filter(({ value }) => value);
+		const choosing = !!toggleAll && (picking || count > 0);
+		const sorting = columns.find(({ key }) => key === sort?.key);
+		// A card has no column names, so a missing value is left out.
+		const known = (column: Column<T>, row: T) =>
+			!column.value || ![undefined, ""].includes(column.value(row) as string);
+		const brief = (column: Column<T>, row: T) =>
+			column.brief ? column.brief(row) : render(column, row);
+		return (
+			<div ref={box} className="data-box">
+				{(rows.length > 1 || (toggleAll && rows.length > 0)) && (
+					<div className="card-tools">
+						{choosing ? (
+							<Checkbox
+								label="Select all"
+								checked={all}
+								mixed={count > 0 && !all}
+								onChange={toggleAll}
+							/>
+						) : (
+							rows.length > 1 && (
+								<ActionMenu
+									label={
+										sorting ? `${t("Sort")}: ${t(sorting.label)}` : t("Sort")
+									}
+									align="start"
+									entries={sortable.map(({ key, label: name }) => ({
+										label: name,
+										onSelect: () => press(key),
+									}))}
+									trigger={
+										<button type="button" className="card-tool">
+											{sorting ? t(sorting.label) : t("Sort")}
+											<Glyph
+												name={
+													!sorting
+														? "down"
+														: sort?.descending
+															? "falling"
+															: "up"
+												}
+											/>
+										</button>
+									}
+								/>
+							)
+						)}
+						{toggleAll && (
+							<button
+								type="button"
+								className="card-tool ml-auto"
+								onClick={() => {
+									setPicking(!choosing);
+									if (choosing) onSelect?.(new Set());
+								}}
+							>
+								{choosing ? t("Done") : t("Select")}
+							</button>
+						)}
+					</div>
+				)}
+				{loading && (
+					<div aria-busy="true" className="space-y-2">
+						{["w-28", "w-36", "w-24", "w-32"].map((width) => (
+							<div key={width} className="row-card h-20 justify-center">
+								<Skeleton className={`h-3.5 ${width}`} />
+								<Skeleton className="mt-3 h-3 w-44" />
+							</div>
+						))}
+					</div>
+				)}
+				{rows.length > 0 && (
+					<ul aria-label={t(label)} className="space-y-2">
+						{ordered.map((row) => {
+							const key = rowKey(row);
+							const checked = !!selected?.has(key);
+							const facts = lines.filter((column) => known(column, row));
+							return (
+								<li
+									key={key}
+									data-selected={checked ? "" : undefined}
+									style={
+										{ "--strain": strain(load?.(row)) } as React.CSSProperties
+									}
+									className="row-card"
+								>
+									<div className="flex items-center gap-3">
+										{choosing && (
+											<Checkbox
+												hideLabel
+												label={t("Select {name}", { name: rowLabel(row) })}
+												checked={checked}
+												onChange={() => toggle(key)}
+											/>
+										)}
+										<div className="row-card-title">{render(title, row)}</div>
+										{sides
+											.filter((column) => known(column, row))
+											.map((column) => (
+												<div key={column.key} className="row-card-side">
+													{brief(column, row)}
+												</div>
+											))}
+									</div>
+									{(facts.length > 0 || actions) && (
+										<div className="flex items-center gap-3">
+											<div className="row-card-line">
+												{facts.map((column, index) => (
+													<Fragment key={column.key}>
+														{index > 0 && <span aria-hidden="true">·</span>}
+														<span className="min-w-0">
+															<span className="sr-only">
+																{t(column.label)}{" "}
+															</span>
+															{brief(column, row)}
+														</span>
+													</Fragment>
+												))}
+											</div>
+											{actions && (
+												<div className="-mr-2 flex shrink-0 justify-end">
+													{actions(row)}
+												</div>
+											)}
+										</div>
+									)}
+								</li>
+							);
+						})}
+					</ul>
+				)}
+				{isEmpty && empty}
+			</div>
+		);
+	}
+
 	return (
-		<div className="relative overflow-x-auto">
+		<div ref={box} className="data-box">
 			<table
 				aria-label={t(label)}
 				aria-busy={loading}
@@ -106,47 +306,45 @@ export function DataTable<T>({
 										label={t("Select all")}
 										checked={all}
 										mixed={count > 0 && !all}
-										onChange={() => {
-											const next = new Set(selected);
-											for (const key of keys)
-												if (all) next.delete(key);
-												else next.add(key);
-											onSelect(next);
-										}}
+										onChange={toggleAll}
 									/>
 								</th>
 							)}
-							{columns.map(({ key, label: name, value, align }) => {
-								const active = sort?.key === key ? sort : undefined;
-								return (
-									<th
-										key={key}
-										scope="col"
-										data-align={align}
-										aria-sort={
-											active
-												? active.descending
-													? "descending"
-													: "ascending"
-												: undefined
-										}
-									>
-										{value ? (
-											<button
-												type="button"
-												onClick={() => press(key)}
-												data-active={active ? "" : undefined}
-												className="sort-button"
-											>
-												{t(name)}
-												<Glyph name={active?.descending ? "falling" : "up"} />
-											</button>
-										) : (
-											t(name)
-										)}
-									</th>
-								);
-							})}
+							{columns.map(
+								({ key, label: name, value, align, priority }, index) => {
+									const active = sort?.key === key ? sort : undefined;
+									return (
+										<th
+											key={key}
+											scope="col"
+											data-align={align}
+											data-priority={priority}
+											data-lead={index ? undefined : ""}
+											aria-sort={
+												active
+													? active.descending
+														? "descending"
+														: "ascending"
+													: undefined
+											}
+										>
+											{value ? (
+												<button
+													type="button"
+													onClick={() => press(key)}
+													data-active={active ? "" : undefined}
+													className="sort-button"
+												>
+													{t(name)}
+													<Glyph name={active?.descending ? "falling" : "up"} />
+												</button>
+											) : (
+												t(name)
+											)}
+										</th>
+									);
+								},
+							)}
 							{actions && (
 								<th scope="col">
 									<span className="sr-only">{t("Actions")}</span>
@@ -164,8 +362,8 @@ export function DataTable<T>({
 										<Skeleton className="size-4 rounded" />
 									</td>
 								)}
-								{columns.map(({ key, align }, index) => (
-									<td key={key} data-align={align}>
+								{columns.map(({ key, align, priority }, index) => (
+									<td key={key} data-align={align} data-priority={priority}>
 										<Skeleton
 											className={`inline-block h-3.5 align-middle ${index ? "w-16" : width}`}
 										/>
@@ -191,17 +389,27 @@ export function DataTable<T>({
 											hideLabel
 											label={t("Select {name}", { name: rowLabel(row) })}
 											checked={checked}
-											onChange={() => {
-												const next = new Set(selected);
-												if (!next.delete(key)) next.add(key);
-												onSelect(next);
-											}}
+											onChange={() => toggle(key)}
 										/>
 									</td>
 								)}
-								{columns.map(({ key: column, value, cell, align }) => (
-									<td key={column} data-align={align}>
-										{cell ? cell(row) : (value?.(row) ?? t("None"))}
+								{columns.map((column, index) => (
+									<td
+										key={column.key}
+										data-align={column.align}
+										data-priority={column.priority}
+										data-lead={index ? undefined : ""}
+									>
+										{column.clip ? (
+											<span
+												className="block max-w-64 truncate"
+												title={String(column.value?.(row) ?? "")}
+											>
+												{render(column, row)}
+											</span>
+										) : (
+											render(column, row)
+										)}
 									</td>
 								))}
 								{actions && (

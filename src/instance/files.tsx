@@ -603,6 +603,7 @@ export function InstanceFiles() {
 		{
 			key: "size",
 			label: "Size",
+			card: "line",
 			value: ({ size }) => size,
 			cell: ({ size, type }) =>
 				size === undefined || type === "directory" ? null : formatBytes(size),
@@ -610,6 +611,8 @@ export function InstanceFiles() {
 		{
 			key: "mode",
 			label: "Mode",
+			priority: 2,
+			card: "line",
 			value: ({ mode }) => mode,
 			cell: ({ mode }) => {
 				const bits = permissionBits(mode);
@@ -626,6 +629,7 @@ export function InstanceFiles() {
 		{
 			key: "owner",
 			label: "Owner",
+			priority: 2,
 			value: ({ owner }) => owner,
 			cell: ({ owner }) => owner ?? null,
 		},

@@ -939,6 +939,7 @@ export const fr: Record<MessageKey, string> = {
 	"Secure boot": "Démarrage sécurisé",
 	Select: "Sélectionner",
 	"Select {name}": "Sélectionner {name}",
+	Sort: "Trier",
 	"Select all": "Tout sélectionner",
 	selected: "sélectionné(s)",
 	Sending: "Envoi",

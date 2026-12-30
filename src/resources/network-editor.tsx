@@ -29,17 +29,19 @@ const leaseColumns: Column<Lease>[] = [
 	{
 		key: "address",
 		label: "Address",
+		card: "line",
 		value: (l) => l.address,
 		cell: (l) => <Copy mono value={l.address} />,
 	},
 	{
 		key: "mac",
 		label: "MAC",
+		priority: 2,
 		value: (l) => l.hwaddr || undefined,
 		cell: (l) =>
 			l.hwaddr ? <Copy mono value={l.hwaddr} /> : translate("None"),
 	},
-	{ key: "type", label: "Type", value: (l) => l.type },
+	{ key: "type", label: "Type", value: (l) => l.type, card: "side" },
 ];
 
 function Leases({ url }: { url: string }) {

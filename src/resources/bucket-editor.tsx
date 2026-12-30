@@ -30,10 +30,12 @@ const roles = ["admin", "read-only"];
 
 const keyColumns: Column<Key>[] = [
 	{ key: "name", label: "Name", value: (k) => k.name },
-	{ key: "role", label: "Role", value: (k) => k.role },
+	{ key: "role", label: "Role", value: (k) => k.role, card: "side" },
 	{
 		key: "description",
 		label: "Description",
+		clip: true,
+		card: "line",
 		value: (k) => k.description || undefined,
 	},
 ];

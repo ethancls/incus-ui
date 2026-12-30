@@ -400,6 +400,7 @@ export function ListTab<T>({
 	rowKey,
 	actions,
 	create,
+	form,
 }: {
 	label: string;
 	rows: T[] | undefined;
@@ -409,15 +410,18 @@ export function ListTab<T>({
 	actions?(row: T): ReactNode;
 	/** The button that adds an item, above the list or inside it while empty. */
 	create?: ReactNode;
+	/** An open form, which takes the place of the button or of the empty list. */
+	form?: ReactNode;
 }) {
 	const t = useT();
 	return (
 		<div className="space-y-4">
-			{create && !!rows?.length && (
-				<div className="flex justify-end">{create}</div>
-			)}
+			{form ||
+				(create && !!rows?.length && (
+					<div className="flex justify-end">{create}</div>
+				))}
 			{error && <Failure>{error}</Failure>}
-			{(rows || !error) && (
+			{(rows || !error) && !(form && rows?.length === 0) && (
 				<DataTable
 					label={label}
 					loading={!rows}

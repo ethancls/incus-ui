@@ -97,107 +97,120 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 	const one = (snapshot: Snapshot, sub = "") =>
 		`${base}/snapshots/${encodeURIComponent(short(snapshot))}${sub}?${query}`;
 	return (
-		<>
-			<Collection<Snapshot>
-				label={t("Snapshots")}
-				noun="Snapshot"
-				url={`${base}/snapshots?${query}`}
-				columns={snapshotColumns}
-				id={short}
-				create={{
-					fields: (
-						<>
-							<Field label={t("Name")}>
-								<NameInput
-									name="name"
-									required={false}
-									placeholder={t("Automatic")}
-									make={nameAfter(volume)}
-								/>
-							</Field>
-							<Expiry />
-						</>
-					),
-					body: (form) => ({
-						name: String(form.get("name")),
-						expires_at: expiresAt(form),
-					}),
-				}}
-				actions={(snapshot, refresh) =>
-					(
-						[
-							["restore", "Restore", RestoreIcon],
-							["rename", "Rename", RenameIcon],
-						] as const
-					).map(([kind, label, icon]) => (
-						<IconAction
-							key={kind}
-							label={t("{label} {snapshot}", {
-								label: label,
-								snapshot: short(snapshot),
-							})}
-							icon={icon}
-							onClick={() => setOpen({ kind, snapshot, refresh })}
-						/>
-					))
-				}
-				editor={(snapshot, refresh) => (
-					<Definition<Snapshot>
-						url={one(snapshot)}
-						partial
-						writable={["description", "expires_at"]}
-						config={false}
-						onSaved={refresh}
-					>
-						{(draft, change) => (
-							<>
-								<Expiry
-									value={draft.expires_at}
-									onChange={(expires_at) => change({ expires_at })}
-								/>
-								<SnapshotSize url={one(snapshot, "/state")} />
-							</>
+		<Collection<Snapshot>
+			form={
+				open && (
+					<>
+						{" "}
+						{open?.kind === "restore" && (
+							<InlineForm
+								title={t("Restore {snapshot}?", {
+									snapshot: short(open.snapshot),
+								})}
+								submit={t("Restore")}
+								danger
+								onClose={() => setOpen(undefined)}
+								onSubmit={async () => {
+									const { etag } = await readTagged(url);
+									await put(url, { restore: short(open.snapshot) }, etag);
+								}}
+							>
+								<p className="text-muted-foreground">
+									{t("Changes made to")} {volume}{" "}
+									{t("since this snapshot are lost.")}
+								</p>
+							</InlineForm>
 						)}
-					</Definition>
-				)}
-			/>
-			{open?.kind === "restore" && (
-				<InlineForm
-					title={t("Restore {snapshot}?", { snapshot: short(open.snapshot) })}
-					submit={t("Restore")}
-					danger
-					onClose={() => setOpen(undefined)}
-					onSubmit={async () => {
-						const { etag } = await readTagged(url);
-						await put(url, { restore: short(open.snapshot) }, etag);
-					}}
+						{open?.kind === "rename" && (
+							<InlineForm
+								key={short(open.snapshot)}
+								title={t("Rename {snapshot}", {
+									snapshot: short(open.snapshot),
+								})}
+								submit={t("Rename")}
+								onClose={() => setOpen(undefined)}
+								onSubmit={async (form) => {
+									await post(one(open.snapshot), {
+										name: String(form.get("name")),
+									});
+									open.refresh();
+								}}
+							>
+								<Field label={t("Name")}>
+									<input
+										name="name"
+										required
+										defaultValue={short(open.snapshot)}
+										className="input"
+									/>
+								</Field>
+							</InlineForm>
+						)}
+					</>
+				)
+			}
+			label={t("Snapshots")}
+			noun="Snapshot"
+			url={`${base}/snapshots?${query}`}
+			columns={snapshotColumns}
+			id={short}
+			create={{
+				fields: (
+					<>
+						<Field label={t("Name")}>
+							<NameInput
+								name="name"
+								required={false}
+								placeholder={t("Automatic")}
+								make={nameAfter(volume)}
+							/>
+						</Field>
+						<Expiry />
+					</>
+				),
+				body: (form) => ({
+					name: String(form.get("name")),
+					expires_at: expiresAt(form),
+				}),
+			}}
+			actions={(snapshot, refresh) =>
+				(
+					[
+						["restore", "Restore", RestoreIcon],
+						["rename", "Rename", RenameIcon],
+					] as const
+				).map(([kind, label, icon]) => (
+					<IconAction
+						key={kind}
+						label={t("{label} {snapshot}", {
+							label: label,
+							snapshot: short(snapshot),
+						})}
+						icon={icon}
+						onClick={() => setOpen({ kind, snapshot, refresh })}
+					/>
+				))
+			}
+			editor={(snapshot, refresh) => (
+				<Definition<Snapshot>
+					url={one(snapshot)}
+					partial
+					writable={["description", "expires_at"]}
+					config={false}
+					onSaved={refresh}
 				>
-					<p className="text-muted-foreground">
-						{t("Changes made to")} {volume} {t("since this snapshot are lost.")}
-					</p>
-				</InlineForm>
+					{(draft, change) => (
+						<>
+							<Expiry
+								value={draft.expires_at}
+								onChange={(expires_at) => change({ expires_at })}
+							/>
+							<SnapshotSize url={one(snapshot, "/state")} />
+						</>
+					)}
+				</Definition>
 			)}
-			{open?.kind === "rename" && (
-				<InlineForm
-					title={t("Rename {snapshot}", { snapshot: short(open.snapshot) })}
-					submit={t("Rename")}
-					onClose={() => setOpen(undefined)}
-					onSubmit={async (form) => {
-						await post(one(open.snapshot), { name: String(form.get("name")) });
-						open.refresh();
-					}}
-				>
-					<Field label={t("Name")}>
-						<input
-							name="name"
-							required
-							defaultValue={short(open.snapshot)}
-							className="input"
-						/>
-					</Field>
-				</InlineForm>
-			)}
-		</>
+		/>
 	);
 }
 
@@ -226,11 +239,7 @@ function Transfer({
 	const Icon = copy ? CopyIcon : MoveIcon;
 	return (
 		<>
-			<button type="button" className="control" onClick={() => setOpen(true)}>
-				<Icon className="size-4 text-muted-foreground" />
-				{label}
-			</button>
-			{open && pools && projects && (
+			{open && pools && projects ? (
 				<InlineForm
 					title={t("{label} {name}", { label: label, name: volume.name })}
 					submit={label}
@@ -317,6 +326,11 @@ function Transfer({
 						/>
 					)}
 				</InlineForm>
+			) : (
+				<button type="button" className="control" onClick={() => setOpen(true)}>
+					<Icon className="size-4 text-muted-foreground" />
+					{label}
+				</button>
 			)}
 		</>
 	);

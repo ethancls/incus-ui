@@ -120,7 +120,7 @@ export function VolumeFiles({ base }: { base: string }) {
 						</button>
 					))}
 				</nav>
-				<div className="flex items-center gap-2">
+				{!creating && (
 					<button
 						type="button"
 						className="control"
@@ -129,8 +129,26 @@ export function VolumeFiles({ base }: { base: string }) {
 						<NewFolderIcon className="size-4 text-muted-foreground" />
 						{t("Folder")}
 					</button>
-				</div>
+				)}
 			</div>
+			{creating && (
+				<InlineForm
+					title={t("New folder")}
+					submit={t("Create")}
+					onClose={() => setCreating(false)}
+					onSubmit={async (form) => {
+						await send(url(join(path, String(form.get("name")))), {
+							method: "POST",
+							headers: { "X-Incus-type": "directory" },
+						});
+						refresh();
+					}}
+				>
+					<Field label={t("Name")}>
+						<input name="name" required pattern="[^\/]+" className="input" />
+					</Field>
+				</InlineForm>
+			)}
 			<label
 				className="drop-area"
 				onDragOver={(event) => event.preventDefault()}
@@ -160,7 +178,9 @@ export function VolumeFiles({ base }: { base: string }) {
 			</label>
 			{(failure || error) && <Failure>{failure || error}</Failure>}
 			{!data && !error && <Lines />}
-			{data?.length === 0 && <Empty>{t("This folder is empty")}</Empty>}
+			{data?.length === 0 && !creating && (
+				<Empty>{t("This folder is empty")}</Empty>
+			)}
 			{!!data?.length && (
 				<ul className="striped">
 					{data.map((entry) => {
@@ -171,6 +191,32 @@ export function VolumeFiles({ base }: { base: string }) {
 								className={`size-4 shrink-0 ${entry.directory ? "text-foreground" : "text-muted-foreground"}`}
 							/>
 						);
+						if (removing?.name === entry.name)
+							return (
+								<li key={entry.name}>
+									<InlineForm
+										title={t("Delete {name}?", { name: removing.name })}
+										submit={t("Delete")}
+										danger
+										onClose={() => setRemoving(undefined)}
+										onSubmit={async () => {
+											await send(url(join(path, removing.name)), {
+												method: "DELETE",
+												headers: removing.directory
+													? { "X-Incus-force": "true" }
+													: {},
+											});
+											refresh();
+										}}
+									>
+										{removing.directory && (
+											<p className="text-muted-foreground">
+												{t("Everything inside is deleted too.")}
+											</p>
+										)}
+									</InlineForm>
+								</li>
+							);
 						return (
 							<li
 								key={entry.name}
@@ -208,45 +254,6 @@ export function VolumeFiles({ base }: { base: string }) {
 						);
 					})}
 				</ul>
-			)}
-			{creating && (
-				<InlineForm
-					title={t("New folder")}
-					submit={t("Create")}
-					onClose={() => setCreating(false)}
-					onSubmit={async (form) => {
-						await send(url(join(path, String(form.get("name")))), {
-							method: "POST",
-							headers: { "X-Incus-type": "directory" },
-						});
-						refresh();
-					}}
-				>
-					<Field label={t("Name")}>
-						<input name="name" required pattern="[^\/]+" className="input" />
-					</Field>
-				</InlineForm>
-			)}
-			{removing && (
-				<InlineForm
-					title={t("Delete {name}?", { name: removing.name })}
-					submit={t("Delete")}
-					danger
-					onClose={() => setRemoving(undefined)}
-					onSubmit={async () => {
-						await send(url(join(path, removing.name)), {
-							method: "DELETE",
-							headers: removing.directory ? { "X-Incus-force": "true" } : {},
-						});
-						refresh();
-					}}
-				>
-					{removing.directory && (
-						<p className="text-muted-foreground">
-							{t("Everything inside is deleted too.")}
-						</p>
-					)}
-				</InlineForm>
 			)}
 		</div>
 	);

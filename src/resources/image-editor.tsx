@@ -66,9 +66,72 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 	};
 	if (error) return <Failure>{error}</Failure>;
 	if (!data) return <Lines />;
+	// Opened in the place of what was pressed: a line, the button or the empty list.
+	const form =
+		open &&
+		(open.remove ? (
+			<InlineForm
+				title={t("Delete {name}?", { name: open.alias?.name ?? "" })}
+				submit={t("Delete")}
+				danger
+				onClose={() => setOpen(undefined)}
+				onSubmit={async () => {
+					await destroy(one(open.alias?.name ?? ""));
+					changed();
+				}}
+			/>
+		) : (
+			<InlineForm
+				title={
+					open.alias ? t("Edit {name}", { name: open.alias.name }) : "New alias"
+				}
+				submit={open.alias ? "Save" : "Create"}
+				onClose={() => setOpen(undefined)}
+				onSubmit={async (form) => {
+					const name = String(form.get("name")).trim();
+					const description = String(form.get("description"));
+					const target = image.fingerprint;
+					if (!open.alias)
+						await post(
+							path(["images", "aliases"], { project: image.project }),
+							{
+								name,
+								description,
+								target,
+							},
+						);
+					else {
+						if (description !== open.alias.description) {
+							const { etag } = await readTagged<Alias>(one(open.alias.name));
+							await put(one(open.alias.name), { description, target }, etag);
+						}
+						if (name !== open.alias.name)
+							await post(one(open.alias.name), { name });
+					}
+					changed();
+				}}
+			>
+				<Field label={t("Name")}>
+					<input
+						name="name"
+						required
+						defaultValue={open.alias?.name}
+						className="input"
+					/>
+				</Field>
+				<Field label={t("Description")}>
+					<input
+						name="description"
+						defaultValue={open.alias?.description}
+						className="input"
+					/>
+				</Field>
+			</InlineForm>
+		));
+	const adding = !!open && !open.alias;
 	return (
 		<div className="space-y-3">
-			{!data.length && (
+			{!data.length && !adding && (
 				<Empty
 					action={
 						<AddButton onClick={() => setOpen({})}>{t("Alias")}</AddButton>
@@ -78,98 +141,42 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 				</Empty>
 			)}
 			<ul className="striped">
-				{data.map((alias) => (
-					<li
-						key={alias.name}
-						className="flex items-center gap-2 rounded-lg px-3 py-1.5"
-					>
-						<span className="min-w-0 flex-1 break-all">
-							{alias.name}
-							{alias.description && (
-								<span className="ml-3 text-muted-foreground">
-									{alias.description}
-								</span>
-							)}
-						</span>
-						<IconAction
-							label={t("Edit {name}", { name: alias.name })}
-							icon={RenameIcon}
-							onClick={() => setOpen({ alias })}
-						/>
-						<IconAction
-							label={t("Delete {name}", { name: alias.name })}
-							icon={DeleteIcon}
-							danger
-							onClick={() => setOpen({ alias, remove: true })}
-						/>
-					</li>
-				))}
+				{data.map((alias) =>
+					open?.alias?.name === alias.name ? (
+						<li key={alias.name}>{form}</li>
+					) : (
+						<li
+							key={alias.name}
+							className="flex items-center gap-2 rounded-lg px-3 py-1.5"
+						>
+							<span className="min-w-0 flex-1 break-all">
+								{alias.name}
+								{alias.description && (
+									<span className="ml-3 text-muted-foreground">
+										{alias.description}
+									</span>
+								)}
+							</span>
+							<IconAction
+								label={t("Edit {name}", { name: alias.name })}
+								icon={RenameIcon}
+								onClick={() => setOpen({ alias })}
+							/>
+							<IconAction
+								label={t("Delete {name}", { name: alias.name })}
+								icon={DeleteIcon}
+								danger
+								onClick={() => setOpen({ alias, remove: true })}
+							/>
+						</li>
+					),
+				)}
 			</ul>
-			{!!data.length && (
-				<AddButton onClick={() => setOpen({})}>{t("Alias")}</AddButton>
-			)}
-			{open?.remove && open.alias && (
-				<InlineForm
-					title={t("Delete {name}?", { name: open.alias.name })}
-					submit={t("Delete")}
-					danger
-					onClose={() => setOpen(undefined)}
-					onSubmit={async () => {
-						await destroy(one(open.alias?.name ?? ""));
-						changed();
-					}}
-				/>
-			)}
-			{open && !open.remove && (
-				<InlineForm
-					title={
-						open.alias
-							? t("Edit {name}", { name: open.alias.name })
-							: "New alias"
-					}
-					submit={open.alias ? "Save" : "Create"}
-					onClose={() => setOpen(undefined)}
-					onSubmit={async (form) => {
-						const name = String(form.get("name")).trim();
-						const description = String(form.get("description"));
-						const target = image.fingerprint;
-						if (!open.alias)
-							await post(
-								path(["images", "aliases"], { project: image.project }),
-								{
-									name,
-									description,
-									target,
-								},
-							);
-						else {
-							if (description !== open.alias.description) {
-								const { etag } = await readTagged<Alias>(one(open.alias.name));
-								await put(one(open.alias.name), { description, target }, etag);
-							}
-							if (name !== open.alias.name)
-								await post(one(open.alias.name), { name });
-						}
-						changed();
-					}}
-				>
-					<Field label={t("Name")}>
-						<input
-							name="name"
-							required
-							defaultValue={open.alias?.name}
-							className="input"
-						/>
-					</Field>
-					<Field label={t("Description")}>
-						<input
-							name="description"
-							defaultValue={open.alias?.description}
-							className="input"
-						/>
-					</Field>
-				</InlineForm>
-			)}
+			{adding
+				? form
+				: !!data.length && (
+						<AddButton onClick={() => setOpen({})}>{t("Alias")}</AddButton>
+					)}
 		</div>
 	);
 }

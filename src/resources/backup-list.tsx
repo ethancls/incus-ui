@@ -99,6 +99,31 @@ export function Backups({
 	return (
 		<>
 			<Collection<Backup>
+				form={
+					renaming && (
+						<InlineForm
+							key={short(renaming.backup)}
+							title={t("Rename {backup}", { backup: short(renaming.backup) })}
+							submit={t("Rename")}
+							onClose={() => setRenaming(undefined)}
+							onSubmit={async (form) => {
+								await post(one(renaming.backup), {
+									name: String(form.get("name")),
+								});
+								renaming.refresh();
+							}}
+						>
+							<Field label={t("Name")}>
+								<input
+									name="name"
+									required
+									defaultValue={short(renaming.backup)}
+									className="input"
+								/>
+							</Field>
+						</InlineForm>
+					)
+				}
 				label={t("Backups")}
 				noun="Backup"
 				url={url}
@@ -152,28 +177,6 @@ export function Backups({
 					</>
 				)}
 			/>
-			{renaming && (
-				<InlineForm
-					title={t("Rename {backup}", { backup: short(renaming.backup) })}
-					submit={t("Rename")}
-					onClose={() => setRenaming(undefined)}
-					onSubmit={async (form) => {
-						await post(one(renaming.backup), {
-							name: String(form.get("name")),
-						});
-						renaming.refresh();
-					}}
-				>
-					<Field label={t("Name")}>
-						<input
-							name="name"
-							required
-							defaultValue={short(renaming.backup)}
-							className="input"
-						/>
-					</Field>
-				</InlineForm>
-			)}
 			{opened && (
 				<Drawer
 					title={t("Backup {opened}", { opened: short(opened) })}

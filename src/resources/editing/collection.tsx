@@ -28,6 +28,7 @@ export function Collection<T>({
 	removable = () => true,
 	warning,
 	onChange,
+	form,
 }: {
 	label: string;
 	noun: string;
@@ -48,6 +49,8 @@ export function Collection<T>({
 	removable?(row: T): boolean;
 	warning?: string;
 	onChange?(): void;
+	/** A form opened from one of the actions, shown with the forms of the list. */
+	form?: ReactNode;
 }) {
 	const t = useT();
 	const [base, query] = url.split("?");
@@ -88,8 +91,9 @@ export function Collection<T>({
 		);
 
 	const [first, ...others] = columns;
-	return (
+	const forms = (!!form || (creating && !!create) || !!deleting) && (
 		<div className="space-y-4">
+			{form}
 			{creating && create && (
 				<InlineForm
 					title={t("New {value}", { value: nounLabel.toLowerCase() })}
@@ -103,51 +107,6 @@ export function Collection<T>({
 					{create.fields}
 				</InlineForm>
 			)}
-			<ListTab
-				label={label}
-				rows={data}
-				error={error}
-				columns={
-					editor
-						? [
-								{
-									...first,
-									cell: (row) => (
-										<button
-											type="button"
-											className="item-link text-left"
-											onClick={() => setOpenId(id(row))}
-										>
-											{first.cell
-												? first.cell(row)
-												: (first.value?.(row) ?? t("None"))}
-										</button>
-									),
-								},
-								...others,
-							]
-						: columns
-				}
-				rowKey={id}
-				create={
-					create && (
-						<AddButton onClick={() => setCreating(true)}>{nounLabel}</AddButton>
-					)
-				}
-				actions={(row) => (
-					<div className="flex justify-end">
-						{actions?.(row, changed)}
-						{removable(row) && (
-							<IconAction
-								label={t("Delete {row}", { row: title(row) })}
-								icon={DeleteIcon}
-								danger
-								onClick={() => setDeleting(row)}
-							/>
-						)}
-					</div>
-				)}
-			/>
 			{deleting && (
 				<InlineForm
 					title={t("Delete {deleting}?", { deleting: title(deleting) })}
@@ -163,5 +122,53 @@ export function Collection<T>({
 				</InlineForm>
 			)}
 		</div>
+	);
+	return (
+		<ListTab
+			form={forms}
+			label={label}
+			rows={data}
+			error={error}
+			columns={
+				editor
+					? [
+							{
+								...first,
+								cell: (row) => (
+									<button
+										type="button"
+										className="item-link text-left"
+										onClick={() => setOpenId(id(row))}
+									>
+										{first.cell
+											? first.cell(row)
+											: (first.value?.(row) ?? t("None"))}
+									</button>
+								),
+							},
+							...others,
+						]
+					: columns
+			}
+			rowKey={id}
+			create={
+				create && (
+					<AddButton onClick={() => setCreating(true)}>{nounLabel}</AddButton>
+				)
+			}
+			actions={(row) => (
+				<div className="flex justify-end">
+					{actions?.(row, changed)}
+					{removable(row) && (
+						<IconAction
+							label={t("Delete {row}", { row: title(row) })}
+							icon={DeleteIcon}
+							danger
+							onClick={() => setDeleting(row)}
+						/>
+					)}
+				</div>
+			)}
+		/>
 	);
 }

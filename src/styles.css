@@ -997,6 +997,7 @@
     @apply relative flex w-fit max-w-full overflow-x-auto rounded-md p-0.5;
     background-color: var(--sidebar-accent);
     scrollbar-width: none;
+    scroll-padding-inline: 1.75rem;
     }
   .status-pill {
     @apply inline-flex h-7 items-center gap-1.5 rounded-full pr-3 pl-2 text-[13px] font-medium whitespace-nowrap;

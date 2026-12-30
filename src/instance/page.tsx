@@ -147,11 +147,11 @@ export function InstancePage({ project, name }: InstanceId) {
 						</button>
 					</div>
 				)}
-				<div className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:flex-nowrap">
+				<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
 					<nav
 						ref={tabList}
 						aria-label={t("Instance")}
-						className="tabs min-w-0"
+						className="tabs shrink-0"
 					>
 						{tabs.map(([path, label]) => (
 							<Link

@@ -188,6 +188,10 @@ export function ProjectsPage() {
 	return (
 		<ResourcePage<Project>
 			title={t("Projects")}
+			empty={{
+				title: t("No project yet"),
+				help: t("A project keeps instances and their resources apart."),
+			}}
 			read={readProjects}
 			columns={columns}
 			rowKey={(project) => project.name}

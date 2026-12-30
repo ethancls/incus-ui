@@ -63,6 +63,7 @@ function EntryList<T>({
 	columns,
 	rowKey,
 	actions,
+	empty,
 }: {
 	label: string;
 	noun: string;
@@ -76,6 +77,7 @@ function EntryList<T>({
 	columns: Column<T>[];
 	rowKey(row: T): string;
 	actions(row: T): ReactNode;
+	empty?: { title: string; help?: string };
 }) {
 	const t = useT();
 	const [creating, setCreating] = useState(false);
@@ -92,6 +94,7 @@ function EntryList<T>({
 			columns={columns}
 			rowKey={rowKey}
 			actions={actions}
+			empty={empty}
 			create={
 				<AddButton onClick={() => setCreating(true)}>{nounLabel}</AddButton>
 			}
@@ -246,6 +249,10 @@ export function SnapshotList<T extends SnapshotRow>({
 			<EntryList<T>
 				label={t(label)}
 				noun={noun}
+				empty={{
+					title: t("No snapshot yet"),
+					help: t("Take one to keep this state."),
+				}}
 				rows={data}
 				error={error}
 				refresh={refresh}
@@ -479,6 +486,10 @@ export function BackupList<T extends BackupRow>({
 			<EntryList<T>
 				label={t(label)}
 				noun={noun}
+				empty={{
+					title: t("No backup yet"),
+					help: t("Keep one to restore or move it later."),
+				}}
 				rows={data}
 				error={error}
 				refresh={refresh}

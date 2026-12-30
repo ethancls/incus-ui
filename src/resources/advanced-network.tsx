@@ -152,6 +152,10 @@ export function AclsPage() {
 	return (
 		<ResourcePage<Acl>
 			title={t("ACLs")}
+			empty={{
+				title: t("No ACL yet"),
+				help: t("An ACL filters traffic entering and leaving a network."),
+			}}
 			creates="acl"
 			read={readAcls}
 			columns={columns}
@@ -264,6 +268,10 @@ export function AddressSetsPage() {
 	return (
 		<ResourcePage<AddressSet>
 			title={t("Address sets")}
+			empty={{
+				title: t("No address set yet"),
+				help: t("An address set groups addresses for ACL rules and networks."),
+			}}
 			creates="address-set"
 			read={readAddressSets}
 			columns={columns}
@@ -463,6 +471,10 @@ export function ZonesPage() {
 	return (
 		<ResourcePage<Zone>
 			title={t("Zones")}
+			empty={{
+				title: t("No zone yet"),
+				help: t("A zone holds the DNS records of a network."),
+			}}
 			creates="zone"
 			read={readZones}
 			columns={columns}
@@ -531,6 +543,10 @@ export function IntegrationsPage() {
 	return (
 		<ResourcePage<Integration>
 			title={t("Integrations")}
+			empty={{
+				title: t("No integration yet"),
+				help: t("An integration connects a network to an external service."),
+			}}
 			creates="integration"
 			read={(_scope, signal) => readIntegrations(signal)}
 			columns={columns}
@@ -655,7 +671,16 @@ export function AllocationsPage() {
 						].join("/")
 					}
 					rowLabel={(item) => item.addresses}
-					empty={<Empty>{t("No allocations yet")}</Empty>}
+					empty={
+						<Empty>
+							<span className="block font-medium text-foreground">
+								{t("No allocations yet")}
+							</span>
+							<span className="mt-1 block text-[13px]">
+								{t("Allocations reserve addresses on a network.")}
+							</span>
+						</Empty>
+					}
 				/>
 			</div>
 		</>

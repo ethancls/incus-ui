@@ -1478,6 +1478,58 @@ export const fr: Record<MessageKey, string> = {
 	"Restore a backup": "Restaurer une sauvegarde",
 	"Backup file": "Fichier de sauvegarde",
 	"Choose a backup file.": "Choisissez une sauvegarde.",
+	"No ACL yet": "Aucune règle ACL pour le moment",
+	"An ACL filters traffic entering and leaving a network.":
+		"Une ACL filtre le trafic entrant et sortant d’un réseau.",
+	"No address set yet": "Aucun ensemble d’adresses pour le moment",
+	"An address set groups addresses for ACL rules and networks.":
+		"Un ensemble d’adresses regroupe des adresses pour les ACL et les réseaux.",
+	"No zone yet": "Aucune zone pour le moment",
+	"A zone holds the DNS records of a network.":
+		"Une zone contient les enregistrements DNS d’un réseau.",
+	"No integration yet": "Aucune intégration pour le moment",
+	"An integration connects a network to an external service.":
+		"Une intégration relie un réseau à un service externe.",
+	"Allocations reserve addresses on a network.":
+		"Les allocations réservent des adresses sur un réseau.",
+	"No bucket yet": "Aucun bucket pour le moment",
+	"A bucket stores objects over S3 on a pool.":
+		"Un bucket stocke des objets en S3 sur un pool.",
+	"No image yet": "Aucune image pour le moment",
+	"Images are the systems instances are created from.":
+		"Les images sont les systèmes à partir desquels créer des instances.",
+	"No alias yet": "Aucun alias pour le moment",
+	"An alias is a name that points to an image.":
+		"Un alias est un nom qui pointe vers une image.",
+	"No network yet": "Aucun réseau pour le moment",
+	"A managed network gives instances their addresses.":
+		"Un réseau géré attribue leurs adresses aux instances.",
+	"No profile yet": "Aucun profil pour le moment",
+	"A profile applies options and devices to instances.":
+		"Un profil applique des options et des périphériques aux instances.",
+	"No project yet": "Aucun projet pour le moment",
+	"A project keeps instances and their resources apart.":
+		"Un projet sépare les instances et leurs ressources.",
+	"No storage pool yet": "Aucun pool de stockage pour le moment",
+	"A pool stores instance disks, volumes and images.":
+		"Un pool stocke les disques d’instances, les volumes et les images.",
+	"No personal volume yet": "Aucun volume personnel pour le moment",
+	"Create one to store data on its own.":
+		"Créez-en un pour stocker des données indépendamment d’une instance.",
+	"No instance volume yet": "Aucun volume d’instance pour le moment",
+	"A volume attached to an instance appears here.":
+		"Un volume attaché à une instance apparaît ici.",
+	"No image volume yet": "Aucun volume d’image pour le moment",
+	"Image copies kept on each member appear here.":
+		"Les copies d’images conservées sur chaque membre apparaissent ici.",
+	"No ISO image yet": "Aucune image ISO pour le moment",
+	"An ISO image installs a virtual machine.":
+		"Une image ISO installe une machine virtuelle.",
+	"No snapshot yet": "Aucun instantané pour l’instant",
+	"Take one to keep this state.": "Créez-en un pour conserver cet état.",
+	"No backup yet": "Aucune sauvegarde pour l’instant",
+	"Keep one to restore or move it later.":
+		"Conservez-en une pour la restaurer ou la déplacer plus tard.",
 	"Some projects": "Certains projets",
 	"Choose all projects or some projects.":
 		"Choisissez tous les projets ou certains projets.",

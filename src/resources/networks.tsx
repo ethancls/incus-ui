@@ -53,6 +53,10 @@ export function NetworksPage() {
 	return (
 		<ResourcePage
 			title={t("Networks")}
+			empty={{
+				title: t("No network yet"),
+				help: t("A managed network gives instances their addresses."),
+			}}
 			read={readNetworks}
 			columns={columns}
 			rowKey={scopedKey}

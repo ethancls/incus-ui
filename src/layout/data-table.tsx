@@ -96,63 +96,65 @@ export function DataTable<T>({
 				data-reveal={reveal ? "" : undefined}
 				className="data-table"
 			>
-				<thead>
-					<tr>
-						{selected && onSelect && (
-							<th scope="col" className={`w-8 ${isEmpty ? "invisible" : ""}`}>
-								<Checkbox
-									hideLabel
-									label={t("Select all")}
-									checked={all}
-									mixed={count > 0 && !all}
-									onChange={() => {
-										const next = new Set(selected);
-										for (const key of keys)
-											if (all) next.delete(key);
-											else next.add(key);
-										onSelect(next);
-									}}
-								/>
-							</th>
-						)}
-						{columns.map(({ key, label: name, value, align }) => {
-							const active = sort?.key === key ? sort : undefined;
-							return (
-								<th
-									key={key}
-									scope="col"
-									data-align={align}
-									aria-sort={
-										active
-											? active.descending
-												? "descending"
-												: "ascending"
-											: undefined
-									}
-								>
-									{value ? (
-										<button
-											type="button"
-											onClick={() => press(key)}
-											data-active={active ? "" : undefined}
-											className="sort-button"
-										>
-											{t(name)}
-											<Glyph name={active?.descending ? "falling" : "up"} />
-										</button>
-									) : (
-										t(name)
-									)}
+				{!isEmpty && (
+					<thead>
+						<tr>
+							{selected && onSelect && (
+								<th scope="col" className={`w-8 ${isEmpty ? "invisible" : ""}`}>
+									<Checkbox
+										hideLabel
+										label={t("Select all")}
+										checked={all}
+										mixed={count > 0 && !all}
+										onChange={() => {
+											const next = new Set(selected);
+											for (const key of keys)
+												if (all) next.delete(key);
+												else next.add(key);
+											onSelect(next);
+										}}
+									/>
 								</th>
-							);
-						})}
-						{actions && (
-							<th scope="col">
-								<span className="sr-only">{t("Actions")}</span>
-							</th>
-						)}
-					</tr>
-				</thead>
+							)}
+							{columns.map(({ key, label: name, value, align }) => {
+								const active = sort?.key === key ? sort : undefined;
+								return (
+									<th
+										key={key}
+										scope="col"
+										data-align={align}
+										aria-sort={
+											active
+												? active.descending
+													? "descending"
+													: "ascending"
+												: undefined
+										}
+									>
+										{value ? (
+											<button
+												type="button"
+												onClick={() => press(key)}
+												data-active={active ? "" : undefined}
+												className="sort-button"
+											>
+												{t(name)}
+												<Glyph name={active?.descending ? "falling" : "up"} />
+											</button>
+										) : (
+											t(name)
+										)}
+									</th>
+								);
+							})}
+							{actions && (
+								<th scope="col">
+									<span className="sr-only">{t("Actions")}</span>
+								</th>
+							)}
+						</tr>
+					</thead>
+				)}
 				<tbody>
 					{loading &&
 						["w-28", "w-36", "w-24", "w-32", "w-20"].map((width) => (

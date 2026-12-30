@@ -96,17 +96,29 @@ export function VolumesPage() {
 						key: "custom",
 						label: "Personal",
 						match: (volume) => volume.type === "custom",
+						empty: {
+							title: t("No personal volume yet"),
+							help: t("Create one to store data on its own."),
+						},
 					},
 					{
 						key: "instances",
 						label: "Instances",
 						match: (volume) =>
 							volume.type === "container" || volume.type === "virtual-machine",
+						empty: {
+							title: t("No instance volume yet"),
+							help: t("A volume attached to an instance appears here."),
+						},
 					},
 					{
 						key: "images",
 						label: "Images",
 						match: (volume) => volume.type === "image",
+						empty: {
+							title: t("No image volume yet"),
+							help: t("Image copies kept on each member appear here."),
+						},
 					},
 				],
 			}}
@@ -128,9 +140,14 @@ export function VolumesPage() {
 }
 
 export function IsosPage() {
+	const t = useT();
 	return (
 		<ResourcePage<Volume>
-			title="ISOs"
+			title={t("ISOs")}
+			empty={{
+				title: t("No ISO image yet"),
+				help: t("An ISO image installs a virtual machine."),
+			}}
 			read={readIsos}
 			columns={isoColumns}
 			rowKey={scopedKey}

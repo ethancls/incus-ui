@@ -4,10 +4,10 @@
 import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { CreateLink } from "@/create/link";
-import { type CreateKind, openCreate, useOnCreated } from "@/create/store";
+import { type CreateKind, useOnCreated } from "@/create/store";
 import { useT } from "@/i18n";
 import { Blocked } from "@/layout/blocked";
-import { AddButton, ConfirmDialog, Drawer } from "@/layout/controls";
+import { ConfirmDialog, Drawer } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { SearchIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
@@ -37,10 +37,10 @@ export function ResourcePage<T>({
 	editor,
 	action,
 	creates,
-	create,
 	full = false,
 	tabs,
 	filters,
+	empty,
 	noun: name,
 }: {
 	title: string;
@@ -49,8 +49,15 @@ export function ResourcePage<T>({
 	/** A kind filter above the list, with its count. The first option is the opening one. */
 	filters?: {
 		label: string;
-		options: { key: string; label: string; match(row: T): boolean }[];
+		options: {
+			key: string;
+			label: string;
+			match(row: T): boolean;
+			empty?: { title?: string; help?: string };
+		}[];
 	};
+	/** The empty list's own title and one-line help. */
+	empty?: { title?: string; help?: string };
 	/** What rows are called in search and the empty state; the title by default. */
 	noun?: string;
 	read(scope: ResourceScope, signal: AbortSignal): Promise<T[]>;
@@ -77,8 +84,6 @@ export function ResourcePage<T>({
 	action?(context: { refresh(): void; open(id?: string): void }): ReactNode;
 	/** What the New panel offers on an empty list. */
 	creates?: CreateKind;
-	/** Or how this page creates its own items. */
-	create?(): void;
 	/** Opens a row on a page of its own, for what a drawer cannot hold. */
 	full?: boolean;
 }) {
@@ -170,7 +175,6 @@ export function ResourcePage<T>({
 	};
 
 	useOnCreated(refresh);
-	const offer = create ?? (creates && (() => openCreate({ kind: creates })));
 	const names = confirming?.map(rowLabel) ?? [];
 	const confirmation = confirming && (
 		<ConfirmDialog
@@ -334,16 +338,20 @@ export function ResourcePage<T>({
 						label={title}
 						loading={!data}
 						empty={
-							<Empty
-								icon={baseRows?.length ? SearchIcon : undefined}
-								action={
-									!baseRows?.length &&
-									offer && <AddButton onClick={offer}>{t("New")}</AddButton>
-								}
-							>
-								{baseRows?.length
-									? t("Nothing matches")
-									: t("No {noun} yet", { noun })}
+							<Empty icon={baseRows?.length ? SearchIcon : undefined}>
+								<span className="block font-medium text-foreground">
+									{baseRows?.length
+										? t("Nothing matches")
+										: (activeFilter?.empty?.title ??
+											empty?.title ??
+											t("No {noun} yet", { noun }))}
+								</span>
+								{!baseRows?.length &&
+									(activeFilter?.empty?.help ?? empty?.help) && (
+										<span className="mt-1 block text-[13px]">
+											{activeFilter?.empty?.help ?? empty?.help}
+										</span>
+									)}
 							</Empty>
 						}
 						rows={rows ?? []}

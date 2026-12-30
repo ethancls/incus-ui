@@ -304,6 +304,7 @@ export function ListTab<T>({
 	actions,
 	create,
 	form,
+	empty,
 }: {
 	label: string;
 	rows: T[] | undefined;
@@ -315,6 +316,8 @@ export function ListTab<T>({
 	create?: ReactNode;
 	/** An open form, which takes the place of the button or of the empty list. */
 	form?: ReactNode;
+	/** The empty list's own title and one-line help. */
+	empty?: { title: string; help?: string };
 }) {
 	const t = useT();
 	return (
@@ -330,7 +333,13 @@ export function ListTab<T>({
 					loading={!rows}
 					empty={
 						<Empty action={create}>
-							{t("No {noun} yet", { noun: t(label).toLowerCase() })}
+							<span className="block font-medium text-foreground">
+								{empty?.title ??
+									t("No {noun} yet", { noun: t(label).toLowerCase() })}
+							</span>
+							{empty?.help && (
+								<span className="mt-1 block text-[13px]">{empty.help}</span>
+							)}
 						</Empty>
 					}
 					rows={rows ?? []}

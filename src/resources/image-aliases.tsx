@@ -205,6 +205,10 @@ export function ImageAliasesPage({ tabs }: { tabs: ReactNode }) {
 		<ResourcePage
 			title={t("Images")}
 			noun="aliases"
+			empty={{
+				title: t("No alias yet"),
+				help: t("An alias is a name that points to an image."),
+			}}
 			tabs={tabs}
 			read={readAliases}
 			columns={columns}

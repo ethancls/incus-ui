@@ -63,6 +63,10 @@ export function StoragePoolsPage() {
 	return (
 		<ResourcePage
 			title={t("Storage Pools")}
+			empty={{
+				title: t("No storage pool yet"),
+				help: t("A pool stores instance disks, volumes and images."),
+			}}
 			read={readStoragePools}
 			columns={columns}
 			rowKey={(pool) => pool.name}

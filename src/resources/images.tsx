@@ -133,6 +133,10 @@ export function ImagesPage() {
 	return (
 		<ResourcePage
 			title={t("Images")}
+			empty={{
+				title: t("No image yet"),
+				help: t("Images are the systems instances are created from."),
+			}}
 			tabs={tabs}
 			read={readImages}
 			columns={columns}

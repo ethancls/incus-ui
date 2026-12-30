@@ -470,7 +470,7 @@ export const fr: Record<MessageKey, string> = {
 	groups: "groupes",
 	Groups: "Groupes",
 	history: "historique",
-	logs: "logs",
+	logs: "journaux",
 	History: "Historique",
 	"History is already enabled.": "L'historique est déjà activé.",
 	Host: "Hôte",

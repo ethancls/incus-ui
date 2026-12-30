@@ -3,6 +3,7 @@
 
 import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { CreateLink } from "@/create/link";
 import { type CreateKind, openCreate, useOnCreated } from "@/create/store";
 import { useT } from "@/i18n";
 import { AddButton, Drawer } from "@/layout/controls";
@@ -214,7 +215,6 @@ export function ResourcePage<T>({
 				<RefreshButton onRefresh={refresh} />
 				{action?.({ refresh, open })}
 			</PageHeader>
-			{tabs && <div className="mb-4">{tabs}</div>}
 			<div className="space-y-4">
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
@@ -244,13 +244,16 @@ export function ResourcePage<T>({
 							</button>
 						</div>
 					) : (
-						<span />
+						(tabs ?? <span />)
 					)}
-					<SearchField
-						label={t("Search {noun}", { noun })}
-						value={search}
-						onChange={setSearch}
-					/>
+					<div className="flex w-full items-center gap-2 sm:w-auto">
+						{creates && <CreateLink kind={creates} />}
+						<SearchField
+							label={t("Search {noun}", { noun })}
+							value={search}
+							onChange={setSearch}
+						/>
+					</div>
 				</div>
 				{(data || !error) && (
 					<DataTable

@@ -217,33 +217,42 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 				<RefreshButton onRefresh={reload} />
 			</PageHeader>
 			<div className="space-y-4">
-				<nav aria-label={t("Activity")} className="tabs">
-					{views.map((view) => (
-						<Link
-							key={view.label}
-							to="/activity"
-							search={view.tab ? { tab: view.tab } : {}}
-							replace
-							onClick={() => {
-								setLimit(PAGE);
-								setPaused(undefined);
-								setFailedOnly(false);
-								setSelected(undefined);
-								setChosen(new Set());
-							}}
-							aria-current={tab === view.tab ? "page" : undefined}
-							className={`tab ${tab === view.tab ? "active" : ""}`}
-							activeProps={{}}
-						>
-							{t(view.label)}
-							{view.tab && !!counts[view.tab] && (
-								<span className="ml-1.5 text-muted-foreground tabular-nums">
-									{counts[view.tab]}
-								</span>
-							)}
-						</Link>
-					))}
-				</nav>
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<nav aria-label={t("Activity")} className="tabs">
+						{views.map((view) => (
+							<Link
+								key={view.label}
+								to="/activity"
+								search={view.tab ? { tab: view.tab } : {}}
+								replace
+								onClick={() => {
+									setLimit(PAGE);
+									setPaused(undefined);
+									setFailedOnly(false);
+									setSelected(undefined);
+									setChosen(new Set());
+								}}
+								aria-current={tab === view.tab ? "page" : undefined}
+								className={`tab ${tab === view.tab ? "active" : ""}`}
+								activeProps={{}}
+							>
+								{t(view.label)}
+								{view.tab && !!counts[view.tab] && (
+									<span className="ml-1.5 text-muted-foreground tabular-nums">
+										{counts[view.tab]}
+									</span>
+								)}
+							</Link>
+						))}
+					</nav>
+					{tab !== "history" && (
+						<SearchField
+							label={t("Search activity")}
+							value={search}
+							onChange={setSearch}
+						/>
+					)}
+				</div>
 				{tab === "history" ? (
 					<History />
 				) : (
@@ -269,56 +278,49 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 								))}
 							</div>
 						)}
-						<div className="flex flex-wrap items-center justify-between gap-2">
-							<div className="flex flex-wrap items-center gap-1">
+						<div className="flex flex-wrap items-center gap-1">
+							<button
+								type="button"
+								aria-pressed={failedOnly}
+								onClick={() => setFailedOnly(!failedOnly)}
+								className={toggle}
+							>
+								{t("Failures only")}
+								{failedCount > 0 && (
+									<span className="text-destructive tabular-nums">
+										{failedCount}
+									</span>
+								)}
+							</button>
+							<button
+								type="button"
+								aria-pressed={!!paused}
+								onClick={() => setPaused(paused ? undefined : live)}
+								className={toggle}
+							>
+								<PauseIcon className="size-4 text-primary" />
+								{paused ? t("Resume") : t("Pause")}
+							</button>
+							{tab === "events" && (
 								<button
 									type="button"
-									aria-pressed={failedOnly}
-									onClick={() => setFailedOnly(!failedOnly)}
+									aria-pressed={serverLogs}
+									onClick={() => setServerLogs(!serverLogs)}
 									className={toggle}
 								>
-									{t("Failures only")}
-									{failedCount > 0 && (
-										<span className="text-destructive tabular-nums">
-											{failedCount}
-										</span>
-									)}
+									{t("Server logs")}
 								</button>
+							)}
+							{tab === "events" && serverLogs && (
 								<button
 									type="button"
-									aria-pressed={!!paused}
-									onClick={() => setPaused(paused ? undefined : live)}
+									aria-pressed={debug}
+									onClick={() => setDebug(!debug)}
 									className={toggle}
 								>
-									<PauseIcon className="size-4 text-primary" />
-									{paused ? t("Resume") : t("Pause")}
+									{t("Debug")}
 								</button>
-								{tab === "events" && (
-									<button
-										type="button"
-										aria-pressed={serverLogs}
-										onClick={() => setServerLogs(!serverLogs)}
-										className={toggle}
-									>
-										{t("Server logs")}
-									</button>
-								)}
-								{tab === "events" && serverLogs && (
-									<button
-										type="button"
-										aria-pressed={debug}
-										onClick={() => setDebug(!debug)}
-										className={toggle}
-									>
-										{t("Debug")}
-									</button>
-								)}
-							</div>
-							<SearchField
-								label={t("Search activity")}
-								value={search}
-								onChange={setSearch}
-							/>
+							)}
 						</div>
 						<p className="flex items-start gap-2 text-[13px] leading-5 text-muted-foreground">
 							<InfoIcon className="mt-0.5 size-4 shrink-0" />

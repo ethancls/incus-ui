@@ -4,7 +4,9 @@
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n";
+import { origin } from "@/layout/origin";
 import { PageHeader } from "@/layout/page-header";
+import { PAGES } from "@/layout/search-api";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { AclForm } from "./acl.tsx";
 import { AddressSetForm } from "./address-set.tsx";
@@ -333,10 +335,14 @@ export function CreatePage({
 		markDirty(false);
 	}, [kind, markDirty]);
 
+	const from = origin() ?? {
+		title: PAGES.find(({ to }) => to === home[kind])?.name ?? "Overview",
+		to: home[kind],
+	};
 	const active = kinds.find(({ kind: item }) => item === kind) ?? kinds[0];
 	return (
 		<>
-			<PageHeader title={active.label} parent={{ title: "New", to: "/new" }} />
+			<PageHeader title={active.create} parent={from} />
 			<UnsavedGuard
 				dirty={dirty}
 				description={t("What you typed has not been created yet.")}
@@ -352,6 +358,8 @@ export function CreatePage({
 									<Link
 										key={item}
 										to="/new/$kind"
+										// One step back always leaves the form, whatever was looked at in it.
+										replace
 										params={{ kind: kindSlug[item] }}
 										aria-current={item === kind ? "page" : undefined}
 										data-kind={item}

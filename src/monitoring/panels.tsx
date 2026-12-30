@@ -10,7 +10,14 @@ import {
 	useState,
 } from "react";
 import { statusLabel, useT } from "@/i18n";
-import { EmptyIcon, RefreshIcon } from "@/layout/icons";
+import {
+	EmptyIcon,
+	ErrorIcon,
+	FreezeIcon,
+	RefreshIcon,
+	StartIcon,
+	StopIcon,
+} from "@/layout/icons";
 import { clearReadError, reportReadError } from "@/layout/read-errors";
 import { ShortcutButton } from "@/layout/shortcut";
 
@@ -52,23 +59,35 @@ const tones: Record<string, string> = {
 export const statusTone = (status: string) =>
 	tones[status] ?? "text-muted-foreground";
 
+const stateIcons: Record<string, typeof StartIcon> = {
+	Running: StartIcon,
+	Stopped: StopIcon,
+	Frozen: FreezeIcon,
+	Error: ErrorIcon,
+};
+
 /** A state said in words and colour. While it changes, the word breathes. */
 export function Status({
 	status,
 	busy = false,
+	pill = false,
 	children,
 }: {
 	status: string;
 	busy?: boolean;
+	/** Set on its own colour with an icon, where it is read from afar. */
+	pill?: boolean;
 	/** Words to show instead of the state itself. */
 	children?: ReactNode;
 }) {
 	useT();
+	const Icon = pill ? stateIcons[status] : undefined;
 	return (
 		<span
 			aria-live="polite"
-			className={`transition-colors duration-300 ${busy ? "animate-pulse text-muted-foreground motion-reduce:animate-none" : statusTone(status)}`}
+			className={`${pill ? "status-pill " : ""}transition-colors duration-300 ${busy ? "animate-pulse text-muted-foreground motion-reduce:animate-none" : statusTone(status)}`}
 		>
+			{Icon && <Icon className="size-4 shrink-0" />}
 			{typeof children === "string"
 				? statusLabel(children)
 				: (children ?? statusLabel(status))}

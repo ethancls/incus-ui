@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { CheckedConnection } from "@/instance/connection-details";
+import { SftpAccess } from "@/instance/sftp";
 import { Checkbox, Dialog, Drawer } from "@/layout/controls";
 import { RebuildIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
@@ -68,7 +69,11 @@ export function SftpAction({ url, name, command }: ConnectionAction) {
 					open
 					onClose={() => setOpen(false)}
 				>
-					<CheckedConnection url={url} protocol="sftp" command={command} />
+					<SftpAccess
+						url={url}
+						serve={command}
+						mount={`mkdir -p ${name} && ${command.replace(" --project", ` ${name} --project`)}`}
+					/>
 				</Drawer>
 			)}
 		</>

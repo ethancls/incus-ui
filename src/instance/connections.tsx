@@ -13,6 +13,7 @@ import {
 	Detail,
 	Outcome,
 } from "./connection-details.tsx";
+import { SftpAccess } from "./sftp.tsx";
 import { Field } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
@@ -37,10 +38,10 @@ export function SftpConnectionButton({ instance }: { instance: InstanceId }) {
 				open={open}
 				onClose={() => setOpen(false)}
 			>
-				<CheckedConnection
+				<SftpAccess
 					url={instancePath(instance, "/sftp")}
-					protocol="sftp"
-					command={`incus file mount ${instance.name} --project ${instance.project}`}
+					serve={`incus file mount ${instance.name} --project ${instance.project}`}
+					mount={`mkdir -p ${instance.name} && incus file mount ${instance.name}/ ${instance.name} --project ${instance.project}`}
 				/>
 			</Drawer>
 		</>

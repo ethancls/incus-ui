@@ -58,11 +58,11 @@ export function InstancePage({ project, name }: InstanceId) {
 			?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 	}, [pathname]);
 	const status = data ? (
-		<Status status={data.status} busy={!!pending}>
+		<Status pill status={data.status} busy={!!pending}>
 			{pending ? translate(pending) : undefined}
 		</Status>
 	) : (
-		!error && <Skeleton className="h-4 w-20" />
+		!error && <Skeleton className="h-7 w-24 rounded-full" />
 	);
 	const actions = data && (
 		<>
@@ -113,9 +113,7 @@ export function InstancePage({ project, name }: InstanceId) {
 								},
 					]
 				}
-				status={
-					<span className="shrink-0 text-sm max-lg:hidden">{status}</span>
-				}
+				status={<span className="ml-1 shrink-0 max-lg:hidden">{status}</span>}
 			>
 				<RefreshButton
 					onRefresh={() => {

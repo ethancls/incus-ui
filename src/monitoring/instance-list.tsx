@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useClustered } from "@/cluster/api";
 import { locationColumn } from "@/cluster/location";
+import { CreateLink } from "@/create/link";
 import { useOnCreated } from "@/create/store";
 import { statusLabel, useT } from "@/i18n";
 import { Copy, Glyph, Hint } from "@/layout/controls";
@@ -414,7 +415,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 							</button>
 						</div>
 					) : (
-						<fieldset className="enter flex gap-1">
+						<fieldset className="tabs enter min-w-0">
 							<legend className="sr-only">{t("Filter by state")}</legend>
 							{filters.map(({ key, label }) => (
 								<button
@@ -422,7 +423,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 									type="button"
 									aria-pressed={filter === key}
 									onClick={() => setFilter(key)}
-									className="row h-9 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground pointer-coarse:h-11"
+									className={`tab ${filter === key ? "active" : ""}`}
 								>
 									{t(label)}
 									<span className="ml-1.5 text-muted-foreground tabular-nums">
@@ -436,6 +437,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						{!type && !scope.allProjects && scope.project && (
 							<ProjectActions project={scope.project} onDone={refresh} />
 						)}
+						<CreateLink kind="instance" type={type} />
 						<SearchField
 							label={t("Search instances")}
 							value={search}

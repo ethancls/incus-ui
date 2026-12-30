@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link, useLocation } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { useT } from "@/i18n";
 import { Glyph } from "./controls";
+import { visited } from "./origin.ts";
 import { ViewHeader } from "./view";
 
 /** Pages grouped under another one in the sidebar. */
@@ -28,14 +29,19 @@ export function PageHeader({
 	/** The state of what the page shows, beside its name. */
 	status?: ReactNode;
 	/** For a page opened by a search parameter, which the path cannot name. */
-	parent?: { title: string; to: string };
+	parent?: { title: string; to: string; search?: Record<string, unknown> };
 	children?: ReactNode;
 }) {
 	const t = useT();
-	const { pathname } = useLocation();
+	const { pathname, search } = useLocation();
+	useEffect(() => {
+		visited({ title, to: pathname, search });
+	}, [title, pathname, search]);
 	const parent =
 		given ?? parents.find(({ prefix }) => pathname.startsWith(prefix));
-	const above = parent ? [parent, ...trail] : trail;
+	const above: NonNullable<typeof given>[] = parent
+		? [parent, ...trail]
+		: trail;
 	const back = above.at(-1);
 	return (
 		<ViewHeader>
@@ -44,6 +50,7 @@ export function PageHeader({
 					<>
 						<Link
 							to={back.to}
+							search={back.search as never}
 							aria-label={t("Back to {value}", { value: t(back.title) })}
 							className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:size-11 sm:hidden"
 						>
@@ -61,6 +68,7 @@ export function PageHeader({
 								>
 									<Link
 										to={page.to}
+										search={page.search as never}
 										className="rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
 									>
 										{t(page.title)}

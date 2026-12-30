@@ -269,7 +269,7 @@ export function SearchField({
 	const input = useRef<HTMLInputElement>(null);
 	useShortcut("/", () => input.current?.focus());
 	return (
-		<label className="control w-full cursor-text! sm:w-56">
+		<label className="control w-full min-w-0 cursor-text! sm:w-56 pointer-coarse:h-11">
 			<SearchIcon className="size-4 shrink-0 text-muted-foreground" />
 			<input
 				ref={input}

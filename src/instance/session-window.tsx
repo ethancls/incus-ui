@@ -51,7 +51,7 @@ export function SessionWindow({
 					{kind === "terminal" ? t("Terminal") : t("Console")}
 				</span>
 				<div className="ml-auto flex shrink-0 items-center gap-3">
-					{data && <Status status={data.status} />}
+					{data && <Status pill status={data.status} />}
 					<button type="button" className="control" onClick={close}>
 						{t("Close")}
 					</button>

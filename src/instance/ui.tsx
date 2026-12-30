@@ -319,7 +319,9 @@ export function DrawerForm({
 		<Drawer
 			title={title}
 			open
-			onClose={onClose}
+			onClose={() => {
+				if (!busy) onClose();
+			}}
 			dirty={changedState}
 			onSave={
 				danger || !onSubmit || !showSubmit || submitDisabled
@@ -363,7 +365,7 @@ export function DrawerForm({
 					)}
 				</div>
 				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
-					<DrawerCancel />
+					<DrawerCancel disabled={busy} />
 					{showSubmit && submit && onSubmit && (
 						<button
 							type="submit"

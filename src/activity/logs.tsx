@@ -7,6 +7,7 @@ import { Dialog, Info } from "@/layout/controls";
 import { formatBytes } from "@/monitoring/format";
 import { LoadError, Status } from "@/monitoring/panels";
 import { createJob, message } from "./job.ts";
+import { Kept } from "./kept.tsx";
 import {
 	disableLogs,
 	enableLogs,
@@ -83,6 +84,14 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 								</dd>
 								<dt className="text-muted-foreground">{t("Memory")}</dt>
 								<dd className="tabular-nums">{formatBytes(status.memory)}</dd>
+								<Kept
+									value={status.retention}
+									loss={t("Older logs are deleted.")}
+									disabled={busy}
+									onChange={(retention) =>
+										void logs.act("Applying", () => setUpLogs(retention))
+									}
+								/>
 							</>
 						)}
 					</dl>
@@ -108,7 +117,9 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 										type="button"
 										className="primary"
 										disabled={busy}
-										onClick={() => void logs.act("Repairing", setUpLogs)}
+										onClick={() =>
+											void logs.act("Repairing", () => setUpLogs())
+										}
 									>
 										{status.outdated ? t("Repair") : t("Start")}
 									</button>

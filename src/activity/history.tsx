@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { statusLabel, translate, useT } from "@/i18n";
-import { Dialog, Drawer, Info, Select } from "@/layout/controls";
+import { Dialog, Drawer, Info } from "@/layout/controls";
 import { ActivityIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
 import { formatBytes } from "@/monitoring/format";
@@ -14,32 +14,20 @@ import {
 	HISTORY_NAME,
 	type HistoryStatus,
 	MetricsForbidden,
-	type Retention,
 	readHistoryStatus,
 	readMetrics,
 	repairHistory,
 	startHistory,
 } from "./history-api.ts";
 import { createJob, message } from "./job.ts";
+import { Kept } from "./kept.tsx";
 import { KeptLogs } from "./logs.tsx";
-import { disableLogs, logsEnabled, setUpLogs } from "./logs-api.ts";
+import { disableLogs } from "./logs-api.ts";
 import { EntityLink, formatTime } from "./parts.tsx";
-
-/** From the shortest to the longest. */
-const retentions: readonly { value: Retention; label: string }[] = [
-	{ value: "7d", label: "7 days" },
-	{ value: "30d", label: "30 days" },
-	{ value: "90d", label: "90 days" },
-];
-const days = (retention: Retention) => Number.parseInt(retention, 10);
 
 const history = createJob();
 
-/** Logs are read through the history container and kept as long as usage. */
-const keepUsage = async (retention: Retention) => {
-	await repairHistory(retention);
-	if (await logsEnabled()) await setUpLogs();
-};
+/** Logs are read through the history container, so they go with it. */
 const removeAll = async () => {
 	await disableLogs();
 	await disableHistory();
@@ -51,7 +39,6 @@ export function History() {
 	const [loadError, setLoadError] = useState<string>();
 	const { working, failure } = history.use();
 	const [confirming, setConfirming] = useState(false);
-	const [shorter, setShorter] = useState<Retention>();
 	const [metrics, setMetrics] = useState<string>();
 	const [metricsOpen, setMetricsOpen] = useState(false);
 	const [metricsBusy, setMetricsBusy] = useState(false);
@@ -74,8 +61,6 @@ export function History() {
 			},
 		);
 	};
-	const keep = (retention: Retention) =>
-		void history.act("Applying", () => keepUsage(retention));
 	const read = useCallback(
 		() =>
 			readHistoryStatus().then(
@@ -137,23 +122,13 @@ export function History() {
 								<dd className="tabular-nums">
 									{status.sampled ? formatTime(status.sampled) : t("None")}
 								</dd>
-								<dt className="self-center text-muted-foreground">
-									{t("Kept")}
-								</dt>
-								<dd>
-									<Select
-										label="Kept"
-										options={retentions}
-										value={status.retention ?? "7d"}
-										onChange={(value) => {
-											const next = value as Retention;
-											const now = status.retention ?? "7d";
-											if (days(next) < days(now)) setShorter(next);
-											else if (next !== now) keep(next);
-										}}
-										className="max-w-36"
-									/>
-								</dd>
+								<Kept
+									value={status.retention}
+									loss={t("Older measurements are deleted.")}
+									onChange={(retention) =>
+										void history.act("Applying", () => repairHistory(retention))
+									}
+								/>
 							</>
 						)}
 					</dl>
@@ -257,37 +232,6 @@ export function History() {
 					{metrics ?? ""}
 				</pre>
 			</Drawer>
-			{shorter && (
-				<Dialog
-					title={t("Keep less history?")}
-					onClose={() => setShorter(undefined)}
-					footer={
-						<>
-							<button
-								type="button"
-								className="control"
-								onClick={() => setShorter(undefined)}
-							>
-								{t("Cancel")}
-							</button>
-							<button
-								type="button"
-								className="control text-destructive!"
-								onClick={() => {
-									setShorter(undefined);
-									keep(shorter);
-								}}
-							>
-								{t("Keep less")}
-							</button>
-						</>
-					}
-				>
-					<p className="text-sm text-muted-foreground">
-						{t("Older measurements and logs are deleted.")}
-					</p>
-				</Dialog>
-			)}
 			{confirming && (
 				<Dialog
 					title={t("Turn off history?")}

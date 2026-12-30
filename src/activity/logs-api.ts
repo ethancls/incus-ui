@@ -12,8 +12,9 @@ import {
 	LOGS_ADDRESS,
 	PROJECT,
 	pushFile,
+	RETENTION_KEY,
 	type Retention,
-	readRetention,
+	retentionOf,
 	run,
 	type Server,
 } from "./history-api.ts";
@@ -85,7 +86,8 @@ export interface LogsStatus {
 	enabled: boolean;
 	state?: string;
 	memory?: number;
-	/** Incus, the retention or this interface changed since the setup. */
+	retention?: Retention;
+	/** Incus or this interface changed since the setup. */
 	outdated?: boolean;
 }
 
@@ -132,23 +134,24 @@ export async function readLogsStatus(
 	signal?: AbortSignal,
 ): Promise<LogsStatus> {
 	if (!(await logsEnabled(signal))) return { enabled: false };
-	const [{ metadata }, container, server, retention] = await Promise.all([
+	const [{ metadata }, container, server] = await Promise.all([
 		request<{ status: string; memory?: { usage: number } }>(
 			`${INSTANCE}/state?${PROJECT}`,
 			{ signal },
 		),
 		readContainer(signal),
 		readServer(signal),
-		readRetention(signal),
 	]);
 	const host = await readHost(server.environment, container.location, signal);
+	const retention = retentionOf(container.config);
 	return {
 		enabled: true,
+		retention,
 		state: metadata.status,
 		memory: metadata.memory?.usage,
 		outdated:
 			!server.config?.[`${LOGGER}.target.address`] ||
-			container.config[SETUP_KEY] !== (await setupOf(host, retention ?? "7d")),
+			container.config[SETUP_KEY] !== (await setupOf(host, retention)),
 	};
 }
 
@@ -168,12 +171,12 @@ const noLogger = {
 };
 
 /** Gives Loki its settings with a new certificate and prefix, then tells Incus. */
-export async function setUpLogs(): Promise<void> {
-	const [server, container, retention = "7d"] = await Promise.all([
+export async function setUpLogs(kept?: Retention): Promise<void> {
+	const [server, container] = await Promise.all([
 		readServer(),
 		readContainer(),
-		readRetention(),
 	]);
+	const retention = kept ?? retentionOf(container.config);
 	const host = await readHost(server.environment, container.location);
 	const prefix = Array.from(
 		crypto.getRandomValues(new Uint8Array(24)),
@@ -197,6 +200,7 @@ export async function setUpLogs(): Promise<void> {
 		config: {
 			"oci.entrypoint": "/usr/bin/loki -config.file=/loki/loki.yaml",
 			[SETUP_KEY]: await setupOf(host, retention),
+			[RETENTION_KEY]: retention,
 		},
 		devices: {
 			loki: {
@@ -337,7 +341,7 @@ export async function readPastEvents(
 	project: string | undefined,
 	signal: AbortSignal,
 ): Promise<LiveEvent[]> {
-	const retention = (await readRetention(signal)) ?? "7d";
+	const retention = retentionOf((await readContainer(signal)).config);
 	const start = before - Number.parseInt(retention, 10) * 86_400_000;
 	// Logs carry no project label; an empty choice also takes what has none.
 	const within = project ? `, project=~${JSON.stringify(`|${project}`)}` : "";

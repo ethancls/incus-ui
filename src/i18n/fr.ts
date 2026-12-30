@@ -16,8 +16,9 @@ export const fr: Record<MessageKey, string> = {
 		"Activez d’abord l’historique : les journaux sont lus à travers lui.",
 	"The collected usage and logs are deleted.":
 		"L’usage et les journaux collectés sont supprimés.",
-	"Older measurements and logs are deleted.":
-		"Les mesures et les journaux plus anciens sont supprimés.",
+	"Older measurements are deleted.":
+		"Les mesures plus anciennes sont supprimées.",
+	"Older logs are deleted.": "Les journaux plus anciens sont supprimés.",
 	"Changes and logs from before this page come from Loki.":
 		"Ce qui précède l’ouverture de cette page vient de Loki.",
 	"Logs are already kept.": "Les journaux sont déjà gardés.",

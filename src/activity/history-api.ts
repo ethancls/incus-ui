@@ -82,9 +82,9 @@ const filePath = (subject: HistorySubject, range: HistoryRange) =>
 /** How long usage is kept, and the disk space that may take at most. */
 const retentions = { "7d": "1GB", "30d": "4GB", "90d": "10GB" } as const;
 export type Retention = keyof typeof retentions;
-const RETENTION_KEY = "user.incus-ui.retention";
+export const RETENTION_KEY = "user.incus-ui.retention";
 
-const retentionOf = (config: Record<string, string>): Retention => {
+export const retentionOf = (config: Record<string, string>): Retention => {
 	const kept = config[RETENTION_KEY];
 	return kept && kept in retentions ? (kept as Retention) : "7d";
 };

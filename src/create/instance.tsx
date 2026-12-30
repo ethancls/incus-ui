@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { TargetSelect } from "@/cluster/location";
 import { useT } from "@/i18n";
 import { Checkbox, Info } from "@/layout/controls";
+import { readResources } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
 import { type Image, readIsos, type Volume } from "../resources/api.ts";
 import { create, path, upload, useList } from "./api.ts";
@@ -81,6 +82,20 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 	const [description, setDescription] = useState("");
 	const [secureBoot, setSecureBoot] = useState(true);
 
+	const [host, setHost] = useState<{ cpu: number; memory: number }>();
+	useEffect(() => {
+		const abort = new AbortController();
+		readResources(abort.signal).then(
+			(resources) =>
+				!abort.signal.aborted &&
+				setHost({
+					cpu: resources.cpu.total,
+					memory: resources.memory.total,
+				}),
+			() => undefined,
+		);
+		return () => abort.abort();
+	}, []);
 	const environment = useEnvironment();
 	const remote = useRemoteImages(environment?.architectures?.[0]);
 	const local = useList<Image>(path(["images"], { recursion: "1", project }));
@@ -441,6 +456,13 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 								})),
 							]}
 						/>
+						{host && (
+							<p className="col-span-full text-xs text-muted-foreground tabular-nums">
+								{t("Server total: {value}", {
+									value: `${t("{total} threads", { total: host.cpu })} · ${formatBytes(host.memory)}`,
+								})}
+							</p>
+						)}
 					</Row>
 					<Choose
 						label={t("Network")}

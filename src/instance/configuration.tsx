@@ -6,7 +6,8 @@ import { translate, useT } from "@/i18n";
 import { AddButton, Info, RemoveButton, Select } from "@/layout/controls";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
-import { request } from "@/monitoring/api";
+import { type HostResources, readResources, request } from "@/monitoring/api";
+import { formatBytes } from "@/monitoring/format";
 import type { Config } from "@/resources/editing/api.ts";
 import { useKeys } from "@/resources/editing/keys.ts";
 import { ConfigEditor } from "@/resources/editing/parts.tsx";
@@ -56,13 +57,13 @@ const common: {
 	{
 		key: "limits.cpu",
 		group: "resource-limits",
-		label: "Processor",
+		label: "Processor threads",
 		section: "Limits",
 	},
 	{
 		key: "limits.memory",
 		group: "resource-limits",
-		label: "Memory",
+		label: "Memory (GiB)",
 		section: "Limits",
 	},
 	{
@@ -183,6 +184,40 @@ function KeyInfo({
 	);
 }
 
+const SIZE_UNITS: Record<string, number> = {
+	b: 1,
+	kib: 1024,
+	mib: 1024 ** 2,
+	gib: 1024 ** 3,
+	tib: 1024 ** 4,
+	kb: 1000,
+	mb: 1000 ** 2,
+	gb: 1000 ** 3,
+	tb: 1000 ** 4,
+};
+
+const sizeMatch = (value: string) =>
+	/^([0-9]+(?:\.[0-9]*)?|\.[0-9]+)\s*(b|kib|mib|gib|tib|kb|mb|gb|tb)?$/i.exec(
+		value.trim(),
+	);
+
+/** A size in GiB for the form, which shows the same fields as creation. */
+const toGib = (value: string) => {
+	const text = value.trim();
+	if (!text) return "";
+	const match = sizeMatch(text);
+	if (!match) return text;
+	const unit = (match[2] ?? "gib").toLowerCase();
+	const bytes = Number(match[1]) * (SIZE_UNITS[unit] ?? 1024 ** 3);
+	return String(Number((bytes / 1024 ** 3).toFixed(3)));
+};
+
+const fromGib = (value: string) => {
+	const text = value.trim();
+	if (!text) return "";
+	return /^[0-9]+(?:\.[0-9]*)?$|^\.[0-9]+$/.test(text) ? `${text}GiB` : text;
+};
+
 const rootOf = (devices: Devices | undefined) =>
 	Object.entries(devices ?? {}).find(
 		([, device]) => device.type === "disk" && device.path === "/",
@@ -218,10 +253,12 @@ const draftOf = (instance: InstanceDetail): Draft => ({
 	keys: Object.fromEntries(
 		commonFor(instance.type).map(({ key }) => [
 			key,
-			instance.config[key] ?? "",
+			key === "limits.memory"
+				? toGib(instance.config[key] ?? "")
+				: (instance.config[key] ?? ""),
 		]),
 	),
-	disk: rootOf(instance.devices)?.[1].size ?? "",
+	disk: toGib(rootOf(instance.devices)?.[1].size ?? ""),
 	config: Object.fromEntries(
 		Object.entries(instance.config).filter(
 			([key]) =>
@@ -250,8 +287,11 @@ function definitionOf(instance: InstanceDetail, draft: Draft) {
 			);
 		config[name] = value;
 	}
-	for (const [key, value] of Object.entries(draft.keys))
-		if (value.trim()) config[key] = value.trim();
+	for (const [key, value] of Object.entries(draft.keys)) {
+		const trimmed = value.trim();
+		if (!trimmed) continue;
+		config[key] = key === "limits.memory" ? fromGib(trimmed) : trimmed;
+	}
 
 	const devices: Devices = {};
 	for (const { name, options } of draft.devices) {
@@ -266,7 +306,7 @@ function definitionOf(instance: InstanceDetail, draft: Draft) {
 	const size = draft.disk.trim();
 	const local = rootOf(devices);
 	if (local) {
-		if (size) local[1].size = size;
+		if (size) local[1].size = fromGib(size);
 		else if (rootOf(instance.devices)?.[1].size) delete local[1].size;
 	} else if (size) {
 		// The root disk comes from a profile, so a size needs a local copy.
@@ -274,7 +314,7 @@ function definitionOf(instance: InstanceDetail, draft: Draft) {
 		if (!inherited)
 			throw new Error(translate("This instance has no root disk."));
 		const { name: _, ...device } = inherited[1];
-		devices[inherited[0]] = { ...device, size };
+		devices[inherited[0]] = { ...device, size: fromGib(size) };
 	}
 	return {
 		architecture: instance.architecture,
@@ -320,6 +360,16 @@ function Form({
 	};
 	const [initial] = useState(() => JSON.stringify(content(draft)));
 	const dirty = JSON.stringify(content(draft)) !== initial;
+	const host = useLoad<HostResources>("resources", readResources).data;
+	const rootPool = rootOf(instance.expanded_devices)?.[1].pool;
+	const poolTotal = useLoad("pool-total", async (signal) => {
+		if (!rootPool) return undefined;
+		const { metadata } = await request<{ space: { total: number } }>(
+			`/1.0/storage-pools/${encodeURIComponent(rootPool)}/resources`,
+			{ signal },
+		);
+		return metadata.space.total;
+	}).data;
 	const instanceKeys = useKeys("instance");
 	const commonKeys = new Set(commonFor(instance.type).map(({ key }) => key));
 	const metadata = useLoad("metadata", async (signal) => {
@@ -379,10 +429,24 @@ function Form({
 		(!instance.config[name] && instance.expanded_config[name]) || "";
 	const setKey = (key: string, value: string) =>
 		change({ keys: { ...draft.keys, [key]: value } });
+	const limitHint = (key: string) => {
+		if (key === "limits.cpu" && host)
+			return t("Server total: {value}", {
+				value: t("{total} threads", { total: host.cpu.total }),
+			});
+		if (key === "limits.memory" && host)
+			return t("Server total: {value}", {
+				value: formatBytes(host.memory.total),
+			});
+		return undefined;
+	};
 	const field = (item: (typeof common)[number]) => {
 		const { key, label: rawLabel, group, bool } = item;
 		const label = t(rawLabel);
-		const fallback = fromProfile(key);
+		const fallback =
+			key === "limits.memory" ? toGib(fromProfile(key)) : fromProfile(key);
+		const numeric = key === "limits.cpu" || key === "limits.memory";
+		const hint = limitHint(key);
 		return (
 			<div key={key} className="min-w-0">
 				<div className="mb-1 flex h-5 items-center gap-1 text-[13px] text-muted-foreground">
@@ -420,13 +484,27 @@ function Form({
 						]}
 					/>
 				) : (
-					<input
-						aria-label={label}
-						className="input"
-						value={draft.keys[key]}
-						placeholder={fallback || t("Not set")}
-						onChange={(event) => setKey(key, event.target.value)}
-					/>
+					<>
+						<input
+							aria-label={label}
+							className="input"
+							inputMode={
+								numeric
+									? key === "limits.memory"
+										? "decimal"
+										: "numeric"
+									: undefined
+							}
+							value={draft.keys[key]}
+							placeholder={fallback || t("Not set")}
+							onChange={(event) => setKey(key, event.target.value)}
+						/>
+						{hint && (
+							<p className="mt-1 text-xs text-muted-foreground tabular-nums">
+								{hint}
+							</p>
+						)}
+					</>
 				)}
 			</div>
 		);
@@ -456,17 +534,26 @@ function Form({
 					{fields.filter((item) => item.section === "Limits").map(field)}
 					<div className="min-w-0">
 						<div className="mb-1 flex h-5 items-center text-[13px] text-muted-foreground">
-							{t("Root disk size")}
+							{t("Root disk (GiB)")}
 						</div>
 						<input
-							aria-label={t("Root disk size")}
+							aria-label={t("Root disk (GiB)")}
 							className="input"
+							inputMode="decimal"
 							value={draft.disk}
 							placeholder={
-								rootOf(instance.expanded_devices)?.[1].size || t("Not set")
+								toGib(rootOf(instance.expanded_devices)?.[1].size ?? "") ||
+								t("Not set")
 							}
 							onChange={(event) => change({ disk: event.target.value })}
 						/>
+						{poolTotal !== undefined && (
+							<p className="mt-1 text-xs text-muted-foreground tabular-nums">
+								{t("Server total: {value}", {
+									value: formatBytes(poolTotal),
+								})}
+							</p>
+						)}
 					</div>
 				</fieldset>
 

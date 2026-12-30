@@ -1288,6 +1288,7 @@ export const en = [
 	"Keyboard shortcuts",
 	"Disable single-key shortcuts",
 	"Enable single-key shortcuts",
+	"Server total: {value}",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

@@ -1491,4 +1491,5 @@ export const fr: Record<MessageKey, string> = {
 	"Keyboard shortcuts": "Raccourcis clavier",
 	"Disable single-key shortcuts": "Désactiver les raccourcis à une touche",
 	"Enable single-key shortcuts": "Activer les raccourcis à une touche",
+	"Server total: {value}": "Total du serveur : {value}",
 };

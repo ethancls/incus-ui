@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Link } from "@tanstack/react-router";
 import { archiveName } from "@/create/random-name";
 import { useT } from "@/i18n";
+import { UploadIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { formatDate, instancePath, json, run } from "./api.ts";
 import { useInstance } from "./context.ts";
@@ -50,25 +52,39 @@ function BackupFacts({ url }: { url: string }) {
 }
 
 export function InstanceBackups() {
+	const t = useT();
 	const { instance, refresh: refreshInstance } = useInstance();
 	const base = instancePath(instance, "/backups");
 	const rowPath = (row: Backup) =>
 		instancePath(instance, `/backups/${encodeURIComponent(row.name)}`);
 	return (
-		<BackupList<Backup>
-			url={base}
-			interval={10_000}
-			owner={instance.name}
-			rowName={(row) => row.name}
-			exportUrl={(row) => `${rowPath(row)}/export`}
-			downloadName={(row) => `${archiveName(instance.name, row.name)}.tar.gz`}
-			contentField="instance_only"
-			facts={(row) => <BackupFacts url={rowPath(row)} />}
-			save={async (row, next) => {
-				await run(rowPath(row), json("POST", { name: next.name }));
-			}}
-			remove={(row) => run(rowPath(row), { method: "DELETE" })}
-			onChanged={refreshInstance}
-		/>
+		<div className="space-y-4">
+			<div className="flex justify-end">
+				<Link
+					to="/new/$kind"
+					params={{ kind: "instance" }}
+					search={{ project: instance.project, source: "backup" }}
+					className="control gap-1.5"
+				>
+					<UploadIcon className="size-4" />
+					{t("Restore a backup")}
+				</Link>
+			</div>
+			<BackupList<Backup>
+				url={base}
+				interval={10_000}
+				owner={instance.name}
+				rowName={(row) => row.name}
+				exportUrl={(row) => `${rowPath(row)}/export`}
+				downloadName={(row) => `${archiveName(instance.name, row.name)}.tar.gz`}
+				contentField="instance_only"
+				facts={(row) => <BackupFacts url={rowPath(row)} />}
+				save={async (row, next) => {
+					await run(rowPath(row), json("POST", { name: next.name }));
+				}}
+				remove={(row) => run(rowPath(row), { method: "DELETE" })}
+				onChanged={refreshInstance}
+			/>
+		</div>
 	);
 }

@@ -1349,6 +1349,15 @@ export const en = [
 	"Give a name",
 	"The server could not be reached.",
 	"ISOs",
+	"This bucket has no S3 URL",
+	"{key} is set, but Incus is not listening on {address}. Check that the address belongs to this server and that the port is free.",
+	"The Incus S3 server is not listening: the server setting {key} is not set.",
+	"Configure",
+	"Use the server's own address: a wildcard gives an unusable S3 URL.",
+	"S3 address",
+	"Address and port Incus listens on for S3. Each cluster member has its own setting.",
+	"Address and port Incus listens on for S3.",
+	"Apply",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

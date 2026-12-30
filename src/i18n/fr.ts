@@ -1572,4 +1572,18 @@ export const fr: Record<MessageKey, string> = {
 	"Give a name": "Donnez un nom",
 	"The server could not be reached.": "Le serveur n’a pas pu être joint.",
 	ISOs: "Images ISO",
+	"This bucket has no S3 URL": "Ce bucket n’a pas d’URL S3",
+	"{key} is set, but Incus is not listening on {address}. Check that the address belongs to this server and that the port is free.":
+		"{key} est défini, mais Incus n’écoute pas sur {address}. Vérifiez que l’adresse appartient à ce serveur et que le port est libre.",
+	"The Incus S3 server is not listening: the server setting {key} is not set.":
+		"Le serveur S3 d’Incus n’écoute pas : le réglage serveur {key} n’est pas défini.",
+	Configure: "Configurer",
+	"Use the server's own address: a wildcard gives an unusable S3 URL.":
+		"Utilisez l’adresse propre du serveur : une adresse joker donne une URL S3 inutilisable.",
+	"S3 address": "Adresse S3",
+	"Address and port Incus listens on for S3. Each cluster member has its own setting.":
+		"Adresse et port sur lesquels Incus écoute en S3. Chaque membre du cluster a son propre réglage.",
+	"Address and port Incus listens on for S3.":
+		"Adresse et port sur lesquels Incus écoute en S3.",
+	Apply: "Appliquer",
 };

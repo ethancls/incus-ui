@@ -78,6 +78,8 @@ export interface Bucket {
 	pool: string;
 	description: string;
 	s3_url: string;
+	/** The member that holds the bucket, on a cluster. */
+	location?: string;
 	config: Record<string, string> | null;
 }
 

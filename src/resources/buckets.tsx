@@ -5,6 +5,7 @@ import { translate, useT } from "@/i18n";
 import { Copy } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { type Bucket, deleteBucket, readBuckets } from "./api.ts";
+import { BucketAddress } from "./bucket-address.tsx";
 import { BucketEditor } from "./bucket-editor.tsx";
 import { muted, nameColumn, projectColumn, scopedKey } from "./columns.tsx";
 import { ResourcePage } from "./resource-page.tsx";
@@ -53,7 +54,10 @@ export function BucketsPage() {
 			creates="bucket"
 			remove={deleteBucket}
 			editor={(bucket, { refresh }) => (
-				<BucketEditor bucket={bucket} refresh={refresh} />
+				<>
+					<BucketAddress bucket={bucket} onApplied={refresh} />
+					<BucketEditor bucket={bucket} refresh={refresh} />
+				</>
 			)}
 		/>
 	);

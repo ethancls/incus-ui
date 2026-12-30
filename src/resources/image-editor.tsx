@@ -16,6 +16,7 @@ import {
 } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
+import { ALIAS_LENGTH, finishAlias, typeAlias } from "./alias-name.ts";
 import type { Image } from "./api.ts";
 import { destroy, patch, post, put, readTagged } from "./editing/api.ts";
 import { Definition } from "./editing/definition.tsx";
@@ -88,7 +89,7 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 				submit={open.alias ? "Save" : "Create"}
 				onClose={() => setOpen(undefined)}
 				onSubmit={async (form) => {
-					const name = String(form.get("name")).trim();
+					const name = finishAlias(String(form.get("name")));
 					const description = String(form.get("description"));
 					const target = image.fingerprint;
 					if (!open.alias)
@@ -115,7 +116,9 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 					<input
 						name="name"
 						required
+						maxLength={ALIAS_LENGTH}
 						defaultValue={open.alias?.name}
+						onInput={(event) => typeAlias(event.currentTarget)}
 						className="input"
 					/>
 				</Field>

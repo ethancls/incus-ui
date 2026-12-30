@@ -11,6 +11,7 @@ import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { request } from "@/monitoring/api";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
+import { ALIAS_LENGTH, finishAlias, typeAlias } from "./alias-name.ts";
 import { projectColumn } from "./columns.tsx";
 import { destroy, patch, post } from "./editing/api.ts";
 import { Field } from "./editing/ui.tsx";
@@ -102,7 +103,7 @@ function AliasEditor({
 	const [description, setDescription] = useState(alias.description ?? "");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
-	const trimmed = name.trim();
+	const trimmed = finishAlias(name);
 	const renamed = trimmed !== alias.name;
 	const changedDescription = description !== (alias.description ?? "");
 	const dirty = renamed || changedDescription;
@@ -152,7 +153,8 @@ function AliasEditor({
 					name="name"
 					required
 					value={name}
-					onChange={(event) => setName(event.target.value)}
+					maxLength={ALIAS_LENGTH}
+					onChange={(event) => setName(typeAlias(event.target))}
 					className="input"
 				/>
 			</Field>

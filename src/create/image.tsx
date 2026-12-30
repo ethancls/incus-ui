@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useT } from "@/i18n";
 import { Checkbox } from "@/layout/controls";
+import { ALIAS_LENGTH, finishAlias, typeAlias } from "@/resources/alias-name";
 import { create, path, upload } from "./api.ts";
 import { Choices } from "./choices.tsx";
 import { useLead } from "./common.ts";
@@ -28,6 +29,7 @@ export function ImageForm() {
 	const [file, setFile] = useState<File>();
 	const [rootfs, setRootfs] = useState<File>();
 	const [alias, setAlias] = useState("");
+	const name = finishAlias(alias);
 	const [autoUpdate, setAutoUpdate] = useState(true);
 	const [open, setOpen] = useState(false);
 	const environment = useEnvironment();
@@ -48,7 +50,7 @@ export function ImageForm() {
 						{
 							auto_update: autoUpdate,
 							public: open,
-							aliases: alias ? [{ name: alias }] : [],
+							aliases: name ? [{ name }] : [],
 							source: {
 								type: "image",
 								mode: "pull",
@@ -63,8 +65,10 @@ export function ImageForm() {
 				} else {
 					if (!file) throw new Error(t("Choose a file."));
 					const headers: Record<string, string> = {
-						...(alias && {
-							"X-Incus-aliases": new URLSearchParams({ alias }).toString(),
+						...(name && {
+							"X-Incus-aliases": new URLSearchParams({
+								alias: name,
+							}).toString(),
 						}),
 						...(open && { "X-Incus-public": "true" }),
 					};
@@ -136,7 +140,11 @@ export function ImageForm() {
 				</>
 			)}
 			<Field label={t("Alias")}>
-				<Input value={alias} onChange={(e) => setAlias(e.target.value)} />
+				<Input
+					value={alias}
+					maxLength={ALIAS_LENGTH}
+					onChange={(e) => setAlias(typeAlias(e.target))}
+				/>
 			</Field>
 			{projectField}
 			<Advanced>

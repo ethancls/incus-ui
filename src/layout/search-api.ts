@@ -165,6 +165,7 @@ export const PAGES: SearchEntry[] = [
 		"storage",
 		"pools",
 		"storage pools",
+		"pools de stockage",
 		"pool",
 		"storage",
 		"disk",

@@ -6,7 +6,7 @@ import { formatNumber, translate } from "@/i18n";
 const UNITS = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
 
 export function formatBytes(value: number | undefined): string {
-	if (value === undefined) return translate("None");
+	if (value === undefined) return translate("Not measured yet");
 	let amount = value;
 	let unit = 0;
 	while (amount >= 1024 && unit < UNITS.length - 1) {
@@ -20,10 +20,12 @@ export function formatBytes(value: number | undefined): string {
 }
 
 export const formatRate = (value: number | undefined) =>
-	value === undefined ? translate("None") : `${formatBytes(value)}/s`;
+	value === undefined
+		? translate("Not measured yet")
+		: `${formatBytes(value)}/s`;
 
 export function formatPercent(value: number | undefined): string {
-	if (value === undefined) return translate("None");
+	if (value === undefined) return translate("Not measured yet");
 	const digits = value >= 10 ? 0 : value < 1 ? 2 : 1;
 	return formatNumber(value / 100, {
 		style: "percent",

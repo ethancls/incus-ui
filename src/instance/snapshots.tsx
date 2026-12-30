@@ -474,7 +474,7 @@ export function InstanceSnapshots() {
 		{
 			key: "stateful",
 			label: t("Memory state"),
-			value: ({ stateful }) => (stateful ? t("Saved") : "-"),
+			value: ({ stateful }) => (stateful ? t("Saved") : t("Not saved")),
 		},
 	];
 

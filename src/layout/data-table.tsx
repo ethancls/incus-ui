@@ -232,7 +232,11 @@ export function Ring({
 }) {
 	const t = useT();
 	if (value === undefined)
-		return warming ? <Skeleton className="h-3.5 w-12" /> : t("Unknown");
+		return warming ? (
+			<Skeleton className="h-3.5 w-12" />
+		) : (
+			t("Not measured yet")
+		);
 	const share = Math.min(100, Math.max(0, value));
 	const percent = formatNumber(share / 100, {
 		style: "percent",

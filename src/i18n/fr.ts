@@ -1494,4 +1494,5 @@ export const fr: Record<MessageKey, string> = {
 	"Server total: {value}": "Total du serveur : {value}",
 	"Automatic: {value}": "Automatique : {value}",
 	"Lifetime: {value}": "Durée de vie : {value}",
+	"Not measured yet": "Pas encore mesuré",
 };

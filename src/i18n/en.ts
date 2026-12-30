@@ -1291,6 +1291,7 @@ export const en = [
 	"Server total: {value}",
 	"Automatic: {value}",
 	"Lifetime: {value}",
+	"Not measured yet",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

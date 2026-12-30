@@ -444,7 +444,7 @@ export function InstanceOverview() {
 							</Row>
 						))
 					) : (
-						<Row label={t("Processor and memory")}>{t("None")}</Row>
+						<Row label={t("Processor and memory")}>{t("Unlimited")}</Row>
 					)}
 				</Group>
 				<Group title={t("Addresses")}>

@@ -339,7 +339,7 @@ export function CreatePage({
 	const active = kinds.find(({ kind: item }) => item === kind) ?? kinds[0];
 	return (
 		<>
-			<PageHeader title={active.create} parent={from} />
+			<PageHeader title={active.label} parent={from} />
 			<UnsavedGuard
 				dirty={dirty}
 				description={t("What you typed has not been created yet.")}

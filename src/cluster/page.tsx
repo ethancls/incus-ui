@@ -227,9 +227,7 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 				{failure && <Failure>{failure}</Failure>}
 				{config && (
 					<section>
-						<h2 className="mb-1 px-3 text-sm font-medium">
-							{t("Configuration")}
-						</h2>
+						<h2 className="mb-1 text-sm font-medium">{t("Configuration")}</h2>
 						<dl className="grid gap-x-6 gap-y-3 px-3 text-sm sm:grid-cols-3">
 							<div className="min-w-0">
 								<dt className="text-[13px] text-muted-foreground">
@@ -332,7 +330,7 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 						</AddButton>
 						{!!invitations.data?.length && (
 							<section>
-								<h2 className="mb-1 px-3 text-sm font-medium">
+								<h2 className="mb-1 text-sm font-medium">
 									{t("Pending invitations")}
 								</h2>
 								<ul className="striped text-sm">

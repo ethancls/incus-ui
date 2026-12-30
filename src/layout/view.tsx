@@ -11,7 +11,7 @@ import {
 	type ProjectSelectorMessages,
 } from "../../shared/components/src/index.ts";
 import { useProjectScope } from "../../shared/state/src/index.ts";
-import { SidebarIcon } from "./icons";
+import { ProjectIcon, SidebarIcon } from "./icons";
 import { ShortcutButton } from "./shortcut";
 import { Spinner } from "./spinner";
 
@@ -19,16 +19,29 @@ const HeaderContext = createContext<HTMLDivElement | null | undefined>(
 	undefined,
 );
 
-export function View({ children }: { children: ReactNode }) {
+export function View({
+	children,
+	pathname = "/",
+}: {
+	children: ReactNode;
+	pathname?: string;
+}) {
 	const t = useT();
 	const locale = useLocale();
+	const { toggleSidebar, isMobile } = useSidebar();
+	const segments = pathname.split("/").filter(Boolean);
+	const instanceProject =
+		segments[0] === "instances" && segments.length >= 3
+			? segments[1]
+			: undefined;
+	const selectorHidden = /^\/(settings|cluster|access)(\/|$)/.test(pathname);
 	const messages = {
 		label: t("Project"),
 		popupLabel: t("Choose project"),
 		listLabel: t("Projects"),
 		showSuggestions: t("Show suggestions"),
 		searchPlaceholder: t("Search projects…"),
-		allProjects: t("All projects"),
+		allProjects: isMobile ? t("All") : t("All projects"),
 		loading: t("Loading projects"),
 		loadFailed: t("Could not load projects"),
 		listIncomplete: t("Project list incomplete"),
@@ -47,13 +60,16 @@ export function View({ children }: { children: ReactNode }) {
 		),
 	} satisfies ProjectSelectorMessages;
 	const [headerTarget, setHeaderTarget] = useState<HTMLDivElement | null>(null);
-	const { toggleSidebar } = useSidebar();
 	const { scope, projectIncarnation, selectedProject, setScope } =
 		useProjectScope();
 	return (
 		<HeaderContext.Provider value={headerTarget}>
 			<header className="view-header flex h-(--header-height) shrink-0 items-center gap-2">
-				<div className="flex min-w-0 w-full items-center gap-1 px-2">
+				<div className="view-header-inner flex min-w-0 w-full items-center gap-1 sm:gap-2">
+					<div
+						ref={setHeaderTarget}
+						className="flex min-w-0 flex-1 items-center gap-2"
+					/>
 					<ShortcutButton
 						label={t("Toggle navigation")}
 						shortcut="mod+b"
@@ -62,21 +78,25 @@ export function View({ children }: { children: ReactNode }) {
 					>
 						<SidebarIcon className="size-[18px]" />
 					</ShortcutButton>
-					<div
-						ref={setHeaderTarget}
-						className="flex min-w-0 flex-1 items-center gap-2"
-					/>
-					<ProjectSelector
-						scope={scope}
-						projectIncarnation={projectIncarnation}
-						selectedProject={selectedProject}
-						onScopeChange={setScope}
-						messages={messages}
-						locale={locale}
-						spinner={<Spinner size="sm" />}
-						className="incus-app-project-selector"
-						popupClassName="incus-app-project-selector-popup"
-					/>
+					{selectorHidden ? null : instanceProject ? (
+						<span className="incus-project-name" title={t("Project")}>
+							<ProjectIcon className="size-4 shrink-0" />
+							<span className="sr-only">{t("Project")} </span>
+							<span className="truncate">{instanceProject}</span>
+						</span>
+					) : (
+						<ProjectSelector
+							scope={scope}
+							projectIncarnation={projectIncarnation}
+							selectedProject={selectedProject}
+							onScopeChange={setScope}
+							messages={messages}
+							locale={locale}
+							spinner={<Spinner size="sm" />}
+							className="incus-app-project-selector"
+							popupClassName="incus-app-project-selector-popup"
+						/>
+					)}
 				</div>
 			</header>
 			<div className="view-body mx-2 mb-2 min-w-0 flex-1 rounded-2xl border bg-background p-3 sm:p-6 md:mx-0 md:mb-0">

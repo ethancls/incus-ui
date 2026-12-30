@@ -141,7 +141,7 @@ export function ProjectSelector({
 						ref={input}
 						onClick={() => setOpen(true)}
 						aria-label={messages.label}
-						aria-describedby={descriptionId}
+						aria-describedby={warning ? descriptionId : undefined}
 						placeholder={messages.searchPlaceholder}
 						showTrigger={false}
 						render={
@@ -217,14 +217,16 @@ export function ProjectSelector({
 						</span>
 					)}
 				</div>
-				<span id={descriptionId} className="incus-project-selector-accessible">
-					{selectedProject.problem && selected !== undefined
-						? projectSelectionMessage(selectedProject, messages).replaceAll(
-								"{project}",
-								() => selected,
-							)
-						: (selected ?? messages.allProjects)}
-				</span>
+				{warning && (
+					<span id={descriptionId} className="incus-project-selector-accessible">
+						{selectedProject.problem && selected !== undefined
+							? projectSelectionMessage(selectedProject, messages).replaceAll(
+									"{project}",
+									() => selected,
+								)
+							: (selected ?? messages.allProjects)}
+					</span>
+				)}
 				<ComboboxContent
 					anchor={anchor}
 					align="end"

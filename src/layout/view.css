@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 .incus-app-project-selector {
-	--incus-project-selector-width: 9rem;
+	--incus-project-selector-width: 7rem;
 	--incus-project-selector-open-width: 14rem;
 	margin-inline-start: auto;
 	flex-shrink: 0;
@@ -13,7 +13,7 @@
 	--incus-project-selector-popup-width: 14rem;
 }
 
-@media (min-width: 40rem) {
+@media (min-width: 48rem) {
 	.incus-app-project-selector {
 		--incus-project-selector-width: 12rem;
 		--incus-project-selector-open-width: 18rem;
@@ -21,6 +21,47 @@
 
 	.incus-app-project-selector-popup {
 		--incus-project-selector-popup-width: 18rem;
+	}
+}
+
+/* The header content starts on the same gutter as the card content. */
+.view-header-inner {
+	padding-inline: 1.3125rem;
+}
+
+@media (min-width: 40rem) {
+	.view-header-inner {
+		padding-inline: 2.0625rem;
+	}
+}
+
+@media (min-width: 48rem) {
+	.view-header-inner {
+		padding-inline: 1.5625rem;
+	}
+}
+
+.incus-project-name {
+	display: inline-flex;
+	height: 2.25rem;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 0.5rem;
+	max-inline-size: 10rem;
+	padding-inline: 0.5rem;
+	color: var(--foreground);
+	font-size: 0.875rem;
+	white-space: nowrap;
+}
+
+.incus-project-name svg {
+	color: var(--muted-foreground);
+}
+
+@media (pointer: coarse) {
+	.incus-project-name {
+		height: 2.75rem;
+		font-size: 1rem;
 	}
 }
 

@@ -303,7 +303,7 @@ function SettingsForm({
 		setDraft(Object.fromEntries(allKeys.map((key) => [key, saved[key] ?? ""])));
 	return (
 		<>
-			<form ref={form} className="space-y-8 px-3 pb-4" onSubmit={submit}>
+			<form ref={form} className="space-y-8 pb-4" onSubmit={submit}>
 				<section className="space-y-4">
 					<div className="flex items-center gap-3">
 						<h2 className="text-sm font-medium">{t("OpenID Connect")}</h2>
@@ -484,7 +484,7 @@ function SettingsForm({
 
 function SettingsSkeleton() {
 	return (
-		<div className="space-y-6 px-3">
+		<div className="space-y-6">
 			{["openid", "authorization"].map((section) => (
 				<div key={section} className="space-y-4">
 					<Skeleton className="h-4 w-36" />
@@ -548,7 +548,7 @@ export function SignInSettings() {
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
 			<div className="space-y-4">
-				<div className="px-3">
+				<div>
 					<Link
 						to="/settings"
 						search={{ tab: "configuration" }}
@@ -568,7 +568,7 @@ export function SignInSettings() {
 					</Empty>
 				)}
 				{config && isOpenToAll(config) && (
-					<div className="px-3">
+					<div>
 						<Announcement
 							title={t("Everyone who signs in has full access")}
 							message={t(
@@ -610,7 +610,7 @@ export function SignInSettings() {
 					/>
 				)}
 				{swapButton && (
-					<div className="border-t px-3 pt-4 sm:hidden">{swapButton}</div>
+					<div className="border-t pt-4 sm:hidden">{swapButton}</div>
 				)}
 			</div>
 			{leaving && (

@@ -216,6 +216,7 @@ function NavigationEntry({
 								<SidebarMenuSubButton
 									isActive={isCurrent(child)}
 									aria-current={isCurrent(child) ? "page" : undefined}
+									title={t(child.title)}
 									render={<Link to={child.route} />}
 									onClick={closeMobile}
 								>

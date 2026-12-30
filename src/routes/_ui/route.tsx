@@ -70,7 +70,7 @@ function AppFrame() {
 							tabIndex={-1}
 							className="min-w-0 bg-transparent p-2 md:p-0 md:shadow-none!"
 						>
-							<View>
+							<View pathname={pathname}>
 								<Outlet />
 							</View>
 						</SidebarInset>

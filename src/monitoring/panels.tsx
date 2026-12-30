@@ -29,6 +29,7 @@ export function RefreshButton({ onRefresh }: { onRefresh(): void }) {
 		<ShortcutButton
 			label={t("Refresh")}
 			shortcut="r"
+			className="max-sm:hidden"
 			onPress={() => {
 				setTurns(turns + 1);
 				onRefresh();

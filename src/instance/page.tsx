@@ -124,7 +124,7 @@ export function InstancePage({ project, name }: InstanceId) {
 					{actions}
 				</div>
 			</PageHeader>
-			<div className="space-y-5 sm:px-2">
+			<div className="space-y-5">
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}

@@ -22,7 +22,6 @@ import {
 } from "./api.ts";
 import { EntryDetail, useNow } from "./detail.tsx";
 import { buildEntries, type Entry, targets } from "./entries.ts";
-import { History } from "./history.tsx";
 import {
 	useLogsKept,
 	usePastEvents,
@@ -38,12 +37,7 @@ import {
 } from "./stream.ts";
 import { Timeline } from "./timeline.tsx";
 
-export const activityTabs = [
-	"operations",
-	"events",
-	"warnings",
-	"history",
-] as const;
+export const activityTabs = ["operations", "events", "warnings"] as const;
 export type ActivityTab = (typeof activityTabs)[number];
 
 const views: { tab?: ActivityTab; label: string }[] = [
@@ -51,7 +45,6 @@ const views: { tab?: ActivityTab; label: string }[] = [
 	{ tab: "operations", label: "Operations" },
 	{ tab: "events", label: "Events" },
 	{ tab: "warnings", label: "Warnings" },
-	{ tab: "history", label: "History" },
 ];
 
 const toggle =
@@ -304,232 +297,227 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 							</Link>
 						))}
 					</nav>
-					{tab !== "history" && (
-						<SearchField
-							label={t("Search activity")}
-							value={search}
-							onChange={setSearch}
-						/>
+					<SearchField
+						label={t("Search activity")}
+						value={search}
+						onChange={setSearch}
+					/>
+				</div>
+				{error && (
+					<LoadError message={error} stale={!!operations} onRetry={refresh} />
+				)}
+				{warnings.error && (
+					<LoadError
+						message={warnings.error}
+						stale={!!warnings.data}
+						onRetry={warnings.refresh}
+					/>
+				)}
+				{pasts.map(
+					(past, index) =>
+						past.error && (
+							<LoadError
+								key={["changes", "logs", "operations"][index]}
+								message={past.error}
+								stale
+								onRetry={past.load}
+							/>
+						),
+				)}
+				{failures.length > 0 && (
+					<div role="alert" className="rounded-xl border px-4 py-3 text-sm">
+						{failures.map((failure) => (
+							<p key={failure}>{failure}</p>
+						))}
+					</div>
+				)}
+				<div className="flex flex-wrap items-center gap-1">
+					<button
+						type="button"
+						aria-pressed={failedOnly}
+						onClick={() => setFailedOnly(!failedOnly)}
+						className={toggle}
+					>
+						{t("Failures only")}
+						{failedCount > 0 && (
+							<span className="text-destructive tabular-nums">
+								{failedCount}
+							</span>
+						)}
+					</button>
+					<button
+						type="button"
+						aria-pressed={!!paused}
+						onClick={() => setPaused(paused ? undefined : live)}
+						className={toggle}
+					>
+						<PauseIcon className="size-4 text-primary" />
+						{paused ? t("Resume") : t("Pause")}
+					</button>
+					<Link
+						to="/settings"
+						search={{ tab: "history" }}
+						className="ml-auto inline-flex h-9 shrink-0 items-center rounded-sm px-1 text-[13px] text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11"
+					>
+						{t("Enable history")}
+					</Link>
+					{tab === "events" && (
+						<button
+							type="button"
+							aria-pressed={serverLogs}
+							onClick={() => setServerLogs(!serverLogs)}
+							className={toggle}
+						>
+							{t("Server logs")}
+						</button>
+					)}
+					{tab === "events" && serverLogs && (
+						<button
+							type="button"
+							aria-pressed={debug}
+							onClick={() => setDebug(!debug)}
+							className={toggle}
+						>
+							{t("Debug")}
+						</button>
 					)}
 				</div>
-				{tab === "history" ? (
-					<History />
+				{tab !== "warnings" && kept ? (
+					!connected &&
+					since && (
+						<p className="text-[13px] leading-5 text-muted-foreground">
+							{t("Reconnecting")}
+						</p>
+					)
 				) : (
-					<>
-						{error && (
-							<LoadError
-								message={error}
-								stale={!!operations}
-								onRetry={refresh}
-							/>
-						)}
-						{warnings.error && (
-							<LoadError
-								message={warnings.error}
-								stale={!!warnings.data}
-								onRetry={warnings.refresh}
-							/>
-						)}
-						{pasts.map(
-							(past, index) =>
-								past.error && (
-									<LoadError
-										key={["changes", "logs", "operations"][index]}
-										message={past.error}
-										stale
-										onRetry={past.load}
-									/>
-								),
-						)}
-						{failures.length > 0 && (
-							<div role="alert" className="rounded-xl border px-4 py-3 text-sm">
-								{failures.map((failure) => (
-									<p key={failure}>{failure}</p>
-								))}
-							</div>
-						)}
-						<div className="flex flex-wrap items-center gap-1">
-							<button
-								type="button"
-								aria-pressed={failedOnly}
-								onClick={() => setFailedOnly(!failedOnly)}
-								className={toggle}
-							>
-								{t("Failures only")}
-								{failedCount > 0 && (
-									<span className="text-destructive tabular-nums">
-										{failedCount}
-									</span>
-								)}
-							</button>
-							<button
-								type="button"
-								aria-pressed={!!paused}
-								onClick={() => setPaused(paused ? undefined : live)}
-								className={toggle}
-							>
-								<PauseIcon className="size-4 text-primary" />
-								{paused ? t("Resume") : t("Pause")}
-							</button>
-							{tab === "events" && (
-								<button
-									type="button"
-									aria-pressed={serverLogs}
-									onClick={() => setServerLogs(!serverLogs)}
-									className={toggle}
-								>
-									{t("Server logs")}
-								</button>
-							)}
-							{tab === "events" && serverLogs && (
-								<button
-									type="button"
-									aria-pressed={debug}
-									onClick={() => setDebug(!debug)}
-									className={toggle}
-								>
-									{t("Debug")}
-								</button>
-							)}
-						</div>
-						{tab !== "warnings" && kept ? (
-							!connected &&
-							since && (
-								<p className="text-[13px] leading-5 text-muted-foreground">
-									{t("Reconnecting")}
-								</p>
-							)
-						) : (
-							<p className="flex items-start gap-2 text-[13px] leading-5 text-muted-foreground empty:hidden">
-								{(tab === "warnings" || kept === false) && (
-									<>
-										<InfoIcon className="mt-0.5 size-4 shrink-0" />
-										<span>
-											{tab === "warnings"
-												? t("Incus keeps warnings until someone deletes them.")
-												: t(
-														"Incus keeps no activity log: this shows what this browser has received since {time}, plus the operations and warnings Incus still holds.",
-														{
-															time: since
-																? formatDateTime(since, {
-																		dateStyle: "medium",
-																		timeStyle: "short",
-																	})
-																: "…",
-														},
-													)}
-											{!connected && since && !kept && (
-												<strong className="font-medium text-foreground">
-													{" "}
-													{t(
-														"Reconnecting; what happens meanwhile is not recorded.",
-													)}
-												</strong>
+					<p className="flex items-start gap-2 text-[13px] leading-5 text-muted-foreground empty:hidden">
+						{(tab === "warnings" || kept === false) && (
+							<>
+								<InfoIcon className="mt-0.5 size-4 shrink-0" />
+								<span>
+									{tab === "warnings"
+										? t("Incus keeps warnings until someone deletes them.")
+										: t(
+												"Incus keeps no activity log: this shows what this browser has received since {time}, plus the operations and warnings Incus still holds.",
+												{
+													time: since
+														? formatDateTime(since, {
+																dateStyle: "medium",
+																timeStyle: "short",
+															})
+														: "…",
+												},
 											)}
-										</span>
-									</>
-								)}
-							</p>
-						)}
-						{ticked.length > 0 && (
-							<div className="flex flex-wrap items-center gap-2 text-sm">
-								<span className="tabular-nums">
-									{t("{count} selected", { count: ticked.length })}
-								</span>
-								<button
-									type="button"
-									className="control pointer-coarse:h-11 disabled:opacity-50"
-									disabled={!unread.length}
-									onClick={() => void apply(unread, acknowledgeWarning)}
-								>
-									{t("Acknowledge")}
-								</button>
-								<button
-									type="button"
-									className="control pointer-coarse:h-11"
-									onClick={() => setDoomed(ticked)}
-								>
-									{t("Delete")}
-								</button>
-							</div>
-						)}
-						<div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(17rem,24rem)] lg:items-start lg:gap-6">
-							<div className="min-w-0">
-								{loading && !shown.length ? (
-									<output
-										aria-label={t("Loading")}
-										className="block space-y-6 py-3"
-									>
-										{["w-3/5", "w-4/5", "w-1/2", "w-2/3"].map((width) => (
-											<span key={width} className="flex items-center gap-3">
-												<Skeleton className="size-5 shrink-0 rounded-full" />
-												<Skeleton className={`h-4 ${width}`} />
-											</span>
-										))}
-									</output>
-								) : !shown.length ? (
-									<Empty icon={ActivityIcon}>
-										{term || failedOnly
-											? t("Nothing matches")
-											: tab === "warnings"
-												? t("No warnings")
-												: tab === "operations"
-													? t("No recent operations")
-													: t("Waiting for events")}
-									</Empty>
-								) : (
-									<Timeline
-										entries={shown}
-										names={names}
-										selected={current?.key}
-										onSelect={(entry) => {
-											setSelected(entry);
-											setDrawer(true);
-										}}
-										allProjects={!!scope.allProjects}
-										now={now}
-										chosen={tab === "warnings" ? chosen : undefined}
-										onChoose={(uuid, on) => {
-											const next = new Set(chosen);
-											if (on) next.add(uuid);
-											else next.delete(uuid);
-											setChosen(next);
-										}}
-										onChanged={reload}
-										onError={(failure) => setFailures(failure ? [failure] : [])}
-									/>
-								)}
-								{(matching.length > shown.length || pastMore) && (
-									<button
-										type="button"
-										className="control mt-3 pointer-coarse:h-11"
-										disabled={pastBusy}
-										aria-busy={pastBusy}
-										onClick={() => {
-											setLimit(limit + PAGE);
-											if (matching.length < limit + PAGE)
-												for (const past of pasts) if (past.more) past.load();
-										}}
-									>
-										<BusyLabel busy={pastBusy}>{t("Show older")}</BusyLabel>
-									</button>
-								)}
-							</div>
-							{beside && (
-								<aside
-									aria-label={t("Details")}
-									className="card sticky top-0 max-h-[calc(100svh-var(--announcement-h,0px)-6rem)] overflow-y-auto p-4"
-								>
-									{detail || (
-										<p className="text-sm text-muted-foreground">
-											{t("Choose an entry to see its details.")}
-										</p>
+									{!connected && since && !kept && (
+										<strong className="font-medium text-foreground">
+											{" "}
+											{t(
+												"Reconnecting; what happens meanwhile is not recorded.",
+											)}
+										</strong>
 									)}
-								</aside>
-							)}
-						</div>
-					</>
+								</span>
+							</>
+						)}
+					</p>
 				)}
+				{ticked.length > 0 && (
+					<div className="flex flex-wrap items-center gap-2 text-sm">
+						<span className="tabular-nums">
+							{t("{count} selected", { count: ticked.length })}
+						</span>
+						<button
+							type="button"
+							className="control pointer-coarse:h-11 disabled:opacity-50"
+							disabled={!unread.length}
+							onClick={() => void apply(unread, acknowledgeWarning)}
+						>
+							{t("Acknowledge")}
+						</button>
+						<button
+							type="button"
+							className="control pointer-coarse:h-11"
+							onClick={() => setDoomed(ticked)}
+						>
+							{t("Delete")}
+						</button>
+					</div>
+				)}
+				<div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(17rem,24rem)] lg:items-start lg:gap-6">
+					<div className="min-w-0">
+						{loading && !shown.length ? (
+							<output
+								aria-label={t("Loading")}
+								className="block space-y-6 py-3"
+							>
+								{["w-3/5", "w-4/5", "w-1/2", "w-2/3"].map((width) => (
+									<span key={width} className="flex items-center gap-3">
+										<Skeleton className="size-5 shrink-0 rounded-full" />
+										<Skeleton className={`h-4 ${width}`} />
+									</span>
+								))}
+							</output>
+						) : !shown.length ? (
+							<Empty icon={ActivityIcon}>
+								{term || failedOnly
+									? t("Nothing matches")
+									: tab === "warnings"
+										? t("No warnings")
+										: tab === "operations"
+											? t("No recent operations")
+											: t("Waiting for events")}
+							</Empty>
+						) : (
+							<Timeline
+								entries={shown}
+								names={names}
+								selected={current?.key}
+								onSelect={(entry) => {
+									setSelected(entry);
+									setDrawer(true);
+								}}
+								allProjects={!!scope.allProjects}
+								now={now}
+								chosen={tab === "warnings" ? chosen : undefined}
+								onChoose={(uuid, on) => {
+									const next = new Set(chosen);
+									if (on) next.add(uuid);
+									else next.delete(uuid);
+									setChosen(next);
+								}}
+								onChanged={reload}
+								onError={(failure) => setFailures(failure ? [failure] : [])}
+							/>
+						)}
+						{(matching.length > shown.length || pastMore) && (
+							<button
+								type="button"
+								className="control mt-3 pointer-coarse:h-11"
+								disabled={pastBusy}
+								aria-busy={pastBusy}
+								onClick={() => {
+									setLimit(limit + PAGE);
+									if (matching.length < limit + PAGE)
+										for (const past of pasts) if (past.more) past.load();
+								}}
+							>
+								<BusyLabel busy={pastBusy}>{t("Show older")}</BusyLabel>
+							</button>
+						)}
+					</div>
+					{beside && (
+						<aside
+							aria-label={t("Details")}
+							className="card sticky top-0 max-h-[calc(100svh-var(--announcement-h,0px)-6rem)] overflow-y-auto p-4"
+						>
+							{detail || (
+								<p className="text-sm text-muted-foreground">
+									{t("Choose an entry to see its details.")}
+								</p>
+							)}
+						</aside>
+					)}
+				</div>
 			</div>
 			<Drawer
 				title={t("Details")}

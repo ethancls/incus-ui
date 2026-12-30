@@ -77,6 +77,23 @@ const page = (
 	terms: [to, ...terms],
 });
 
+const pageTo = (
+	name: string,
+	to: string,
+	search: Record<string, string>,
+	icon: IconName,
+	...terms: string[]
+): SearchEntry => ({
+	id: `page:${to}?${new URLSearchParams(search)}`,
+	group: "Pages",
+	name,
+	kind: "Page",
+	icon,
+	to,
+	search,
+	terms: [to, ...terms],
+});
+
 /** Every sidebar destination, plus the settings sub-page under Access. */
 export const PAGES: SearchEntry[] = [
 	page(
@@ -178,14 +195,26 @@ export const PAGES: SearchEntry[] = [
 	),
 	page("Projects", "/projects", "project"),
 	page("Cluster", "/cluster", "cluster", "members", "servers", "membres"),
-	page(
-		"Server",
+	page("Server", "/settings", "server", "settings"),
+	pageTo(
+		"Server configuration",
 		"/settings",
+		{ tab: "configuration" },
 		"server",
-		"settings",
 		"configuration",
+		"settings",
+		"configuration du serveur",
+	),
+	pageTo(
+		"Server history",
+		"/settings",
+		{ tab: "history" },
+		"server",
 		"history",
 		"historique",
+		"logs",
+		"journaux",
+		"metrics",
 	),
 	page(
 		"Access",

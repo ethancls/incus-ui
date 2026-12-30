@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Link } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
-import { ConfirmDialog } from "@/layout/controls";
+import { ConfirmDialog, Glyph } from "@/layout/controls";
 import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
@@ -18,6 +19,12 @@ const dangerous = (key: string) =>
 	key === "core.metrics_address" ||
 	key.startsWith("oidc.") ||
 	key.startsWith("authorization.");
+
+/** Settings edited on their own page, kept out of the raw key list. */
+const managed = (key: string) =>
+	key.startsWith("oidc.") ||
+	key.startsWith("authorization.") ||
+	key.startsWith("logging.");
 
 function sameConfig(a: Record<string, string>, b: Record<string, string>) {
 	const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
@@ -34,7 +41,7 @@ export function ServerConfig({
 	onReload(): void;
 }) {
 	const t = useT();
-	const keys = useKeys("server");
+	const keys = useKeys("server").filter(({ name }) => !managed(name));
 	const [draft, setDraft] = useState<Record<string, string>>(config);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
@@ -73,11 +80,30 @@ export function ServerConfig({
 	return (
 		<>
 			<form ref={form} className="space-y-4 text-sm" onSubmit={submit}>
+				<div className="space-y-1.5 rounded-xl border px-3 py-2.5 text-[13px] sm:px-4">
+					<p className="text-muted-foreground">
+						{t("These settings are managed on their own page:")}
+					</p>
+					<div className="flex flex-wrap gap-x-4 gap-y-1">
+						<Link to="/access/settings" className="item-link font-medium">
+							{t("OpenID Connect")} · {t("Access")} › {t("Settings")}
+							<Glyph name="open" />
+						</Link>
+						<Link
+							to="/settings"
+							search={{ tab: "history" }}
+							className="item-link font-medium"
+						>
+							{t("Logs")} · {t("Server")} › {t("History")}
+							<Glyph name="open" />
+						</Link>
+					</div>
+				</div>
 				<ConfigEditor
 					label={t("Configuration")}
 					value={draft}
 					keys={keys}
-					hidden={() => false}
+					hidden={managed}
 					variant="cards"
 					filterable
 					onChange={setDraft}

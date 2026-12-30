@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createFileRoute } from "@tanstack/react-router";
-import { ServerPage } from "@/resources/server";
+import { ServerPage, serverTabs } from "@/resources/server";
 
 export const Route = createFileRoute("/_ui/settings")({
-	component: ServerPage,
+	validateSearch: (search): { tab?: (typeof serverTabs)[number] } => ({
+		tab: serverTabs.find((name) => name === search.tab),
+	}),
+	component: () => <ServerPage tab={Route.useSearch().tab} />,
 });

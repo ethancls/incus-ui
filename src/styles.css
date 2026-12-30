@@ -38,7 +38,7 @@
     --color-secondary-foreground: var(--secondary-foreground);
     --color-secondary: var(--secondary);
     --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
+    --color-primary: var(--primary-text);
     --color-popover-foreground: var(--popover-foreground);
     --color-popover: var(--popover);
     --color-card-foreground: var(--card-foreground);
@@ -63,7 +63,10 @@
     --popover: #ffffff;
     --popover-foreground: #202020;
     --primary: #fd4b23;
-    --primary-soft: color-mix(in oklab, var(--primary) 68%, white);
+    --primary-text: #c43610;
+    --primary-fill: #d63d18;
+    --primary-fill-hover: #c43a15;
+    --primary-soft: var(--primary-text);
     --primary-foreground: #ffffff;
     --secondary: #ececed;
     --secondary-foreground: #202020;
@@ -71,8 +74,9 @@
     --muted-foreground: #6b6b6b;
     --accent: #f6f6f6;
     --accent-foreground: #202020;
-    --destructive: oklch(0.577 0.245 27.325);
+    --destructive: #c90008;
     --border: #ececec;
+    --border-control: #949494;
     --input: #ececec;
     --ring: #fd4b23;
     --chart-1: oklch(0.809 0.105 251.813);
@@ -90,12 +94,17 @@
     --sidebar-border: #ececec;
     --sidebar-ring: #fd4b23;
     --faint: #a6a6a6;
+    --faint-text: #707070;
     --hover: #efeff0;
     --stripe: #f8f8f8;
     --series-2: #4d98fe;
+    --series-2-text: #1c6fd4;
+    --series-2-status: #1a66c4;
     --series-3: #8b6ce7;
+    --series-3-text: #7555d9;
     --positive: #1fc27d;
-    --positive-text: #119c63;
+    --positive-text: #0b7a4c;
+    --positive-status: #0a6b42;
     --track: #ececee;
     --grid: #f0f0f1;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -113,7 +122,10 @@
     --popover: #161616;
     --popover-foreground: #ededed;
     --primary: #f0562f;
-    --primary-soft: color-mix(in oklab, var(--primary) 78%, white);
+    --primary-text: #f0562f;
+    --primary-fill: #d63d18;
+    --primary-fill-hover: #c03613;
+    --primary-soft: var(--primary-text);
     --primary-foreground: #ffffff;
     --secondary: #262626;
     --secondary-foreground: #ededed;
@@ -121,8 +133,9 @@
     --muted-foreground: #999999;
     --accent: #1f1f1f;
     --accent-foreground: #ededed;
-    --destructive: oklch(0.704 0.191 22.216);
+    --destructive: #ff6467;
     --border: #262626;
+    --border-control: #6f6f6f;
     --input: #262626;
     --ring: #f0562f;
     --chart-1: oklch(0.809 0.105 251.813);
@@ -139,12 +152,17 @@
     --sidebar-border: #262626;
     --sidebar-ring: #f0562f;
     --faint: #707070;
+    --faint-text: #949494;
     --hover: #252525;
     --stripe: #1c1c1c;
     --series-2: #69a7fb;
+    --series-2-text: #69a7fb;
+    --series-2-status: #69a7fb;
     --series-3: #a68df5;
+    --series-3-text: #a68df5;
     --positive: #1ec47e;
     --positive-text: #1ec47e;
+    --positive-status: #1ec47e;
     --track: #2a2a2a;
     --grid: #212121;
 }
@@ -188,22 +206,25 @@
     background-color: var(--hover);
     }
   .primary {
-    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium whitespace-nowrap text-primary-foreground outline-none transition-[filter,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50;
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-primary-foreground outline-none transition-[background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50;
+    background-color: var(--primary-fill);
     }
   .primary:hover:not(:disabled) {
-    filter: brightness(1.08);
+    background-color: var(--primary-fill-hover);
     }
   .primary:active:not(:disabled) {
     transform: scale(0.98);
     }
   .field-input {
-    @apply h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none transition-colors duration-150 placeholder:text-(--faint) focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50 pointer-coarse:h-11 pointer-coarse:text-base;
+    @apply h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none transition-colors duration-150 placeholder:text-(--faint-text) focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50 pointer-coarse:h-11 pointer-coarse:text-base;
+    border-color: var(--border-control);
     }
   .name-input .field-input {
     @apply pr-11 pointer-coarse:pr-12;
     }
   .control {
     @apply inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-sm whitespace-nowrap outline-none transition-[background-color,border-color,transform] duration-150;
+    border-color: var(--border-control);
     }
   .icon-button {
     @apply inline-grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-[background-color,color,transform] duration-150;
@@ -234,6 +255,9 @@
     }
   .app-sidebar [data-slot="sidebar-menu-button"] {
     @apply text-sm font-normal transition-colors;
+    }
+  .app-sidebar [data-slot="sidebar-group-label"] {
+    color: var(--muted-foreground);
     }
   .app-sidebar :is([data-slot="sidebar-menu"], [data-slot="sidebar-menu-sub"]) {
     @apply gap-0.5;
@@ -330,7 +354,7 @@
     @apply size-[18px];
     }
   .app-sidebar :is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active] svg {
-    color: var(--primary);
+    color: var(--primary-text);
     }
   [data-state="expanded"] .app-sidebar [data-slot="sidebar-menu-button"] {
     gap: 0;
@@ -386,7 +410,7 @@
     color: var(--foreground);
     }
   .sort-button[data-active] .glyph {
-    color: var(--primary);
+    color: var(--primary-text);
     opacity: 1;
     }
   .ring-gauge {
@@ -408,12 +432,12 @@
     }
   .auth-screen .auth-method:is(:hover, :focus-visible),
   .auth-screen .auth-method:is(:hover, :focus-visible) svg {
-    color: var(--primary);
+    color: var(--primary-text);
     }
   .auth-screen .auth-last-used {
     @apply absolute right-2 rounded-full px-2 py-0.5 text-[11px] leading-4 font-medium;
     background-color: color-mix(in srgb, var(--primary) 16%, transparent);
-    color: var(--primary);
+    color: var(--primary-text);
     }
   /* On the filled button the pill is inverted, or it would be orange on orange. */
   .auth-screen .primary .auth-last-used {
@@ -492,15 +516,15 @@
     }
   .auth-screen .auth-step[data-state="upcoming"] .auth-step-button:is(:hover, :focus-visible) .auth-step-dot {
     background-color: color-mix(in oklab, var(--primary) 18%, var(--muted));
-    color: var(--primary);
+    color: var(--primary-text);
     }
   .auth-screen .auth-step[data-state="done"] .auth-step-dot,
   .auth-screen .auth-step[data-state="current"] .auth-step-dot {
-    background-color: var(--primary);
+    background-color: var(--primary-fill);
     color: var(--primary-foreground);
     }
   .auth-screen .auth-step[data-state="done"] .auth-step-line {
-    background-color: var(--primary);
+    background-color: var(--primary-text);
     }
   /* The kinds of the New page, drawn like the main sidebar. */
   .side-nav {
@@ -520,7 +544,7 @@
     @apply size-[18px] shrink-0 transition-colors duration-150;
     }
   .side-nav-item[aria-current] svg {
-    color: var(--primary);
+    color: var(--primary-text);
     }
   .usage-clock {
     --clock-now: color-mix(in srgb, var(--foreground) 32%, var(--background));
@@ -536,7 +560,7 @@
     @apply inline-flex items-center gap-1 rounded-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
     }
   .item-link:hover {
-    color: var(--primary);
+    color: var(--primary-text);
     }
   .item-link :is(svg, .glyph) {
     @apply size-3.5 -translate-x-0.5 opacity-0 transition-[opacity,translate] duration-150;
@@ -644,19 +668,19 @@
     @apply rotate-90;
     }
   .remove-button {
-    @apply grid h-9 w-6 shrink-0 cursor-pointer place-items-center text-lg text-(--faint) outline-none transition-colors duration-150 hover:text-destructive focus-visible:text-destructive pointer-coarse:h-11 pointer-coarse:w-11;
+    @apply grid h-9 w-6 shrink-0 cursor-pointer place-items-center text-lg text-(--faint-text) outline-none transition-colors duration-150 hover:text-destructive focus-visible:text-destructive pointer-coarse:h-11 pointer-coarse:w-11;
     }
   .add-button {
     @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60;
     }
   .add-button :is(.glyph, svg) {
-    color: var(--primary);
+    color: var(--primary-text);
     }
   .info-popup {
     @apply relative w-80 max-w-[calc(100vw-2rem)] p-3! pr-8! text-[13px] leading-5;
     }
   .info-close {
-    @apply absolute top-1.5 right-1.5 grid size-6 cursor-pointer place-items-center rounded-md text-base leading-none text-(--faint) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60;
+    @apply absolute top-1.5 right-1.5 grid size-6 cursor-pointer place-items-center rounded-md text-base leading-none text-(--faint-text) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60;
     }
   .info-body {
     @apply space-y-2 text-muted-foreground;
@@ -671,11 +695,11 @@
     @apply rounded bg-muted px-1 font-mono text-xs;
     }
   .info-doc {
-    @apply mt-3 inline-flex items-center gap-1 rounded-sm text-[13px] font-medium outline-none transition-colors duration-150 hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring/60;
-    color: var(--primary-soft);
+    @apply mt-3 inline-flex items-center gap-1 rounded-sm text-[13px] font-medium outline-none transition-colors duration-150 hover:underline focus-visible:ring-2 focus-visible:ring-ring/60;
+    color: var(--primary-text);
     }
   .info-button {
-    @apply inline-grid shrink-0 cursor-pointer place-items-center rounded-full align-middle text-(--faint) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 data-popup-open:text-foreground;
+    @apply inline-grid shrink-0 cursor-pointer place-items-center rounded-full align-middle text-(--faint-text) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 data-popup-open:text-foreground;
     width: max(1.25rem, 1.15em);
     height: max(1.25rem, 1.15em);
     line-height: 1;
@@ -698,7 +722,7 @@
     @apply inline-flex max-w-full cursor-copy items-center gap-1.5 rounded-sm text-left tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/60;
     }
   .copy-icons {
-    @apply grid shrink-0 text-(--faint) transition-colors duration-150;
+    @apply grid shrink-0 text-(--faint-text) transition-colors duration-150;
     }
   .copy:hover .copy-icons {
     color: var(--foreground);
@@ -743,18 +767,18 @@
     @apply cursor-default opacity-40;
     }
   .checkbox {
-    @apply grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] border bg-card outline-none transition-[background-color,border-color,scale] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-90;
-    border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
+    @apply grid size-4 shrink-0 cursor-pointer place-items-center rounded-[4px] border bg-card outline-none transition-[background-color,border-color,scale] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-90;
+    border-color: var(--border-control);
     }
   .checkbox:hover {
-    border-color: var(--primary);
+    border-color: var(--primary-text);
     }
   .checkbox:is([data-checked], [data-indeterminate]) {
-    border-color: var(--primary);
-    background-color: var(--primary);
+    border-color: var(--primary-fill);
+    background-color: var(--primary-fill);
     }
   .checkbox-mark {
-    @apply grid place-items-center text-white transition-[opacity,scale] duration-150;
+    @apply grid place-items-center text-(--primary-foreground) transition-[opacity,scale] duration-150;
     }
   .checkbox-mark svg {
     @apply size-3.5;
@@ -928,7 +952,7 @@
     }
   .status-pill {
     @apply inline-flex h-7 items-center gap-1.5 rounded-full pr-3 pl-2 text-[13px] font-medium whitespace-nowrap;
-    background-color: color-mix(in srgb, currentColor 14%, transparent);
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
     }
   .tab {
     @apply relative inline-flex h-8 shrink-0 cursor-pointer items-center rounded-md px-3 text-[13px] whitespace-nowrap text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset pointer-coarse:h-10;
@@ -966,6 +990,10 @@
     }
   .input {
     @apply block h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60;
+    border-color: var(--border-control);
+    }
+  .input::placeholder {
+    color: var(--faint-text);
     }
   textarea:is(.input, .field-input) {
     @apply block h-auto min-h-9 resize-none py-[7px] leading-5;
@@ -975,7 +1003,9 @@
     @apply text-[13px];
     }
   :is(a, button).control.primary {
-    @apply border-primary bg-primary text-primary-foreground;
+    border-color: var(--primary-fill);
+    background-color: var(--primary-fill);
+    color: var(--primary-foreground);
     }
   .drop-area {
     @apply flex h-16 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-4 text-sm text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 disabled:cursor-default;
@@ -1072,7 +1102,7 @@
     background-color: var(--hover);
     }
   .used-link .glyph {
-    @apply ml-auto text-(--faint) opacity-0 transition-opacity duration-150;
+    @apply ml-auto text-(--faint-text) opacity-0 transition-opacity duration-150;
     }
   a.used-link:is(:hover, :focus-visible) .glyph {
     opacity: 1;
@@ -1302,7 +1332,7 @@
     position: relative;
     display: inline-block;
     flex: none;
-    color: var(--primary);
+    color: var(--primary-text);
     }
   :is(a, button) .spinner {
     color: inherit;
@@ -1388,7 +1418,7 @@
     color: var(--destructive);
     }
   :is(.timeline-dot, .timeline-state):is([data-tone="running"], [data-tone="warning"]) {
-    color: var(--primary);
+    color: var(--primary-text);
     }
   .timeline-dot:not([data-tone="quiet"], [data-tone="info"], [data-tone="cancelled"]) {
     border-color: currentColor;

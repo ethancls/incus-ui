@@ -40,6 +40,7 @@ const metrics = [
 	{
 		key: "cpu",
 		color: "var(--chart-lead)",
+		text: "var(--primary-text)",
 		binary: false,
 		title: "Processor",
 		read: ({ cpu }: Measured) => [cpu],
@@ -49,6 +50,7 @@ const metrics = [
 	{
 		key: "memory",
 		color: "var(--series-2)",
+		text: "var(--series-2-text)",
 		binary: true,
 		title: "Memory",
 		read: ({ memory }: Measured) => [memory],
@@ -58,6 +60,7 @@ const metrics = [
 	{
 		key: "network",
 		color: "var(--positive)",
+		text: "var(--positive-text)",
 		binary: true,
 		title: "Network",
 		read: ({ received, sent }: Measured) => [received, sent],
@@ -205,7 +208,7 @@ export function Overview() {
 						hidden={clock && wide}
 						className={`${clock && wide ? "hidden!" : ""} grid grid-cols-3 gap-y-6 ${wide ? "gap-x-10" : "gap-x-4"}`}
 					>
-						{charts.map(({ key, title, format, value, color }) => {
+						{charts.map(({ key, title, format, value, text }) => {
 							const Heading = wide ? "div" : "button";
 							return (
 								<Heading
@@ -214,7 +217,7 @@ export function Overview() {
 										type: "button",
 										"aria-pressed": key === selected,
 										onClick: () => setSelected(key),
-										style: { color },
+										style: { color: text },
 									})}
 									className={wide ? "min-w-0" : "metric-tab min-w-0"}
 								>

@@ -21,7 +21,7 @@
 /* On its page it swaps its colors, like the entries below it. */
 .sidebar-search .new-entry[aria-current] {
 	background: color-mix(in srgb, var(--primary) 16%, transparent);
-	color: var(--primary);
+	color: var(--primary-text);
 }
 
 .search-trigger {
@@ -61,7 +61,7 @@
 .search-trigger-key {
 	font-family: inherit;
 	font-size: 0.75rem;
-	color: var(--faint);
+	color: var(--faint-text);
 }
 
 .search-backdrop {
@@ -142,7 +142,7 @@
 }
 
 .search-input::placeholder {
-	color: var(--faint);
+	color: var(--faint-text);
 }
 
 .search-results {

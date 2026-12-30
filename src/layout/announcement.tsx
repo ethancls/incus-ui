@@ -172,7 +172,7 @@ function Card({
 						href={docs}
 						target="_blank"
 						rel="noreferrer"
-						className="mt-2 inline-flex items-center gap-1 rounded-sm text-[13px] font-medium text-(--primary-soft) outline-none transition-colors duration-150 hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring/60"
+						className="mt-2 inline-flex items-center gap-1 rounded-sm text-[13px] font-medium text-(--primary-text) outline-none transition-colors duration-150 hover:underline focus-visible:ring-2 focus-visible:ring-ring/60"
 					>
 						{t("Documentation")}
 						<Glyph name="open" />
@@ -201,8 +201,8 @@ const tones = {
 	},
 	info: {
 		box: "border-[color-mix(in_oklab,var(--series-2)_35%,transparent)] bg-[color-mix(in_oklab,var(--series-2)_8%,var(--background))]",
-		icon: "text-(--series-2)",
-		hint: "text-(--series-2)",
+		icon: "text-(--series-2-text)",
+		hint: "text-(--series-2-text)",
 	},
 } as const;
 

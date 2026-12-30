@@ -43,13 +43,13 @@ export function RefreshButton({ onRefresh }: { onRefresh(): void }) {
 }
 
 const tones: Record<string, string> = {
-	Running: "text-(--positive-text)",
-	Online: "text-(--positive-text)",
-	Success: "text-(--positive-text)",
-	Created: "text-(--positive-text)",
+	Running: "text-(--positive-status)",
+	Online: "text-(--positive-status)",
+	Success: "text-(--positive-status)",
+	Created: "text-(--positive-status)",
 	Errored: "text-destructive",
 	Unavailable: "text-destructive",
-	Frozen: "text-(--series-2)",
+	Frozen: "text-(--series-2-status)",
 	Error: "text-destructive",
 	Failure: "text-destructive",
 	Offline: "text-destructive",
@@ -108,7 +108,7 @@ export function Empty({
 }) {
 	return (
 		<div className="grid min-h-56 place-content-center justify-items-center gap-3 p-6 text-center text-sm text-muted-foreground">
-			<Icon className="size-8 text-(--faint)" />
+			<Icon className="size-8 text-(--faint-text)" />
 			<p>{children}</p>
 			{action}
 		</div>

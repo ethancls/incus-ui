@@ -36,6 +36,7 @@ const metrics = [
 		key: "cpu",
 		title: "Processor",
 		color: "var(--chart-lead)",
+		text: "var(--primary-text)",
 		binary: false,
 		read: ({ cpu }: Point) => [cpu],
 		format: formatPercent,
@@ -45,6 +46,7 @@ const metrics = [
 		key: "memory",
 		title: "Memory",
 		color: "var(--series-2)",
+		text: "var(--series-2-text)",
 		binary: true,
 		read: ({ memory }: Point) => [memory],
 		format: formatBytes,
@@ -54,6 +56,7 @@ const metrics = [
 		key: "network",
 		title: "Network",
 		color: "var(--positive)",
+		text: "var(--positive-text)",
 		binary: true,
 		read: ({ received, sent }: Point) => [received, sent],
 		format: formatRate,
@@ -63,6 +66,7 @@ const metrics = [
 		key: "disk",
 		title: "Disk",
 		color: "var(--series-3)",
+		text: "var(--series-3-text)",
 		binary: true,
 		read: ({ disk }: Point) => [disk],
 		format: formatBytes,
@@ -185,7 +189,7 @@ function Usage({
 							aria-pressed={reading.metric.key === selected}
 							aria-label={t(reading.metric.title)}
 							className="metric-tab min-w-0"
-							style={{ color: reading.metric.color }}
+							style={{ color: reading.metric.text }}
 							onClick={() => setSelected(reading.metric.key)}
 						>
 							<Figure {...reading} />

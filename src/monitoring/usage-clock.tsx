@@ -17,6 +17,7 @@ export interface ClockSeries {
 	key: string;
 	title: string;
 	color: string;
+	text?: string;
 	bars: (Bar | undefined)[];
 	value: number | undefined;
 	/** False when no value will come, as for a stopped instance. */
@@ -131,6 +132,7 @@ function Clock({
 	const {
 		title,
 		color,
+		text,
 		bars,
 		value,
 		pending = true,
@@ -244,7 +246,7 @@ function Clock({
 					})}
 				</svg>
 				<div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-[13px] leading-5 tabular-nums">
-					{named && <span style={{ color }}>{t(title)}</span>}
+					{named && <span style={{ color: text ?? color }}>{t(title)}</span>}
 					{(named || active !== undefined) && (
 						<span className="text-xl leading-8 font-medium tracking-tight whitespace-nowrap lg:text-[26px] lg:leading-9">
 							{active !== undefined ? (

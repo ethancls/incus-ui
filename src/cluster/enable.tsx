@@ -33,7 +33,7 @@ export function EnableClustering({
 	return (
 		<>
 			<section className="mx-auto flex max-w-md flex-col items-center text-center">
-				<ClusterIcon className="size-9 text-(--faint)" />
+				<ClusterIcon className="size-9 text-(--faint-text)" />
 				<h2 className="mt-4 text-[15px] font-medium text-foreground">
 					{t("This server is not part of a cluster")}
 				</h2>

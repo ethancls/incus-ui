@@ -59,7 +59,7 @@ export function SecretValue({ value }: { value: string }) {
 						onClick={copy}
 					>
 						{copied ? (
-							<CheckIcon className="size-4 text-(--positive)" />
+							<CheckIcon className="size-4 text-(--positive-text)" />
 						) : (
 							<CopyIcon className="size-4" />
 						)}

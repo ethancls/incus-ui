@@ -21,7 +21,7 @@ export function NotFound() {
 					{title === "Page not found" && (
 						<p
 							aria-hidden="true"
-							className="text-7xl leading-none font-medium tracking-tight text-(--faint)"
+							className="text-7xl leading-none font-medium tracking-tight text-(--faint-text)"
 						>
 							404
 						</p>

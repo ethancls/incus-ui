@@ -1300,6 +1300,9 @@ export const en = [
 	"No keys match this filter",
 	"Import an ISO image",
 	"Internal",
+	"Restore {snapshot}",
+	"The snapshot is removed. This cannot be undone.",
+	"The backup is removed. This cannot be undone.",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

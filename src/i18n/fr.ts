@@ -1504,4 +1504,9 @@ export const fr: Record<MessageKey, string> = {
 	"No keys match this filter": "Aucune clé ne correspond à ce filtre",
 	"Import an ISO image": "Importer une image ISO",
 	Internal: "Interne",
+	"Restore {snapshot}": "Restaurer {snapshot}",
+	"The snapshot is removed. This cannot be undone.":
+		"L’instantané est supprimé. Cette action est irréversible.",
+	"The backup is removed. This cannot be undone.":
+		"La sauvegarde est supprimée. Cette action est irréversible.",
 };

@@ -5,65 +5,35 @@ import { useState } from "react";
 import { TargetSelect } from "@/cluster/location";
 import { VolumeBitmaps } from "@/cluster/low-level/bitmaps";
 import { path, useList } from "@/create/api";
-import { NameInput } from "@/create/form";
-import { nameAfter } from "@/create/random-name";
 import { useT } from "@/i18n";
-import { formatDate, lastSegment } from "@/instance/api";
+import { lastSegment } from "@/instance/api";
+import { rowPathFor, SnapshotList, type SnapshotRow } from "@/instance/entries";
 import { useLoad } from "@/instance/use-load";
 import { Checkbox } from "@/layout/controls";
-import type { Column } from "@/layout/data-table";
-import { CopyIcon, MoveIcon, RenameIcon, RestoreIcon } from "@/layout/icons";
+import { CopyIcon, MoveIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
 import type { Volume } from "./api.ts";
 import { Backups } from "./backup-list.tsx";
 import { scopedKey } from "./columns.tsx";
-import { post, put, readTagged } from "./editing/api.ts";
-import { Collection } from "./editing/collection.tsx";
+import { destroy, patch, post, put, readTagged } from "./editing/api.ts";
 import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
 import { Tabs } from "./editing/parts.tsx";
-import {
-	Choice,
-	Expiry,
-	expiresAt,
-	Field,
-	IconAction,
-	InlineForm,
-	Label,
-} from "./editing/ui.tsx";
+import { Choice, Field, InlineForm, Label } from "./editing/ui.tsx";
 import { Rename } from "./rename.tsx";
 import { NbdAction, RebuildAction } from "./volume-connections.tsx";
 import { VolumeFiles } from "./volume-files.tsx";
 
 type Located = Volume & { location?: string };
 
-interface Snapshot {
-	name: string;
+interface Snapshot extends SnapshotRow {
 	description: string;
-	created_at: string;
-	expires_at: string;
 }
 
 const short = (snapshot: Snapshot) => lastSegment(snapshot.name);
 
-const snapshotColumns: Column<Snapshot>[] = [
-	{ key: "name", label: "Name", value: short },
-	{
-		key: "created",
-		label: "Created",
-		value: (s) => s.created_at,
-		cell: (s) => formatDate(s.created_at),
-	},
-	{
-		key: "expires",
-		label: "Expires",
-		value: (s) => s.expires_at,
-		cell: (s) => formatDate(s.expires_at),
-	},
-];
-
-function SnapshotSize({ url }: { url: string }) {
+function VolumeSnapshotSize({ url }: { url: string }) {
 	const t = useT();
 	const { data, error } = useLoad(url, async (signal) => {
 		const { metadata } = await request<{ usage?: { used?: number } }>(url, {
@@ -86,130 +56,45 @@ function SnapshotSize({ url }: { url: string }) {
 	);
 }
 
-function Snapshots({ url, volume }: { url: string; volume: string }) {
+function VolumeSnapshots({
+	listUrl,
+	volumeUrl,
+	volume,
+}: {
+	listUrl: string;
+	volumeUrl: string;
+	volume: string;
+}) {
 	const t = useT();
-	const [base, query] = url.split("?");
-	const [open, setOpen] = useState<{
-		kind: "rename" | "restore";
-		snapshot: Snapshot;
-		refresh(): void;
-	}>();
-	const one = (snapshot: Snapshot, sub = "") =>
-		`${base}/snapshots/${encodeURIComponent(short(snapshot))}${sub}?${query}`;
+	const rowPath = (row: Snapshot, name?: string) =>
+		rowPathFor(listUrl, name ?? short(row));
 	return (
-		<Collection<Snapshot>
-			form={
-				open && (
-					<>
-						{" "}
-						{open?.kind === "restore" && (
-							<InlineForm
-								title={t("Restore {snapshot}?", {
-									snapshot: short(open.snapshot),
-								})}
-								submit={t("Restore")}
-								danger
-								onClose={() => setOpen(undefined)}
-								onSubmit={async () => {
-									const { etag } = await readTagged(url);
-									await put(url, { restore: short(open.snapshot) }, etag);
-								}}
-							>
-								<p className="text-muted-foreground">
-									{t("Changes made to")} {volume}{" "}
-									{t("since this snapshot are lost.")}
-								</p>
-							</InlineForm>
-						)}
-						{open?.kind === "rename" && (
-							<InlineForm
-								key={short(open.snapshot)}
-								title={t("Rename {snapshot}", {
-									snapshot: short(open.snapshot),
-								})}
-								submit={t("Rename")}
-								onClose={() => setOpen(undefined)}
-								onSubmit={async (form) => {
-									await post(one(open.snapshot), {
-										name: String(form.get("name")),
-									});
-									open.refresh();
-								}}
-							>
-								<Field label={t("Name")}>
-									<input
-										name="name"
-										required
-										defaultValue={short(open.snapshot)}
-										className="input"
-									/>
-								</Field>
-							</InlineForm>
-						)}
-					</>
-				)
-			}
-			label={t("Snapshots")}
-			noun="Snapshot"
-			url={`${base}/snapshots?${query}`}
-			columns={snapshotColumns}
-			id={short}
-			create={{
-				fields: (
-					<>
-						<Field label={t("Name")}>
-							<NameInput
-								name="name"
-								required={false}
-								placeholder={t("Automatic")}
-								make={nameAfter(volume)}
-							/>
-						</Field>
-						<Expiry />
-					</>
-				),
-				body: (form) => ({
-					name: String(form.get("name")),
-					expires_at: expiresAt(form),
-				}),
-			}}
-			actions={(snapshot, refresh) =>
-				(
-					[
-						["restore", "Restore", RestoreIcon],
-						["rename", "Rename", RenameIcon],
-					] as const
-				).map(([kind, label, icon]) => (
-					<IconAction
-						key={kind}
-						label={t("{label} {snapshot}", {
-							label: label,
-							snapshot: short(snapshot),
-						})}
-						icon={icon}
-						onClick={() => setOpen({ kind, snapshot, refresh })}
-					/>
-				))
-			}
-			editor={(snapshot, refresh) => (
-				<Definition<Snapshot>
-					url={one(snapshot)}
-					partial
-					writable={["description", "expires_at"]}
-					config={false}
-					onSaved={refresh}
-				>
-					{(draft, change) => (
-						<>
-							<Expiry
-								value={draft.expires_at}
-								onChange={(expires_at) => change({ expires_at })}
-							/>
-							<SnapshotSize url={one(snapshot, "/state")} />
-						</>
-					)}
-				</Definition>
+		<SnapshotList<Snapshot>
+			url={listUrl}
+			rowName={short}
+			extra={(row) => (
+				<VolumeSnapshotSize url={rowPathFor(listUrl, short(row), "/state")} />
 			)}
+			restoreNote={() => (
+				<p className="text-muted-foreground">
+					{t("Changes made to")} {volume} {t("since this snapshot are lost.")}
+				</p>
+			)}
+			save={async (row, next) => {
+				const current = short(row);
+				if (next.name !== current)
+					await post(rowPath(row), { name: next.name });
+				if (next.expires_at !== row.expires_at) {
+					const target = rowPath(row, next.name);
+					const { etag } = await readTagged<Snapshot>(target);
+					await patch(target, { expires_at: next.expires_at }, etag);
+				}
+			}}
+			restore={async (row) => {
+				const { etag } = await readTagged(volumeUrl);
+				await put(volumeUrl, { restore: short(row) }, etag);
+			}}
+			remove={(row) => destroy(rowPath(row))}
 		/>
 	);
 }
@@ -440,7 +325,13 @@ export function VolumeEditor({
 					custom &&
 						!iso && {
 							label: "Snapshots",
-							content: <Snapshots url={url} volume={name} />,
+							content: (
+								<VolumeSnapshots
+									listUrl={sub("snapshots")}
+									volumeUrl={url}
+									volume={name}
+								/>
+							),
 						},
 					custom &&
 						!iso && {

@@ -386,7 +386,7 @@ export function Form({
 					field.getAttribute("aria-labelledby") ?? "",
 				)?.textContent;
 				const message = field.validity.valueMissing
-					? "required"
+					? t("Required")
 					: (field.dataset.hint ?? field.validationMessage);
 				setError(
 					label

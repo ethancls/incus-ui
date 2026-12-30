@@ -520,7 +520,7 @@ export const en = [
 	"logged",
 	"Logs",
 	"Logs, {name}",
-	"Lowercase letters, digits, dots and hyphens",
+	"3 to 63 lowercase letters, digits, dots or hyphens, starting with a letter or digit",
 	"Main navigation",
 	"Make private",
 	"Make public",

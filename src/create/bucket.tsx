@@ -124,8 +124,11 @@ export function BucketForm() {
 				<NameInput
 					minLength={3}
 					maxLength={63}
-					pattern="[a-z0-9][a-z0-9.\-]+[a-z0-9]"
-					data-hint={t("Lowercase letters, digits, dots and hyphens")}
+					pattern="[a-z0-9][a-z0-9.\-]{2,62}"
+					data-hint={t(
+						"3 to 63 lowercase letters, digits, dots or hyphens, starting with a letter or digit",
+					)}
+					autoCapitalize="none"
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 				/>

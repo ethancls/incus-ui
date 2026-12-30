@@ -599,8 +599,8 @@ export const fr: Record<MessageKey, string> = {
 	logged: "journalisé",
 	Logs: "Journaux",
 	"Logs, {name}": "Journaux, {name}",
-	"Lowercase letters, digits, dots and hyphens":
-		"Lettres minuscules, chiffres, points et tirets",
+	"3 to 63 lowercase letters, digits, dots or hyphens, starting with a letter or digit":
+		"3 à 63 lettres minuscules, chiffres, points ou tirets, commençant par une lettre ou un chiffre",
 	"Main navigation": "Navigation principale",
 	"Make private": "Rendre privée",
 	"Make public": "Rendre publique",

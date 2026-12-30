@@ -5,7 +5,7 @@ import { Skeleton } from "@hyecompany/vem-ui";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { translate, useT } from "@/i18n";
-import { Hint } from "@/layout/controls";
+import { Hint, Segmented } from "@/layout/controls";
 import { NewWindowIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
@@ -19,14 +19,10 @@ import { RefreshSignal, useLoad } from "./use-load.ts";
 const tabs = [
 	["", "Overview"],
 	["/terminal", "Terminal"],
-	["/console", "Console"],
-	["/snapshots", "Snapshots"],
 	["/backups", "Backups"],
 	["/files", "Files"],
 	["/logs", "Logs"],
 	["/configuration", "Configuration"],
-	["/advanced", "Advanced"],
-	["/access", "Access"],
 ] as const;
 
 export function InstancePage({ project, name }: InstanceId) {
@@ -40,12 +36,10 @@ export function InstancePage({ project, name }: InstanceId) {
 	const [failure, setFailure] = useState<string>();
 	const [pending, setPending] = useState<string>();
 	const [turn, setTurn] = useState(0);
-	const { pathname } = useLocation();
-	const session = pathname.endsWith("/terminal")
-		? "terminal"
-		: pathname.endsWith("/console")
-			? "console"
-			: undefined;
+	const { pathname, search } = useLocation();
+	const inTerminal = pathname.endsWith("/terminal");
+	const session =
+		(search as { view?: string }).view === "console" ? "console" : "terminal";
 	// The other tabs add a segment after the project and the name.
 	const overview = pathname.split("/").filter(Boolean).length === 3;
 	const navigate = useNavigate();
@@ -76,7 +70,7 @@ export function InstancePage({ project, name }: InstanceId) {
 	);
 	const actions = data && (
 		<>
-			{session && (
+			{inTerminal && (
 				<Hint text={t("Open in a new window")}>
 					<Link
 						to={`/session/${session}/$project/$name`}
@@ -176,6 +170,25 @@ export function InstancePage({ project, name }: InstanceId) {
 							</Link>
 						))}
 					</nav>
+					{inTerminal && (
+						<Segmented
+							label={t("Session")}
+							value={session}
+							onChange={(next) =>
+								void navigate({
+									to: "/instances/$project/$name/terminal",
+									params: { project, name },
+									search: next === "console" ? { view: "console" } : {},
+									replace: true,
+								})
+							}
+							choices={[
+								{ value: "terminal", label: t("Shell") },
+								{ value: "console", label: t("Console") },
+							]}
+							className="mt-0! ml-auto w-44 shrink-0 pointer-coarse:[&_.segmented-item]:h-10"
+						/>
+					)}
 					{overview && (
 						<UsageControls page="instance" className="ml-auto shrink-0" />
 					)}

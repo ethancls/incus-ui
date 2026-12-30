@@ -2,8 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createFileRoute } from "@tanstack/react-router";
-import { InstanceTerminal } from "@/instance/terminal";
+import {
+	InstanceTerminal,
+	type TerminalViewName,
+	terminalViews,
+} from "@/instance/terminal";
 
 export const Route = createFileRoute("/_ui/instances/$project/$name/terminal")({
-	component: InstanceTerminal,
+	validateSearch: (search): { view?: TerminalViewName } => ({
+		view: terminalViews.find((view) => view === search.view),
+	}),
+	component: () => <InstanceTerminal view={Route.useSearch().view} />,
 });

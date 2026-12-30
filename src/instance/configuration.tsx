@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { useState } from "react";
+import { useLocation } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { LowLevel } from "@/cluster/low-level/low-level";
+import { Advanced } from "@/create/form";
 import { translate, useT } from "@/i18n";
 import { AddButton, Info, RemoveButton, Select } from "@/layout/controls";
 import { BusyLabel } from "@/layout/spinner";
@@ -701,7 +704,7 @@ function Form({
 	);
 }
 
-export function InstanceConfiguration() {
+function Definition() {
 	const { instance, refresh } = useInstance();
 	const [turn, setTurn] = useState(0);
 	// Read once: the form keeps the ETag of exactly what it shows.
@@ -723,5 +726,26 @@ export function InstanceConfiguration() {
 			onSaved={reload}
 			onReload={reload}
 		/>
+	);
+}
+
+export function InstanceConfiguration() {
+	const { instance } = useInstance();
+	// The address the former Advanced tab leads to.
+	const { hash } = useLocation();
+	const wanted = hash === "advanced";
+	const advanced = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (wanted) advanced.current?.scrollIntoView?.({ block: "nearest" });
+	}, [wanted]);
+	return (
+		<div className="space-y-8">
+			<Definition />
+			<div ref={advanced} className="max-w-4xl text-sm">
+				<Advanced defaultOpen={wanted}>
+					<LowLevel instance={instance} />
+				</Advanced>
+			</div>
+		</div>
 	);
 }

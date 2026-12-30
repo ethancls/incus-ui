@@ -8,7 +8,8 @@ import { UploadIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { formatDate, instancePath, json, run } from "./api.ts";
 import { useInstance } from "./context.ts";
-import { BackupList, type BackupRow } from "./entries.tsx";
+import { BackupList, type BackupRow, SectionHeading } from "./entries.tsx";
+import { InstanceSnapshots } from "./snapshots.tsx";
 import { Failure, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
@@ -51,26 +52,31 @@ function BackupFacts({ url }: { url: string }) {
 	);
 }
 
-export function InstanceBackups() {
+function InstanceBackups() {
 	const t = useT();
 	const { instance, refresh: refreshInstance } = useInstance();
 	const base = instancePath(instance, "/backups");
 	const rowPath = (row: Backup) =>
 		instancePath(instance, `/backups/${encodeURIComponent(row.name)}`);
 	return (
-		<div className="space-y-4">
-			<div className="flex justify-end">
-				<Link
-					to="/new/$kind"
-					params={{ kind: "instance" }}
-					search={{ project: instance.project, source: "backup" }}
-					className="control gap-1.5"
-				>
-					<UploadIcon className="size-4" />
-					{t("Restore a backup")}
-				</Link>
-			</div>
+		<section aria-label={t("Backups")}>
 			<BackupList<Backup>
+				heading={
+					<SectionHeading
+						title={t("Backups")}
+						help={t("Archives to download, or to restore elsewhere.")}
+					>
+						<Link
+							to="/new/$kind"
+							params={{ kind: "instance" }}
+							search={{ project: instance.project, source: "backup" }}
+							className="control gap-1.5"
+						>
+							<UploadIcon className="size-4" />
+							{t("Restore a backup")}
+						</Link>
+					</SectionHeading>
+				}
 				url={base}
 				interval={10_000}
 				owner={instance.name}
@@ -85,6 +91,16 @@ export function InstanceBackups() {
 				remove={(row) => run(rowPath(row), { method: "DELETE" })}
 				onChanged={refreshInstance}
 			/>
+		</section>
+	);
+}
+
+/** Both ways back to an earlier state, on one tab. */
+export function InstanceRecovery() {
+	return (
+		<div className="space-y-10">
+			<InstanceSnapshots />
+			<InstanceBackups />
 		</div>
 	);
 }

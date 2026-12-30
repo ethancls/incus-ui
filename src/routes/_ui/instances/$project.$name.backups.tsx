@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createFileRoute } from "@tanstack/react-router";
-import { InstanceBackups } from "@/instance/backups";
+import { InstanceRecovery } from "@/instance/backups";
 
 export const Route = createFileRoute("/_ui/instances/$project/$name/backups")({
-	component: InstanceBackups,
+	component: InstanceRecovery,
 });

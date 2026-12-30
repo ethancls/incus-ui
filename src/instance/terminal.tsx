@@ -5,9 +5,14 @@ import { useState } from "react";
 import { statusLabel, useT } from "@/i18n";
 import { TerminalIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
+import { InstanceConsole } from "./console.tsx";
 import { useInstance } from "./context.ts";
 import { Session } from "./session.tsx";
 import { StartButton } from "./ui.tsx";
+
+/** The two ways into an instance; the shell needs no name in the address. */
+export const terminalViews = ["shell", "console"] as const;
+export type TerminalViewName = (typeof terminalViews)[number];
 
 export interface TerminalTarget {
 	project: string;
@@ -63,7 +68,16 @@ export function TerminalView({
 	);
 }
 
-export function InstanceTerminal() {
+export function InstanceTerminal({ view }: { view?: TerminalViewName }) {
 	const { instance } = useInstance();
-	return <TerminalView instance={instance} />;
+	return (
+		// The switch between the two takes a row of its own on a phone.
+		<div className="max-sm:[--session-above:22.5rem]">
+			{view === "console" ? (
+				<InstanceConsole />
+			) : (
+				<TerminalView instance={instance} />
+			)}
+		</div>
+	);
 }

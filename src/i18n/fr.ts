@@ -327,7 +327,19 @@ export const fr: Record<MessageKey, string> = {
 	"Connection details": "Détails de la connexion",
 	"Connection interrupted": "Connexion interrompue",
 	Console: "Console",
-	"Console view": "Vue de la console",
+	Session: "Session",
+	Shell: "Shell",
+	Commands: "Commandes",
+	"Log source": "Source du journal",
+	"No command output was kept": "Aucune sortie de commande conservée",
+	"Who has access": "Qui a accès",
+	"Exposed ports": "Ports exposés",
+	Operator: "Opérateur",
+	"{listen} to {connect}": "{listen} vers {connect}",
+	"Kept beside the instance, to go back in place.":
+		"Conservés à côté de l'instance, pour revenir en arrière sur place.",
+	"Archives to download, or to restore elsewhere.":
+		"Des archives à télécharger ou à restaurer ailleurs.",
 	Container: "Conteneur",
 	Containers: "Conteneurs",
 	Content: "Contenu",
@@ -992,7 +1004,6 @@ export const fr: Record<MessageKey, string> = {
 	"Left arrow": "Flèche gauche",
 	"Right arrow": "Flèche droite",
 	Metric: "Métrique",
-	"Text console": "Console texte",
 	Thawing: "Dégel",
 	"The {action} request did not finish.":
 		"La requête {action} ne s'est pas terminée.",

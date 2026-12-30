@@ -5,7 +5,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
 import { type InstanceDetail, readInstance } from "@/instance/api";
-import { LogsView } from "@/instance/logs";
+import { LogsView, type LogView } from "@/instance/logs";
 import { ManageDialog, type ManageKind } from "@/instance/manage";
 import { TerminalView } from "@/instance/terminal";
 import { ActionMenu, Drawer } from "@/layout/controls";
@@ -73,6 +73,7 @@ export function QuickActions({
 	const { project, name } = instance;
 	const params = { project, name };
 	const running = isRunning(instance);
+	const [logView, setLogView] = useState<LogView>();
 	const [open, setOpen] = useState<"terminal" | "logs">();
 	const [dialog, setDialog] = useState<ManageKind>();
 	const [detail, setDetail] = useState<InstanceDetail>();
@@ -116,10 +117,10 @@ export function QuickActions({
 						onSelect: () => setOpen("logs"),
 					},
 					{
-						label: "Snapshots",
+						label: "Backups",
 						icon: SnapshotsIcon,
 						link: (
-							<Link to="/instances/$project/$name/snapshots" params={params} />
+							<Link to="/instances/$project/$name/backups" params={params} />
 						),
 					},
 					{
@@ -196,7 +197,12 @@ export function QuickActions({
 				side="bottom"
 				actions={
 					open && (
-						<Link to={full} params={params} className="control">
+						<Link
+							to={full}
+							params={params}
+							search={open === "logs" ? { view: logView } : {}}
+							className="control"
+						>
 							{t("Full page")}
 						</Link>
 					)
@@ -217,7 +223,13 @@ export function QuickActions({
 						onStart={() => onAction("start")}
 					/>
 				)}
-				{open === "logs" && <LogsView instance={params} />}
+				{open === "logs" && (
+					<LogsView
+						instance={{ ...params, status: instance.status }}
+						view={logView}
+						onView={setLogView}
+					/>
+				)}
 			</Drawer>
 		</>
 	);

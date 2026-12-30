@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Skeleton } from "@hyecompany/vem-ui";
-import { Link } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { readCertificateNames } from "@/activity/api";
 import { useInstancePast } from "@/activity/past";
 import { useT } from "@/i18n";
 import { Copy, Glyph } from "@/layout/controls";
@@ -27,9 +28,10 @@ import {
 } from "@/monitoring/usage-bars";
 import { UsageClocks } from "@/monitoring/usage-clock";
 import { useUsageView } from "@/monitoring/usage-controls";
-import { formatDate } from "./api.ts";
+import { formatDate, instancePath, list } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { type Point, rootDisk, useHistory, withDisk } from "./history.ts";
+import { useLoad } from "./use-load.ts";
 
 const metrics = [
 	{
@@ -335,6 +337,74 @@ function Devices({
 	);
 }
 
+/** Ports of this server that lead into the instance; one bound inside it exposes nothing. */
+const isExposed = (device: Record<string, string>) =>
+	device.type === "proxy" &&
+	!["instance", "guest", "container"].includes(device.bind ?? "");
+
+const roles: Record<string, string> = {
+	admin: "Administrator",
+	operator: "Operator",
+	user: "User",
+	view: "Viewer",
+};
+
+interface AccessEntry {
+	identifier: string;
+	provider: string;
+	role: string;
+}
+
+/** Who may reach the instance, as Incus works it out; it is changed on the Access page. */
+function WhoHasAccess() {
+	const t = useT();
+	const { instance } = useInstance();
+	const url = instancePath(instance, "/access");
+	const { data, error } = useLoad(url, async (signal) => {
+		const [entries, names] = await Promise.all([
+			list<AccessEntry>(url, signal),
+			// Restricted callers cannot list certificates; the fingerprint then stays.
+			readCertificateNames().catch((): Record<string, string> => ({})),
+		]);
+		return entries.map((entry) => ({
+			...entry,
+			name:
+				names[entry.identifier] ??
+				(/^[0-9a-f]{64}$/.test(entry.identifier)
+					? entry.identifier.slice(0, 12)
+					: entry.identifier),
+		}));
+	});
+	const { hash } = useLocation();
+	const section = useRef<HTMLDivElement>(null);
+	const ready = !!(data || error);
+	useEffect(() => {
+		if (ready && hash === "access")
+			section.current?.scrollIntoView?.({ block: "nearest" });
+	}, [ready, hash]);
+	return (
+		<div ref={section} className="min-w-0">
+			<Group title={t("Who has access")}>
+				{error && <Row label={t("Error")}>{error}</Row>}
+				{!ready && (
+					<Row label={t("Loading")}>
+						<Skeleton className="h-3.5 w-24" />
+					</Row>
+				)}
+				{data?.length === 0 && <Row label={t("Access")}>{t("None")}</Row>}
+				{data?.map((entry) => (
+					<Row
+						key={`${entry.provider}/${entry.identifier}/${entry.role}`}
+						label={t(roles[entry.role] ?? entry.role)}
+					>
+						<Copy value={entry.identifier}>{entry.name}</Copy>
+					</Row>
+				))}
+			</Group>
+		</div>
+	);
+}
+
 export function InstanceOverview() {
 	const t = useT();
 	const { instance } = useInstance();
@@ -391,6 +461,8 @@ export function InstanceOverview() {
 				.filter((address) => address.scope !== "local")
 				.map((address) => ({ name, ...address })),
 		);
+	const devices = Object.entries(instance.expanded_devices ?? {});
+	const ports = devices.filter(([, device]) => isExposed(device));
 	const limits = Object.entries(config).filter(([key]) =>
 		key.startsWith("limits."),
 	);
@@ -405,7 +477,7 @@ export function InstanceOverview() {
 				range={range}
 				clock={clock}
 			/>
-			<div className="grid gap-8 lg:grid-cols-2 2xl:grid-cols-4">
+			<div className="grid gap-8 lg:grid-cols-2 2xl:grid-cols-3">
 				<Group title={t("Details")}>
 					{instance.description && (
 						<Row label={t("Description")}>{instance.description}</Row>
@@ -462,7 +534,26 @@ export function InstanceOverview() {
 						<Row label={t("Network")}>{t("None")}</Row>
 					)}
 				</Group>
-				<Devices devices={instance.expanded_devices ?? {}} />
+				<Group title={t("Exposed ports")}>
+					{ports.length ? (
+						ports.map(([name, device]) => (
+							<Row key={name} label={name}>
+								{t("{listen} to {connect}", {
+									listen: device.listen,
+									connect: device.connect,
+								})}
+							</Row>
+						))
+					) : (
+						<Row label={t("Ports")}>{t("None")}</Row>
+					)}
+				</Group>
+				<WhoHasAccess />
+				<Devices
+					devices={Object.fromEntries(
+						devices.filter(([, device]) => !isExposed(device)),
+					)}
+				/>
 			</div>
 		</div>
 	);

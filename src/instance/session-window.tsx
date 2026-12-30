@@ -34,7 +34,7 @@ export function SessionWindow({
 		setTimeout(() => {
 			if (!window.closed)
 				window.location.assign(
-					`/ui/instances/${encodeURIComponent(project)}/${encodeURIComponent(name)}/${kind}`,
+					`/ui/instances/${encodeURIComponent(project)}/${encodeURIComponent(name)}/terminal${kind === "console" ? "?view=console" : ""}`,
 				);
 		}, 200);
 	};

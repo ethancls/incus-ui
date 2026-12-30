@@ -2,8 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createFileRoute } from "@tanstack/react-router";
-import { InstanceLogs } from "@/instance/logs";
+import { InstanceLogs, type LogView, logViews } from "@/instance/logs";
 
 export const Route = createFileRoute("/_ui/instances/$project/$name/logs")({
-	component: InstanceLogs,
+	validateSearch: (search): { view?: LogView } => ({
+		view: logViews.find((view) => view === search.view),
+	}),
+	component: RouteComponent,
 });
+
+function RouteComponent() {
+	const navigate = Route.useNavigate();
+	return (
+		<InstanceLogs
+			view={Route.useSearch().view}
+			onView={(view) => void navigate({ search: { view }, replace: true })}
+		/>
+	);
+}

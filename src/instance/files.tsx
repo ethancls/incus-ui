@@ -21,8 +21,7 @@ import { Spinner } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { formatBytes } from "@/monitoring/format";
 import { Empty } from "@/monitoring/panels";
-import { instancePath, message } from "./api.ts";
-import { readText } from "./console.tsx";
+import { instancePath, message, readText } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { ListTab } from "./table.tsx";
 import {

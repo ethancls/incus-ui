@@ -9,7 +9,7 @@ import { request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
 import { instancePath, json, readDefinition, run } from "./api.ts";
 import { useInstance } from "./context.ts";
-import { SnapshotList, type SnapshotRow } from "./entries.tsx";
+import { SectionHeading, SnapshotList, type SnapshotRow } from "./entries.tsx";
 import { DrawerForm, Failure, Field, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
@@ -173,9 +173,16 @@ export function InstanceSnapshots() {
 		value: (row) => (row.stateful ? t("Saved") : t("Not saved")),
 	};
 	return (
-		<div className="space-y-4">
-			<SnapshotSchedule />
+		<section aria-label={t("Snapshots")}>
 			<SnapshotList<Snapshot>
+				heading={
+					<SectionHeading
+						title={t("Snapshots")}
+						help={t("Kept beside the instance, to go back in place.")}
+					>
+						<SnapshotSchedule />
+					</SectionHeading>
+				}
 				url={base}
 				interval={10_000}
 				rowName={(row) => row.name}
@@ -204,6 +211,6 @@ export function InstanceSnapshots() {
 				remove={(row) => run(rowPath(row), { method: "DELETE" })}
 				onChanged={refreshInstance}
 			/>
-		</div>
+		</section>
 	);
 }

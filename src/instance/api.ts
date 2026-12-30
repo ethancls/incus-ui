@@ -91,6 +91,25 @@ export async function readDefinition(
 	return { instance: body.metadata, etag: response.headers.get("etag") ?? "" };
 }
 
+export async function readText(path: string, signal: AbortSignal) {
+	const response = await fetch(path, {
+		credentials: "include",
+		cache: "no-store",
+		signal,
+	});
+	const text = await response.text();
+	if (response.ok) return text;
+	let error: string | undefined;
+	try {
+		error = JSON.parse(text).error;
+	} catch {
+		// Not an Incus error document.
+	}
+	throw new Error(
+		error || translate("Incus answered {status}.", { status: response.status }),
+	);
+}
+
 export type StateAction = "start" | "stop" | "restart" | "freeze" | "unfreeze";
 
 export const changeState = (

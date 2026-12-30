@@ -50,6 +50,27 @@ function useEntries<T>(url: string, interval?: number) {
 	return useLoad(url, (signal) => list<T>(url, signal), interval);
 }
 
+/** Names a list that shares its page with another one, and holds what applies to all of it. */
+export function SectionHeading({
+	title,
+	help,
+	children,
+}: {
+	title: string;
+	help: string;
+	children?: ReactNode;
+}) {
+	return (
+		<div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+			<div className="min-w-0">
+				<h2 className="text-sm font-medium">{title}</h2>
+				<p className="text-[13px] text-muted-foreground">{help}</p>
+			</div>
+			{children}
+		</div>
+	);
+}
+
 function EntryList<T>({
 	label,
 	noun,
@@ -174,6 +195,7 @@ function SnapshotDrawer<T extends SnapshotRow>({
 export function SnapshotList<T extends SnapshotRow>({
 	label = "Snapshots",
 	noun = "Snapshot",
+	heading,
 	url,
 	interval,
 	rowName,
@@ -189,6 +211,8 @@ export function SnapshotList<T extends SnapshotRow>({
 }: {
 	label?: string;
 	noun?: string;
+	/** Shown above the list when the page holds more than one. */
+	heading?: ReactNode;
 	/** Collection URL with its query string, without recursion. */
 	url: string;
 	interval?: number;
@@ -247,6 +271,7 @@ export function SnapshotList<T extends SnapshotRow>({
 	];
 	return (
 		<>
+			{heading}
 			<EntryList<T>
 				label={t(label)}
 				noun={noun}
@@ -393,6 +418,7 @@ function BackupDrawer<T extends BackupRow>({
 export function BackupList<T extends BackupRow>({
 	label = "Backups",
 	noun = "Backup",
+	heading,
 	url,
 	owner,
 	interval,
@@ -409,6 +435,8 @@ export function BackupList<T extends BackupRow>({
 }: {
 	label?: string;
 	noun?: string;
+	/** Shown above the list when the page holds more than one. */
+	heading?: ReactNode;
 	url: string;
 	owner: string;
 	interval?: number;
@@ -485,6 +513,7 @@ export function BackupList<T extends BackupRow>({
 		} as Record<string, unknown>);
 	return (
 		<>
+			{heading}
 			<EntryList<T>
 				label={t(label)}
 				noun={noun}

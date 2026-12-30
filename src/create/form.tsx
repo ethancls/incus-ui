@@ -225,9 +225,15 @@ export const Row = ({ children }: { children: ReactNode }) => (
 	<div className="grid grid-cols-2 gap-3">{children}</div>
 );
 
-export function Advanced({ children }: { children: ReactNode }) {
+export function Advanced({
+	defaultOpen = false,
+	children,
+}: {
+	defaultOpen?: boolean;
+	children: ReactNode;
+}) {
 	const t = useT();
-	const [open, setOpen] = useState(false);
+	const [open, setOpen] = useState(defaultOpen);
 	const id = useId();
 	return (
 		// A hidden invalid field cannot be shown by the browser.

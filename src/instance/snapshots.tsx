@@ -291,97 +291,62 @@ function SnapshotScheduleDrawer({
 	const { instance } = useInstance();
 	const [nextSchedule, setNextSchedule] = useState(schedule);
 	const [nextExpiry, setNextExpiry] = useState(expiry);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string>();
 	const dirty =
 		nextSchedule.trim() !== schedule || nextExpiry.trim() !== expiry;
 	const persist = async () => {
-		if (!dirty) return;
-		setBusy(true);
-		setError(undefined);
-		try {
-			const { instance: current, etag } = await readDefinition(instance);
-			const config = { ...current.config };
-			const nextScheduleValue = nextSchedule.trim();
-			const nextExpiryValue = nextExpiry.trim();
-			if (nextScheduleValue) config["snapshots.schedule"] = nextScheduleValue;
-			else delete config["snapshots.schedule"];
-			if (nextExpiryValue) config["snapshots.expiry"] = nextExpiryValue;
-			else delete config["snapshots.expiry"];
-			await run(instancePath(instance), {
-				...json("PUT", {
-					architecture: current.architecture,
-					description: current.description,
-					ephemeral: current.ephemeral,
-					stateful: current.stateful,
-					profiles: current.profiles,
-					config,
-					devices: current.devices,
-				}),
-				headers: { "Content-Type": "application/json", "If-Match": etag },
-			});
-			onDone();
-		} catch (cause) {
-			const reason = cause instanceof Error ? cause.message : String(cause);
-			setError(reason);
-			setBusy(false);
-			throw new Error(reason);
-		}
+		const { instance: current, etag } = await readDefinition(instance);
+		const config = { ...current.config };
+		const nextScheduleValue = nextSchedule.trim();
+		const nextExpiryValue = nextExpiry.trim();
+		if (nextScheduleValue) config["snapshots.schedule"] = nextScheduleValue;
+		else delete config["snapshots.schedule"];
+		if (nextExpiryValue) config["snapshots.expiry"] = nextExpiryValue;
+		else delete config["snapshots.expiry"];
+		await run(instancePath(instance), {
+			...json("PUT", {
+				architecture: current.architecture,
+				description: current.description,
+				ephemeral: current.ephemeral,
+				stateful: current.stateful,
+				profiles: current.profiles,
+				config,
+				devices: current.devices,
+			}),
+			headers: { "Content-Type": "application/json", "If-Match": etag },
+		});
 	};
 	return (
-		<Drawer
+		<DrawerForm
 			title={t("Snapshot schedule")}
-			open
-			onClose={onClose}
+			submit={t("Save")}
 			dirty={dirty}
-			onSave={persist}
+			changed={dirty}
+			onClose={onClose}
+			onSubmit={async () => {
+				if (!dirty) return;
+				await persist();
+				onDone();
+			}}
 		>
-			<form
-				className="flex min-h-full flex-col gap-4 text-sm"
-				onSubmit={async (event) => {
-					event.preventDefault();
-					try {
-						await persist();
-					} catch {
-						// The message stays beside the form.
-					}
-				}}
-			>
-				<Field label={t("Snapshot schedule")}>
-					<input
-						className="input"
-						aria-label={t("Snapshot schedule")}
-						placeholder="@daily"
-						value={nextSchedule}
-						onChange={(event) => setNextSchedule(event.target.value)}
-					/>
-				</Field>
-				<Field label={t("Snapshot lifetime")}>
-					<input
-						className="input"
-						aria-label={t("Snapshot lifetime")}
-						placeholder="1 week"
-						value={nextExpiry}
-						onChange={(event) => setNextExpiry(event.target.value)}
-					/>
-				</Field>
-				{error && (
-					<p role="alert" className="break-words text-destructive">
-						{error}
-					</p>
-				)}
-				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
-					<button
-						type="submit"
-						disabled={busy || !dirty}
-						aria-busy={busy}
-						className="control primary disabled:opacity-50"
-					>
-						<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
-					</button>
-				</div>
-			</form>
-		</Drawer>
+			<Field label={t("Snapshot schedule")}>
+				<input
+					className="input"
+					aria-label={t("Snapshot schedule")}
+					placeholder="@daily"
+					value={nextSchedule}
+					onChange={(event) => setNextSchedule(event.target.value)}
+				/>
+			</Field>
+			<Field label={t("Snapshot lifetime")}>
+				<input
+					className="input"
+					aria-label={t("Snapshot lifetime")}
+					placeholder="1 week"
+					value={nextExpiry}
+					onChange={(event) => setNextExpiry(event.target.value)}
+				/>
+			</Field>
+		</DrawerForm>
 	);
 }
 

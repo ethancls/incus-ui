@@ -6,7 +6,6 @@ import { statusLabel, translate, useT } from "@/i18n";
 import { Dialog, Drawer, Info } from "@/layout/controls";
 import { ActivityIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
-import { formatBytes } from "@/monitoring/format";
 import { Empty, LoadError, Status } from "@/monitoring/panels";
 import {
 	disableHistory,
@@ -14,6 +13,8 @@ import {
 	HISTORY_NAME,
 	type HistoryStatus,
 	MetricsForbidden,
+	placeHistory,
+	type Retention,
 	readHistoryStatus,
 	readMetrics,
 	repairHistory,
@@ -24,6 +25,8 @@ import { Kept } from "./kept.tsx";
 import { KeptLogs } from "./logs.tsx";
 import { disableLogs } from "./logs-api.ts";
 import { EntityLink, formatTime } from "./parts.tsx";
+import { PlacementRows, usePlaces } from "./placement.tsx";
+import { DEFAULT_MEMORY, type Placement, roomiest } from "./placement-api.ts";
 
 const history = createJob();
 
@@ -38,6 +41,13 @@ export function History() {
 	const [status, setStatus] = useState<HistoryStatus>();
 	const [loadError, setLoadError] = useState<string>();
 	const { working, failure } = history.use();
+	const places = usePlaces(!!working);
+	const [chosen, setChosen] = useState<Placement>();
+	const [retention, setRetention] = useState<Retention>("7d");
+	const wanted = chosen ?? {
+		...(places && roomiest(places)),
+		memory: DEFAULT_MEMORY,
+	};
 	const [confirming, setConfirming] = useState(false);
 	const [metrics, setMetrics] = useState<string>();
 	const [metricsOpen, setMetricsOpen] = useState(false);
@@ -116,12 +126,23 @@ export function History() {
 								<dd>
 									<EntityLink path={`/1.0/instances/${HISTORY_NAME}`} />
 								</dd>
-								<dt className="text-muted-foreground">{t("Memory")}</dt>
-								<dd className="tabular-nums">{formatBytes(status.memory)}</dd>
 								<dt className="text-muted-foreground">{t("Last sample")}</dt>
 								<dd className="tabular-nums">
 									{status.sampled ? formatTime(status.sampled) : t("None")}
 								</dd>
+								<PlacementRows
+									places={places}
+									value={status.placement ?? wanted}
+									used={status.memory}
+									disabled={!!working}
+									onChange={(next) => {
+										const now = status.placement;
+										if (now)
+											void history.act("Applying", () =>
+												placeHistory(now, next),
+											);
+									}}
+								/>
 								<Kept
 									value={status.retention}
 									loss={t("Older measurements are deleted.")}
@@ -129,6 +150,16 @@ export function History() {
 										void history.act("Applying", () => repairHistory(retention))
 									}
 								/>
+							</>
+						)}
+						{!status.enabled && !working && !status.blocked && (
+							<>
+								<PlacementRows
+									places={places}
+									value={wanted}
+									onChange={setChosen}
+								/>
+								<Kept value={retention} onChange={setRetention} />
 							</>
 						)}
 					</dl>
@@ -145,7 +176,11 @@ export function History() {
 								type="button"
 								className="primary"
 								disabled={!!working || !!status.blocked}
-								onClick={() => void history.act("Preparing", enableHistory)}
+								onClick={() =>
+									void history.act("Preparing", (step) =>
+										enableHistory(step, wanted, retention),
+									)
+								}
 							>
 								{t("Enable history")}
 							</button>

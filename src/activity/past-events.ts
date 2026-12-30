@@ -12,9 +12,22 @@ interface Past {
 	ended: boolean;
 }
 
+/** Whether Incus logs are stored; undefined until known. */
+export function useLogsKept() {
+	const [kept, setKept] = useState<boolean>();
+	useEffect(() => {
+		const abort = new AbortController();
+		logsEnabled(abort.signal).then(setKept, () => {
+			if (!abort.signal.aborted) setKept(false);
+		});
+		return () => abort.abort();
+	}, []);
+	return kept;
+}
+
 /**
  * What was kept before a time, newest first and read page by page.
- * Nothing is read, and `kept` stays false, while Incus logs are not stored.
+ * Another time, as after a lost connection, starts over from there.
  */
 export function usePastEvents(
 	type: EventType,
@@ -22,7 +35,6 @@ export function usePastEvents(
 	since: number | undefined,
 	project: string | undefined,
 ) {
-	const [kept, setKept] = useState(false);
 	const [past, setPast] = useState<Past>();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
@@ -36,10 +48,6 @@ export function usePastEvents(
 			setBusy(true);
 			setError(undefined);
 			try {
-				const on = await logsEnabled(abort.signal);
-				if (abort.signal.aborted) return;
-				setKept(on);
-				if (!on) return;
 				const page = await readPastEvents(type, before, project, abort.signal);
 				if (abort.signal.aborted) return;
 				setPast({
@@ -64,11 +72,11 @@ export function usePastEvents(
 
 	const events = enabled ? past?.events : undefined;
 	return {
-		events: events ?? [],
-		kept: enabled && kept,
+		/** Undefined until the first answer. */
+		events,
 		busy: enabled && busy,
 		error: enabled ? error : undefined,
-		more: enabled && kept && !!past && !past.ended,
+		more: enabled && !!past && !past.ended,
 		/** Continues after the oldest entry read so far, or starts again. */
 		load: () => {
 			if (since) void read(events ?? [], events?.at(-1)?.time ?? since);

@@ -4,8 +4,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { statusLabel, translate, useT } from "@/i18n";
 import { Dialog, Info } from "@/layout/controls";
-import { formatBytes } from "@/monitoring/format";
 import { LoadError, Status } from "@/monitoring/panels";
+import type { Retention } from "./history-api.ts";
 import { createJob, message } from "./job.ts";
 import { Kept } from "./kept.tsx";
 import {
@@ -13,10 +13,13 @@ import {
 	enableLogs,
 	LOGS_NAME,
 	type LogsStatus,
+	placeLogs,
 	readLogsStatus,
 	setUpLogs,
 } from "./logs-api.ts";
 import { EntityLink } from "./parts.tsx";
+import { PlacementRows, usePlaces } from "./placement.tsx";
+import { DEFAULT_MEMORY, type Placement, roomiest } from "./placement-api.ts";
 
 const logs = createJob();
 
@@ -27,6 +30,13 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 	const [loadError, setLoadError] = useState<string>();
 	const [confirming, setConfirming] = useState(false);
 	const { working, failure } = logs.use();
+	const places = usePlaces(!!working);
+	const [chosen, setChosen] = useState<Placement>();
+	const [retention, setRetention] = useState<Retention>("7d");
+	const wanted = chosen ?? {
+		...(places && roomiest(places)),
+		memory: DEFAULT_MEMORY,
+	};
 	const read = useCallback(
 		() =>
 			readLogsStatus().then(
@@ -82,8 +92,17 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 								<dd>
 									<EntityLink path={`/1.0/instances/${LOGS_NAME}`} />
 								</dd>
-								<dt className="text-muted-foreground">{t("Memory")}</dt>
-								<dd className="tabular-nums">{formatBytes(status.memory)}</dd>
+								<PlacementRows
+									places={places}
+									value={status.placement ?? wanted}
+									used={status.memory}
+									disabled={busy}
+									onChange={(next) => {
+										const now = status.placement;
+										if (now)
+											void logs.act("Applying", () => placeLogs(now, next));
+									}}
+								/>
 								<Kept
 									value={status.retention}
 									loss={t("Older logs are deleted.")}
@@ -92,6 +111,16 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 										void logs.act("Applying", () => setUpLogs(retention))
 									}
 								/>
+							</>
+						)}
+						{!status.enabled && !working && ready && (
+							<>
+								<PlacementRows
+									places={places}
+									value={wanted}
+									onChange={setChosen}
+								/>
+								<Kept value={retention} onChange={setRetention} />
 							</>
 						)}
 					</dl>
@@ -106,7 +135,11 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 								type="button"
 								className="primary"
 								disabled={busy}
-								onClick={() => void logs.act("Preparing", enableLogs)}
+								onClick={() =>
+									void logs.act("Preparing", (step) =>
+										enableLogs(step, wanted, retention),
+									)
+								}
 							>
 								{t("Keep logs")}
 							</button>

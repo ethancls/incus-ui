@@ -5,6 +5,14 @@ import type { MessageKey } from "./en";
 
 /** French catalog, keyed by the English source message. */
 export const fr: Record<MessageKey, string> = {
+	Reconnecting: "Reconnexion",
+	"4 GiB": "4 Gio",
+	"2 GiB": "2 Gio",
+	"1 GiB": "1 Gio",
+	"512 MiB": "512 Mio",
+	"No limit": "Sans limite",
+	"{size} used": "{size} utilisés",
+	"{size} free": "{size} libres",
 	"Runs Loki in a container on this server to keep Incus logs and who did what. Logs from inside instances are not included.":
 		"Lance Loki dans un conteneur sur ce serveur pour garder les journaux d’Incus et qui a fait quoi. Les journaux internes des instances n’y sont pas.",
 	"Loki needs an update: Incus or this interface has changed.":
@@ -19,8 +27,6 @@ export const fr: Record<MessageKey, string> = {
 	"Older measurements are deleted.":
 		"Les mesures plus anciennes sont supprimées.",
 	"Older logs are deleted.": "Les journaux plus anciens sont supprimés.",
-	"Changes and logs from before this page come from Loki.":
-		"Ce qui précède l’ouverture de cette page vient de Loki.",
 	"Logs are already kept.": "Les journaux sont déjà gardés.",
 	"Downloading Loki": "Téléchargement de Loki",
 	"Log history for the web interface":

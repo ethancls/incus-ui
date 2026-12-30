@@ -3,6 +3,14 @@
 
 /** English source catalog: every translatable message, keyed by its English text. */
 export const en = [
+	"Reconnecting",
+	"4 GiB",
+	"2 GiB",
+	"1 GiB",
+	"512 MiB",
+	"No limit",
+	"{size} used",
+	"{size} free",
 	"Runs Loki in a container on this server to keep Incus logs and who did what. Logs from inside instances are not included.",
 	"Loki needs an update: Incus or this interface has changed.",
 	"Keep logs",
@@ -12,7 +20,6 @@ export const en = [
 	"The collected usage and logs are deleted.",
 	"Older measurements are deleted.",
 	"Older logs are deleted.",
-	"Changes and logs from before this page come from Loki.",
 	"Logs are already kept.",
 	"Downloading Loki",
 	"Log history for the web interface",

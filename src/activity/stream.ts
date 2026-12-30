@@ -24,6 +24,8 @@ export interface StreamSnapshot {
 	connected: boolean;
 	/** When this tab first heard from Incus; nothing older was received. */
 	since?: number;
+	/** The current connection: when it opened, and the first event it may bring. */
+	opened?: { time: number; id: number };
 	/** Newest first. */
 	events: LiveEvent[];
 	/** Newest first; finished ones stay after Incus has forgotten them. */
@@ -191,6 +193,7 @@ class Feed {
 			this.#publish({
 				connected: true,
 				since: this.#snapshot.since ?? Date.now(),
+				opened: { time: Date.now(), id: this.#next },
 			});
 			if (this.#types.includes("operation")) void this.refresh();
 		};

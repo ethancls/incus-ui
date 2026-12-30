@@ -22,8 +22,8 @@ export function Kept({
 	onChange,
 }: {
 	value?: Retention;
-	/** What keeping less deletes. */
-	loss: string;
+	/** What keeping less deletes; absent while nothing is kept yet. */
+	loss?: string;
 	disabled?: boolean;
 	onChange(retention: Retention): void;
 }) {
@@ -40,7 +40,7 @@ export function Kept({
 					disabled={disabled}
 					onChange={(chosen) => {
 						const next = chosen as Retention;
-						if (days(next) < days(value)) setShorter(next);
+						if (loss && days(next) < days(value)) setShorter(next);
 						else if (next !== value) onChange(next);
 					}}
 					className="max-w-36"

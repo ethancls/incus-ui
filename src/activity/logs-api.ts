@@ -18,6 +18,12 @@ import {
 	run,
 	type Server,
 } from "./history-api.ts";
+import {
+	changePlacement,
+	createContainer,
+	type Placement,
+	readPlacement,
+} from "./placement-api.ts";
 import type { EventType, LiveEvent } from "./stream.ts";
 
 /** Also the name of the logger Incus sends its events to. */
@@ -87,6 +93,7 @@ export interface LogsStatus {
 	state?: string;
 	memory?: number;
 	retention?: Retention;
+	placement?: Placement;
 	/** Incus or this interface changed since the setup. */
 	outdated?: boolean;
 }
@@ -147,6 +154,7 @@ export async function readLogsStatus(
 	return {
 		enabled: true,
 		retention,
+		placement: await readPlacement(LOGS_NAME, signal),
 		state: metadata.status,
 		memory: metadata.memory?.usage,
 		outdated:
@@ -225,30 +233,31 @@ export async function setUpLogs(kept?: Retention): Promise<void> {
 	});
 }
 
-export async function enableLogs(step: (label: string) => void): Promise<void> {
+export async function enableLogs(
+	step: (label: string) => void,
+	placement: Placement,
+	retention: Retention,
+): Promise<void> {
 	if (await logsEnabled()) throw new Error(translate("Logs are already kept."));
 	try {
 		step(translate("Downloading Loki"));
-		await run(`/1.0/instances?${PROJECT}`, "POST", {
-			name: LOGS_NAME,
-			type: "container",
-			description: translate("Log history for the web interface"),
-			config: { "limits.memory": "512MiB", "boot.autostart": "true" },
-			source: {
-				type: "image",
-				mode: "pull",
-				protocol: "oci",
-				server: "https://docker.io",
-				alias: "grafana/loki",
-			},
-		});
+		await createContainer(
+			LOGS_NAME,
+			translate("Log history for the web interface"),
+			"grafana/loki",
+			placement,
+		);
 		step(translate("Configuring"));
-		await setUpLogs();
+		await setUpLogs(retention);
 	} catch (error) {
 		await disableLogs().catch(() => {});
 		throw error;
 	}
 }
+
+/** The address follows the member, so a move sets everything up again. */
+export const placeLogs = (from: Placement, to: Placement) =>
+	changePlacement(LOGS_NAME, from, to, () => setUpLogs());
 
 export async function disableLogs(): Promise<void> {
 	const { config } = await readServer();

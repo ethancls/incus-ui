@@ -24,9 +24,15 @@ import {
 import { EntryDetail, useNow } from "./detail.tsx";
 import { buildEntries, type Entry, targets } from "./entries.ts";
 import { History } from "./history.tsx";
-import { usePastEvents } from "./past-events.ts";
+import { useLogsKept, usePastEvents } from "./past-events.ts";
 import { actor } from "./sentence.tsx";
-import { isRunning, useActivity, useLogs } from "./stream.ts";
+import {
+	isRunning,
+	type LiveEvent,
+	type StreamSnapshot,
+	useActivity,
+	useLogs,
+} from "./stream.ts";
 import { Timeline } from "./timeline.tsx";
 
 export const activityTabs = [
@@ -91,10 +97,28 @@ function searchText(entry: Entry, names: Record<string, string>) {
 	return [...parts, entry.project].join(" ").toLowerCase();
 }
 
+/** What was kept, up to the last connection, then what it brought since. */
+const joined = (
+	{ events, opened }: Pick<StreamSnapshot, "events" | "opened">,
+	past: LiveEvent[] | undefined,
+) =>
+	past
+		? [...events.filter(({ id }) => id >= (opened?.id ?? 0)), ...past]
+		: events;
+
 export function Activity({ tab }: { tab?: ActivityTab }) {
 	const t = useT();
-	const { operations, events, connected, since, error, refresh, watch } =
-		useActivity();
+	const {
+		operations,
+		events,
+		connected,
+		since,
+		opened,
+		error,
+		refresh,
+		watch,
+	} = useActivity();
+	const kept = useLogsKept();
 	const warnings = useResource(
 		useCallback((_: unknown, signal: AbortSignal) => readWarnings(signal), []),
 	);
@@ -126,25 +150,24 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 	const project = scope.allProjects ? undefined : scope.project;
 	const pastChanges = usePastEvents(
 		"lifecycle",
-		!tab || tab === "events",
-		since,
+		!!kept && (!tab || tab === "events"),
+		opened?.time,
 		project,
 	);
 	const pastLogs = usePastEvents(
 		"logging",
-		tab === "events" && serverLogs,
-		logs.since,
+		!!kept && tab === "events" && serverLogs,
+		logs.opened?.time,
 		undefined,
 	);
 	const pasts = [pastChanges, pastLogs];
-	const kept = pasts.some((past) => past.kept);
 	const pastMore = pasts.some((past) => past.more);
 	const pastBusy = pasts.some((past) => past.busy);
 
 	const live = buildEntries({
 		operations,
-		events: [...events, ...pastChanges.events],
-		logs: [...logs.events, ...pastLogs.events],
+		events: joined({ events, opened }, pastChanges.events),
+		logs: joined(logs, pastLogs.events),
 		warnings: warnings.data,
 	}).filter(
 		(entry) =>
@@ -353,34 +376,45 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 								</button>
 							)}
 						</div>
-						<p className="flex items-start gap-2 text-[13px] leading-5 text-muted-foreground">
-							<InfoIcon className="mt-0.5 size-4 shrink-0" />
-							<span>
-								{tab === "warnings"
-									? t("Incus keeps warnings until someone deletes them.")
-									: kept
-										? t(
-												"Changes and logs from before this page come from Loki.",
-											)
-										: t(
-												"Incus keeps no activity log: this shows what this browser has received since {time}, plus the operations and warnings Incus still holds.",
-												{
-													time: since
-														? formatDateTime(since, {
-																dateStyle: "medium",
-																timeStyle: "short",
-															})
-														: "…",
-												},
+						{tab !== "warnings" && kept ? (
+							!connected &&
+							since && (
+								<p className="text-[13px] leading-5 text-muted-foreground">
+									{t("Reconnecting")}
+								</p>
+							)
+						) : (
+							<p className="flex items-start gap-2 text-[13px] leading-5 text-muted-foreground empty:hidden">
+								{(tab === "warnings" || kept === false) && (
+									<>
+										<InfoIcon className="mt-0.5 size-4 shrink-0" />
+										<span>
+											{tab === "warnings"
+												? t("Incus keeps warnings until someone deletes them.")
+												: t(
+														"Incus keeps no activity log: this shows what this browser has received since {time}, plus the operations and warnings Incus still holds.",
+														{
+															time: since
+																? formatDateTime(since, {
+																		dateStyle: "medium",
+																		timeStyle: "short",
+																	})
+																: "…",
+														},
+													)}
+											{!connected && since && !kept && (
+												<strong className="font-medium text-foreground">
+													{" "}
+													{t(
+														"Reconnecting; what happens meanwhile is not recorded.",
+													)}
+												</strong>
 											)}
-								{!connected && since && (
-									<strong className="font-medium text-foreground">
-										{" "}
-										{t("Reconnecting; what happens meanwhile is not recorded.")}
-									</strong>
+										</span>
+									</>
 								)}
-							</span>
-						</p>
+							</p>
+						)}
 						{ticked.length > 0 && (
 							<div className="flex flex-wrap items-center gap-2 text-sm">
 								<span className="tabular-nums">

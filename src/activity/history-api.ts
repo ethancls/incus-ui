@@ -4,6 +4,12 @@
 import { translate } from "@/i18n";
 import { request } from "@/monitoring/api";
 import { createCertificate, pem } from "./certificate.ts";
+import {
+	changePlacement,
+	createContainer,
+	type Placement,
+	readPlacement,
+} from "./placement-api.ts";
 
 /** Also the name of the metrics certificate. */
 export const HISTORY_NAME = "incus-ui-history";
@@ -165,6 +171,7 @@ export interface HistoryStatus {
 	/** Incus or this interface changed since the setup, so data is missing. */
 	outdated?: boolean;
 	retention?: Retention;
+	placement?: Placement;
 	/** Why it cannot be enabled here. */
 	blocked?: string;
 }
@@ -320,6 +327,7 @@ export async function readHistoryStatus(
 			memory: metadata.memory?.usage,
 			outdated: await isOutdated(config, signal),
 			retention: retentionOf(config),
+			placement: await readPlacement(HISTORY_NAME, signal),
 		};
 	}
 	const { metadata } = await request<Server>("/1.0", { signal });
@@ -423,6 +431,8 @@ const push = (path: string, content: string) =>
 
 export async function enableHistory(
 	step: (label: string) => void,
+	placement: Placement,
+	retention: Retention,
 ): Promise<void> {
 	const { metadata } = await request<Server>("/1.0");
 	if (await isEnabled())
@@ -437,26 +447,19 @@ export async function enableHistory(
 			certificate: client.certificate,
 		});
 		step(translate("Downloading Prometheus"));
-		await run(`/1.0/instances?${PROJECT}`, "POST", {
-			name: HISTORY_NAME,
-			type: "container",
-			description: translate("Usage history for the web interface"),
-			config: { "limits.memory": "512MiB", "boot.autostart": "true" },
-			source: {
-				type: "image",
-				mode: "pull",
-				protocol: "oci",
-				server: "https://docker.io",
-				alias: "prom/prometheus",
-			},
-		});
+		await createContainer(
+			HISTORY_NAME,
+			translate("Usage history for the web interface"),
+			"prom/prometheus",
+			placement,
+		);
 		step(translate("Configuring"));
 		await push(
 			"/prometheus/metrics.crt",
 			pem("CERTIFICATE", client.certificate),
 		);
 		await push("/prometheus/metrics.key", client.key);
-		await configure(metadata.environment, "7d");
+		await configure(metadata.environment, retention);
 		step(translate("Starting"));
 		await run(`${INSTANCE}/state?${PROJECT}`, "PUT", { action: "start" });
 	} catch (error) {
@@ -490,6 +493,10 @@ export async function repairHistory(retention?: Retention): Promise<void> {
 		timeout: 30,
 	});
 }
+
+/** Changes where it runs or the memory it may use, keeping what is stored. */
+export const placeHistory = (from: Placement, to: Placement) =>
+	changePlacement(HISTORY_NAME, from, to, startHistory);
 
 export async function startHistory(): Promise<void> {
 	await run(`${INSTANCE}/state?${PROJECT}`, "PUT", { action: "start" });

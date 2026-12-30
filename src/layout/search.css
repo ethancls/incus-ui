@@ -18,6 +18,12 @@
 	padding: 0;
 }
 
+/* On its page it swaps its colors, like the entries below it. */
+.sidebar-search .new-entry[aria-current] {
+	background: color-mix(in srgb, var(--primary) 16%, transparent);
+	color: var(--primary);
+}
+
 .search-trigger {
 	display: flex;
 	min-width: 0;

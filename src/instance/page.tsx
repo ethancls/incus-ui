@@ -6,7 +6,7 @@ import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { Hint } from "@/layout/controls";
-import { ContainersIcon, MachineIcon, OpenIcon } from "@/layout/icons";
+import { ContainersIcon, MachineIcon, NewWindowIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import {
 	LoadError,
@@ -110,7 +110,8 @@ export function InstancePage({ project, name }: InstanceId) {
 										aria-label={t("Open in a new window")}
 										className="control px-2!"
 									>
-										<OpenIcon className="size-4" />
+										<NewWindowIcon className="size-4 text-primary" />
+										<span className="max-sm:hidden">{t("New window")}</span>
 									</Link>
 								</Hint>
 							)}

@@ -610,6 +610,7 @@ export const fr: Record<MessageKey, string> = {
 	"New folder": "Nouveau dossier",
 	"New instance": "Nouvelle instance",
 	"New snapshot": "Nouvel instantané",
+	"New window": "Nouvelle fenêtre",
 	"New variable": "Nouvelle variable",
 	No: "Non",
 	"No {noun} yet": "Aucun élément pour le moment",

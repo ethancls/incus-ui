@@ -537,6 +537,7 @@ export const en = [
 	"New folder",
 	"New instance",
 	"New snapshot",
+	"New window",
 	"New variable",
 	"No",
 	"No {noun} yet",

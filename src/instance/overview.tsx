@@ -398,20 +398,6 @@ export function InstanceOverview() {
 				clock={clock}
 			/>
 			<div className="grid gap-8 lg:grid-cols-2 2xl:grid-cols-4">
-				<Group title={t("Addresses")}>
-					{addresses.length ? (
-						addresses.map((address) => (
-							<Row
-								key={`${address.name}${address.address}`}
-								label={address.name}
-							>
-								<Copy mono value={address.address} />
-							</Row>
-						))
-					) : (
-						<Row label={t("Network")}>{t("None")}</Row>
-					)}
-				</Group>
 				<Group title={t("Details")}>
 					{instance.description && (
 						<Row label={t("Description")}>{instance.description}</Row>
@@ -441,19 +427,31 @@ export function InstanceOverview() {
 						<Row label={t("Location")}>{instance.location}</Row>
 					)}
 				</Group>
-				<div className="min-w-0 space-y-8">
-					<Group title={t("Limits")}>
-						{limits.length ? (
-							limits.map(([key, value]) => (
-								<Row key={key} label={key.slice(7)}>
-									{value}
-								</Row>
-							))
-						) : (
-							<Row label={t("Processor and memory")}>{t("None")}</Row>
-						)}
-					</Group>
-				</div>
+				<Group title={t("Limits")}>
+					{limits.length ? (
+						limits.map(([key, value]) => (
+							<Row key={key} label={key.slice(7)}>
+								{value}
+							</Row>
+						))
+					) : (
+						<Row label={t("Processor and memory")}>{t("None")}</Row>
+					)}
+				</Group>
+				<Group title={t("Addresses")}>
+					{addresses.length ? (
+						addresses.map((address) => (
+							<Row
+								key={`${address.name}${address.address}`}
+								label={address.name}
+							>
+								<Copy mono value={address.address} />
+							</Row>
+						))
+					) : (
+						<Row label={t("Network")}>{t("None")}</Row>
+					)}
+				</Group>
 				<Devices devices={instance.expanded_devices ?? {}} />
 			</div>
 		</div>

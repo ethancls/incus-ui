@@ -52,9 +52,20 @@ export function InstancePage({ project, name }: InstanceId) {
 	const tabList = useRef<HTMLElement>(null);
 	// The open tab stays in view where the row scrolls.
 	useEffect(() => {
-		tabList.current
-			?.querySelector(`a[href$="${pathname.replace(/\/$/, "")}"]`)
-			?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+		const reveal = () =>
+			tabList.current
+				?.querySelector(`a[href$="${pathname.replace(/\/$/, "")}"]`)
+				?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+		reveal();
+		const frame = requestAnimationFrame(reveal);
+		let active = true;
+		void document.fonts?.ready.then(() => {
+			if (active) reveal();
+		});
+		return () => {
+			active = false;
+			cancelAnimationFrame(frame);
+		};
 	}, [pathname]);
 	const status = data ? (
 		<Status pill status={data.status} busy={!!pending}>

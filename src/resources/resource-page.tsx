@@ -11,6 +11,7 @@ import { AddButton, ConfirmDialog, Drawer } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { SearchIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { SelectionAction, SelectionBar } from "@/layout/selection-bar";
 import { BusyLabel } from "@/layout/spinner";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
@@ -269,33 +270,27 @@ export function ResourcePage<T>({
 				{openId === undefined && problems}
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					{chosen.length > 0 ? (
-						<div className="flex items-center gap-1 text-sm">
-							<span className="mr-2 tabular-nums">
-								{t("{count} selected", { count: chosen.length })}
-							</span>
+						<SelectionBar
+							count={chosen.length}
+							onClear={() => setSelected(new Set())}
+						>
 							{refusal ? (
-								<Blocked reason={refusal} className="row h-9 px-3">
+								<Blocked
+									reason={refusal}
+									className="row h-9 px-3 pointer-coarse:h-11"
+								>
 									{t("Delete")}
 								</Blocked>
 							) : (
-								<button
-									type="button"
+								<SelectionAction
+									label="Delete"
+									danger
 									disabled={deleting}
-									aria-busy={deleting}
+									busy={deleting}
 									onClick={() => setConfirming(targets)}
-									className="row h-9 px-3 text-destructive disabled:opacity-40"
-								>
-									<BusyLabel busy={deleting}>{t("Delete")}</BusyLabel>
-								</button>
+								/>
 							)}
-							<button
-								type="button"
-								onClick={() => setSelected(new Set())}
-								className="row h-9 px-3 text-muted-foreground"
-							>
-								{t("Clear")}
-							</button>
-						</div>
+						</SelectionBar>
 					) : filters ? (
 						<fieldset className="tabs enter min-w-0">
 							<legend className="sr-only">{t(filters.label)}</legend>

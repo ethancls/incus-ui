@@ -1305,6 +1305,7 @@ export const en = [
 	"The backup is removed. This cannot be undone.",
 	"Personal",
 	"Filter by type",
+	"Delete instances one by one.",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

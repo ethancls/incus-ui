@@ -1511,4 +1511,5 @@ export const fr: Record<MessageKey, string> = {
 		"La sauvegarde est supprimée. Cette action est irréversible.",
 	Personal: "Personnels",
 	"Filter by type": "Filtrer par type",
+	"Delete instances one by one.": "Les instances se suppriment une par une.",
 };

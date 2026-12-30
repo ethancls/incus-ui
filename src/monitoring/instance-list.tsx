@@ -12,6 +12,7 @@ import { Copy, Glyph, Hint } from "@/layout/controls";
 import { type Column, DataTable, Ring, SearchField } from "@/layout/data-table";
 import {
 	ContainersIcon,
+	InfoIcon,
 	InstancesIcon,
 	MachineIcon,
 	RestartIcon,
@@ -21,6 +22,7 @@ import {
 } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { usePreference } from "@/layout/preferences";
+import { SelectionAction, SelectionBar } from "@/layout/selection-bar";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import {
 	changeInstanceState,
@@ -401,30 +403,24 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 				)}
 				<div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
 					{chosen.length ? (
-						<div className="enter flex flex-wrap items-center gap-1 text-sm">
-							<span className="mr-2 pl-3 tabular-nums">
-								{t("{count} selected", { count: chosen.length })}
-							</span>
+						<SelectionBar
+							count={chosen.length}
+							onClear={() => setSelected(new Set())}
+						>
 							{bulkActions.map(([action, label, Icon]) => (
-								<button
+								<SelectionAction
 									key={action}
-									type="button"
+									label={label}
+									icon={Icon}
 									disabled={!eligible(action).length}
 									onClick={() => void act(eligible(action), action)}
-									className="row inline-flex h-9 items-center gap-2 px-3 disabled:opacity-40"
-								>
-									<Icon className="size-4 text-primary" />
-									{t(label)}
-								</button>
+								/>
 							))}
-							<button
-								type="button"
-								onClick={() => setSelected(new Set())}
-								className="row h-9 px-3 text-muted-foreground"
-							>
-								{t("Clear")}
-							</button>
-						</div>
+							<span className="ml-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+								<InfoIcon className="size-4 shrink-0" />
+								{t("Delete instances one by one.")}
+							</span>
+						</SelectionBar>
 					) : (
 						<fieldset className="tabs enter min-w-0">
 							<legend className="sr-only">{t("Filter by state")}</legend>

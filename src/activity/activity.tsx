@@ -9,6 +9,7 @@ import { ConfirmDialog, Drawer } from "@/layout/controls";
 import { SearchField } from "@/layout/data-table";
 import { ActivityIcon, FreezeIcon, InfoIcon, StartIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { SelectionAction, SelectionBar } from "@/layout/selection-bar";
 import { BusyLabel } from "@/layout/spinner";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
 import { useResource } from "@/resources/use-resource";
@@ -422,26 +423,21 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 					</p>
 				)}
 				{ticked.length > 0 && (
-					<div className="flex flex-wrap items-center gap-2 text-sm">
-						<span className="tabular-nums">
-							{t("{count} selected", { count: ticked.length })}
-						</span>
-						<button
-							type="button"
-							className="control pointer-coarse:h-11 disabled:opacity-50"
+					<SelectionBar
+						count={ticked.length}
+						onClear={() => setChosen(new Set())}
+					>
+						<SelectionAction
+							label="Acknowledge"
 							disabled={!unread.length}
 							onClick={() => void apply(unread, acknowledgeWarning)}
-						>
-							{t("Acknowledge")}
-						</button>
-						<button
-							type="button"
-							className="control pointer-coarse:h-11"
+						/>
+						<SelectionAction
+							label="Delete"
+							danger
 							onClick={() => setDoomed(ticked)}
-						>
-							{t("Delete")}
-						</button>
-					</div>
+						/>
+					</SelectionBar>
 				)}
 				<div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(17rem,24rem)] lg:items-start lg:gap-6">
 					<div className="min-w-0">

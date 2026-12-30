@@ -68,6 +68,15 @@ test("a changed certificate is noticed and repaired", async () => {
 	);
 	expect(commands).toEqual(["restart"]);
 	expect((await readHistoryStatus()).outdated).toBe(false);
+
+	await repairHistory("30d");
+	expect(files["/prometheus/run.sh"]).toContain("retention.time=30d");
+	expect(await readHistoryStatus()).toMatchObject({
+		outdated: false,
+		retention: "30d",
+	});
+	await repairHistory();
+	expect((await readHistoryStatus()).retention).toBe("30d");
 });
 
 test("stored series are read for one instance or added up", () => {

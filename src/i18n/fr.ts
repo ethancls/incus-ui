@@ -5,6 +5,13 @@ import type { MessageKey } from "./en";
 
 /** French catalog, keyed by the English source message. */
 export const fr: Record<MessageKey, string> = {
+	"30 days": "30 jours",
+	"90 days": "90 jours",
+	Applying: "Application",
+	"Keep less": "Conserver moins",
+	"Keep less history?": "Conserver moins d'historique ?",
+	"Older measurements are deleted.":
+		"Les mesures plus anciennes sont supprimées.",
 	"Sign in to Incus": "Se connecter à Incus",
 	"Token refused? Trust that computer's certificate on the server with incus config trust add-certificate.":
 		"Jeton refusé ? Approuvez le certificat de cet ordinateur sur le serveur avec incus config trust add-certificate.",

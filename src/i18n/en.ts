@@ -3,6 +3,12 @@
 
 /** English source catalog: every translatable message, keyed by its English text. */
 export const en = [
+	"30 days",
+	"90 days",
+	"Applying",
+	"Keep less",
+	"Keep less history?",
+	"Older measurements are deleted.",
 	"Sign in to Incus",
 	"Token refused? Trust that computer's certificate on the server with incus config trust add-certificate.",
 	"Set up single sign-on",

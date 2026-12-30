@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { statusLabel, translate, useT } from "@/i18n";
-import { Dialog, Drawer, Info } from "@/layout/controls";
+import { Dialog, Drawer, Info, Select } from "@/layout/controls";
 import { ActivityIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
 import { formatBytes } from "@/monitoring/format";
@@ -14,6 +14,7 @@ import {
 	HISTORY_NAME,
 	type HistoryStatus,
 	MetricsForbidden,
+	type Retention,
 	readHistoryStatus,
 	readMetrics,
 	repairHistory,
@@ -23,6 +24,14 @@ import { EntityLink, formatTime } from "./parts.tsx";
 
 const message = (cause: unknown) =>
 	cause instanceof Error ? cause.message : String(cause);
+
+/** From the shortest to the longest. */
+const retentions: readonly { value: Retention; label: string }[] = [
+	{ value: "7d", label: "7 days" },
+	{ value: "30d", label: "30 days" },
+	{ value: "90d", label: "90 days" },
+];
+const days = (retention: Retention) => Number.parseInt(retention, 10);
 
 /** Kept outside the tab: setting up takes a minute and outlives it. */
 let job: { working?: string; failure?: string } = {};
@@ -55,6 +64,7 @@ export function History() {
 	const [loadError, setLoadError] = useState<string>();
 	const { working, failure } = useSyncExternalStore(subscribe, () => job);
 	const [confirming, setConfirming] = useState(false);
+	const [shorter, setShorter] = useState<Retention>();
 	const [metrics, setMetrics] = useState<string>();
 	const [metricsOpen, setMetricsOpen] = useState(false);
 	const [metricsBusy, setMetricsBusy] = useState(false);
@@ -77,6 +87,8 @@ export function History() {
 			},
 		);
 	};
+	const keep = (retention: Retention) =>
+		void act("Applying", () => repairHistory(retention));
 	const read = useCallback(
 		() =>
 			readHistoryStatus().then(
@@ -138,8 +150,23 @@ export function History() {
 								<dd className="tabular-nums">
 									{status.sampled ? formatTime(status.sampled) : t("None")}
 								</dd>
-								<dt className="text-muted-foreground">{t("Kept")}</dt>
-								<dd>{t("7 days")}</dd>
+								<dt className="self-center text-muted-foreground">
+									{t("Kept")}
+								</dt>
+								<dd>
+									<Select
+										label="Kept"
+										options={retentions}
+										value={status.retention ?? "7d"}
+										onChange={(value) => {
+											const next = value as Retention;
+											const now = status.retention ?? "7d";
+											if (days(next) < days(now)) setShorter(next);
+											else if (next !== now) keep(next);
+										}}
+										className="max-w-36"
+									/>
+								</dd>
 							</>
 						)}
 					</dl>
@@ -167,7 +194,7 @@ export function History() {
 										type="button"
 										className="primary"
 										disabled={!!working}
-										onClick={() => void act("Repairing", repairHistory)}
+										onClick={() => void act("Repairing", () => repairHistory())}
 									>
 										{t("Repair")}
 									</button>
@@ -240,6 +267,37 @@ export function History() {
 					{metrics ?? ""}
 				</pre>
 			</Drawer>
+			{shorter && (
+				<Dialog
+					title={t("Keep less history?")}
+					onClose={() => setShorter(undefined)}
+					footer={
+						<>
+							<button
+								type="button"
+								className="control"
+								onClick={() => setShorter(undefined)}
+							>
+								{t("Cancel")}
+							</button>
+							<button
+								type="button"
+								className="control text-destructive!"
+								onClick={() => {
+									setShorter(undefined);
+									keep(shorter);
+								}}
+							>
+								{t("Keep less")}
+							</button>
+						</>
+					}
+				>
+					<p className="text-sm text-muted-foreground">
+						{t("Older measurements are deleted.")}
+					</p>
+				</Dialog>
+			)}
 			{confirming && (
 				<Dialog
 					title={t("Turn off history?")}

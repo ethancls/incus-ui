@@ -70,8 +70,18 @@ export type HistoryFile = Record<
 const filePath = (subject: HistorySubject, range: HistoryRange) =>
 	`${DATA}/${subject === "projects" ? "" : "instances-"}${range}.json`;
 
+/** How long usage is kept, and the disk space that may take at most. */
+const retentions = { "7d": "1GB", "30d": "4GB", "90d": "10GB" } as const;
+export type Retention = keyof typeof retentions;
+const RETENTION_KEY = "user.incus-ui.retention";
+
+const retentionOf = (config: Record<string, string>): Retention => {
+	const kept = config[RETENTION_KEY];
+	return kept && kept in retentions ? (kept as Retention) : "7d";
+};
+
 /** Writes each range to a file, the only way a browser can read Prometheus. */
-function script(): string {
+function script(retention: Retention): string {
 	const write = (range: HistoryRange) =>
 		(["projects", "instances"] as const)
 			.map((subject) => {
@@ -86,7 +96,7 @@ function script(): string {
 			.join("\n");
 	return `#!/bin/sh
 /bin/prometheus --config.file=/prometheus/prometheus.yml --storage.tsdb.path=/prometheus/data \\
-  --storage.tsdb.retention.time=7d --storage.tsdb.retention.size=1GB \\
+  --storage.tsdb.retention.time=${retention} --storage.tsdb.retention.size=${retentions[retention]} \\
   --web.listen-address=127.0.0.1:9090 &
 prometheus=$!
 trap 'kill $prometheus; wait $prometheus; exit' TERM INT PWR
@@ -124,6 +134,7 @@ export interface HistoryStatus {
 	sampled?: number;
 	/** Incus or this interface changed since the setup, so data is missing. */
 	outdated?: boolean;
+	retention?: Retention;
 	/** Why it cannot be enabled here. */
 	blocked?: string;
 }
@@ -144,6 +155,7 @@ async function readTargets(
 /** The files that tell Prometheus what to read, how to trust it and what to write. */
 async function setup(
 	environment: Server["environment"],
+	retention: Retention,
 	signal?: AbortSignal,
 ): Promise<Record<string, string>> {
 	// Members share one certificate but each answers with its own name, so
@@ -152,7 +164,7 @@ async function setup(
 		? "127.0.0.1"
 		: environment.server_name;
 	return {
-		"/prometheus/run.sh": script(),
+		"/prometheus/run.sh": script(retention),
 		"/prometheus/server.crt": environment.certificate,
 		"/prometheus/prometheus.yml": `global:
   scrape_interval: 15s
@@ -185,17 +197,27 @@ async function fingerprint(files: Record<string, string>): Promise<string> {
 	).join("");
 }
 
+const readConfig = async (signal?: AbortSignal) =>
+	(
+		await request<{ config: Record<string, string> }>(
+			`${INSTANCE}?${PROJECT}`,
+			{ signal },
+		)
+	).metadata.config;
+
 /** Whether the container received another setup than the one this server needs. */
-async function isOutdated(signal?: AbortSignal): Promise<boolean> {
+async function isOutdated(
+	config: Record<string, string>,
+	signal?: AbortSignal,
+): Promise<boolean> {
 	try {
-		const [server, instance] = await Promise.all([
-			request<Server>("/1.0", { signal }),
-			request<{ config: Record<string, string> }>(`${INSTANCE}?${PROJECT}`, {
-				signal,
-			}),
-		]);
-		const files = await setup(server.metadata.environment, signal);
-		return instance.metadata.config[SETUP_KEY] !== (await fingerprint(files));
+		const { metadata } = await request<Server>("/1.0", { signal });
+		const files = await setup(
+			metadata.environment,
+			retentionOf(config),
+			signal,
+		);
+		return config[SETUP_KEY] !== (await fingerprint(files));
 	} catch {
 		// Someone who may not read the server cannot repair it either.
 		return false;
@@ -203,14 +225,18 @@ async function isOutdated(signal?: AbortSignal): Promise<boolean> {
 }
 
 /** Writes the setup, then notes it on the container. */
-async function configure(environment: Server["environment"]) {
-	const files = await setup(environment);
+async function configure(
+	environment: Server["environment"],
+	retention: Retention,
+) {
+	const files = await setup(environment, retention);
 	for (const [path, content] of Object.entries(files))
 		await push(path, content);
 	await run(`${INSTANCE}?${PROJECT}`, "PATCH", {
 		config: {
 			"oci.entrypoint": "/bin/sh /prometheus/run.sh",
 			[SETUP_KEY]: await fingerprint(files),
+			[RETENTION_KEY]: retention,
 		},
 	});
 }
@@ -239,13 +265,15 @@ export async function readHistoryStatus(
 						signal ?? new AbortController().signal,
 					)
 				: undefined;
+		const config = await readConfig(signal);
 		const sample = file?.memory.data.result[0]?.values.at(-1)?.[0];
 		return {
 			enabled: true,
 			sampled: sample && sample * 1000,
 			state: metadata.status,
 			memory: metadata.memory?.usage,
-			outdated: await isOutdated(signal),
+			outdated: await isOutdated(config, signal),
+			retention: retentionOf(config),
 		};
 	}
 	const { metadata } = await request<Server>("/1.0", { signal });
@@ -368,7 +396,7 @@ export async function enableHistory(
 			pem("CERTIFICATE", client.certificate),
 		);
 		await push("/prometheus/metrics.key", client.key);
-		await configure(metadata.environment);
+		await configure(metadata.environment, "7d");
 		step(translate("Starting"));
 		await run(`${INSTANCE}/state?${PROJECT}`, "PUT", { action: "start" });
 	} catch (error) {
@@ -387,10 +415,13 @@ async function removeCertificate() {
 			await run(`/1.0/certificates/${item.fingerprint}`, "DELETE");
 }
 
-/** Brings the setup up to date, keeping what is stored. */
-export async function repairHistory(): Promise<void> {
+/** Brings the setup up to date, or to another retention, keeping what is stored. */
+export async function repairHistory(retention?: Retention): Promise<void> {
 	const { metadata } = await request<Server>("/1.0");
-	await configure(metadata.environment);
+	await configure(
+		metadata.environment,
+		retention ?? retentionOf(await readConfig()),
+	);
 	const { metadata: state } = await request<{ status: string }>(
 		`${INSTANCE}/state?${PROJECT}`,
 	);

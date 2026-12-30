@@ -1,13 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
+import { type InstanceDetail, readInstance } from "@/instance/api";
 import { LogsView } from "@/instance/logs";
+import { ManageDialog, type ManageKind } from "@/instance/manage";
 import { TerminalView } from "@/instance/terminal";
 import { ActionMenu, Drawer } from "@/layout/controls";
 import {
+	CopyIcon,
+	DeleteIcon,
 	LogsIcon,
 	RestartIcon,
 	SnapshotsIcon,
@@ -20,7 +24,7 @@ import {
 	type Instance,
 	type InstanceAction,
 } from "./api.ts";
-import { instanceKey, isRunning } from "./monitor.ts";
+import { instanceKey, isRunning, useMonitor } from "./monitor.ts";
 
 export const progress: Record<InstanceAction, string> = {
 	start: "Starting",
@@ -70,6 +74,24 @@ export function QuickActions({
 	const params = { project, name };
 	const running = isRunning(instance);
 	const [open, setOpen] = useState<"terminal" | "logs">();
+	const [dialog, setDialog] = useState<ManageKind>();
+	const [detail, setDetail] = useState<InstanceDetail>();
+	const [detailError, setDetailError] = useState<string>();
+	const { refresh } = useMonitor();
+	const navigate = useNavigate();
+	useEffect(() => {
+		if (!dialog) return;
+		let stale = false;
+		setDetail(undefined);
+		setDetailError(undefined);
+		readInstance({ project, name }).then(
+			(data) => !stale && setDetail(data),
+			(cause: Error) => !stale && setDetailError(cause.message),
+		);
+		return () => {
+			stale = true;
+		};
+	}, [dialog, project, name]);
 	const full =
 		open === "terminal"
 			? "/instances/$project/$name/terminal"
@@ -100,6 +122,11 @@ export function QuickActions({
 							<Link to="/instances/$project/$name/snapshots" params={params} />
 						),
 					},
+					{
+						label: "Copy",
+						icon: CopyIcon,
+						onSelect: () => setDialog("copy"),
+					},
 					...(running
 						? [
 								{
@@ -125,8 +152,40 @@ export function QuickActions({
 									onSelect: () => onAction("start"),
 								},
 							]),
+					{
+						label: "Delete",
+						icon: DeleteIcon,
+						danger: true,
+						separated: true,
+						onSelect: () => setDialog("delete"),
+					},
 				]}
 			/>
+			{detailError && (
+				<p role="alert" className="text-sm text-destructive">
+					{detailError}
+				</p>
+			)}
+			{dialog && detail && (
+				<ManageDialog
+					kind={dialog}
+					instance={detail}
+					onClose={() => setDialog(undefined)}
+					onChanged={refresh}
+					onMoved={(target) => {
+						setDialog(undefined);
+						refresh();
+						void navigate({
+							to: "/instances/$project/$name",
+							params: target,
+						});
+					}}
+					onDeleted={() => {
+						setDialog(undefined);
+						refresh();
+					}}
+				/>
+			)}
 			<Drawer
 				title={
 					open === "terminal"

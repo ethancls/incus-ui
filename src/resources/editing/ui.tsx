@@ -1,15 +1,22 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Skeleton } from "@hyecompany/vem-ui";
 import { type ComponentType, type ReactNode, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { formatDate, message } from "@/instance/api";
+import { Failure } from "@/instance/ui";
 import { Hint, LeavePrompt, Select, useDrawerGuard } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Empty } from "@/monitoring/panels";
+
+export {
+	Failure,
+	Field,
+	IconAction,
+	Lines,
+} from "@/instance/ui";
 
 /** A short form opened in place, which stays with Incus's own message when Incus refuses. */
 export function InlineForm({
@@ -156,23 +163,6 @@ export function Label({ children }: { children: ReactNode }) {
 	);
 }
 
-export function Field({
-	label,
-	children,
-}: {
-	label: string;
-	children: ReactNode;
-}) {
-	const t = useT();
-	return (
-		// biome-ignore lint/a11y/noLabelWithoutControl: the control is the child.
-		<label className="block min-w-0">
-			<Label>{t(label)}</Label>
-			{children}
-		</label>
-	);
-}
-
 /** Plain names as options; an empty value reads as `empty`. */
 export const options = (values: readonly string[], empty = "Any") =>
 	values.map((value) => ({ value, label: value || empty }));
@@ -277,33 +267,6 @@ export function Expiry({
 	);
 }
 
-export function IconAction({
-	label,
-	icon: Icon,
-	danger,
-	onClick,
-}: {
-	label: string;
-	icon: ComponentType<{ className?: string }>;
-	danger?: boolean;
-	onClick(): void;
-}) {
-	const t = useT();
-	const text = t(label);
-	return (
-		<Hint text={text}>
-			<button
-				type="button"
-				className={`icon-button pointer-coarse:size-11 ${danger ? "hover:text-destructive!" : ""}`}
-				aria-label={text}
-				onClick={onClick}
-			>
-				<Icon className="size-4" />
-			</button>
-		</Hint>
-	);
-}
-
 export function Download({
 	label,
 	href,
@@ -328,25 +291,6 @@ export function Download({
 				<Icon className="size-4" />
 			</a>
 		</Hint>
-	);
-}
-
-export const Lines = () => {
-	const t = useT();
-	return (
-		<output aria-label={t("Loading")} className="block space-y-5 py-4">
-			<Skeleton className="h-4 w-full" />
-			<Skeleton className="h-4 w-4/5" />
-			<Skeleton className="h-4 w-3/5" />
-		</output>
-	);
-};
-
-export function Failure({ children }: { children: ReactNode }) {
-	return (
-		<p role="alert" className="rounded-xl border px-4 py-3 text-sm break-words">
-			{children}
-		</p>
 	);
 }
 

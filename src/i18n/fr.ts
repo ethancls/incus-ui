@@ -1502,4 +1502,5 @@ export const fr: Record<MessageKey, string> = {
 		"Ces réglages se gèrent sur leur propre page :",
 	"Filter keys": "Filtrer les clés",
 	"No keys match this filter": "Aucune clé ne correspond à ce filtre",
+	"Import an ISO image": "Importer une image ISO",
 };

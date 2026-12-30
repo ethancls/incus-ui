@@ -39,6 +39,9 @@ export interface CreateRequest {
 export interface CreatePresets {
 	type?: "container" | "virtual-machine";
 	source?: InstanceSource;
+	/** Back to the instance form once an ISO is added. */
+	from?: "instance";
+	iso?: string;
 	pool?: string;
 	project?: string;
 }

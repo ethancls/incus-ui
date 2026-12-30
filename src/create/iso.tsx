@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useT } from "@/i18n";
 import { scopedKey } from "../resources/columns.tsx";
@@ -17,7 +18,9 @@ export function IsoForm() {
 	const { project, field: projectField } = useProject();
 	const [file, setFile] = useState<File>();
 	const [name, setName] = useState("");
-	const presetPool = useCreatePresets()?.pool;
+	const presets = useCreatePresets();
+	const presetPool = presets?.pool;
+	const navigate = useNavigate();
 	const [chosen, setPool] = useState(presetPool ?? "");
 	const pools = usePools().data;
 	const pool = chosen || (pools?.[0]?.name ?? "");
@@ -38,10 +41,24 @@ export function IsoForm() {
 					report,
 					signal,
 				);
-				return () =>
+				return () => {
+					if (presets?.from === "instance") {
+						void navigate({
+							to: "/new/$kind",
+							params: { kind: "instance" },
+							search: {
+								source: "iso",
+								iso: `${pool}/${name}`,
+								project,
+							},
+							replace: true,
+						});
+						return;
+					}
 					lead(project, "storage/isos", {
 						item: scopedKey({ project, pool, type: "custom", name }),
 					});
+				};
 			}}
 		>
 			<FileDrop

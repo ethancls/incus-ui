@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { TargetSelect } from "@/cluster/location";
 import { useT } from "@/i18n";
@@ -45,8 +46,9 @@ import { useCreatePresets } from "./store.ts";
 
 type Source = "remote" | "local" | "iso" | "backup";
 
-function useIsos(project: string) {
+function useIsos(project: string, refresh = "") {
 	const [isos, setIsos] = useState<Volume[]>();
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reload when an ISO just came back from the import form.
 	useEffect(() => {
 		const abort = new AbortController();
 		setIsos(undefined);
@@ -55,7 +57,7 @@ function useIsos(project: string) {
 			() => !abort.signal.aborted && setIsos([]),
 		);
 		return () => abort.abort();
-	}, [project]);
+	}, [project, refresh]);
 	return isos;
 }
 
@@ -66,7 +68,9 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 	const [name, setName] = useState("");
 	const [target, setTarget] = useState("");
 	const [type, setType] = useState<InstanceType>(initialType ?? "container");
-	const presetSource = useCreatePresets()?.source;
+	const presets = useCreatePresets();
+	const presetSource = presets?.source;
+	const presetIso = presets?.iso;
 	const [source, setSource] = useState<Source>(presetSource ?? "remote");
 	const [image, setImage] = useState("");
 	const [iso, setIso] = useState("");
@@ -99,7 +103,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 	const environment = useEnvironment();
 	const remote = useRemoteImages(environment?.architectures?.[0]);
 	const local = useList<Image>(path(["images"], { recursion: "1", project }));
-	const isos = useIsos(project);
+	const isos = useIsos(project, presetIso);
 	const profiles = useList<Profile>(
 		path(["profiles"], { recursion: "1", project }),
 	).data;
@@ -141,6 +145,13 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 		setImage("");
 		if (next === "container" && source === "iso") setSource("remote");
 	};
+	useEffect(() => {
+		if (!presetIso) return;
+		setType("virtual-machine");
+		setSource("iso");
+		setImage("");
+		setIso(presetIso);
+	}, [presetIso]);
 	useEffect(() => {
 		if (!initialType) return;
 		setType(initialType);
@@ -347,19 +358,39 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 						onFile={setFile}
 					/>
 				) : source === "iso" ? (
-					<Choose
-						label={t("Installation disc")}
-						placeholder={
-							isos?.length === 0 ? t("No ISO in this project") : t("Select")
-						}
-						value={iso}
-						onChange={setIso}
-						options={isos?.map((volume) => ({
-							value: `${volume.pool}/${volume.name}`,
-							label: volume.name,
-							detail: volume.pool,
-						}))}
-					/>
+					<div className="space-y-2">
+						<Choose
+							label={t("Installation disc")}
+							placeholder={
+								isos?.length === 0 ? t("No ISO in this project") : t("Select")
+							}
+							value={iso}
+							onChange={setIso}
+							options={isos?.map((volume) => ({
+								value: `${volume.pool}/${volume.name}`,
+								label: volume.name,
+								detail: volume.pool,
+							}))}
+						/>
+						{isos?.length === 0 && (
+							<p className="text-[13px] text-muted-foreground">
+								<Link
+									to="/new/$kind"
+									params={{ kind: "iso" }}
+									search={
+										{
+											project,
+											pool: rootPool === "profile" ? undefined : rootPool,
+											from: "instance",
+										} as never
+									}
+									className="text-primary underline-offset-4 hover:underline"
+								>
+									{t("Import an ISO image")}
+								</Link>
+							</p>
+						)}
+					</div>
 				) : (
 					<ImagePicker
 						options={options}

@@ -846,23 +846,27 @@
     transition: transform 250ms var(--ease), opacity 250ms var(--ease);
     }
   .drawer[data-side="right"] {
-    @apply inset-y-2 right-2 w-[min(32rem,calc(100vw-1rem))];
+    @apply inset-y-2 w-[min(32rem,calc(100vw-1rem))];
+    right: calc(0.5rem + env(safe-area-inset-right, 0px));
+    bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
     }
   .drawer[data-side="bottom"] {
-    @apply inset-x-2 bottom-2 h-[min(28rem,70svh)];
+    @apply h-[min(28rem,70svh)];
+    inset-inline: calc(0.5rem + env(safe-area-inset-left, 0px)) calc(0.5rem + env(safe-area-inset-right, 0px));
+    bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
     }
   @media (max-width: 40rem) {
     .drawer[data-side="right"] {
-      inset: 0.75rem;
+      inset: calc(0.75rem + env(safe-area-inset-top, 0px)) calc(0.75rem + env(safe-area-inset-right, 0px)) calc(0.75rem + env(safe-area-inset-bottom, 0px)) calc(0.75rem + env(safe-area-inset-left, 0px));
       width: auto;
       }
     .drawer[data-side="bottom"] {
-      inset-inline: 0.75rem;
-      bottom: 0.75rem;
+      inset-inline: calc(0.75rem + env(safe-area-inset-left, 0px)) calc(0.75rem + env(safe-area-inset-right, 0px));
+      bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
       }
     .dialog-window {
-      width: calc(100vw - 1.5rem);
-      max-height: calc(100svh - 1.5rem);
+      width: calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      max-height: calc(100svh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
       }
     }
   .drawer-backdrop:is([data-starting-style], [data-ending-style]), .drawer:is([data-starting-style], [data-ending-style]) {
@@ -880,7 +884,8 @@
       }
     }
   .dialog-window {
-    @apply fixed top-1/2 left-1/2 z-60 flex max-h-[calc(100svh-2rem)] w-[calc(100vw-2rem)] -translate-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-sm text-popover-foreground shadow-xl outline-none;
+    @apply fixed top-1/2 left-1/2 z-60 flex w-[calc(100vw-2rem)] -translate-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-sm text-popover-foreground shadow-xl outline-none;
+    max-height: calc(100svh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     transition: opacity 200ms var(--ease), scale 200ms var(--ease);
     }
   .dialog-window[data-size="small"] {
@@ -1233,6 +1238,11 @@
   [data-slot="sheet-content"] {
     top: var(--announcement-h, 0px);
     }
+  .app-sidebar[data-mobile="true"] {
+    top: var(--announcement-h, 0px);
+    height: calc(100svh - var(--announcement-h, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
   .drawer[data-side="right"] {
     top: calc(var(--announcement-h, 0px) + 0.5rem);
     }
@@ -1551,4 +1561,17 @@
 .text-\[28px\] {
     font-size: var(--type-xl);
     line-height: var(--line-xl);
+    }
+
+/* The announcement box reserves the status-bar inset even with no message. */
+[data-announcement] {
+    padding-top: env(safe-area-inset-top, 0px);
+    }
+[data-announcement]:empty {
+    display: flex;
+    }
+@media (hover: none) {
+    [data-slot="tooltip-content"] {
+        display: none !important;
+        }
     }

@@ -264,7 +264,7 @@ function NewEntry() {
 					openNew();
 				}}
 			>
-				<NewIcon className="size-6" />
+				<NewIcon className="size-[18px]" />
 			</Link>
 		</Hint>
 	);

@@ -45,13 +45,13 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    --radius-sm: 0.25rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 0.75rem;
+    --radius-3xl: 0.75rem;
+    --radius-4xl: 0.75rem;
 }
 
 :root {
@@ -108,6 +108,28 @@
     --track: #ececee;
     --grid: #f0f0f1;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --link-docs: #8f5f00;
+    --link-github: #6e40c9;
+    --warning: #9a5b00;
+    --backdrop-dialog: rgb(0 0 0 / 0.3);
+    --backdrop-drawer: rgb(0 0 0 / 0.15);
+    --announce-danger-bg: #c4211c;
+    --announce-info-bg: #1c64d1;
+    --announce-warning-bg: #f5a314;
+    --announce-text: #ffffff;
+    --announce-warning-text: #1d1303;
+    --type-2xs: 0.75rem;
+    --line-2xs: 1rem;
+    --type-xs: 0.8125rem;
+    --line-xs: 1.25rem;
+    --type-sm: 0.875rem;
+    --line-sm: 1.25rem;
+    --type-h1: 1.125rem;
+    --line-h1: 1.5rem;
+    --type-lg: 1.25rem;
+    --line-lg: 1.75rem;
+    --type-xl: 1.75rem;
+    --line-xl: 2.25rem;
     /* Each chart keeps its own colour series. */
     --chart-lead: var(--primary);
     --chart-quiet: color-mix(in oklab, var(--foreground) 58%, var(--background));
@@ -165,6 +187,14 @@
     --positive-status: #1ec47e;
     --track: #2a2a2a;
     --grid: #212121;
+    --link-docs: #facc15;
+    --link-github: #a78bfa;
+    --warning: #f5b843;
+    --backdrop-dialog: rgb(0 0 0 / 0.5);
+    --backdrop-drawer: rgb(0 0 0 / 0.3);
+    --announce-danger-bg: #b3231f;
+    --announce-info-bg: #1a58b8;
+    --announce-warning-bg: #e8970c;
 }
 
 @layer base {
@@ -199,6 +229,17 @@
   .card {
     @apply rounded-2xl border bg-card;
     }
+  .page-title {
+    font-size: 1rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    }
+  @media (min-width: 40rem) {
+    .page-title {
+      font-size: var(--type-h1);
+      line-height: var(--line-h1);
+      }
+    }
   .row {
     @apply rounded-lg outline-none transition-colors duration-150;
     }
@@ -206,7 +247,7 @@
     background-color: var(--hover);
     }
   .primary {
-    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-primary-foreground outline-none transition-[background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 pointer-coarse:h-11;
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-primary-foreground outline-none transition-[background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 pointer-coarse:h-11;
     background-color: var(--primary-fill);
     }
   .primary:hover:not(:disabled) {
@@ -216,18 +257,18 @@
     transform: scale(0.98);
     }
   .field-input {
-    @apply h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none transition-colors duration-150 placeholder:text-(--faint-text) focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50 pointer-coarse:h-11 pointer-coarse:text-base;
+    @apply h-9 w-full min-w-0 rounded-md border bg-card px-3 text-sm outline-none transition-colors duration-150 placeholder:text-(--faint-text) focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50 pointer-coarse:h-11 pointer-coarse:text-base;
     border-color: var(--border-control);
     }
   .name-input .field-input {
     @apply pr-11 pointer-coarse:pr-12;
     }
   .control {
-    @apply inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-sm whitespace-nowrap outline-none transition-[background-color,border-color,transform] duration-150 pointer-coarse:h-11;
+    @apply inline-flex h-9 items-center gap-2 rounded-md border bg-card px-3 text-sm whitespace-nowrap outline-none transition-[background-color,border-color,transform] duration-150 pointer-coarse:h-11;
     border-color: var(--border-control);
     }
   .icon-button {
-    @apply inline-grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-[background-color,color,transform] duration-150;
+    @apply inline-grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-[background-color,color,transform] duration-150;
     }
   .icon-button:hover:not(:disabled), :is(a, button).control:hover {
     background-color: var(--hover);
@@ -427,7 +468,7 @@
     @apply pointer-coarse:h-11;
     }
   .auth-screen .auth-method {
-    @apply inline-flex h-9 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-transparent px-3 text-sm font-medium whitespace-nowrap outline-none transition-[color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background pointer-coarse:h-11;
+    @apply inline-flex h-9 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md bg-transparent px-3 text-sm font-medium whitespace-nowrap outline-none transition-[color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background pointer-coarse:h-11;
     color: var(--muted-foreground);
     }
   .auth-screen .auth-method:is(:hover, :focus-visible),
@@ -531,7 +572,7 @@
     @apply -mx-3 flex gap-1 overflow-x-auto px-3 md:mx-0 md:flex-col md:gap-0.5 md:sticky md:top-0 md:max-h-[calc(100svh-8rem)] md:self-start md:overflow-x-hidden md:overflow-y-auto md:px-0 md:[mask-image:none];
     }
   .side-nav-label {
-    @apply hidden h-8 items-center px-2 text-xs text-muted-foreground md:flex md:not-first:mt-3;
+    @apply hidden h-8 items-center px-2 text-xs text-muted-foreground md:flex md:not-first:mt-2.5;
     }
   .side-nav-item {
     @apply flex h-9 shrink-0 items-center gap-3 rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
@@ -557,7 +598,7 @@
     opacity: 0.35;
     }
   .item-link {
-    @apply inline-flex min-h-9 items-center gap-1 rounded-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
+    @apply inline-flex min-h-9 items-center gap-1 rounded-md outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
     }
   .timeline-sentence .item-link {
     min-height: 0;
@@ -566,13 +607,13 @@
     color: var(--primary-text);
     }
   .item-link :is(svg, .glyph) {
-    @apply size-3.5 -translate-x-0.5 opacity-0 transition-[opacity,translate] duration-150;
+    @apply size-4 -translate-x-0.5 opacity-0 transition-[opacity,translate] duration-150;
     }
   .item-link:is(:hover, :focus-visible) :is(svg, .glyph) {
     @apply translate-x-0 opacity-100;
     }
   .metric-tab {
-    @apply relative rounded-sm text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
+    @apply relative rounded-md text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
     }
   .metric-tab:hover {
     opacity: 0.75;
@@ -674,7 +715,7 @@
     @apply grid h-9 w-9 shrink-0 cursor-pointer place-items-center text-lg text-(--faint-text) outline-none transition-colors duration-150 hover:text-destructive focus-visible:text-destructive pointer-coarse:h-11 pointer-coarse:w-11;
     }
   .add-button {
-    @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
+    @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md text-sm text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
     }
   .add-button :is(.glyph, svg) {
     color: var(--primary-text);
@@ -719,16 +760,16 @@
     @apply rotate-90;
     }
   .copy {
-    @apply inline-flex min-h-9 max-w-full cursor-copy items-center gap-1.5 rounded-sm text-left tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
+    @apply inline-flex min-h-9 max-w-full cursor-copy items-center gap-1.5 rounded-md text-left tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
     }
   .copy-icons {
-    @apply grid shrink-0 text-(--faint-text) transition-colors duration-150;
+    @apply grid shrink-0 place-items-center leading-none text-(--faint-text) transition-colors duration-150;
     }
   .copy:hover .copy-icons {
     color: var(--foreground);
     }
   .copy-icons svg {
-    @apply size-3.5 [grid-area:1/1] transition-[opacity,scale] duration-200;
+    @apply size-4 [grid-area:1/1] transition-[opacity,scale] duration-200;
     }
   .copy-icons svg:last-child, .copy[data-copied] .copy-icons svg:first-child {
     opacity: 0;
@@ -793,10 +834,12 @@
     scale: 0.5;
     }
   .dialog-backdrop {
-    @apply fixed inset-0 z-60 bg-black/30 transition-opacity duration-200;
+    @apply fixed inset-0 z-60 transition-opacity duration-200;
+    background-color: var(--backdrop-dialog);
     }
   .drawer-backdrop {
-    @apply fixed inset-0 z-50 bg-black/15 transition-opacity duration-250;
+    @apply fixed inset-0 z-50 transition-opacity duration-250;
+    background-color: var(--backdrop-drawer);
     }
   .drawer {
     @apply fixed z-50 flex flex-col overflow-hidden rounded-2xl border bg-popover text-sm text-popover-foreground shadow-xl outline-none;
@@ -856,7 +899,7 @@
     scale: 0.97;
     }
   .segmented-switch {
-    @apply relative mt-3 grid rounded-lg p-0.5;
+    @apply relative mt-3 grid rounded-md p-0.5;
     grid-template-columns: repeat(var(--count, 3), minmax(0, 1fr));
     background-color: var(--sidebar-accent);
     }
@@ -891,7 +934,7 @@
     @apply mt-1;
     }
   .preference-trigger {
-    @apply flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-[13px] text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
+    @apply flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
     }
   .preference-trigger:hover, .preference-trigger[data-popup-open] {
     background-color: var(--sidebar-accent);
@@ -951,7 +994,7 @@
 @layer components {
   /* Tabs share the look of the segmented switch: one track, and a raised pill under the open one. */
   .tabs {
-    @apply relative flex w-fit max-w-full overflow-x-auto rounded-lg p-0.5;
+    @apply relative flex w-fit max-w-full overflow-x-auto rounded-md p-0.5;
     background-color: var(--sidebar-accent);
     scrollbar-width: none;
     }
@@ -994,7 +1037,7 @@
       }
     }
   .input {
-    @apply block h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11 pointer-coarse:text-base;
+    @apply block h-9 w-full min-w-0 rounded-md border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11 pointer-coarse:text-base;
     border-color: var(--border-control);
     }
   .input::placeholder {
@@ -1095,7 +1138,7 @@
     @apply font-mono text-[13px];
     }
   .close-button {
-    @apply grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-lg text-muted-foreground outline-none transition-[background-color,color,transform] duration-150 hover:bg-(--hover) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-95 pointer-coarse:size-11;
+    @apply grid size-9 shrink-0 cursor-pointer place-items-center rounded-md text-lg text-muted-foreground outline-none transition-[background-color,color,transform] duration-150 hover:bg-(--hover) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-95 pointer-coarse:size-11;
     }
   .add-button:active {
     scale: 0.98;
@@ -1165,14 +1208,6 @@
 }
 
 /* Account menu: Documentation turns yellow, GitHub violet and Sign out red when highlighted. */
-:root {
-    --link-docs: #8f5f00;
-    --link-github: #6e40c9;
-    }
-.dark {
-    --link-docs: #facc15;
-    --link-github: #a78bfa;
-    }
 @layer components {
   .account-menu .floating-item[data-link="docs"][data-highlighted],
   .account-menu .floating-item[data-link="docs"][data-highlighted] > svg {
@@ -1213,28 +1248,18 @@
 /* The announcement strip is one thin centred line in a solid tone, with bare icon and text actions. */
 @layer components {
   .announcement-strip {
-    --announce-bg: #c4211c;
-    --announce-fg: #ffffff;
-    background-color: var(--announce-bg);
+    --announce-fg: var(--announce-text);
+    background-color: var(--announce-danger-bg);
     color: var(--announce-fg);
     font-size: 13px;
     line-height: 20px;
     }
   .announcement-strip[data-tone="info"] {
-    --announce-bg: #1c64d1;
+    background-color: var(--announce-info-bg);
     }
   .announcement-strip[data-tone="warning"] {
-    --announce-bg: #f5a314;
-    --announce-fg: #1d1303;
-    }
-  .dark .announcement-strip {
-    --announce-bg: #b3231f;
-    }
-  .dark .announcement-strip[data-tone="info"] {
-    --announce-bg: #1a58b8;
-    }
-  .dark .announcement-strip[data-tone="warning"] {
-    --announce-bg: #e8970c;
+    --announce-fg: var(--announce-warning-text);
+    background-color: var(--announce-warning-bg);
     }
   .announcement-line {
     display: flex;
@@ -1497,4 +1522,32 @@
     .checkbox::after {
         inset: -0.875rem;
         }
+    }
+
+/* Legacy arbitrary sizes resolve to the named scale and one line-height per size. */
+.text-\[11px\],
+.text-\[12px\] {
+    font-size: var(--type-2xs);
+    line-height: var(--line-2xs);
+    }
+.text-\[13px\] {
+    font-size: var(--type-xs);
+    line-height: var(--line-xs);
+    }
+.text-\[14px\] {
+    font-size: var(--type-sm);
+    line-height: var(--line-sm);
+    }
+.text-\[15px\] {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    }
+.text-\[20px\] {
+    font-size: var(--type-lg);
+    line-height: var(--line-lg);
+    }
+.text-\[26px\],
+.text-\[28px\] {
+    font-size: var(--type-xl);
+    line-height: var(--line-xl);
     }

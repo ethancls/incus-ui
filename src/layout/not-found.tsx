@@ -26,7 +26,7 @@ export function NotFound() {
 							404
 						</p>
 					)}
-					<p className="mt-2 text-[15px]">{t(title)}</p>
+					<p className="mt-2 text-base">{t(title)}</p>
 					<p className="mt-1 mb-6 truncate text-sm text-muted-foreground">
 						{pathname}
 					</p>
@@ -34,7 +34,7 @@ export function NotFound() {
 						{t("Back to overview")}
 					</Link>
 					<p className="mt-4 flex items-center justify-center gap-2 text-[13px] text-muted-foreground pointer-coarse:hidden">
-						<kbd className="rounded-[5px] border px-1.5 font-sans text-[11px] leading-5">
+						<kbd className="rounded-[4px] border px-1.5 font-sans text-xs leading-4">
 							/
 						</kbd>
 						{t("Search")}

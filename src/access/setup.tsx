@@ -509,7 +509,7 @@ function OpenProjects({
 	if (!open.length) return null;
 	const names = open.slice(0, 3).join(", ");
 	return (
-		<p className="flex items-start gap-1.5 text-[13px] text-amber-700 dark:text-amber-300">
+		<p className="flex items-start gap-1.5 text-[13px] text-(--warning)">
 			<span>
 				{open.length > 3
 					? t(

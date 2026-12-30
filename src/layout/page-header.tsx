@@ -58,7 +58,7 @@ export function PageHeader({
 						</Link>
 						<nav
 							aria-label={t("Breadcrumb")}
-							className="hidden shrink-0 items-center gap-2 text-[15px] sm:flex"
+							className="hidden shrink-0 items-center gap-2 text-sm sm:flex"
 						>
 							{above.map((page) => (
 								// Only the nearest page stays where room is short.
@@ -81,7 +81,7 @@ export function PageHeader({
 						</nav>
 					</>
 				)}
-				<h1 className="min-w-0 truncate text-[15px] font-medium">{t(title)}</h1>
+				<h1 className="page-title min-w-0 truncate">{t(title)}</h1>
 				{status}
 				<div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
 					{children}

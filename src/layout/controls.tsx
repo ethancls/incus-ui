@@ -94,7 +94,7 @@ export function AddButton({
 }) {
 	return (
 		<button type="button" onClick={onClick} className="add-button">
-			<PlusIcon className="size-[18px]" />
+			<PlusIcon className="size-4" />
 			{children}
 		</button>
 	);

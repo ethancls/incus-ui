@@ -200,7 +200,7 @@ export function FileDrop({
 			data-over={over ? "" : undefined}
 			className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-center transition-colors duration-150 hover:border-primary hover:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring/60 data-over:border-primary data-over:bg-primary/5"
 		>
-			<UploadIcon className="size-5 text-primary" />
+			<UploadIcon className="size-4 text-primary" />
 			<span className="max-w-full break-all">{file?.name ?? label}</span>
 			{file && (
 				<span className="text-[13px] text-muted-foreground tabular-nums">

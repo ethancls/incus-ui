@@ -139,7 +139,7 @@ function Card({
 			data-tone={tone}
 			className={`flex w-full flex-wrap items-start gap-x-3 gap-y-2 rounded-xl border px-4 py-3 text-sm ${palette.box}`}
 		>
-			<Icon className={`mt-0.5 size-5 shrink-0 ${palette.icon}`} />
+			<Icon className={`mt-0.5 size-4 shrink-0 ${palette.icon}`} />
 			<div className="min-w-0 flex-1 basis-64">
 				<p className="font-medium text-foreground">{title}</p>
 				{message && (
@@ -195,9 +195,9 @@ const tones = {
 		hint: "text-destructive",
 	},
 	warning: {
-		box: "border-amber-500/30 bg-amber-500/10 dark:border-amber-400/30 dark:bg-amber-400/10",
-		icon: "text-amber-600 dark:text-amber-400",
-		hint: "text-amber-700 dark:text-amber-300",
+		box: "border-[color-mix(in_oklab,var(--warning)_30%,transparent)] bg-[color-mix(in_oklab,var(--warning)_10%,var(--background))]",
+		icon: "text-(--warning)",
+		hint: "text-(--warning)",
 	},
 	info: {
 		box: "border-[color-mix(in_oklab,var(--series-2)_35%,transparent)] bg-[color-mix(in_oklab,var(--series-2)_8%,var(--background))]",

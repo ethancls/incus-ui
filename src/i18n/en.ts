@@ -1285,6 +1285,9 @@ export const en = [
 	"Invite token, shown once",
 	"Force stop {name}?",
 	"The instance's unsaved state is lost.",
+	"Keyboard shortcuts",
+	"Disable single-key shortcuts",
+	"Enable single-key shortcuts",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

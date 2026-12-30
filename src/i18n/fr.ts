@@ -1488,4 +1488,7 @@ export const fr: Record<MessageKey, string> = {
 	"Force stop {name}?": "Forcer l’arrêt de {name} ?",
 	"The instance's unsaved state is lost.":
 		"L’état non enregistré de l’instance est perdu.",
+	"Keyboard shortcuts": "Raccourcis clavier",
+	"Disable single-key shortcuts": "Désactiver les raccourcis à une touche",
+	"Enable single-key shortcuts": "Activer les raccourcis à une touche",
 };

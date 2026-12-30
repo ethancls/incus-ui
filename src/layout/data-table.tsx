@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Skeleton } from "@hyecompany/vem-ui";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { formatNumber, useT } from "@/i18n";
 import { Checkbox, Glyph } from "./controls";
 import { SearchIcon } from "./icons";
-import { useShortcut } from "./shortcut";
 
 export interface Column<T> {
 	key: string;
@@ -266,13 +265,10 @@ export function SearchField({
 	onChange(value: string): void;
 }) {
 	const t = useT();
-	const input = useRef<HTMLInputElement>(null);
-	useShortcut("/", () => input.current?.focus());
 	return (
 		<label className="control w-full min-w-0 cursor-text! sm:w-56 pointer-coarse:h-11">
 			<SearchIcon className="size-4 shrink-0 text-muted-foreground" />
 			<input
-				ref={input}
 				type="search"
 				aria-label={label}
 				value={value}
@@ -283,11 +279,8 @@ export function SearchField({
 					else event.currentTarget.blur();
 				}}
 				placeholder={t("Search")}
-				className="peer min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+				className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
 			/>
-			<kbd className="hidden rounded border px-1.5 font-sans text-[11px] text-muted-foreground peer-focus:hidden sm:block">
-				/
-			</kbd>
 		</label>
 	);
 }

@@ -4,6 +4,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@hyecompany/vem-ui";
 import { type ComponentProps, useEffect, useRef } from "react";
 import { useT } from "@/i18n";
+import { getPreference } from "./preferences";
 
 const mac = () => /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -19,10 +20,15 @@ export function useShortcut(shortcut: string, action: () => void) {
 		const listen = (event: KeyboardEvent) => {
 			const { target } = event;
 			if (
+				event.defaultPrevented ||
 				event.key.toLowerCase() !== key ||
 				event.repeat ||
 				event.altKey ||
 				(event.metaKey || event.ctrlKey) !== modified ||
+				(!modified && getPreference("shortcuts") === "off") ||
+				document.querySelector(
+					'[aria-modal="true"], [role="dialog"][aria-modal]',
+				) ||
 				(!modified &&
 					target instanceof HTMLElement &&
 					target.closest("input, textarea, select, [contenteditable]"))

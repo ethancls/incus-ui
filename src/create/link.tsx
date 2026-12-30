@@ -26,7 +26,7 @@ export function CreateLink({ kind, type, pool, project }: CreateRequest) {
 			params={{ kind: kindSlug[kind] }}
 			search={{ type, pool, project }}
 			aria-label={label}
-			className="primary pointer-coarse:h-11"
+			className="primary pointer-coarse:h-11 pointer-coarse:min-w-11"
 		>
 			<Glyph name="add" />
 			<span className="max-sm:hidden">{label}</span>

@@ -112,8 +112,6 @@ export const PAGES: SearchEntry[] = [
 		"events",
 		"operations",
 		"warnings",
-		"history",
-		"historique",
 		"logs",
 		"journaux",
 	),

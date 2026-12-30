@@ -25,7 +25,7 @@
 }
 
 .view-body {
-	padding-inline: 0.75rem;
+	padding-inline: 1rem;
 }
 
 @media (min-width: 40rem) {
@@ -94,19 +94,18 @@
 	}
 }
 
-/* On a phone the whole document scrolls, which lets the browser bar fold, under a fixed header. */
+/* On a phone the page fills the screen, without a card, and the whole document scrolls, which lets the browser bar fold, under a fixed header. */
 @media (max-width: 47.99rem) {
 	.view-header {
 		position: sticky;
-		top: calc(var(--announcement-h, 0px) + 0.5rem);
+		top: var(--announcement-h, 0px);
 		z-index: 20;
-		margin-inline: -0.5rem;
-		padding-inline: 0.5rem;
-		background: var(--sidebar);
+		border-bottom: 1px solid var(--border);
+		background: var(--background);
 	}
 
 	.view-body {
-		margin-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+		padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
 	}
 }
 

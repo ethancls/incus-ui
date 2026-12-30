@@ -163,7 +163,8 @@ function Clock({
 		if (radius < INNER - 8 || radius > INNER + HEIGHT + 8)
 			return onActive(undefined);
 		const turn = Math.atan2(y, x) / (2 * Math.PI) + 0.25 - start;
-		onActive(Math.floor((turn - Math.floor(turn)) * count));
+		const index = Math.floor((turn - Math.floor(turn)) * count);
+		onActive(bars[index] ? index : undefined);
 	};
 	return (
 		<div className="mx-auto w-full max-w-(--clock,17rem) min-w-0 text-center">
@@ -179,6 +180,8 @@ function Clock({
 						// A tap keeps its reading until another place is tapped.
 						if (event.pointerType !== "touch") onActive(undefined);
 					}}
+					// The finger was scrolling the page, not pointing at a time.
+					onPointerCancel={() => onActive(undefined)}
 				>
 					{bars.map((bar, index) => {
 						const degrees = (start + (index + 0.5) / count) * 360;

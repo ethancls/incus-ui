@@ -75,7 +75,9 @@ export function UsageControls({
 	const t = useT();
 	const { range, long, setRange, clock, setClock } = useUsageView(page);
 	return (
-		<div className={`flex items-center justify-end gap-1 ${className}`}>
+		<div
+			className={`flex items-center justify-end gap-1 max-sm:w-full ${className}`}
+		>
 			<Segmented
 				label={t("Time range")}
 				value={range.label}
@@ -84,7 +86,7 @@ export function UsageControls({
 					onChange?.();
 				}}
 				choices={timeRanges.map(({ label }) => ({ value: label, label }))}
-				className="mt-0! w-44 pointer-coarse:[&_.segmented-item]:h-10"
+				className="mt-0! w-44 max-sm:flex-1 pointer-coarse:[&_.segmented-item]:h-10"
 			/>
 			{long.length > 0 && (
 				<Select

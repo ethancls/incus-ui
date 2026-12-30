@@ -213,6 +213,8 @@ export function UsageBars({
 					// A tap keeps its reading until another place is tapped.
 					if (event.pointerType !== "touch") onActive(undefined);
 				}}
+				// The finger was scrolling the page, not pointing at a time.
+				onPointerCancel={() => onActive(undefined)}
 			>
 				{bars.map((bar, index) => {
 					let stacked = 0;

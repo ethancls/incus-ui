@@ -283,7 +283,7 @@ export function Overview() {
 			{!!instances?.length && (
 				<div
 					aria-hidden="true"
-					className="-mx-1.5 grid grid-cols-[1rem_minmax(0,1fr)_3.75rem_3.75rem_2.25rem] gap-3 px-1.5 pb-1 text-xs text-muted-foreground sm:-mx-3 sm:grid-cols-[1rem_minmax(0,1fr)_4.5rem_4.5rem_2.25rem] sm:px-3"
+					className="-mx-1.5 grid grid-cols-[1rem_minmax(0,1fr)_4.25rem_3.75rem_2.25rem] gap-3 px-1.5 pb-1 text-xs text-muted-foreground sm:-mx-3 sm:grid-cols-[1rem_minmax(0,1fr)_4.5rem_4.5rem_2.25rem] sm:px-3"
 				>
 					<span className="col-start-3 truncate">{t("Processor")}</span>
 					<span className="truncate">{t("Memory")}</span>
@@ -298,7 +298,7 @@ export function Overview() {
 					return (
 						<li
 							key={key}
-							className="grid h-12 grid-cols-[1rem_minmax(0,1fr)_3.75rem_3.75rem_2.25rem] items-center gap-3 rounded-lg px-1.5 text-sm transition-colors duration-150 sm:grid-cols-[1rem_minmax(0,1fr)_4.5rem_4.5rem_2.25rem] sm:px-3"
+							className="grid h-12 grid-cols-[1rem_minmax(0,1fr)_4.25rem_3.75rem_2.25rem] items-center gap-3 rounded-lg px-1.5 text-sm transition-colors duration-150 sm:grid-cols-[1rem_minmax(0,1fr)_4.5rem_4.5rem_2.25rem] sm:px-3"
 						>
 							<Icon
 								className={`size-4 transition-colors duration-300 ${statusTone(instance.status)}`}

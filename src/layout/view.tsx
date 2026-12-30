@@ -65,7 +65,7 @@ export function View({
 	return (
 		<HeaderContext.Provider value={headerTarget}>
 			<header className="view-header flex h-(--header-height) shrink-0 items-center gap-2">
-				<div className="flex min-w-0 w-full items-center gap-1 px-2 sm:gap-2">
+				<div className="flex min-w-0 w-full items-center gap-1 pr-4 pl-1 sm:gap-2 md:px-2">
 					<ShortcutButton
 						label={t("Toggle navigation")}
 						shortcut="mod+b"
@@ -99,7 +99,7 @@ export function View({
 					)}
 				</div>
 			</header>
-			<div className="view-body mx-2 mb-2 min-w-0 flex-1 rounded-2xl border bg-background py-3 sm:py-6 md:mx-0 md:mb-0">
+			<div className="view-body min-w-0 flex-1 bg-background py-4 sm:py-6 md:rounded-2xl md:border">
 				{children}
 			</div>
 		</HeaderContext.Provider>

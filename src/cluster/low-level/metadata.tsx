@@ -11,7 +11,7 @@ import {
 	message,
 	run,
 } from "@/instance/api";
-import { Failure, IconAction, Lines } from "@/instance/ui";
+import { DrawerForm, Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { AddButton, ConfirmDialog } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
@@ -19,7 +19,7 @@ import { BusyLabel } from "@/layout/spinner";
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
-import { DrawerForm, Labelled } from "../form.tsx";
+import { Labelled } from "../form.tsx";
 
 const templatePath = (instance: InstanceDetail, name?: string) =>
 	instancePath(

@@ -8,7 +8,6 @@ import { translate, useT } from "@/i18n";
 import {
 	Checkbox,
 	ConfirmDialog,
-	Drawer,
 	Select,
 	type SelectOption,
 } from "@/layout/controls";
@@ -27,7 +26,7 @@ import {
 } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { ListTab } from "./table.tsx";
-import { Failure, Field, IconAction, Lines } from "./ui.tsx";
+import { DrawerForm, Failure, Field, IconAction, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 interface Snapshot {
@@ -190,8 +189,6 @@ function SnapshotDrawer({
 		? ""
 		: snapshot.expires_at;
 	const [expires, setExpires] = useState(initialExpires);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string>();
 	const renamed = name.trim() !== "" && name.trim() !== snapshot.name;
 	const expired = expires !== initialExpires;
 	const changed = name !== snapshot.name || expired;
@@ -206,115 +203,76 @@ function SnapshotDrawer({
 	const current = { ...snapshot, ...detail.data };
 	const persist = async () => {
 		if (!renamed && !expired) return;
-		setBusy(true);
-		setError(undefined);
-		try {
-			let target = snapshot.name;
-			if (renamed) {
-				target = name.trim();
-				await run(one(snapshot.name), json("POST", { name: target }));
-			}
-			if (expired)
-				await run(
-					one(target),
-					json(renamed ? "PUT" : "PATCH", {
-						expires_at: fromInput(expires),
-					}),
-				);
-			onDone();
-		} catch (cause) {
-			const reason = cause instanceof Error ? cause.message : String(cause);
-			setError(reason);
-			setBusy(false);
-			throw new Error(reason);
+		let target = snapshot.name;
+		if (renamed) {
+			target = name.trim();
+			await run(one(snapshot.name), json("POST", { name: target }));
 		}
+		if (expired)
+			await run(
+				one(target),
+				json(renamed ? "PUT" : "PATCH", {
+					expires_at: fromInput(expires),
+				}),
+			);
 	};
 	return (
-		<Drawer
+		<DrawerForm
 			title={snapshot.name}
-			open
+			submit={t("Save")}
+			dirty={renamed || expired}
+			changed={changed}
 			onClose={onClose}
-			dirty={changed}
-			onSave={renamed || expired ? persist : undefined}
+			onSubmit={async () => {
+				await persist();
+				onDone();
+			}}
 		>
-			<form
-				className="flex min-h-full flex-col gap-4 text-sm"
-				onSubmit={async (event) => {
-					event.preventDefault();
-					try {
-						await persist();
-					} catch {
-						// The message stays beside the form and in the leave prompt.
-					}
-				}}
-			>
-				{detail.error && <Failure>{detail.error}</Failure>}
-				{!detail.data && !detail.error && <Lines />}
-				<dl className="space-y-3">
-					<div>
-						<dt className="text-[13px] text-muted-foreground">
-							{t("Created")}
-						</dt>
-						<dd className="mt-0.5 tabular-nums">
-							{formatDate(current.created_at)}
-						</dd>
-					</div>
-					{typeof current.size === "number" && current.size > 0 && (
-						<div>
-							<dt className="text-[13px] text-muted-foreground">{t("Size")}</dt>
-							<dd className="mt-0.5 tabular-nums">
-								{formatBytes(current.size)}
-							</dd>
-						</div>
-					)}
-					<div>
-						<dt className="text-[13px] text-muted-foreground">
-							{t("Memory state")}
-						</dt>
-						<dd className="mt-0.5">
-							{current.stateful ? t("Saved") : t("Not saved")}
-						</dd>
-					</div>
-				</dl>
-				<Field label={t("Name")}>
-					<input
-						className="input"
-						value={name}
-						onChange={(event) => setName(event.target.value)}
-					/>
-				</Field>
-				<Field label={t("Expires")}>
-					<Select
-						label={t("Expires")}
-						value={expires}
-						onChange={setExpires}
-						options={[
-							...(expires
-								? [{ value: expires, label: formatDate(expires) }]
-								: []),
-							...lifetimeOptions.filter((option) => option.value !== expires),
-						]}
-					/>
-				</Field>
-				{error && (
-					<p role="alert" className="break-words text-destructive">
-						{error}
-					</p>
-				)}
-				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
-					{(renamed || expired) && (
-						<button
-							type="submit"
-							disabled={busy}
-							aria-busy={busy}
-							className="control primary disabled:opacity-50"
-						>
-							<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
-						</button>
-					)}
+			{detail.error && <Failure>{detail.error}</Failure>}
+			{!detail.data && !detail.error && <Lines />}
+			<dl className="space-y-3">
+				<div>
+					<dt className="text-[13px] text-muted-foreground">{t("Created")}</dt>
+					<dd className="mt-0.5 tabular-nums">
+						{formatDate(current.created_at)}
+					</dd>
 				</div>
-			</form>
-		</Drawer>
+				{typeof current.size === "number" && current.size > 0 && (
+					<div>
+						<dt className="text-[13px] text-muted-foreground">{t("Size")}</dt>
+						<dd className="mt-0.5 tabular-nums">{formatBytes(current.size)}</dd>
+					</div>
+				)}
+				<div>
+					<dt className="text-[13px] text-muted-foreground">
+						{t("Memory state")}
+					</dt>
+					<dd className="mt-0.5">
+						{current.stateful ? t("Saved") : t("Not saved")}
+					</dd>
+				</div>
+			</dl>
+			<Field label={t("Name")}>
+				<input
+					className="input"
+					value={name}
+					onChange={(event) => setName(event.target.value)}
+				/>
+			</Field>
+			<Field label={t("Expires")}>
+				<Select
+					label={t("Expires")}
+					value={expires}
+					onChange={setExpires}
+					options={[
+						...(expires
+							? [{ value: expires, label: formatDate(expires) }]
+							: []),
+						...lifetimeOptions.filter((option) => option.value !== expires),
+					]}
+				/>
+			</Field>
+		</DrawerForm>
 	);
 }
 

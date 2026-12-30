@@ -4,7 +4,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { translate, useT } from "@/i18n";
-import { ConfirmDialog, Drawer, DrawerCancel, Hint } from "@/layout/controls";
+import { ConfirmDialog, Drawer, Hint } from "@/layout/controls";
 import { type Column, SearchField } from "@/layout/data-table";
 import {
 	DeleteIcon,
@@ -17,7 +17,7 @@ import {
 	SymlinkIcon,
 	UploadIcon,
 } from "@/layout/icons";
-import { BusyLabel, Spinner } from "@/layout/spinner";
+import { Spinner } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { formatBytes } from "@/monitoring/format";
 import { Empty } from "@/monitoring/panels";
@@ -27,6 +27,7 @@ import { useInstance } from "./context.ts";
 import { ListTab } from "./table.tsx";
 import {
 	Dialog,
+	DrawerForm,
 	Failure,
 	Field,
 	IconAction,
@@ -225,8 +226,6 @@ function EditorForm({
 	const t = useT();
 	const [name, setName] = useState(file?.name ?? "");
 	const [value, setValue] = useState(text);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string>();
 	const dirty = file ? value !== text : name !== "" || value !== "";
 	const persist = async () => {
 		if (file) {
@@ -243,80 +242,47 @@ function EditorForm({
 			);
 		await writeFile(instance, join(folder, next), value);
 	};
-	const save = async () => {
-		setBusy(true);
-		setError(undefined);
-		try {
-			await persist();
-			onDone();
-			onClose();
-		} catch (cause) {
-			setError(message(cause));
-			setBusy(false);
-		}
-	};
-	const saveForGuard = async () => {
-		try {
-			await persist();
-			onDone();
-			return true;
-		} catch (cause) {
-			setError(message(cause));
-			throw cause;
-		}
-	};
 	return (
-		<Drawer
+		<DrawerForm
 			title={file ? file.name : "New file"}
-			open
-			onClose={onClose}
+			submit={t("Save")}
 			dirty={dirty}
-			onSave={saveForGuard}
+			changed={dirty}
+			submitDisabled={!file && !name.trim()}
+			onClose={onClose}
+			onSubmit={async () => {
+				await persist();
+				onDone();
+			}}
 		>
-			<UnsavedGuard dirty={dirty} onSave={saveForGuard} />
-			<div className="flex h-full min-h-0 flex-col gap-3 text-sm">
-				{file ? (
-					<p className="text-[13px] break-all text-muted-foreground">
-						{folder}
-					</p>
-				) : (
-					<Field label={t("Name")}>
-						<input
-							className="input"
-							value={name}
-							spellCheck={false}
-							onChange={(event) => setName(event.target.value)}
-						/>
-					</Field>
-				)}
-				<textarea
-					aria-label={t("Content")}
-					className="input editor font-mono"
-					spellCheck={false}
-					value={value}
-					onChange={(event) => setValue(event.target.value)}
-				/>
-				{error && (
-					<p role="alert" className="break-words text-destructive">
-						{error}
-					</p>
-				)}
-				{dirty && (
-					<div className="sticky bottom-0 mt-auto flex shrink-0 justify-end gap-2 bg-popover pt-2">
-						<DrawerCancel />
-						<button
-							type="button"
-							className="control primary disabled:opacity-40"
-							disabled={busy || (!file && !name.trim())}
-							aria-busy={busy}
-							onClick={() => void save()}
-						>
-							<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
-						</button>
-					</div>
-				)}
-			</div>
-		</Drawer>
+			<UnsavedGuard
+				dirty={dirty}
+				onSave={async () => {
+					await persist();
+					onDone();
+					return true;
+				}}
+			/>
+			{file ? (
+				<p className="text-[13px] break-all text-muted-foreground">{folder}</p>
+			) : (
+				<Field label={t("Name")}>
+					<input
+						className="input"
+						value={name}
+						spellCheck={false}
+						onChange={(event) => setName(event.target.value)}
+					/>
+				</Field>
+			)}
+			<textarea
+				aria-label={t("Content")}
+				className="input editor font-mono"
+				spellCheck={false}
+				value={value}
+				onChange={(event) => setValue(event.target.value)}
+			/>
+		</DrawerForm>
 	);
 }
 

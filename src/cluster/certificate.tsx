@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useT } from "@/i18n";
+import { DrawerForm } from "@/instance/ui";
 import { updateCertificate } from "./api.ts";
-import { DrawerForm, DropFile } from "./form.tsx";
+import { DropFile } from "./form.tsx";
 
 const read = async (data: FormData, field: string) =>
 	(data.get(field) as File).text();

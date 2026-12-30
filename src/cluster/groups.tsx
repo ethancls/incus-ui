@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useT } from "@/i18n";
-import { Failure, Field, IconAction, Lines } from "@/instance/ui";
+import { DrawerForm, Failure, Field, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { Blocked } from "@/layout/blocked";
 import { Checkbox, ConfirmDialog, Drawer } from "@/layout/controls";
@@ -24,7 +24,6 @@ import {
 	renameGroup,
 } from "./api.ts";
 import { sameConfig, sameStrings } from "./config.ts";
-import { DrawerForm } from "./form.tsx";
 
 const columns = (onOpen: (target: GroupTarget) => void): Column<Group>[] => [
 	{

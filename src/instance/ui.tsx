@@ -6,12 +6,15 @@ import {
 	type ComponentType,
 	type ReactNode,
 	useContext,
+	useEffect,
 	useId,
+	useRef,
 	useState,
 } from "react";
 import { useT } from "@/i18n";
 import {
 	Checkbox,
+	ConfirmDialog,
 	Drawer,
 	DrawerCancel,
 	Hint,
@@ -224,36 +227,87 @@ export function StartButton({
 	);
 }
 
-/** A short form in a right drawer; the submit button shows only once something changed. */
+type Prompt = { title: string; body?: ReactNode; submit?: string };
+
+/** Tracks whether a form differs from its opening values. */
+function useFormChanged() {
+	const [changed, setChanged] = useState(false);
+	const initial = useRef<string>(undefined);
+	const element = useRef<HTMLFormElement>(null);
+	const serialize = () => {
+		const form = element.current;
+		if (!form) return undefined;
+		const unnamed = [
+			...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+				"input, textarea",
+			),
+		]
+			.filter(
+				(field) =>
+					!field.name &&
+					!(field instanceof HTMLInputElement && field.type === "file"),
+			)
+			.map((field) => field.value);
+		return JSON.stringify([...new FormData(form), unnamed]);
+	};
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reading the opening values once is the point.
+	useEffect(() => {
+		initial.current = serialize();
+	}, []);
+	// Selects and checkboxes write their hidden input after the event.
+	const compare = () => {
+		const opening = initial.current;
+		const update = () => setChanged(serialize() !== opening);
+		if (typeof requestAnimationFrame === "function")
+			requestAnimationFrame(update);
+		else setTimeout(update, 0);
+	};
+	return { element, compare, changed };
+}
+
+/** A short form in a right drawer, with its guard, optional confirmation and Incus's own message. */
 export function DrawerForm({
 	title,
 	submit,
 	danger = false,
-	dirty = true,
-	changed = dirty,
+	whenChanged = false,
+	dirty,
+	changed,
+	submitDisabled = false,
+	confirm,
 	onSubmit,
 	onClose,
 	children,
 }: {
 	title: string;
-	submit: string;
+	/** Omit with no `onSubmit` for a drawer that only shows fields, such as port forwarding. */
+	submit?: string;
 	danger?: boolean;
-	/** Shows the submit button. */
+	/** Shows the submit button only while the form differs from its opening values. */
+	whenChanged?: boolean;
+	/** Shows the submit button; by default when the form changed, or always without `whenChanged`. */
 	dirty?: boolean;
-	/** Whether the fields differ from their opening values. */
+	/** Whether the guard arms; explicit for controlled fields. */
 	changed?: boolean;
-	onSubmit(): Promise<unknown>;
+	submitDisabled?: boolean;
+	confirm?(data: FormData): Prompt | undefined;
+	onSubmit?(data: FormData): Promise<unknown> | unknown;
 	onClose(): void;
 	children?: ReactNode;
 }) {
 	const form = useId();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
-	const persist = async () => {
+	const [asked, setAsked] = useState<Prompt & { data: FormData }>();
+	const tracker = useFormChanged();
+	const changedState = changed ?? tracker.changed;
+	const showSubmit = dirty ?? (whenChanged ? tracker.changed : true);
+	const persist = async (data: FormData) => {
+		if (!onSubmit) return;
 		setBusy(true);
 		setError(undefined);
 		try {
-			await onSubmit();
+			await onSubmit(data);
 		} catch (cause) {
 			const reason = message(cause);
 			setError(reason);
@@ -266,16 +320,34 @@ export function DrawerForm({
 			title={title}
 			open
 			onClose={onClose}
-			dirty={changed}
-			onSave={danger ? undefined : persist}
+			dirty={changedState}
+			onSave={
+				danger || !onSubmit || !showSubmit || submitDisabled
+					? undefined
+					: async () => {
+							if (!tracker.element.current) return false;
+							await persist(new FormData(tracker.element.current));
+						}
+			}
 		>
 			<form
 				id={form}
+				ref={tracker.element}
+				onClick={tracker.compare}
+				onChange={tracker.compare}
+				onInput={tracker.compare}
+				onKeyUp={tracker.compare}
 				className="flex min-h-full flex-col gap-4 text-sm"
 				onSubmit={async (event) => {
 					event.preventDefault();
+					const data = new FormData(event.currentTarget);
+					const prompt = confirm?.(data);
+					if (prompt) {
+						setAsked({ ...prompt, data });
+						return;
+					}
 					try {
-						await persist();
+						await persist(data);
 						onClose();
 					} catch {
 						// The message stays beside the form and in the leave prompt.
@@ -292,10 +364,10 @@ export function DrawerForm({
 				</div>
 				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
 					<DrawerCancel />
-					{dirty && (
+					{showSubmit && submit && onSubmit && (
 						<button
 							type="submit"
-							disabled={busy}
+							disabled={busy || submitDisabled}
 							aria-busy={busy}
 							className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
 						>
@@ -304,6 +376,19 @@ export function DrawerForm({
 					)}
 				</div>
 			</form>
+			{asked && (
+				<ConfirmDialog
+					title={asked.title}
+					submit={asked.submit ?? "Confirm"}
+					onClose={() => setAsked(undefined)}
+					onConfirm={async () => {
+						await persist(asked.data);
+						onClose();
+					}}
+				>
+					{asked.body}
+				</ConfirmDialog>
+			)}
 		</Drawer>
 	);
 }

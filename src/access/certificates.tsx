@@ -5,6 +5,7 @@ import { Skeleton } from "@hyecompany/vem-ui";
 import { type FormEvent, useEffect, useState } from "react";
 import { formatDate, formatDateTime, translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
+import { DrawerForm } from "@/instance/ui";
 import {
 	AddButton,
 	Checkbox,
@@ -213,8 +214,6 @@ function AddCertificate({
 	const [file, setFile] = useState<string>();
 	const [scope, setScope] = useState<Scope>("");
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string>();
 	const dirty =
 		name !== "" ||
 		description !== "" ||
@@ -226,127 +225,89 @@ function AddCertificate({
 		!!pem.trim() &&
 		(scope === "all" || (scope === "some" && selected.size > 0));
 	const persist = async () => {
-		if (busy) return;
 		if (!name.trim()) throw new Error(t("Name is required."));
 		if (!pem.trim()) throw new Error(t("Certificate is required."));
 		if (scope === "")
 			throw new Error(t("Choose all projects or some projects."));
 		if (scope === "some" && selected.size === 0)
 			throw new Error(t("Choose at least one project."));
-		setBusy(true);
-		setError(undefined);
-		try {
-			await addCertificate({
-				name: name.trim(),
-				description: description.trim(),
-				certificate: `${pem.trim()}\n`,
-				restricted: scope === "some",
-				projects:
-					scope === "some"
-						? [...selected].sort((a, b) => a.localeCompare(b))
-						: [],
-			});
-		} catch (cause) {
-			const reason = message(cause);
-			setError(reason);
-			setBusy(false);
-			throw new Error(reason);
-		}
-	};
-	const submit = async (event: FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		try {
-			await persist();
-			onDone();
-			onClose();
-		} catch {
-			// The message stays beside the form and in the leave prompt.
-		}
+		await addCertificate({
+			name: name.trim(),
+			description: description.trim(),
+			certificate: `${pem.trim()}\n`,
+			restricted: scope === "some",
+			projects:
+				scope === "some"
+					? [...selected].sort((a, b) => a.localeCompare(b))
+					: [],
+		});
 	};
 	return (
-		<Drawer
+		<DrawerForm
 			title={t("Add certificate")}
-			open
-			onClose={onClose}
+			submit={t("Add")}
 			dirty={dirty}
-			onSave={persist}
+			changed={dirty}
+			submitDisabled={!ready}
+			onClose={onClose}
+			onSubmit={async () => {
+				await persist();
+				onDone();
+			}}
 		>
-			<form
-				className="flex min-h-full flex-col gap-4 text-sm"
-				onSubmit={submit}
-			>
-				<div className="space-y-3">
-					<Field label={t("Name")}>
-						<Input
-							aria-label={t("Name")}
-							required
-							value={name}
-							onChange={(event) => setName(event.target.value)}
-						/>
-					</Field>
-					<Field label={t("Description")}>
-						<Input
-							aria-label={t("Description")}
-							value={description}
-							onChange={(event) => setDescription(event.target.value)}
-						/>
-					</Field>
-					<ProjectScope
-						projects={projects}
-						scope={scope}
-						onScope={setScope}
-						selected={selected}
-						onSelected={setSelected}
-					/>
-					<Field label={t("Certificate")}>
-						<TextArea
-							aria-label={t("Certificate")}
-							required
-							rows={5}
-							value={pem}
-							placeholder="-----BEGIN CERTIFICATE-----"
-							className="min-h-36"
-							onChange={(event) => {
-								setPem(event.target.value);
-								setFile(undefined);
-							}}
-						/>
-					</Field>
-					<label className="control w-fit max-w-full cursor-pointer">
-						<UploadIcon className="size-4 shrink-0 text-muted-foreground" />
-						<span className="truncate">{file ?? "Upload file"}</span>
-						<input
-							type="file"
-							aria-label={t("Upload certificate file")}
-							accept=".pem,.crt,.cer,text/plain,application/x-pem-file"
-							className="sr-only"
-							onChange={(event) => {
-								const chosen = event.target.files?.[0];
-								if (!chosen) return;
-								setFile(chosen.name);
-								void chosen.text().then(setPem);
-							}}
-						/>
-					</label>
-				</div>
-				{error && (
-					<p role="alert" className="break-words text-destructive">
-						{error}
-					</p>
-				)}
-				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
-					<DrawerCancel />
-					<button
-						type="submit"
-						disabled={busy || !ready}
-						aria-busy={busy}
-						className="primary disabled:opacity-50"
-					>
-						<BusyLabel busy={busy}>{t("Add")}</BusyLabel>
-					</button>
-				</div>
-			</form>
-		</Drawer>
+			<Field label={t("Name")}>
+				<Input
+					aria-label={t("Name")}
+					required
+					value={name}
+					onChange={(event) => setName(event.target.value)}
+				/>
+			</Field>
+			<Field label={t("Description")}>
+				<Input
+					aria-label={t("Description")}
+					value={description}
+					onChange={(event) => setDescription(event.target.value)}
+				/>
+			</Field>
+			<ProjectScope
+				projects={projects}
+				scope={scope}
+				onScope={setScope}
+				selected={selected}
+				onSelected={setSelected}
+			/>
+			<Field label={t("Certificate")}>
+				<TextArea
+					aria-label={t("Certificate")}
+					required
+					rows={5}
+					value={pem}
+					placeholder="-----BEGIN CERTIFICATE-----"
+					className="min-h-36"
+					onChange={(event) => {
+						setPem(event.target.value);
+						setFile(undefined);
+					}}
+				/>
+			</Field>
+			<label className="control w-fit max-w-full cursor-pointer">
+				<UploadIcon className="size-4 shrink-0 text-muted-foreground" />
+				<span className="truncate">{file ?? "Upload file"}</span>
+				<input
+					type="file"
+					aria-label={t("Upload certificate file")}
+					accept=".pem,.crt,.cer,text/plain,application/x-pem-file"
+					className="sr-only"
+					onChange={(event) => {
+						const chosen = event.target.files?.[0];
+						if (!chosen) return;
+						setFile(chosen.name);
+						void chosen.text().then(setPem);
+					}}
+				/>
+			</label>
+		</DrawerForm>
 	);
 }
 
@@ -477,8 +438,6 @@ function EditCertificate({
 	const [selected, setSelected] = useState<ReadonlySet<string>>(
 		new Set(initial.projects ?? []),
 	);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string>();
 	useEffect(() => {
 		const abort = new AbortController();
 		readCertificate(initial.fingerprint, abort.signal).then(
@@ -521,58 +480,36 @@ function EditCertificate({
 			return next;
 		});
 	const save = async () => {
-		if (!loaded) return { ok: false as const, reason: t("Still loading.") };
-		if (!name.trim()) {
-			const reason = t("Name is required.");
-			setError(reason);
-			return { ok: false as const, reason };
-		}
-		if (!dirty) return { ok: true as const };
-		setBusy(true);
-		setError(undefined);
-		try {
-			await updateCertificate(
-				initial.fingerprint,
-				{
-					name: name.trim(),
-					description: description.trim(),
-					restricted,
-					projects: restricted
-						? [...selected].sort((a, b) => a.localeCompare(b))
-						: [],
-				},
-				loaded.etag,
-			);
-			return { ok: true as const };
-		} catch (cause) {
-			const reason = message(cause);
-			setError(reason);
-			setBusy(false);
-			return { ok: false as const, reason };
-		}
-	};
-	const submit = async (event: FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		if (busy) return;
-		const result = await save();
-		if (!result.ok) return;
-		onDone();
-		onClose();
+		if (!loaded) throw new Error(t("Still loading."));
+		if (!name.trim()) throw new Error(t("Name is required."));
+		if (!dirty) return;
+		await updateCertificate(
+			initial.fingerprint,
+			{
+				name: name.trim(),
+				description: description.trim(),
+				restricted,
+				projects: restricted
+					? [...selected].sort((a, b) => a.localeCompare(b))
+					: [],
+			},
+			loaded.etag,
+		);
 	};
 	return (
 		<>
-			<Drawer
+			<DrawerForm
 				title={t("Edit {value}", {
 					value: initial.name || short(initial.fingerprint),
 				})}
-				open
-				onClose={onClose}
+				submit={t("Save")}
 				dirty={!!dirty}
-				onSave={async () => {
-					const result = await save();
-					if (!result.ok) throw new Error(result.reason);
+				changed={!!dirty}
+				submitDisabled={!name.trim()}
+				onClose={onClose}
+				onSubmit={async () => {
+					await save();
 					onDone();
-					return true;
 				}}
 			>
 				{loadError ? (
@@ -583,71 +520,46 @@ function EditCertificate({
 					<SkeletonLines />
 				) : (
 					<>
-						<form
-							className="flex min-h-full flex-col gap-4 text-sm"
-							onSubmit={submit}
-						>
-							<div className="space-y-3">
-								<Field label={t("Name")}>
-									<Input
-										aria-label={t("Name")}
-										required
-										value={name}
-										onChange={(event) => setName(event.target.value)}
-									/>
-								</Field>
-								<Field label={t("Description")}>
-									<Input
-										aria-label={t("Description")}
-										value={description}
-										onChange={(event) => setDescription(event.target.value)}
-									/>
-								</Field>
-								<div className="min-w-0 space-y-3">
-									<Checkbox
-										label={t("Restrict to projects")}
-										checked={restricted}
-										onChange={setRestricted}
-									/>
-									{restricted && (
-										<div className="flex flex-wrap gap-x-4 gap-y-2">
-											{available.length ? (
-												available.map((project) => (
-													<Checkbox
-														key={project}
-														label={project}
-														checked={selected.has(project)}
-														onChange={(checked) => toggle(project, checked)}
-													/>
-												))
-											) : (
-												<span className="text-muted-foreground">
-													{t("No projects")}
-												</span>
-											)}
-										</div>
+						<Field label={t("Name")}>
+							<Input
+								aria-label={t("Name")}
+								required
+								value={name}
+								onChange={(event) => setName(event.target.value)}
+							/>
+						</Field>
+						<Field label={t("Description")}>
+							<Input
+								aria-label={t("Description")}
+								value={description}
+								onChange={(event) => setDescription(event.target.value)}
+							/>
+						</Field>
+						<div className="min-w-0 space-y-3">
+							<Checkbox
+								label={t("Restrict to projects")}
+								checked={restricted}
+								onChange={setRestricted}
+							/>
+							{restricted && (
+								<div className="flex flex-wrap gap-x-4 gap-y-2">
+									{available.length ? (
+										available.map((project) => (
+											<Checkbox
+												key={project}
+												label={project}
+												checked={selected.has(project)}
+												onChange={(checked) => toggle(project, checked)}
+											/>
+										))
+									) : (
+										<span className="text-muted-foreground">
+											{t("No projects")}
+										</span>
 									)}
 								</div>
-							</div>
-							{error && (
-								<p role="alert" className="break-words text-destructive">
-									{error}
-								</p>
 							)}
-							<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
-								<DrawerCancel />
-								{dirty && (
-									<button
-										type="submit"
-										disabled={busy || !name.trim()}
-										aria-busy={busy}
-										className="primary disabled:opacity-50"
-									>
-										<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
-									</button>
-								)}
-							</div>
-						</form>
+						</div>
 						{base?.type === "client" && (
 							<ReplaceCertificate
 								fingerprint={initial.fingerprint}
@@ -669,12 +581,11 @@ function EditCertificate({
 						)}
 					</>
 				)}
-			</Drawer>
+			</DrawerForm>
 			<UnsavedGuard
 				dirty={!!dirty}
 				onSave={async () => {
-					const result = await save();
-					if (!result.ok) throw new Error(result.reason);
+					await save();
 					onDone();
 					return true;
 				}}

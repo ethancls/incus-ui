@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useT } from "@/i18n";
-import { Copy, Drawer } from "@/layout/controls";
+import { Copy } from "@/layout/controls";
 import { CheckIcon } from "@/layout/icons";
 import { type InstanceDetail, instancePath } from "./api.ts";
 import {
@@ -13,7 +13,7 @@ import {
 	Detail,
 	Outcome,
 } from "./connection-details.tsx";
-import { Field } from "./ui.tsx";
+import { DrawerForm, Field } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 export function NbdConnection({ instance }: { instance: InstanceDetail }) {
@@ -76,87 +76,85 @@ export function PortForwardDrawer({
 	const command = `incus port-forward ${instance.name} ${target} ${listen} --project ${instance.project}`;
 	const dirty = address !== "127.0.0.1" || port !== "" || localPort !== "";
 	return (
-		<Drawer
+		<DrawerForm
 			title={t("Port forward, {name}", { name: instance.name })}
-			open
+			dirty={false}
+			changed={dirty}
 			onClose={onClose}
-			dirty={dirty}
 		>
-			<div className="space-y-4 text-sm">
-				<Field label={t("Target address")}>
-					<input
-						className="input"
-						value={address}
-						aria-label={t("Target address")}
-						placeholder="127.0.0.1"
-						onChange={(event) => {
-							setAddress(event.target.value);
-							setAttempt(undefined);
-							setFailure(undefined);
-						}}
-					/>
-				</Field>
-				<Field label={t("Target port")}>
-					<input
-						className="input"
-						value={port}
-						aria-label={t("Target port")}
-						inputMode="numeric"
-						placeholder="80"
-						onChange={(event) => {
-							setPort(event.target.value);
-							setAttempt(undefined);
-							setFailure(undefined);
-						}}
-					/>
-				</Field>
-				<Field label={t("Local port")}>
-					<input
-						className="input"
-						value={localPort}
-						aria-label={t("Local port")}
-						inputMode="numeric"
-						placeholder="8080"
-						onChange={(event) => setLocalPort(event.target.value)}
-					/>
-				</Field>
-				<div className="flex flex-wrap items-center gap-2">
-					<button
-						type="button"
-						className="control"
-						onClick={() => {
-							if (!valid) {
-								setFailure(
-									t("Enter a target address and a port from 1 to 65535."),
-								);
-								return;
-							}
-							setFailure(undefined);
-							setAttempt(body);
-						}}
-					>
-						<CheckIcon className="size-4 text-primary" />
-						{t("Check")}
-					</button>
-					{failure && (
-						<p role="alert" className="break-words text-destructive">
-							{failure}
-						</p>
-					)}
-				</div>
-				<Outcome answer={result.data} error={result.error} />
-				<ConnectionDetails
-					url={url}
-					protocol="tcp"
-					command={command}
-					body={valid ? body : undefined}
+			<Field label={t("Target address")}>
+				<input
+					className="input"
+					value={address}
+					aria-label={t("Target address")}
+					placeholder="127.0.0.1"
+					onChange={(event) => {
+						setAddress(event.target.value);
+						setAttempt(undefined);
+						setFailure(undefined);
+					}}
 				/>
-				<p className="text-[13px] text-muted-foreground">
-					{t(
-						"A browser cannot listen on a local port, so run the command above and keep this page open for its details.",
-					)}
-				</p>
+			</Field>
+			<Field label={t("Target port")}>
+				<input
+					className="input"
+					value={port}
+					aria-label={t("Target port")}
+					inputMode="numeric"
+					placeholder="80"
+					onChange={(event) => {
+						setPort(event.target.value);
+						setAttempt(undefined);
+						setFailure(undefined);
+					}}
+				/>
+			</Field>
+			<Field label={t("Local port")}>
+				<input
+					className="input"
+					value={localPort}
+					aria-label={t("Local port")}
+					inputMode="numeric"
+					placeholder="8080"
+					onChange={(event) => setLocalPort(event.target.value)}
+				/>
+			</Field>
+			<div className="flex flex-wrap items-center gap-2">
+				<button
+					type="button"
+					className="control"
+					onClick={() => {
+						if (!valid) {
+							setFailure(
+								t("Enter a target address and a port from 1 to 65535."),
+							);
+							return;
+						}
+						setFailure(undefined);
+						setAttempt(body);
+					}}
+				>
+					<CheckIcon className="size-4 text-primary" />
+					{t("Check")}
+				</button>
+				{failure && (
+					<p role="alert" className="break-words text-destructive">
+						{failure}
+					</p>
+				)}
 			</div>
-		</Drawer>
+			<Outcome answer={result.data} error={result.error} />
+			<ConnectionDetails
+				url={url}
+				protocol="tcp"
+				command={command}
+				body={valid ? body : undefined}
+			/>
+			<p className="text-[13px] text-muted-foreground">
+				{t(
+					"A browser cannot listen on a local port, so run the command above and keep this page open for its details.",
+				)}
+			</p>
+		</DrawerForm>
 	);
 }

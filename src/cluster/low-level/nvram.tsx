@@ -11,7 +11,7 @@ import {
 	list,
 	run,
 } from "@/instance/api";
-import { Failure, IconAction, Lines } from "@/instance/ui";
+import { DrawerForm, Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { AddButton, Checkbox, ConfirmDialog, Drawer } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
@@ -19,7 +19,7 @@ import { DeleteIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
-import { DrawerForm, Labelled } from "../form.tsx";
+import { Labelled } from "../form.tsx";
 
 interface Variable {
 	guid: string;

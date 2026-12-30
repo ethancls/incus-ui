@@ -9,7 +9,6 @@ import { translate, useT } from "@/i18n";
 import {
 	Checkbox,
 	ConfirmDialog,
-	Drawer,
 	Hint,
 	Select,
 	type SelectOption,
@@ -22,7 +21,7 @@ import { formatDate, instancePath, json, list, run } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { fromInput } from "./snapshots.tsx";
 import { ListTab } from "./table.tsx";
-import { Failure, Field, IconAction, Lines } from "./ui.tsx";
+import { DrawerForm, Failure, Field, IconAction, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 interface Backup {
@@ -168,112 +167,65 @@ function BackupDrawer({
 		instance,
 		`/backups/${encodeURIComponent(backup.name)}`,
 	);
-	const detail = useLoad(url, async (signal) => {
+	const detail = useLoad(`${url}:${backup.name}`, async (signal) => {
 		const { metadata } = await request<Backup>(url, { signal });
 		return metadata;
 	});
 	const current = { ...backup, ...detail.data };
 	const [name, setName] = useState(backup.name);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string>();
 	const next = name.trim();
-	const renamed = next !== "" && next !== backup.name;
-	const persist = async () => {
-		if (!renamed) return;
-		setBusy(true);
-		setError(undefined);
-		try {
-			await run(url, json("POST", { name: next }));
-			onDone();
-		} catch (cause) {
-			const reason = cause instanceof Error ? cause.message : String(cause);
-			setError(reason);
-			setBusy(false);
-			throw new Error(reason);
-		}
-	};
 	return (
-		<Drawer
+		<DrawerForm
 			title={backup.name}
-			open
+			submit={t("Save")}
+			dirty={next !== "" && next !== backup.name}
+			changed={name !== backup.name}
 			onClose={onClose}
-			dirty={name !== backup.name}
-			onSave={renamed ? persist : undefined}
+			onSubmit={async () => {
+				if (next === "" || next === backup.name) return;
+				await run(url, json("POST", { name: next }));
+				onDone();
+			}}
 		>
-			<form
-				className="flex min-h-full flex-col gap-4 text-sm"
-				onSubmit={async (event) => {
-					event.preventDefault();
-					try {
-						await persist();
-					} catch {
-						// The message stays beside the form and in the leave prompt.
-					}
-				}}
-			>
-				{detail.error && <Failure>{detail.error}</Failure>}
-				{!detail.data && !detail.error && <Lines />}
-				<dl className="space-y-3">
-					<div>
-						<dt className="text-[13px] text-muted-foreground">
-							{t("Created")}
-						</dt>
-						<dd className="mt-0.5 tabular-nums">
-							{formatDate(current.created_at)}
-						</dd>
-					</div>
-					<div>
-						<dt className="text-[13px] text-muted-foreground">
-							{t("Expires")}
-						</dt>
-						<dd className="mt-0.5 tabular-nums">
-							{formatDate(current.expires_at)}
-						</dd>
-					</div>
-					<div>
-						<dt className="text-[13px] text-muted-foreground">
-							{t("Content")}
-						</dt>
-						<dd className="mt-0.5">
-							{current.instance_only ? t("Instance only") : t("With snapshots")}
-						</dd>
-					</div>
-					<div>
-						<dt className="text-[13px] text-muted-foreground">{t("Format")}</dt>
-						<dd className="mt-0.5">
-							{current.optimized_storage
-								? t("Pool-optimized")
-								: t("Plain tarball")}
-						</dd>
-					</div>
-				</dl>
-				<Field label={t("Name")}>
-					<input
-						className="input"
-						aria-label={t("Name")}
-						value={name}
-						onChange={(event) => setName(event.target.value)}
-					/>
-				</Field>
-				{error && (
-					<p role="alert" className="break-words text-destructive">
-						{error}
-					</p>
-				)}
-				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
-					{renamed && (
-						<button
-							type="submit"
-							disabled={busy}
-							aria-busy={busy}
-							className="control primary disabled:opacity-50"
-						>
-							<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
-						</button>
-					)}
+			{detail.error && <Failure>{detail.error}</Failure>}
+			{!detail.data && !detail.error && <Lines />}
+			<dl className="space-y-3">
+				<div>
+					<dt className="text-[13px] text-muted-foreground">{t("Created")}</dt>
+					<dd className="mt-0.5 tabular-nums">
+						{formatDate(current.created_at)}
+					</dd>
 				</div>
-			</form>
-		</Drawer>
+				<div>
+					<dt className="text-[13px] text-muted-foreground">{t("Expires")}</dt>
+					<dd className="mt-0.5 tabular-nums">
+						{formatDate(current.expires_at)}
+					</dd>
+				</div>
+				<div>
+					<dt className="text-[13px] text-muted-foreground">{t("Content")}</dt>
+					<dd className="mt-0.5">
+						{current.instance_only ? t("Instance only") : t("With snapshots")}
+					</dd>
+				</div>
+				<div>
+					<dt className="text-[13px] text-muted-foreground">{t("Format")}</dt>
+					<dd className="mt-0.5">
+						{current.optimized_storage
+							? t("Pool-optimized")
+							: t("Plain tarball")}
+					</dd>
+				</div>
+			</dl>
+			<Field label={t("Name")}>
+				<input
+					className="input"
+					aria-label={t("Name")}
+					value={name}
+					onChange={(event) => setName(event.target.value)}
+				/>
+			</Field>
+		</DrawerForm>
 	);
 }
 

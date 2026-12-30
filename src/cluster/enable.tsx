@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useT } from "@/i18n";
-import { Field } from "@/instance/ui";
+import { DrawerForm, Field } from "@/instance/ui";
 import { ClusterIcon } from "@/layout/icons";
 import {
 	clusterAddress,
@@ -11,7 +11,6 @@ import {
 	forgetClustering,
 	type Standalone,
 } from "./api.ts";
-import { DrawerForm } from "./form.tsx";
 
 /** Standalone state of the Cluster page: offered only when this server listens on one concrete address. */
 export function EnableClustering({

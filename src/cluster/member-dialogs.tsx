@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useT } from "@/i18n";
-import { Failure, Field, Lines } from "@/instance/ui";
+import { DrawerForm, Failure, Field, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import {
 	Checkbox,
@@ -27,7 +27,7 @@ import {
 	renameMember,
 } from "./api.ts";
 import { sameConfig, sameStrings } from "./config.ts";
-import { DrawerForm, Labelled } from "./form.tsx";
+import { Labelled } from "./form.tsx";
 
 /** Incus sets the other roles itself and refuses a change to them. */
 const roles = ["database-client", "event-hub", "ovn-chassis"];

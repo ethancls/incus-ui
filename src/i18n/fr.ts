@@ -786,8 +786,8 @@ export const fr: Record<MessageKey, string> = {
 	Pool: "Pool",
 	"Pool-optimized": "Optimisé pour le pool",
 	Port: "Port",
-	"Port forward": "Redirection de port",
-	"Port forward, {name}": "Redirection de port, {name}",
+	"Tunnel to my computer": "Tunnel vers mon ordinateur",
+	"Tunnel to my computer, {name}": "Tunnel vers mon ordinateur, {name}",
 	Ports: "Ports",
 	Preparing: "Préparation",
 	"Preparing the update and waiting for the shared session to close.":

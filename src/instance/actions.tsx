@@ -135,7 +135,7 @@ export function Actions({
 				entries={[
 					...power,
 					{
-						label: t("Port forward"),
+						label: t("Tunnel to my computer"),
 						icon: TransmissionIcon,
 						disabled: instance.status !== "Running",
 						onSelect: () => setForward(true),

@@ -77,7 +77,7 @@ export function PortForwardDrawer({
 	const dirty = address !== "127.0.0.1" || port !== "" || localPort !== "";
 	return (
 		<DrawerForm
-			title={t("Port forward, {name}", { name: instance.name })}
+			title={t("Tunnel to my computer, {name}", { name: instance.name })}
 			dirty={false}
 			changed={dirty}
 			onClose={onClose}

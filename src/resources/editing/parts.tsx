@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Autocomplete } from "@base-ui/react/autocomplete";
-import { type ReactNode, useState } from "react";
+import {
+	type KeyboardEvent as ReactKeyboardEvent,
+	type ReactNode,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import {
@@ -24,20 +30,50 @@ export function Tabs({
 	tabs: (false | undefined | { label: string; content: ReactNode })[];
 }) {
 	const t = useT();
+	const base = useId();
+	const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 	const shown = tabs.filter((tab) => !!tab);
 	const [chosen, setChosen] = useState(shown[0]?.label);
 	const current = shown.find(({ label }) => label === chosen) ?? shown[0];
+	const active = Math.max(
+		0,
+		shown.findIndex(({ label }) => label === current?.label),
+	);
+	const pick = (index: number) => {
+		const next = shown[index];
+		if (!next) return;
+		setChosen(next.label);
+		refs.current[next.label]?.focus();
+	};
+	const move = (event: ReactKeyboardEvent, index: number) => {
+		let target: number | undefined;
+		if (event.key === "ArrowRight") target = (index + 1) % shown.length;
+		else if (event.key === "ArrowLeft")
+			target = (index - 1 + shown.length) % shown.length;
+		else if (event.key === "Home") target = 0;
+		else if (event.key === "End") target = shown.length - 1;
+		if (target === undefined) return;
+		event.preventDefault();
+		pick(target);
+	};
 	return (
 		<div className="space-y-5">
 			{shown.length > 1 && (
 				<div role="tablist" className="tabs">
-					{shown.map(({ label }) => (
+					{shown.map(({ label }, index) => (
 						<button
 							key={label}
+							ref={(node) => {
+								refs.current[label] = node;
+							}}
+							id={`${base}-tab-${index}`}
 							type="button"
 							role="tab"
 							aria-selected={label === current?.label}
+							aria-controls={`${base}-panel`}
+							tabIndex={label === current?.label ? 0 : -1}
 							onClick={() => setChosen(label)}
+							onKeyDown={(event) => move(event, index)}
 							className={`tab ${label === current?.label ? "active" : ""}`}
 						>
 							{t(label)}
@@ -45,7 +81,13 @@ export function Tabs({
 					))}
 				</div>
 			)}
-			<div role="tabpanel">{current?.content}</div>
+			<div
+				role="tabpanel"
+				id={`${base}-panel`}
+				aria-labelledby={shown.length > 1 ? `${base}-tab-${active}` : undefined}
+			>
+				{current?.content}
+			</div>
 		</div>
 	);
 }

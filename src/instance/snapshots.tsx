@@ -17,7 +17,14 @@ import { DeleteIcon, RestoreIcon, SnapshotsIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
 import { request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
-import { formatDate, instancePath, json, list, run } from "./api.ts";
+import {
+	formatDate,
+	instancePath,
+	json,
+	list,
+	readDefinition,
+	run,
+} from "./api.ts";
 import { useInstance } from "./context.ts";
 import { ListTab } from "./table.tsx";
 import { Failure, Field, IconAction, Lines } from "./ui.tsx";
@@ -311,6 +318,153 @@ function SnapshotDrawer({
 	);
 }
 
+function SnapshotScheduleDrawer({
+	schedule,
+	expiry,
+	onClose,
+	onDone,
+}: {
+	schedule: string;
+	expiry: string;
+	onClose(): void;
+	onDone(): void;
+}) {
+	const t = useT();
+	const { instance } = useInstance();
+	const [nextSchedule, setNextSchedule] = useState(schedule);
+	const [nextExpiry, setNextExpiry] = useState(expiry);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string>();
+	const dirty =
+		nextSchedule.trim() !== schedule || nextExpiry.trim() !== expiry;
+	const persist = async () => {
+		if (!dirty) return;
+		setBusy(true);
+		setError(undefined);
+		try {
+			const { instance: current, etag } = await readDefinition(instance);
+			const config = { ...current.config };
+			const nextScheduleValue = nextSchedule.trim();
+			const nextExpiryValue = nextExpiry.trim();
+			if (nextScheduleValue) config["snapshots.schedule"] = nextScheduleValue;
+			else delete config["snapshots.schedule"];
+			if (nextExpiryValue) config["snapshots.expiry"] = nextExpiryValue;
+			else delete config["snapshots.expiry"];
+			await run(instancePath(instance), {
+				...json("PUT", {
+					architecture: current.architecture,
+					description: current.description,
+					ephemeral: current.ephemeral,
+					stateful: current.stateful,
+					profiles: current.profiles,
+					config,
+					devices: current.devices,
+				}),
+				headers: { "Content-Type": "application/json", "If-Match": etag },
+			});
+			onDone();
+		} catch (cause) {
+			const reason = cause instanceof Error ? cause.message : String(cause);
+			setError(reason);
+			setBusy(false);
+			throw new Error(reason);
+		}
+	};
+	return (
+		<Drawer
+			title={t("Snapshot schedule")}
+			open
+			onClose={onClose}
+			dirty={dirty}
+			onSave={persist}
+		>
+			<form
+				className="flex min-h-full flex-col gap-4 text-sm"
+				onSubmit={async (event) => {
+					event.preventDefault();
+					try {
+						await persist();
+					} catch {
+						// The message stays beside the form.
+					}
+				}}
+			>
+				<Field label={t("Snapshot schedule")}>
+					<input
+						className="input"
+						aria-label={t("Snapshot schedule")}
+						placeholder="@daily"
+						value={nextSchedule}
+						onChange={(event) => setNextSchedule(event.target.value)}
+					/>
+				</Field>
+				<Field label={t("Snapshot lifetime")}>
+					<input
+						className="input"
+						aria-label={t("Snapshot lifetime")}
+						placeholder="1 week"
+						value={nextExpiry}
+						onChange={(event) => setNextExpiry(event.target.value)}
+					/>
+				</Field>
+				{error && (
+					<p role="alert" className="break-words text-destructive">
+						{error}
+					</p>
+				)}
+				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
+					<button
+						type="submit"
+						disabled={busy || !dirty}
+						aria-busy={busy}
+						className="control primary disabled:opacity-50"
+					>
+						<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
+					</button>
+				</div>
+			</form>
+		</Drawer>
+	);
+}
+
+function SnapshotSchedule() {
+	const t = useT();
+	const { instance, refresh } = useInstance();
+	const schedule = instance.config["snapshots.schedule"] ?? "";
+	const expiry = instance.config["snapshots.expiry"] ?? "";
+	const [open, setOpen] = useState(false);
+	return (
+		<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+			<span className="text-muted-foreground">
+				{t("Automatic: {value}", { value: schedule || t("Never") })}
+			</span>
+			{expiry && (
+				<span className="text-muted-foreground">
+					· {t("Lifetime: {value}", { value: expiry })}
+				</span>
+			)}
+			<button
+				type="button"
+				className="row h-9 px-2 text-primary"
+				onClick={() => setOpen(true)}
+			>
+				{t("Edit")}
+			</button>
+			{open && (
+				<SnapshotScheduleDrawer
+					schedule={schedule}
+					expiry={expiry}
+					onClose={() => setOpen(false)}
+					onDone={() => {
+						setOpen(false);
+						refresh();
+					}}
+				/>
+			)}
+		</div>
+	);
+}
+
 export function InstanceSnapshots() {
 	const t = useT();
 	const { instance, refresh: refreshInstance } = useInstance();
@@ -369,6 +523,7 @@ export function InstanceSnapshots() {
 	return (
 		<>
 			<div className="space-y-4">
+				<SnapshotSchedule />
 				<CreateSnapshot
 					onDone={() => {
 						refresh();

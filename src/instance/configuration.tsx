@@ -109,18 +109,6 @@ const common: {
 		bool: true,
 		only: "virtual-machine",
 	},
-	{
-		key: "snapshots.schedule",
-		group: "snapshots",
-		label: "Snapshot schedule",
-		section: "Options",
-	},
-	{
-		key: "snapshots.expiry",
-		group: "snapshots",
-		label: "Snapshot lifetime",
-		section: "Options",
-	},
 ];
 const commonFor = (type: Only) =>
 	common.filter((item) => !item.only || item.only === type);

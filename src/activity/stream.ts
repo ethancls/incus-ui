@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from "react";
 import { type Operation, type Requestor, readOperations } from "./api.ts";
-import { HISTORY_NAME } from "./history-api.ts";
+import { isOwnReading, LOGS_ADDRESS } from "./history-api.ts";
 
 export type EventType = "lifecycle" | "logging";
 
@@ -140,6 +140,8 @@ class Feed {
 	};
 
 	#record(operation: Operation) {
+		// Reading the kept logs takes a command, which is not activity either.
+		if (String(operation.metadata?.command).includes(LOGS_ADDRESS)) return;
 		const known = this.#operations.get(operation.id);
 		if (known && !isRunning(known) && isRunning(operation)) return;
 		this.#operations.set(operation.id, {
@@ -197,13 +199,7 @@ class Feed {
 			const wire = JSON.parse(String(data)) as Wire;
 			if (!wire.metadata) return;
 			// Charts read the history container every minute; that is not activity.
-			const context = wire.metadata.context as { path?: string } | undefined;
-			if (
-				wire.metadata.action === "instance-file-retrieved" &&
-				wire.metadata.source === `/1.0/instances/${HISTORY_NAME}` &&
-				context?.path?.startsWith("/prometheus/ui/")
-			)
-				return;
+			if (isOwnReading(wire.metadata)) return;
 			if (wire.type === "operation") {
 				// Kept as operations only, so progress updates push no change out.
 				this.#record({

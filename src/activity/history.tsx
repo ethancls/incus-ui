@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { statusLabel, translate, useT } from "@/i18n";
 import { Dialog, Drawer, Info, Select } from "@/layout/controls";
 import { ActivityIcon } from "@/layout/icons";
@@ -20,10 +20,10 @@ import {
 	repairHistory,
 	startHistory,
 } from "./history-api.ts";
+import { createJob, message } from "./job.ts";
+import { KeptLogs } from "./logs.tsx";
+import { disableLogs, logsEnabled, setUpLogs } from "./logs-api.ts";
 import { EntityLink, formatTime } from "./parts.tsx";
-
-const message = (cause: unknown) =>
-	cause instanceof Error ? cause.message : String(cause);
 
 /** From the shortest to the longest. */
 const retentions: readonly { value: Retention; label: string }[] = [
@@ -33,36 +33,23 @@ const retentions: readonly { value: Retention; label: string }[] = [
 ];
 const days = (retention: Retention) => Number.parseInt(retention, 10);
 
-/** Kept outside the tab: setting up takes a minute and outlives it. */
-let job: { working?: string; failure?: string } = {};
-const listeners = new Set<() => void>();
-const subscribe = (listener: () => void) => {
-	listeners.add(listener);
-	return () => listeners.delete(listener);
-};
-const publish = (next: typeof job) => {
-	job = next;
-	for (const listener of listeners) listener();
-};
+const history = createJob();
 
-async function act(
-	label: string,
-	action: (step: (label: string) => void) => Promise<void>,
-) {
-	publish({ working: label });
-	try {
-		await action((working) => publish({ working }));
-		publish({});
-	} catch (cause) {
-		publish({ failure: message(cause) });
-	}
-}
+/** Logs are read through the history container and kept as long as usage. */
+const keepUsage = async (retention: Retention) => {
+	await repairHistory(retention);
+	if (await logsEnabled()) await setUpLogs();
+};
+const removeAll = async () => {
+	await disableLogs();
+	await disableHistory();
+};
 
 export function History() {
 	const t = useT();
 	const [status, setStatus] = useState<HistoryStatus>();
 	const [loadError, setLoadError] = useState<string>();
-	const { working, failure } = useSyncExternalStore(subscribe, () => job);
+	const { working, failure } = history.use();
 	const [confirming, setConfirming] = useState(false);
 	const [shorter, setShorter] = useState<Retention>();
 	const [metrics, setMetrics] = useState<string>();
@@ -88,7 +75,7 @@ export function History() {
 		);
 	};
 	const keep = (retention: Retention) =>
-		void act("Applying", () => repairHistory(retention));
+		void history.act("Applying", () => keepUsage(retention));
 	const read = useCallback(
 		() =>
 			readHistoryStatus().then(
@@ -183,7 +170,7 @@ export function History() {
 								type="button"
 								className="primary"
 								disabled={!!working || !!status.blocked}
-								onClick={() => void act("Preparing", enableHistory)}
+								onClick={() => void history.act("Preparing", enableHistory)}
 							>
 								{t("Enable history")}
 							</button>
@@ -194,7 +181,9 @@ export function History() {
 										type="button"
 										className="primary"
 										disabled={!!working}
-										onClick={() => void act("Repairing", () => repairHistory())}
+										onClick={() =>
+											void history.act("Repairing", () => repairHistory())
+										}
 									>
 										{t("Repair")}
 									</button>
@@ -204,7 +193,7 @@ export function History() {
 										type="button"
 										className="primary"
 										disabled={!!working}
-										onClick={() => void act("Starting", startHistory)}
+										onClick={() => void history.act("Starting", startHistory)}
 									>
 										{t("Start")}
 									</button>
@@ -228,6 +217,7 @@ export function History() {
 			{!status && !loadError && (
 				<Empty icon={ActivityIcon}>{t("Reading")}</Empty>
 			)}
+			{status && <KeptLogs ready={status.enabled && !working} />}
 			<section className="space-y-2 border-t pt-4">
 				<h3 className="text-[13px] text-muted-foreground">{t("Metrics")}</h3>
 				<p className="text-muted-foreground">
@@ -294,7 +284,7 @@ export function History() {
 					}
 				>
 					<p className="text-sm text-muted-foreground">
-						{t("Older measurements are deleted.")}
+						{t("Older measurements and logs are deleted.")}
 					</p>
 				</Dialog>
 			)}
@@ -316,7 +306,7 @@ export function History() {
 								className="control text-destructive!"
 								onClick={() => {
 									setConfirming(false);
-									void act("Removing", disableHistory);
+									void history.act("Removing", removeAll);
 								}}
 							>
 								{t("Turn off")}
@@ -325,7 +315,7 @@ export function History() {
 					}
 				>
 					<p className="text-sm text-muted-foreground">
-						{t("The collected history is deleted.")}
+						{t("The collected usage and logs are deleted.")}
 					</p>
 				</Dialog>
 			)}

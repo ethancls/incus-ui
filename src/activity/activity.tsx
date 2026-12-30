@@ -9,6 +9,7 @@ import { Drawer } from "@/layout/controls";
 import { SearchField } from "@/layout/data-table";
 import { ActivityIcon, FreezeIcon, InfoIcon, StartIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { BusyLabel } from "@/layout/spinner";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
 import { ConfirmDelete } from "@/resources/confirm-delete";
 import { useResource } from "@/resources/use-resource";
@@ -23,6 +24,7 @@ import {
 import { EntryDetail, useNow } from "./detail.tsx";
 import { buildEntries, type Entry, targets } from "./entries.ts";
 import { History } from "./history.tsx";
+import { usePastEvents } from "./past-events.ts";
 import { actor } from "./sentence.tsx";
 import { isRunning, useActivity, useLogs } from "./stream.ts";
 import { Timeline } from "./timeline.tsx";
@@ -40,7 +42,7 @@ const views: { tab?: ActivityTab; label: string }[] = [
 	{ tab: "operations", label: "Operations" },
 	{ tab: "events", label: "Events" },
 	{ tab: "warnings", label: "Warnings" },
-	{ tab: "history", label: "Metrics history" },
+	{ tab: "history", label: "History" },
 ];
 
 const toggle =
@@ -121,10 +123,28 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 		if (showsOperations) return watch();
 	}, [watch, showsOperations]);
 
+	const project = scope.allProjects ? undefined : scope.project;
+	const pastChanges = usePastEvents(
+		"lifecycle",
+		!tab || tab === "events",
+		since,
+		project,
+	);
+	const pastLogs = usePastEvents(
+		"logging",
+		tab === "events" && serverLogs,
+		logs.since,
+		undefined,
+	);
+	const pasts = [pastChanges, pastLogs];
+	const kept = pasts.some((past) => past.kept);
+	const pastMore = pasts.some((past) => past.more);
+	const pastBusy = pasts.some((past) => past.busy);
+
 	const live = buildEntries({
 		operations,
-		events,
-		logs: logs.events,
+		events: [...events, ...pastChanges.events],
+		logs: [...logs.events, ...pastLogs.events],
 		warnings: warnings.data,
 	}).filter(
 		(entry) =>
@@ -271,6 +291,17 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 								onRetry={warnings.refresh}
 							/>
 						)}
+						{pasts.map(
+							(past, index) =>
+								past.error && (
+									<LoadError
+										key={index ? "logs" : "changes"}
+										message={past.error}
+										stale
+										onRetry={past.load}
+									/>
+								),
+						)}
 						{failures.length > 0 && (
 							<div role="alert" className="rounded-xl border px-4 py-3 text-sm">
 								{failures.map((failure) => (
@@ -327,17 +358,21 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 							<span>
 								{tab === "warnings"
 									? t("Incus keeps warnings until someone deletes them.")
-									: t(
-											"Incus keeps no activity log: this shows what this browser has received since {time}, plus the operations and warnings Incus still holds.",
-											{
-												time: since
-													? formatDateTime(since, {
-															dateStyle: "medium",
-															timeStyle: "short",
-														})
-													: "…",
-											},
-										)}
+									: kept
+										? t(
+												"Changes and logs from before this page come from Loki.",
+											)
+										: t(
+												"Incus keeps no activity log: this shows what this browser has received since {time}, plus the operations and warnings Incus still holds.",
+												{
+													time: since
+														? formatDateTime(since, {
+																dateStyle: "medium",
+																timeStyle: "short",
+															})
+														: "…",
+												},
+											)}
 								{!connected && since && (
 									<strong className="font-medium text-foreground">
 										{" "}
@@ -414,13 +449,19 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 										onError={(failure) => setFailures(failure ? [failure] : [])}
 									/>
 								)}
-								{matching.length > shown.length && (
+								{(matching.length > shown.length || pastMore) && (
 									<button
 										type="button"
 										className="control mt-3 pointer-coarse:h-11"
-										onClick={() => setLimit(limit + PAGE)}
+										disabled={pastBusy}
+										aria-busy={pastBusy}
+										onClick={() => {
+											setLimit(limit + PAGE);
+											if (matching.length < limit + PAGE)
+												for (const past of pasts) if (past.more) past.load();
+										}}
 									>
-										{t("Show older")}
+										<BusyLabel busy={pastBusy}>{t("Show older")}</BusyLabel>
 									</button>
 								)}
 							</div>

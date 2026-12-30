@@ -7,11 +7,13 @@ import { createCertificate, pem } from "./certificate.ts";
 
 /** Also the name of the metrics certificate. */
 export const HISTORY_NAME = "incus-ui-history";
-const PROJECT = "project=default";
+export const PROJECT = "project=default";
 const INSTANCE = `/1.0/instances/${HISTORY_NAME}`;
 const DATA = "/prometheus/ui";
 /** Prometheus runs as this user in its image. */
-const OWNER = "65534";
+export const OWNER = "65534";
+/** Where the container finds the address of the kept logs, which is a secret. */
+export const LOGS_ADDRESS = "/prometheus/logs-address";
 
 export type HistoryRange = "5m" | "1h" | "24h" | "7d" | "30d";
 /** Whole projects for the overview, or every instance on its own. */
@@ -87,6 +89,23 @@ const retentionOf = (config: Record<string, string>): Retention => {
 	return kept && kept in retentions ? (kept as Retention) : "7d";
 };
 
+/** Whether an event only tells that this interface read the container. */
+export function isOwnReading({
+	action,
+	source,
+	context,
+}: Record<string, unknown>): boolean {
+	const about = String(source ?? "");
+	if (about !== INSTANCE && !about.startsWith(`${INSTANCE}/`)) return false;
+	const { path, command } = (context ?? {}) as Record<string, unknown>;
+	return action === "instance-file-retrieved"
+		? String(path).startsWith(`${DATA}/`)
+		: action === "instance-exec"
+			? String(command).includes(LOGS_ADDRESS)
+			: action === "instance-log-retrieved" ||
+				action === "instance-log-deleted";
+}
+
 /** Writes each range to a file, the only way a browser can read Prometheus. */
 function script(retention: Retention): string {
 	const write = (range: HistoryRange) =>
@@ -127,7 +146,7 @@ done
 `;
 }
 
-interface Server {
+export interface Server {
 	environment: {
 		addresses?: string[] | null;
 		certificate: string;
@@ -194,13 +213,15 @@ scrape_configs:
 	};
 }
 
-const fileUrl = (path: string) =>
-	`${INSTANCE}/files?${PROJECT}&path=${encodeURIComponent(path)}`;
+const fileUrl = (path: string, instance = INSTANCE) =>
+	`${instance}/files?${PROJECT}&path=${encodeURIComponent(path)}`;
 
 /** The setting of the container that says which setup it received. */
 const SETUP_KEY = "user.incus-ui.setup";
 
-async function fingerprint(files: Record<string, string>): Promise<string> {
+export async function fingerprint(
+	files: Record<string, string>,
+): Promise<string> {
 	const bytes = new TextEncoder().encode(JSON.stringify(files));
 	const digest = await crypto.subtle.digest("SHA-256", bytes);
 	return Array.from(new Uint8Array(digest), (byte) =>
@@ -261,12 +282,17 @@ async function configure(
 	});
 }
 
-export async function isEnabled(signal?: AbortSignal): Promise<boolean> {
+export async function isEnabled(
+	signal?: AbortSignal,
+	name = HISTORY_NAME,
+): Promise<boolean> {
 	const { metadata } = await request<string[] | null>(
 		`/1.0/instances?${PROJECT}`,
 		{ signal },
 	);
-	return !!metadata?.some((path) => path.split("?")[0] === INSTANCE);
+	return !!metadata?.some(
+		(path) => path.split("?")[0] === `/1.0/instances/${name}`,
+	);
 }
 
 export async function readHistoryStatus(
@@ -345,41 +371,55 @@ export async function readHistoryFile(
 	return response.ok ? response.json() : undefined;
 }
 
-/** Sends a change and follows its operation to the end. */
-async function run(path: string, method: string, body?: unknown) {
+/** Sends a change, follows its operation to the end and returns what it left. */
+export async function run(
+	path: string,
+	method: string,
+	body?: unknown,
+): Promise<Record<string, unknown>> {
 	const { operation } = await request<unknown>(path, {
 		method,
 		headers: { "Content-Type": "application/json" },
 		body: body === undefined ? undefined : JSON.stringify(body),
 	});
-	if (!operation) return;
+	if (!operation) return {};
 	const [url, query = PROJECT] = operation.split("?");
 	for (;;) {
-		const { metadata } = await request<{ status_code: number; err?: string }>(
-			`${url}/wait?timeout=30&${query}`,
-		);
+		const { metadata } = await request<{
+			status_code: number;
+			err?: string;
+			metadata?: Record<string, unknown> | null;
+		}>(`${url}/wait?timeout=30&${query}`);
 		if (metadata.status_code < 200) continue;
 		if (metadata.status_code !== 200)
 			throw new Error(
 				metadata.err || translate("The operation did not finish."),
 			);
-		return;
+		return metadata.metadata ?? {};
 	}
 }
 
-async function push(path: string, content: string) {
-	await request(fileUrl(path), {
+export async function pushFile(
+	instance: string,
+	path: string,
+	content: string,
+	owner: string,
+) {
+	await request(fileUrl(path, instance), {
 		method: "POST",
 		headers: {
 			"Content-Type": "application/octet-stream",
 			"X-Incus-type": "file",
-			"X-Incus-uid": OWNER,
-			"X-Incus-gid": OWNER,
+			"X-Incus-uid": owner,
+			"X-Incus-gid": owner,
 			"X-Incus-mode": path.endsWith(".sh") ? "0700" : "0600",
 		},
 		body: content,
 	});
 }
+
+const push = (path: string, content: string) =>
+	pushFile(INSTANCE, path, content, OWNER);
 
 export async function enableHistory(
 	step: (label: string) => void,

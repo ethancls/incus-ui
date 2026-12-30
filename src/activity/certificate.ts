@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-/** A self-signed ECDSA client certificate; WebCrypto makes keys but no X.509. */
+/**
+ * A self-signed ECDSA certificate; WebCrypto makes keys but no X.509.
+ * One for a server also carries the host it answers at.
+ */
 export async function createCertificate(
 	name: string,
+	host?: string,
 ): Promise<{ certificate: string; key: string }> {
 	const algorithm = { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256" };
 	const pair = await crypto.subtle.generateKey(algorithm, true, ["sign"]);
@@ -14,12 +18,27 @@ export async function createCertificate(
 	const now = Date.now();
 	const day = 24 * 60 * 60_000;
 	const body = sequence(
+		// Extensions need version 3 of the format.
+		...(host ? [der(0xa0, der(0x02, Uint8Array.of(2)))] : []),
 		der(0x02, random()),
 		signatureType,
 		subject,
 		sequence(utcTime(now - day), utcTime(now + 3650 * day)),
 		subject,
 		new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey)),
+		...(host
+			? [
+					der(
+						0xa3,
+						sequence(
+							sequence(
+								oid(0x55, 0x1d, 0x11),
+								der(0x04, sequence(alternativeName(host))),
+							),
+						),
+					),
+				]
+			: []),
 	);
 	const signature = new Uint8Array(
 		await crypto.subtle.sign(algorithm, pair.privateKey, body),
@@ -70,6 +89,30 @@ const utcTime = (time: number) =>
 		0x17,
 		text(`${new Date(time).toISOString().replace(/\D/g, "").slice(2, 14)}Z`),
 	);
+
+/** An address as its bytes, or a name as its text. */
+function alternativeName(host: string) {
+	if (/^\d+(\.\d+){3}$/.test(host))
+		return der(0x87, Uint8Array.from(host.split("."), Number));
+	if (!host.startsWith("[")) return der(0x82, text(host));
+	// A URL already writes an IPv6 address in its shortest form.
+	const [left = "", right] = host.slice(1, -1).split("::");
+	const groups = (part = "") => (part ? part.split(":") : []);
+	const zeros = 8 - groups(left).length - groups(right).length;
+	return der(
+		0x87,
+		Uint8Array.from(
+			[
+				...groups(left),
+				...Array.from({ length: zeros }, () => "0"),
+				...groups(right),
+			].flatMap((group) => {
+				const value = Number.parseInt(group, 16);
+				return [value >> 8, value & 255];
+			}),
+		),
+	);
+}
 
 /** DER integers are signed and as short as possible. */
 function integer(bytes: Uint8Array) {

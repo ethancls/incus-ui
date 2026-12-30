@@ -5,6 +5,26 @@ import type { MessageKey } from "./en";
 
 /** French catalog, keyed by the English source message. */
 export const fr: Record<MessageKey, string> = {
+	"Runs Loki in a container on this server to keep Incus logs and who did what. Logs from inside instances are not included.":
+		"Lance Loki dans un conteneur sur ce serveur pour garder les journaux d’Incus et qui a fait quoi. Les journaux internes des instances n’y sont pas.",
+	"Loki needs an update: Incus or this interface has changed.":
+		"Loki doit être mis à jour : Incus ou cette interface a changé.",
+	"Keep logs": "Garder les journaux",
+	"Stop keeping logs?": "Ne plus garder les journaux ?",
+	"The kept logs are deleted.": "Les journaux gardés sont supprimés.",
+	"Enable history first; logs are read through it.":
+		"Activez d’abord l’historique : les journaux sont lus à travers lui.",
+	"The collected usage and logs are deleted.":
+		"L’usage et les journaux collectés sont supprimés.",
+	"Older measurements and logs are deleted.":
+		"Les mesures et les journaux plus anciens sont supprimés.",
+	"Changes and logs from before this page come from Loki.":
+		"Ce qui précède l’ouverture de cette page vient de Loki.",
+	"Logs are already kept.": "Les journaux sont déjà gardés.",
+	"Downloading Loki": "Téléchargement de Loki",
+	"Log history for the web interface":
+		"Historique des journaux pour l’interface web",
+	"The kept logs did not answer.": "Les journaux gardés n’ont pas répondu.",
 	"Last 30 days": "30 derniers jours",
 	"Last 7 days": "7 derniers jours",
 	More: "Plus",
@@ -14,8 +34,6 @@ export const fr: Record<MessageKey, string> = {
 	Applying: "Application",
 	"Keep less": "Conserver moins",
 	"Keep less history?": "Conserver moins d'historique ?",
-	"Older measurements are deleted.":
-		"Les mesures plus anciennes sont supprimées.",
 	"Sign in to Incus": "Se connecter à Incus",
 	"Token refused? Trust that computer's certificate on the server with incus config trust add-certificate.":
 		"Jeton refusé ? Approuvez le certificat de cet ordinateur sur le serveur avec incus config trust add-certificate.",
@@ -452,6 +470,7 @@ export const fr: Record<MessageKey, string> = {
 	groups: "groupes",
 	Groups: "Groupes",
 	history: "historique",
+	logs: "logs",
 	History: "Historique",
 	"History is already enabled.": "L'historique est déjà activé.",
 	Host: "Hôte",
@@ -961,7 +980,6 @@ export const fr: Record<MessageKey, string> = {
 		"L'application n'a pas pu se mettre à jour pour le moment.",
 	"The buffered console output is erased.":
 		"La sortie mise en mémoire tampon de la console est effacée.",
-	"The collected history is deleted.": "L'historique collecté est supprimé.",
 	"The configuration volume is formatted and filled again.":
 		"Le volume de configuration est formaté et rempli à nouveau.",
 	"The configuration was not saved.":
@@ -1298,7 +1316,6 @@ export const fr: Record<MessageKey, string> = {
 		"Incus garde les avertissements jusqu’à leur suppression.",
 	Level: "Niveau",
 	"Mark as new": "Marquer comme nouveau",
-	"Metrics history": "Historique des métriques",
 	"Moved: {object}": "Déplacement : {object}",
 	Object: "Objet",
 	"Paused: {object}": "Mise en pause : {object}",

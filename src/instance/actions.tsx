@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useT } from "@/i18n";
-import { ActionMenu, Hint } from "@/layout/controls";
+import { ActionMenu, ConfirmDialog, Hint } from "@/layout/controls";
 import {
 	CopyIcon,
 	DeleteIcon,
@@ -56,6 +56,7 @@ export function Actions({
 	const t = useT();
 	const [dialog, setDialog] = useState<ManageKind>();
 	const [forward, setForward] = useState(false);
+	const [forcing, setForcing] = useState(false);
 	const act = async (action: StateAction, force = false) => {
 		onFailure(undefined);
 		setPending(progress[action]);
@@ -87,7 +88,7 @@ export function Actions({
 			label: t("Force stop"),
 			icon: ForceStopIcon,
 			disabled: !!pending,
-			onSelect: () => void act("stop", true),
+			onSelect: () => setForcing(true),
 		},
 	].filter((entry) => !!entry);
 	const manage = (
@@ -101,8 +102,11 @@ export function Actions({
 	).map(([kind, label, icon]) => ({
 		label,
 		icon,
-		danger: kind === "delete",
-		separated: kind === "delete" || (kind === "rename" && power.length > 0),
+		danger: kind === "delete" || kind === "rebuild",
+		separated:
+			kind === "delete" ||
+			kind === "rebuild" ||
+			(kind === "rename" && power.length > 0),
 		onSelect: () => setDialog(kind),
 	}));
 	return (
@@ -144,6 +148,31 @@ export function Actions({
 					instance={instance}
 					onClose={() => setForward(false)}
 				/>
+			)}
+			{forcing && (
+				<ConfirmDialog
+					title={t("Force stop {name}?", { name: instance.name })}
+					submit={t("Force stop")}
+					onClose={() => setForcing(false)}
+					onConfirm={async () => {
+						onFailure(undefined);
+						setPending(progress.stop);
+						try {
+							await changeState(instance, "stop", true);
+						} catch (cause) {
+							onFailure(message(cause));
+							setPending(undefined);
+							refresh();
+							throw cause;
+						}
+						setPending(undefined);
+						refresh();
+					}}
+				>
+					<p className="text-muted-foreground">
+						{t("The instance's unsaved state is lost.")}
+					</p>
+				</ConfirmDialog>
 			)}
 			{dialog && (
 				<ManageDialog

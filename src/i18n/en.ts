@@ -1283,6 +1283,8 @@ export const en = [
 	"Invite a client",
 	"Invite",
 	"Invite token, shown once",
+	"Force stop {name}?",
+	"The instance's unsaved state is lost.",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

@@ -460,7 +460,7 @@ export const fr: Record<MessageKey, string> = {
 	Fingerprint: "Empreinte",
 	"First seen": "Première apparition",
 	Folder: "Dossier",
-	"Force stop": "Arrêt forcé",
+	"Force stop": "Forcer l’arrêt",
 	"Force, even if it does not answer": "Forcer, même s'il ne répond pas",
 	Format: "Format",
 	Forward: "Redirection",
@@ -1485,4 +1485,7 @@ export const fr: Record<MessageKey, string> = {
 	"Invite a client": "Inviter un client",
 	Invite: "Inviter",
 	"Invite token, shown once": "Jeton d’invitation, affiché une seule fois",
+	"Force stop {name}?": "Forcer l’arrêt de {name} ?",
+	"The instance's unsaved state is lost.":
+		"L’état non enregistré de l’instance est perdu.",
 };

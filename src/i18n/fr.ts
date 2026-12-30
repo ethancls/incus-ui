@@ -1482,4 +1482,7 @@ export const fr: Record<MessageKey, string> = {
 	"Choose all projects or some projects.":
 		"Choisissez tous les projets ou certains projets.",
 	"Choose at least one project.": "Choisissez au moins un projet.",
+	"Invite a client": "Inviter un client",
+	Invite: "Inviter",
+	"Invite token, shown once": "Jeton d’invitation, affiché une seule fois",
 };

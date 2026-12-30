@@ -1280,6 +1280,9 @@ export const en = [
 	"Some projects",
 	"Choose all projects or some projects.",
 	"Choose at least one project.",
+	"Invite a client",
+	"Invite",
+	"Invite token, shown once",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

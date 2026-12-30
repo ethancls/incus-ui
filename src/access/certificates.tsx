@@ -389,7 +389,7 @@ function JoinTokenDrawer({
 	};
 	return (
 		<Drawer
-			title={t("Create join token")}
+			title={t("Invite a client")}
 			open
 			onClose={onClose}
 			dirty={!join && name !== ""}
@@ -401,7 +401,7 @@ function JoinTokenDrawer({
 							<Copy value={join.command} />
 						</div>
 					</Field>
-					<Field label={t("Join token, shown once")}>
+					<Field label={t("Invite token, shown once")}>
 						<div className="max-h-40 overflow-y-auto font-mono text-[13px]">
 							<Copy value={join.token} />
 						</div>
@@ -445,7 +445,7 @@ function JoinTokenDrawer({
 							aria-busy={busy}
 							className="primary disabled:opacity-50"
 						>
-							<BusyLabel busy={busy}>{t("Create token")}</BusyLabel>
+							<BusyLabel busy={busy}>{t("Invite")}</BusyLabel>
 						</button>
 					</div>
 				</form>
@@ -784,7 +784,7 @@ export function AccessPage() {
 							className="control"
 							onClick={() => setTokenOpen(true)}
 						>
-							{t("Join token")}
+							{t("Invite a client")}
 						</button>
 						<button
 							type="button"

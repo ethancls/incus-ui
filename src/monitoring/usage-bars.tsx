@@ -121,8 +121,11 @@ export function ceiling(value: number, binary: boolean) {
 		? 1024 ** Math.floor(Math.log(value) / Math.log(1024))
 		: 10 ** Math.floor(Math.log10(value));
 	const steps = binary
-		? [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
-		: [1, 2, 5, 10];
+		? [
+				1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384,
+				512, 768, 1024,
+			]
+		: [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 	return unit * (steps.find((step) => step * unit >= value) ?? 1024);
 }
 

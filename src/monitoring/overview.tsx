@@ -6,7 +6,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useState } from "react";
 import { useProjectPast } from "@/activity/past";
 import { statusLabel, useT } from "@/i18n";
-import { Glyph, Hint } from "@/layout/controls";
+import { Glyph, Hint, Segmented } from "@/layout/controls";
 import { Ring } from "@/layout/data-table";
 import {
 	ChartIcon,
@@ -46,7 +46,7 @@ const metrics = [
 		title: "Processor",
 		read: ({ cpu }: Measured) => [cpu],
 		format: formatPercent,
-		minimumTop: 1,
+		minimumTop: 0.2,
 	},
 	{
 		key: "memory",
@@ -190,16 +190,251 @@ export function Overview() {
 	const controls = (
 		<UsageControls
 			page="overview"
-			className={wide ? "mb-4" : "mt-3"}
+			className={wide ? "mb-4" : "mb-2"}
 			onChange={() => setActive(undefined)}
 		/>
+	);
+	const summaries = charts.map(({ key, title, format, value, text }) => (
+		<div key={key} className="min-w-0">
+			<span className="block text-[13px]" style={{ color: text }}>
+				{t(title)}
+			</span>
+			<span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+				<span className="text-xl leading-9 font-medium tracking-tight whitespace-nowrap sm:text-[28px]">
+					{latest ? (
+						<Tween value={value} format={format} />
+					) : (
+						<Skeleton className="inline-block h-6 w-20" />
+					)}
+				</span>
+				<span className="text-[13px] text-muted-foreground">{notes[key]}</span>
+			</span>
+		</div>
+	));
+	const graphs = charts
+		.filter(({ key }) => !clock && (wide || key === selected))
+		.map(({ key, title, format, ...chart }) => (
+			<div
+				key={key}
+				className={wide ? "row-start-2 min-w-0" : "short-chart min-w-0"}
+			>
+				<UsageBars
+					label={t("{title} history", { title: t(title) })}
+					bars={chart.bars}
+					color={chart.color}
+					minimumTop={chart.minimumTop}
+					binary={chart.binary}
+					formatScale={format}
+					range={range}
+					format={(values) =>
+						values.length > 1
+							? t("{value} in, {value2} out", {
+									value: format(values[0]),
+									value2: format(values[1]),
+								})
+							: format(values[0])
+					}
+					active={active}
+					onActive={setActive}
+				/>
+			</div>
+		));
+	const clocks = clock && (
+		<UsageClocks
+			series={charts
+				.filter(({ key }) => wide || key === selected)
+				.map((chart) => ({ ...chart, note: notes[chart.key] }))}
+			range={range}
+			active={active}
+			onActive={setActive}
+		/>
+	);
+	const instancesSection = (
+		<Section
+			key="instances"
+			title={t("Instances")}
+			className="lg:col-span-2"
+			to="/instances"
+			note={
+				instances &&
+				t("{length} of {length2} running", {
+					length: instances.filter(isRunning).length,
+					length2: instances.length,
+				})
+			}
+		>
+			{!instances && !error && <Lines />}
+			{instances?.length === 0 && (
+				<Empty
+					icon={InstancesIcon}
+					action={
+						<Link
+							to="/new/$kind"
+							params={{ kind: "instance" }}
+							className="control"
+						>
+							{t("New instance")}
+						</Link>
+					}
+				>
+					{t("No instances yet")}
+				</Empty>
+			)}
+			{!!instances?.length && (
+				<div
+					aria-hidden="true"
+					className="-mx-1.5 grid grid-cols-[1rem_minmax(0,1fr)_3.75rem_3.75rem_2.25rem] gap-3 px-1.5 pb-1 text-xs text-muted-foreground sm:-mx-3 sm:grid-cols-[1rem_minmax(0,1fr)_4.5rem_4.5rem_2.25rem] sm:px-3"
+				>
+					<span className="col-start-3 truncate">{t("Processor")}</span>
+					<span className="truncate">{t("Memory")}</span>
+				</div>
+			)}
+			<ul className="striped -mx-1.5 sm:-mx-3">
+				{busiest.slice(0, 6).map((instance) => {
+					const key = instanceKey(instance);
+					const usage = latest?.usage[key];
+					const Icon =
+						instance.type === "container" ? ContainersIcon : MachineIcon;
+					return (
+						<li
+							key={key}
+							className="grid h-12 grid-cols-[1rem_minmax(0,1fr)_3.75rem_3.75rem_2.25rem] items-center gap-3 rounded-lg px-1.5 text-sm transition-colors duration-150 sm:grid-cols-[1rem_minmax(0,1fr)_4.5rem_4.5rem_2.25rem] sm:px-3"
+						>
+							<Icon
+								className={`size-4 transition-colors duration-300 ${statusTone(instance.status)}`}
+							/>
+							<span className="flex min-w-0 items-center gap-2">
+								<Link
+									to="/instances/$project/$name"
+									params={{
+										project: instance.project,
+										name: instance.name,
+									}}
+									className="item-link min-w-0"
+								>
+									<span className="truncate">{instance.name}</span>
+									<Glyph name="open" />
+								</Link>
+								{(pending[key] || !isRunning(instance)) && (
+									<span aria-live="polite" className="text-muted-foreground">
+										{pending[key]
+											? progress[pending[key]]
+											: statusLabel(instance.status)}
+									</span>
+								)}
+							</span>
+							<Hint text={t("Processor")}>
+								<span className="flex items-center">
+									<Ring
+										label={t("Processor")}
+										color="var(--primary)"
+										value={isRunning(instance) ? usage?.cpuLoad : 0}
+										warming={history.length < 2}
+									/>
+								</span>
+							</Hint>
+							<Hint
+								text={t("Memory, {memory}", {
+									memory: formatBytes(usage?.memory),
+								})}
+							>
+								<span className="flex items-center">
+									<Ring
+										label={t("Memory")}
+										color="var(--series-2)"
+										value={isRunning(instance) ? usage?.memoryLoad : 0}
+										warming={history.length < 2}
+									/>
+								</span>
+							</Hint>
+							<QuickActions
+								instance={instance}
+								pending={pending[key]}
+								onAction={(action) => void act(instance, action)}
+							/>
+						</li>
+					);
+				})}
+			</ul>
+		</Section>
+	);
+	const storageSection = (
+		<Section
+			key="storage"
+			title={t("Storage")}
+			to="/storage-pools"
+			note={
+				<ViewButton
+					label={storageRings ? t("Show as bars") : t("Show as a ring")}
+					icon={storageRings ? ChartIcon : RingChartIcon}
+					onClick={() => setStorageView(storageRings ? "bars" : "rings")}
+				/>
+			}
+		>
+			{!pools && !latest && !error && <Lines />}
+			<ul
+				className={
+					storageRings && pools && pools.length > 1
+						? "grid grid-cols-2 gap-6 pt-2"
+						: "space-y-6 pt-2"
+				}
+			>
+				{pools?.map(({ name, used, total }) => (
+					<li key={name} className="min-w-0">
+						<div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+							<span className="truncate">{name}</span>
+							<span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
+								{used === undefined
+									? t("None")
+									: t("{used} of {total}", {
+											used: formatBytes(used),
+											total: formatBytes(total),
+										})}
+							</span>
+						</div>
+						{storageRings ? (
+							<TickRing
+								share={
+									used !== undefined && total ? (used / total) * 100 : undefined
+								}
+								label={
+									used !== undefined && total
+										? formatPercent((used / total) * 100)
+										: t("None")
+								}
+								color={
+									used !== undefined && total && used / total >= 0.9
+										? "var(--destructive)"
+										: "var(--series-3)"
+								}
+							/>
+						) : (
+							<div
+								aria-hidden="true"
+								className="tick-gauge"
+								data-full={
+									used !== undefined && total && used / total >= 0.9
+										? ""
+										: undefined
+								}
+								style={
+									{
+										"--share": `${used !== undefined && total ? (used / total) * 100 : 0}%`,
+									} as React.CSSProperties
+								}
+							/>
+						)}
+					</li>
+				))}
+			</ul>
+		</Section>
 	);
 	return (
 		<>
 			<PageHeader title={t("Overview")}>
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
-			<div className="space-y-10 sm:p-2">
+			<div ref={measured} className="space-y-10 sm:p-2">
 				{error && (
 					<LoadError message={error} stale={!!latest} onRetry={refresh} />
 				)}
@@ -210,271 +445,52 @@ export function Overview() {
 						))}
 					</div>
 				)}
-				<div ref={measured}>
-					{wide && controls}
-					<section
-						aria-label={t("Usage")}
-						hidden={clock && wide}
-						className={`${clock && wide ? "hidden!" : ""} grid grid-cols-3 gap-y-6 ${wide ? "gap-x-10" : "gap-x-4"}`}
-					>
-						{charts.map(({ key, title, format, value, text }) => {
-							const Heading = wide ? "div" : "button";
-							return (
-								<Heading
-									key={key}
-									{...(!wide && {
-										type: "button",
-										"aria-pressed": key === selected,
-										onClick: () => setSelected(key),
-										style: { color: text },
-									})}
-									className={wide ? "min-w-0" : "metric-tab min-w-0"}
+				{wide ? (
+					<>
+						<div>
+							{controls}
+							{clocks ? (
+								<section aria-label={t("Usage")}>{clocks}</section>
+							) : (
+								<section
+									aria-label={t("Usage")}
+									className="grid grid-cols-3 gap-x-10 gap-y-6"
 								>
-									<span className="block text-[13px]">{t(title)}</span>
-									<span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-										<span className="text-xl leading-9 font-medium tracking-tight whitespace-nowrap sm:text-[28px]">
-											{latest ? (
-												<Tween value={value} format={format} />
-											) : (
-												<Skeleton className="inline-block h-6 w-20" />
-											)}
-										</span>
-										<span className="text-[13px] text-muted-foreground">
-											{notes[key]}
-										</span>
-									</span>
-								</Heading>
-							);
-						})}
-						{charts
-							.filter(({ key }) => !clock && (wide || key === selected))
-							.map(({ key, title, format, ...chart }) => (
-								<div
-									key={key}
-									className={
-										wide ? "row-start-2 min-w-0" : "col-span-3 min-w-0"
-									}
-								>
-									<UsageBars
-										label={t("{title} history", { title: t(title) })}
-										bars={chart.bars}
-										color={chart.color}
-										minimumTop={chart.minimumTop}
-										binary={chart.binary}
-										formatScale={format}
-										range={range}
-										format={(values) =>
-											values.length > 1
-												? t("{value} in, {value2} out", {
-														value: format(values[0]),
-														value2: format(values[1]),
-													})
-												: format(values[0])
-										}
-										active={active}
-										onActive={setActive}
-									/>
-								</div>
-							))}
-					</section>
-					{clock && (
-						<section
-							aria-label={t("Usage")}
-							className={wide ? undefined : "mt-6"}
-						>
-							<UsageClocks
-								series={charts
-									.filter(({ key }) => wide || key === selected)
-									.map((chart) => ({ ...chart, note: notes[chart.key] }))}
-								range={range}
-								active={active}
-								onActive={setActive}
+									{summaries}
+									{graphs}
+								</section>
+							)}
+						</div>
+						<div className="grid gap-10 lg:grid-cols-3">
+							{instancesSection}
+							{storageSection}
+						</div>
+					</>
+				) : (
+					// A phone reads the figures and the instances before any chart.
+					<>
+						<div className="grid grid-cols-3 gap-x-4">{summaries}</div>
+						{instancesSection}
+						<section aria-label={t("Usage")}>
+							{controls}
+							<Segmented
+								label={t("Metric")}
+								value={selected}
+								onChange={(key) => {
+									setSelected(key);
+									setActive(undefined);
+								}}
+								choices={metrics.map(({ key, title }) => ({
+									value: key,
+									label: t(title),
+								}))}
+								className="mt-0! mb-3"
 							/>
+							{clocks || graphs}
 						</section>
-					)}
-					{!wide && controls}
-				</div>
-				<div className="grid gap-10 lg:grid-cols-3">
-					<Section
-						title={t("Instances")}
-						className="lg:col-span-2"
-						to="/instances"
-						note={
-							instances &&
-							t("{length} of {length2} running", {
-								length: instances.filter(isRunning).length,
-								length2: instances.length,
-							})
-						}
-					>
-						{!instances && !error && <Lines />}
-						{instances?.length === 0 && (
-							<Empty
-								icon={InstancesIcon}
-								action={
-									<Link
-										to="/new/$kind"
-										params={{ kind: "instance" }}
-										className="control"
-									>
-										{t("New instance")}
-									</Link>
-								}
-							>
-								{t("No instances yet")}
-							</Empty>
-						)}
-						{!!instances?.length && (
-							<div
-								aria-hidden="true"
-								className="-mx-1.5 grid grid-cols-[1rem_minmax(0,1fr)_3.75rem_3.75rem_2.25rem] gap-3 px-1.5 pb-1 text-xs text-muted-foreground sm:-mx-3 sm:grid-cols-[1rem_minmax(0,1fr)_4.5rem_4.5rem_2.25rem] sm:px-3"
-							>
-								<span className="col-start-3 truncate">{t("Processor")}</span>
-								<span className="truncate">{t("Memory")}</span>
-							</div>
-						)}
-						<ul className="striped -mx-1.5 sm:-mx-3">
-							{busiest.slice(0, 6).map((instance) => {
-								const key = instanceKey(instance);
-								const usage = latest?.usage[key];
-								const Icon =
-									instance.type === "container" ? ContainersIcon : MachineIcon;
-								return (
-									<li
-										key={key}
-										className="grid h-12 grid-cols-[1rem_minmax(0,1fr)_3.75rem_3.75rem_2.25rem] items-center gap-3 rounded-lg px-1.5 text-sm transition-colors duration-150 sm:grid-cols-[1rem_minmax(0,1fr)_4.5rem_4.5rem_2.25rem] sm:px-3"
-									>
-										<Icon
-											className={`size-4 transition-colors duration-300 ${statusTone(instance.status)}`}
-										/>
-										<span className="flex min-w-0 items-center gap-2">
-											<Link
-												to="/instances/$project/$name"
-												params={{
-													project: instance.project,
-													name: instance.name,
-												}}
-												className="item-link min-w-0"
-											>
-												<span className="truncate">{instance.name}</span>
-												<Glyph name="open" />
-											</Link>
-											{(pending[key] || !isRunning(instance)) && (
-												<span
-													aria-live="polite"
-													className="text-muted-foreground"
-												>
-													{pending[key]
-														? progress[pending[key]]
-														: statusLabel(instance.status)}
-												</span>
-											)}
-										</span>
-										<Hint text={t("Processor")}>
-											<span className="flex items-center">
-												<Ring
-													label={t("Processor")}
-													color="var(--primary)"
-													value={isRunning(instance) ? usage?.cpuLoad : 0}
-													warming={history.length < 2}
-												/>
-											</span>
-										</Hint>
-										<Hint
-											text={t("Memory, {memory}", {
-												memory: formatBytes(usage?.memory),
-											})}
-										>
-											<span className="flex items-center">
-												<Ring
-													label={t("Memory")}
-													color="var(--series-2)"
-													value={isRunning(instance) ? usage?.memoryLoad : 0}
-													warming={history.length < 2}
-												/>
-											</span>
-										</Hint>
-										<QuickActions
-											instance={instance}
-											pending={pending[key]}
-											onAction={(action) => void act(instance, action)}
-										/>
-									</li>
-								);
-							})}
-						</ul>
-					</Section>
-					<Section
-						title={t("Storage")}
-						to="/storage-pools"
-						note={
-							<ViewButton
-								label={storageRings ? t("Show as bars") : t("Show as a ring")}
-								icon={storageRings ? ChartIcon : RingChartIcon}
-								onClick={() => setStorageView(storageRings ? "bars" : "rings")}
-							/>
-						}
-					>
-						{!pools && !latest && !error && <Lines />}
-						<ul
-							className={
-								storageRings && pools && pools.length > 1
-									? "grid grid-cols-2 gap-6 pt-2"
-									: "space-y-6 pt-2"
-							}
-						>
-							{pools?.map(({ name, used, total }) => (
-								<li key={name} className="min-w-0">
-									<div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-										<span className="truncate">{name}</span>
-										<span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
-											{used === undefined
-												? t("None")
-												: t("{used} of {total}", {
-														used: formatBytes(used),
-														total: formatBytes(total),
-													})}
-										</span>
-									</div>
-									{storageRings ? (
-										<TickRing
-											share={
-												used !== undefined && total
-													? (used / total) * 100
-													: undefined
-											}
-											label={
-												used !== undefined && total
-													? formatPercent((used / total) * 100)
-													: t("None")
-											}
-											color={
-												used !== undefined && total && used / total >= 0.9
-													? "var(--destructive)"
-													: "var(--series-3)"
-											}
-										/>
-									) : (
-										<div
-											aria-hidden="true"
-											className="tick-gauge"
-											data-full={
-												used !== undefined && total && used / total >= 0.9
-													? ""
-													: undefined
-											}
-											style={
-												{
-													"--share": `${used !== undefined && total ? (used / total) * 100 : 0}%`,
-												} as React.CSSProperties
-											}
-										/>
-									)}
-								</li>
-							))}
-						</ul>
-					</Section>
-				</div>
+						{storageSection}
+					</>
+				)}
 			</div>
 		</>
 	);

@@ -893,6 +893,7 @@ export const en = [
 	"Down arrow",
 	"Left arrow",
 	"Right arrow",
+	"Metric",
 	"Text console",
 	"Thawing",
 	"The {action} request did not finish.",

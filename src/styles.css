@@ -1077,6 +1077,9 @@
   .small-charts .usage-bars {
     @apply h-20 lg:h-28;
     }
+  .short-chart .usage-bars {
+    height: 8.75rem;
+    }
 }
 
 @layer components {

@@ -74,7 +74,7 @@ export function ReplaceCertificate({
 			</Field>
 			<label className="control w-fit max-w-full cursor-pointer">
 				<UploadIcon className="size-4 shrink-0 text-muted-foreground" />
-				<span className="truncate">{file ?? "Upload file"}</span>
+				<span className="truncate">{file ?? t("Choose a file")}</span>
 				<input
 					type="file"
 					aria-label={t("Upload replacement certificate")}

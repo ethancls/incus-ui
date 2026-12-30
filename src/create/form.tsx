@@ -125,7 +125,7 @@ export function NameInput({
 	};
 	return (
 		<div ref={frame} className="name-input relative">
-			<Input required {...props} />
+			<Input required data-required-message="Give a name" {...props} />
 			<Hint text={t("Random name")}>
 				<button
 					type="button"
@@ -385,13 +385,14 @@ export function Form({
 				const label = document.getElementById(
 					field.getAttribute("aria-labelledby") ?? "",
 				)?.textContent;
+				const requiredMessage = field.dataset.requiredMessage;
 				const message = field.validity.valueMissing
-					? t("Required")
+					? t(requiredMessage ?? "Required")
 					: (field.dataset.hint ?? field.validationMessage);
 				setError(
-					label
-						? t("{label}: {message}", { label: label, message: message })
-						: message,
+					requiredMessage || !label
+						? message
+						: t("{label}: {message}", { label: label, message: message }),
 				);
 				requestAnimationFrame(() => field.focus());
 			}}

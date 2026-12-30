@@ -210,6 +210,8 @@ const tones = {
 export function readableMessage(message: string): string {
 	const text = message.trim();
 	if (!text) return "";
+	if (/^(?:failed to fetch|load failed|networkerror|fetch failed)$/i.test(text))
+		return translate("The server could not be reached.");
 	if (/^[[{]/.test(text)) {
 		try {
 			const parsed: unknown = JSON.parse(text);

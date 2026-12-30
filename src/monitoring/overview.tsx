@@ -5,7 +5,7 @@ import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useState } from "react";
 import { useProjectPast } from "@/activity/past";
-import { useT } from "@/i18n";
+import { statusLabel, useT } from "@/i18n";
 import { Glyph, Hint } from "@/layout/controls";
 import { Ring } from "@/layout/data-table";
 import {
@@ -365,7 +365,7 @@ export function Overview() {
 												>
 													{pending[key]
 														? progress[pending[key]]
-														: instance.status}
+														: statusLabel(instance.status)}
 												</span>
 											)}
 										</span>

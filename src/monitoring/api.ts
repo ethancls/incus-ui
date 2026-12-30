@@ -66,11 +66,18 @@ export async function request<T>(
 	path: string,
 	init: RequestInit = {},
 ): Promise<{ metadata: T; operation?: string }> {
-	const response = await fetch(path, {
-		credentials: "include",
-		cache: "no-store",
-		...init,
-	});
+	let response: Response;
+	try {
+		response = await fetch(path, {
+			credentials: "include",
+			cache: "no-store",
+			...init,
+		});
+	} catch (cause) {
+		if (cause instanceof DOMException && cause.name === "AbortError")
+			throw cause;
+		throw new Error(translate("The server could not be reached."));
+	}
 	const body = await response.json().catch(() => undefined);
 	if (!response.ok || !body || body.type === "error")
 		throw new Error(

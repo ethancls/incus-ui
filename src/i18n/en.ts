@@ -1306,6 +1306,12 @@ export const en = [
 	"Personal",
 	"Filter by type",
 	"Delete instances one by one.",
+	"Choose a file",
+	"Drop a file or browse",
+	"Confirm",
+	"Give a name",
+	"The server could not be reached.",
+	"ISOs",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

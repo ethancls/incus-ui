@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type ReactNode, useState } from "react";
+import { useT } from "@/i18n";
 import { UploadIcon } from "@/layout/icons";
 
 /** A visible label above one control, which carries its own accessible name. */
@@ -27,12 +28,13 @@ export function Labelled({
 
 /** A drop area that stands in for the browser's file control. */
 export function DropFile({ name, label }: { name: string; label: string }) {
+	const t = useT();
 	const [file, setFile] = useState<string>();
 	return (
 		<Labelled label={label}>
 			<label className="relative flex h-16 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 text-muted-foreground transition-colors hover:bg-(--hover) hover:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring/60">
 				<UploadIcon className="size-4 shrink-0" />
-				<span className="truncate">{file ?? "Drop a file or browse"}</span>
+				<span className="truncate">{file ?? t("Drop a file or browse")}</span>
 				<input
 					type="file"
 					name={name}

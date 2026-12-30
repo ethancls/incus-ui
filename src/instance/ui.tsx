@@ -295,6 +295,7 @@ export function DrawerForm({
 	onClose(): void;
 	children?: ReactNode;
 }) {
+	const t = useT();
 	const form = useId();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
@@ -381,7 +382,7 @@ export function DrawerForm({
 			{asked && (
 				<ConfirmDialog
 					title={asked.title}
-					submit={asked.submit ?? "Confirm"}
+					submit={asked.submit ?? t("Confirm")}
 					onClose={() => setAsked(undefined)}
 					onConfirm={async () => {
 						await persist(asked.data);

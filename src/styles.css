@@ -371,6 +371,15 @@
   [data-collapsible="icon"] .app-sidebar [data-slot="sidebar-menu-button"] > svg {
     margin-inline: 0.5625rem;
     }
+  @media (pointer: coarse) {
+    [data-collapsible="icon"] .app-sidebar :is([data-slot="sidebar-menu-button"], .vem-sidebar-branch-row) {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      }
+    [data-collapsible="icon"] .app-sidebar [data-slot="sidebar-menu-button"] > svg {
+      margin-inline: 0.8125rem;
+      }
+    }
   [data-collapsible="icon"] .account-button {
     @apply w-9 justify-center gap-0 px-0 pointer-coarse:w-11;
     }
@@ -638,10 +647,10 @@
     }
   /* The kinds of the New page, drawn like the main sidebar. */
   .side-nav {
-    @apply -mx-3 flex gap-1 overflow-x-auto px-3 md:mx-0 md:flex-col md:gap-0.5 md:sticky md:top-0 md:max-h-[calc(100svh-8rem)] md:self-start md:overflow-x-hidden md:overflow-y-auto md:px-0 md:[mask-image:none];
+    @apply -mx-3 flex gap-1 overflow-x-auto px-3 xl:mx-0 xl:flex-col xl:gap-0.5 xl:sticky xl:top-0 xl:max-h-[calc(100svh-8rem)] xl:self-start xl:overflow-x-hidden xl:overflow-y-auto xl:px-0 xl:[mask-image:none];
     }
   .side-nav-label {
-    @apply hidden h-8 items-center px-2 text-xs text-muted-foreground md:flex md:not-first:mt-2.5;
+    @apply hidden h-8 items-center px-2 text-xs text-muted-foreground xl:flex xl:not-first:mt-2.5;
     }
   .side-nav-item {
     @apply flex h-9 shrink-0 items-center gap-3 rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;

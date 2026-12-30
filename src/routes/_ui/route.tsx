@@ -7,7 +7,7 @@ import {
 	type ActivityToastsProps,
 } from "@hyecompany/vem-ui/data";
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { SessionWatch } from "@/auth/watch";
 import { I18nProvider, useT } from "@/i18n";
 import { usePreference } from "@/layout/preferences";
@@ -27,6 +27,26 @@ function RouteComponent() {
 	);
 }
 
+/** Between a phone and a desktop there is room for one bar, not two. */
+const query = "(min-width: 48rem) and (max-width: 63.99rem)";
+const watchTablet = (listener: () => void) => {
+	const list = window.matchMedia(query);
+	list.addEventListener("change", listener);
+	return () => list.removeEventListener("change", listener);
+};
+const isTablet = () => window.matchMedia(query).matches;
+
+/** The sidebar as last left on a desktop; on a tablet it starts as a rail of icons. */
+function useSidebarOpen(): [boolean, (open: boolean) => void] {
+	const [saved, save] = usePreference("sidebar", "open", ["open", "closed"]);
+	const narrow = useSyncExternalStore(watchTablet, isTablet);
+	const [unfolded, setUnfolded] = useState(false);
+	if (!narrow && unfolded) setUnfolded(false);
+	return narrow
+		? [unfolded, setUnfolded]
+		: [saved === "open", (open) => save(open ? "open" : "closed")];
+}
+
 function AppFrame() {
 	const t = useT();
 	const { pathname } = useLocation();
@@ -35,10 +55,7 @@ function AppFrame() {
 	useEffect(() => {
 		document.querySelector("#main-content .view-body")?.scrollTo(0, 0);
 	}, [pathname]);
-	const [sidebar, setSidebar] = usePreference("sidebar", "open", [
-		"open",
-		"closed",
-	]);
+	const [open, setOpen] = useSidebarOpen();
 	return (
 		<ProjectScope>
 			<Toaster>
@@ -47,8 +64,8 @@ function AppFrame() {
 				<div className="flex min-h-svh w-full flex-col pt-(--announcement-h,0px)">
 					<TopAnnouncements />
 					<SidebarProvider
-						open={sidebar === "open"}
-						onOpenChange={(open) => setSidebar(open ? "open" : "closed")}
+						open={open}
+						onOpenChange={setOpen}
 						style={
 							{
 								"--header-height": "calc(var(--spacing) * 13)",

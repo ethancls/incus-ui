@@ -26,6 +26,7 @@ import {
 	changeInstanceState,
 	type Instance,
 	type InstanceAction,
+	isInternalInstance,
 } from "./api.ts";
 import { formatBytes } from "./format.ts";
 import { QuickActions } from "./instance-actions.tsx";
@@ -39,11 +40,12 @@ import {
 } from "./panels.tsx";
 import { ProjectActions } from "./project-actions.tsx";
 
-type Filter = "all" | "running" | "stopped";
+type Filter = "all" | "running" | "stopped" | "internal";
 const filters: { key: Filter; label: string }[] = [
 	{ key: "all", label: "All" },
 	{ key: "running", label: "Running" },
 	{ key: "stopped", label: "Stopped" },
+	{ key: "internal", label: "Internal" },
 ];
 const progress: Record<InstanceAction, string> = {
 	start: "Starting",
@@ -187,6 +189,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		"all",
 		"running",
 		"stopped",
+		"internal",
 	]);
 	const [search, setSearch] = useState("");
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -197,7 +200,10 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 	const usageOf = (instance: Instance) => usage[instanceKey(instance)];
 	const term = search.trim().toLowerCase();
 	const matches = (instance: Instance, key: Filter) =>
-		key === "all" || (key === "running") === isRunning(instance);
+		key === "internal"
+			? isInternalInstance(instance)
+			: !isInternalInstance(instance) &&
+				(key === "all" || (key === "running") === isRunning(instance));
 	const rows =
 		instances?.filter(
 			(instance) =>
@@ -270,6 +276,11 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						</Link>
 						{showProject && (
 							<span className="text-muted-foreground">{instance.project}</span>
+						)}
+						{isInternalInstance(instance) && (
+							<span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+								{t("Internal")}
+							</span>
 						)}
 					</span>
 				);

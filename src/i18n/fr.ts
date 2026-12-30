@@ -1503,4 +1503,5 @@ export const fr: Record<MessageKey, string> = {
 	"Filter keys": "Filtrer les clés",
 	"No keys match this filter": "Aucune clé ne correspond à ce filtre",
 	"Import an ISO image": "Importer une image ISO",
+	Internal: "Interne",
 };

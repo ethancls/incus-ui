@@ -30,6 +30,20 @@ export interface Instance {
 	state?: InstanceState | null;
 }
 
+/** Containers the interface keeps on the server for logs, operations and history. */
+const INTERNAL_INSTANCES = [
+	"incus-ui-logs",
+	"incus-ui-ops",
+	"incus-ui-history",
+];
+
+export const isInternalInstance = (instance: {
+	name: string;
+	project?: string;
+}) =>
+	(!instance.project || instance.project === "default") &&
+	INTERNAL_INSTANCES.includes(instance.name);
+
 export interface HostResources {
 	cpu: { total: number };
 	memory: { used: number; total: number };

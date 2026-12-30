@@ -17,6 +17,7 @@ import {
 } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { usePreference } from "@/layout/preferences";
+import { isInternalInstance } from "./api.ts";
 import { formatBytes, formatPercent, formatRate } from "./format.ts";
 import {
 	progress,
@@ -120,8 +121,16 @@ const CLOCKS_PX = 700;
 
 export function Overview() {
 	const t = useT();
-	const { instances, host, pools, history, minutes, error, refresh } =
-		useMonitor();
+	const {
+		instances: allInstances,
+		host,
+		pools,
+		history,
+		minutes,
+		error,
+		refresh,
+	} = useMonitor();
+	const instances = allInstances?.filter((item) => !isInternalInstance(item));
 	const { range: chosen, clock } = useUsageView("overview");
 	const [selected, setSelected] = usePreference<
 		(typeof metrics)[number]["key"]

@@ -6,14 +6,9 @@ import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { Hint } from "@/layout/controls";
-import { ContainersIcon, MachineIcon, NewWindowIcon } from "@/layout/icons";
+import { NewWindowIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
-import {
-	LoadError,
-	RefreshButton,
-	Status,
-	statusTone,
-} from "@/monitoring/panels";
+import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import { UsageControls } from "@/monitoring/usage-controls";
 import { Actions } from "./actions.tsx";
 import { type InstanceId, readInstance } from "./api.ts";
@@ -54,7 +49,6 @@ export function InstancePage({ project, name }: InstanceId) {
 			: undefined;
 	// The other tabs add a segment after the project and the name.
 	const overview = pathname.split("/").filter(Boolean).length === 3;
-	const Icon = data?.type === "virtual-machine" ? MachineIcon : ContainersIcon;
 	const navigate = useNavigate();
 	const tabList = useRef<HTMLElement>(null);
 	// The open tab stays in view where the row scrolls.
@@ -63,76 +57,84 @@ export function InstancePage({ project, name }: InstanceId) {
 			?.querySelector(`a[href$="${pathname.replace(/\/$/, "")}"]`)
 			?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 	}, [pathname]);
+	const status = data ? (
+		<Status status={data.status} busy={!!pending}>
+			{pending ? translate(pending) : undefined}
+		</Status>
+	) : (
+		!error && <Skeleton className="h-4 w-20" />
+	);
+	const actions = data && (
+		<>
+			{session && (
+				<Hint text={t("Open in a new window")}>
+					<Link
+						to={`/session/${session}/$project/$name`}
+						params={{ project, name }}
+						target="_blank"
+						rel="noopener"
+						aria-label={t("Open in a new window")}
+						className="control px-2!"
+					>
+						<NewWindowIcon className="size-4 text-primary" />
+						<span className="max-sm:hidden">{t("New window")}</span>
+					</Link>
+				</Hint>
+			)}
+			<SftpConnectionButton instance={data} />
+			<Actions
+				instance={data}
+				pending={pending}
+				onPending={setPending}
+				refresh={refresh}
+				onFailure={setFailure}
+				onMoved={(target) =>
+					void navigate({
+						to: "/instances/$project/$name",
+						params: target,
+						replace: true,
+					})
+				}
+				onDeleted={() => void navigate({ to: "/instances" })}
+			/>
+		</>
+	);
 	return (
 		<>
-			<PageHeader title={name}>
+			<PageHeader
+				title={name}
+				trail={
+					data && [
+						data.type === "container"
+							? { title: "Containers", to: "/instances/containers" }
+							: {
+									title: "Virtual machines",
+									to: "/instances/virtual-machines",
+								},
+					]
+				}
+				status={
+					<span className="shrink-0 text-sm max-lg:hidden">{status}</span>
+				}
+			>
 				<RefreshButton
 					onRefresh={() => {
 						setTurn(turn + 1);
 						refresh();
 					}}
 				/>
+				{/* The names of the actions wait for a wide window; their hints stay. */}
+				<div className="flex items-center gap-2 max-lg:hidden [&_.control>span]:max-2xl:hidden">
+					{actions}
+				</div>
 			</PageHeader>
 			<div className="space-y-5 sm:px-2">
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
-				<div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
-					{data ? (
-						<p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-							<span className="flex items-center gap-2">
-								<Icon
-									className={`size-4 ${statusTone(pending ? "" : data.status)}`}
-								/>
-								<Status status={data.status} busy={!!pending}>
-									{pending ? translate(pending) : undefined}
-								</Status>
-							</span>
-							<span>
-								{data.type === "container"
-									? t("Container")
-									: t("Virtual machine")}
-							</span>
-							<span>{project}</span>
-						</p>
-					) : (
-						!error && <Skeleton className="h-4 w-56" />
-					)}
-					{data && (
-						<div className="flex flex-wrap items-center gap-2">
-							{session && (
-								<Hint text={t("Open in a new window")}>
-									<Link
-										to={`/session/${session}/$project/$name`}
-										params={{ project, name }}
-										target="_blank"
-										rel="noopener"
-										aria-label={t("Open in a new window")}
-										className="control px-2!"
-									>
-										<NewWindowIcon className="size-4 text-primary" />
-										<span className="max-sm:hidden">{t("New window")}</span>
-									</Link>
-								</Hint>
-							)}
-							<SftpConnectionButton instance={data} />
-							<Actions
-								instance={data}
-								pending={pending}
-								onPending={setPending}
-								refresh={refresh}
-								onFailure={setFailure}
-								onMoved={(target) =>
-									void navigate({
-										to: "/instances/$project/$name",
-										params: target,
-										replace: true,
-									})
-								}
-								onDeleted={() => void navigate({ to: "/instances" })}
-							/>
-						</div>
-					)}
+				<div className="flex min-h-8 flex-wrap items-center justify-between gap-3 text-sm lg:hidden">
+					{status}
+					<div className="flex flex-wrap items-center gap-2">{actions}</div>
 				</div>
 				{failure && (
 					<div
@@ -149,11 +151,11 @@ export function InstancePage({ project, name }: InstanceId) {
 						</button>
 					</div>
 				)}
-				<div className="flex flex-wrap items-start gap-x-6 gap-y-3 md:flex-nowrap">
+				<div className="flex flex-wrap items-center gap-x-6 gap-y-3 md:flex-nowrap">
 					<nav
 						ref={tabList}
 						aria-label={t("Instance")}
-						className="tabs min-w-0 max-md:basis-full"
+						className="tabs min-w-0"
 					>
 						{tabs.map(([path, label]) => (
 							<Link
@@ -168,10 +170,7 @@ export function InstancePage({ project, name }: InstanceId) {
 						))}
 					</nav>
 					{overview && (
-						<UsageControls
-							page="instance"
-							className="ml-auto shrink-0 md:-mt-1.5 md:pointer-coarse:-mt-3"
-						/>
+						<UsageControls page="instance" className="ml-auto shrink-0" />
 					)}
 				</div>
 				{data ? (

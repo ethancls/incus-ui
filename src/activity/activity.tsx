@@ -232,7 +232,7 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 								setChosen(new Set());
 							}}
 							aria-current={tab === view.tab ? "page" : undefined}
-							className={`tab pointer-coarse:pt-3 ${tab === view.tab ? "active" : ""}`}
+							className={`tab ${tab === view.tab ? "active" : ""}`}
 							activeProps={{}}
 						>
 							{t(view.label)}

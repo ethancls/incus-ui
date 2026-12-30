@@ -18,9 +18,15 @@ const parents = [
 export function PageHeader({
 	title,
 	parent: given,
+	trail = [],
+	status,
 	children,
 }: {
 	title: string;
+	/** Pages between the parent and this one. */
+	trail?: { title: string; to: string }[];
+	/** The state of what the page shows, beside its name. */
+	status?: ReactNode;
 	/** For a page opened by a search parameter, which the path cannot name. */
 	parent?: { title: string; to: string };
 	children?: ReactNode;
@@ -29,14 +35,16 @@ export function PageHeader({
 	const { pathname } = useLocation();
 	const parent =
 		given ?? parents.find(({ prefix }) => pathname.startsWith(prefix));
+	const above = parent ? [parent, ...trail] : trail;
+	const back = above.at(-1);
 	return (
 		<ViewHeader>
 			<div className="flex min-w-0 items-center gap-1 sm:gap-2">
-				{parent && (
+				{back && (
 					<>
 						<Link
-							to={parent.to}
-							aria-label={t("Back to {value}", { value: t(parent.title) })}
+							to={back.to}
+							aria-label={t("Back to {value}", { value: t(back.title) })}
 							className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:size-11 sm:hidden"
 						>
 							<Glyph name="back" className="text-lg" />
@@ -45,19 +53,28 @@ export function PageHeader({
 							aria-label={t("Breadcrumb")}
 							className="hidden shrink-0 items-center gap-2 text-[15px] sm:flex"
 						>
-							<Link
-								to={parent.to}
-								className="rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
-							>
-								{t(parent.title)}
-							</Link>
-							<span aria-hidden="true" className="text-(--faint)">
-								/
-							</span>
+							{above.map((page) => (
+								// Only the nearest page stays where room is short.
+								<span
+									key={page.to}
+									className={`flex items-center gap-2 ${page === back ? "" : "max-xl:hidden"}`}
+								>
+									<Link
+										to={page.to}
+										className="rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+									>
+										{t(page.title)}
+									</Link>
+									<span aria-hidden="true" className="text-(--faint)">
+										/
+									</span>
+								</span>
+							))}
 						</nav>
 					</>
 				)}
 				<h1 className="min-w-0 truncate text-[15px] font-medium">{t(title)}</h1>
+				{status}
 				<div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
 					{children}
 				</div>

@@ -48,8 +48,15 @@
 	}
 
 	.view-body {
+		/* Holds what is placed absolutely inside, which would otherwise lengthen the document. */
+		position: relative;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	html {
+		overscroll-behavior: none;
 	}
 }
 

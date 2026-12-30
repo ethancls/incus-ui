@@ -402,6 +402,7 @@ export function InstanceOverview() {
 					{instance.description && (
 						<Row label={t("Description")}>{instance.description}</Row>
 					)}
+					<Row label={t("Project")}>{instance.project}</Row>
 					<Row label={t("Image")}>
 						{image && config["volatile.base_image"] ? (
 							<Link

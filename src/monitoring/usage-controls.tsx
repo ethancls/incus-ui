@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useT } from "@/i18n";
-import { Hint } from "@/layout/controls";
+import { Hint, Segmented } from "@/layout/controls";
 import { ChartIcon, ClockChartIcon } from "@/layout/icons";
 import { usePreference } from "@/layout/preferences";
 import { timeRanges } from "./usage-bars.tsx";
@@ -65,23 +65,17 @@ export function UsageControls({
 	const t = useT();
 	const { range, setRange, clock, setClock } = useUsageView(page);
 	return (
-		<fieldset className={`flex justify-end gap-1 ${className}`}>
-			<legend className="sr-only">{t("Time range")}</legend>
-			{timeRanges.map((option) => (
-				<button
-					key={option.label}
-					type="button"
-					aria-label={t(option.title)}
-					aria-pressed={option === range}
-					onClick={() => {
-						setRange(option.label);
-						onChange?.();
-					}}
-					className="row h-8 px-3 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground pointer-coarse:h-11"
-				>
-					{option.label}
-				</button>
-			))}
+		<div className={`flex items-center justify-end gap-1 ${className}`}>
+			<Segmented
+				label={t("Time range")}
+				value={range.label}
+				onChange={(label) => {
+					setRange(label);
+					onChange?.();
+				}}
+				choices={timeRanges.map(({ label }) => ({ value: label, label }))}
+				className="mt-0! w-44 pointer-coarse:[&_.segmented-item]:h-10"
+			/>
 			<ViewButton
 				label={clock ? t("Show as charts") : t("Show as a clock")}
 				icon={clock ? ChartIcon : ClockChartIcon}
@@ -90,6 +84,6 @@ export function UsageControls({
 					onChange?.();
 				}}
 			/>
-		</fieldset>
+		</div>
 	);
 }

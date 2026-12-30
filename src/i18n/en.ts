@@ -1292,6 +1292,12 @@ export const en = [
 	"Automatic: {value}",
 	"Lifetime: {value}",
 	"Not measured yet",
+	"Summary",
+	"Server configuration",
+	"Server history",
+	"These settings are managed on their own page:",
+	"Filter keys",
+	"No keys match this filter",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

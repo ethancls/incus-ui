@@ -5,6 +5,7 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import {
 	type KeyboardEvent as ReactKeyboardEvent,
 	type ReactNode,
+	useEffect,
 	useId,
 	useRef,
 	useState,
@@ -18,7 +19,7 @@ import {
 	RemoveButton,
 	Select,
 } from "@/layout/controls";
-import type { AddIcon } from "@/layout/icons";
+import { type AddIcon, CheckIcon, CopyIcon } from "@/layout/icons";
 import { BusyLabel, Spinner } from "@/layout/spinner";
 import type { Config } from "./api.ts";
 import type { KeyInfo } from "./keys.ts";
@@ -179,12 +180,15 @@ function KeyInput({
 	suggestions,
 	required,
 	invalid,
+	flat = false,
 	onChange,
 }: {
 	value: string;
 	suggestions: KeyInfo[];
 	required: boolean;
 	invalid: boolean;
+	/** Reads as plain mono text in a card, still editable and suggesting names. */
+	flat?: boolean;
 	onChange(value: string): void;
 }) {
 	const t = useT();
@@ -220,7 +224,11 @@ function KeyInput({
 				required={required}
 				spellCheck={false}
 				autoComplete="off"
-				className="input font-mono aria-invalid:border-destructive"
+				className={
+					flat
+						? "input h-auto min-h-9 min-w-0 flex-1 border-transparent bg-transparent px-1.5 py-1 font-mono aria-invalid:border-destructive pointer-coarse:min-h-11"
+						: "input font-mono aria-invalid:border-destructive"
+				}
 				onFocus={() => {
 					setTyping(false);
 					setOpen(true);
@@ -274,6 +282,114 @@ const withoutDefault = (text: string, shown: boolean) =>
 		? text.replace(/\s*\bDefault:\s*[\s\S]*?(?:\.(?=\s|$|\))|$)/gi, "").trim()
 		: text.trim();
 
+function KeyCopy({ value }: { value: string }) {
+	const t = useT();
+	const [copied, setCopied] = useState(false);
+	useEffect(() => {
+		if (!copied) return;
+		const timer = setTimeout(() => setCopied(false), 1400);
+		return () => clearTimeout(timer);
+	}, [copied]);
+	return (
+		<button
+			type="button"
+			aria-label={
+				copied ? t("{value} copied", { value }) : t("Copy {value}", { value })
+			}
+			data-copied={copied ? "" : undefined}
+			className="copy size-9 shrink-0 items-center justify-center pointer-coarse:size-11"
+			onClick={() => {
+				navigator.clipboard.writeText(value).then(
+					() => setCopied(true),
+					() => {},
+				);
+			}}
+		>
+			<span aria-hidden="true" className="copy-icons">
+				<CopyIcon />
+				<CheckIcon />
+			</span>
+		</button>
+	);
+}
+
+const valueField =
+	"input font-mono max-h-56 overflow-auto lg:max-h-80 pointer-coarse:min-h-11 pointer-coarse:text-base";
+
+/** A long value stays in a capped block until someone opens it to edit. */
+function ConfigValue({
+	label,
+	value,
+	onChange,
+}: {
+	label: string;
+	value: string;
+	onChange(value: string): void;
+}) {
+	const t = useT();
+	const [long, setLong] = useState(() => value.split("\n").length > 10);
+	const [editing, setEditing] = useState(() => value.split("\n").length <= 10);
+	const [openedWith, setOpenedWith] = useState(value);
+	if (long && !editing)
+		return (
+			<>
+				<pre className="max-h-56 overflow-auto rounded-lg bg-muted px-3 py-2 font-mono text-[13px] leading-5 whitespace-pre-wrap [overflow-wrap:anywhere] lg:max-h-80">
+					{value}
+				</pre>
+				<button
+					type="button"
+					className="control mt-2 w-full pointer-coarse:h-11 lg:w-auto"
+					onClick={() => {
+						setOpenedWith(value);
+						setEditing(true);
+					}}
+				>
+					{t("Edit")}
+				</button>
+			</>
+		);
+	return (
+		<>
+			<textarea
+				aria-label={label}
+				placeholder={t("Value")}
+				spellCheck={false}
+				rows={Math.min(8, value.split("\n").length)}
+				className={valueField}
+				value={value}
+				onChange={(event) => onChange(event.target.value)}
+			/>
+			{long && editing && (
+				<div className="mt-2 flex flex-wrap gap-2">
+					<button
+						type="button"
+						className="control pointer-coarse:h-11"
+						onClick={() => {
+							const staysLong = value.split("\n").length > 10;
+							setLong(staysLong);
+							setEditing(!staysLong);
+						}}
+					>
+						{t("Done")}
+					</button>
+					<button
+						type="button"
+						className="control pointer-coarse:h-11"
+						onClick={() => {
+							onChange(openedWith);
+							const wasLong = openedWith.split("\n").length > 10;
+							setLong(wasLong);
+							setEditing(!wasLong);
+						}}
+					>
+						{t("Cancel")}
+					</button>
+				</div>
+			)}
+		</>
+	);
+}
+
 /** Free-form key and value rows. Mount it again to take a new value. */
 export function ConfigEditor({
 	label = "Configuration",
@@ -281,12 +397,17 @@ export function ConfigEditor({
 	onChange,
 	keys = [],
 	hidden = internal,
+	variant = "inline",
+	filterable = false,
 }: {
 	label?: string;
 	value: Config | null | undefined;
 	onChange(next: Config): void;
 	keys?: KeyInfo[];
 	hidden?(key: string): boolean;
+	/** Server settings use cards with capped values; other forms stay inline. */
+	variant?: "inline" | "cards";
+	filterable?: boolean;
 }) {
 	const t = useT();
 	const [rows, setRows] = useState<Pair[]>(() =>
@@ -294,6 +415,12 @@ export function ConfigEditor({
 			.filter(([key]) => !hidden(key))
 			.map(([key, text]) => ({ id: newId(), key, value: text })),
 	);
+	const [filter, setFilter] = useState("");
+	const term = filter.trim().toLowerCase();
+	const visible =
+		variant === "cards" && term
+			? rows.filter((row) => row.key.toLowerCase().includes(term))
+			: rows;
 	const change = (next: Pair[]) => {
 		setRows(next);
 		onChange(
@@ -305,6 +432,107 @@ export function ConfigEditor({
 			]),
 		);
 	};
+	if (variant === "cards")
+		return (
+			<fieldset className="min-w-0 space-y-3">
+				<legend className="sr-only">{t(label)}</legend>
+				{filterable && (
+					<div className="sticky top-[calc(var(--announcement-h,0px)+var(--header-height,3.25rem))] z-10 bg-background py-2 md:top-0">
+						<input
+							type="search"
+							aria-label={t("Filter keys")}
+							placeholder={t("Filter keys")}
+							autoComplete="off"
+							spellCheck={false}
+							className="input pointer-coarse:h-11 pointer-coarse:text-base"
+							value={filter}
+							onChange={(event) => setFilter(event.target.value)}
+						/>
+					</div>
+				)}
+				{term && !visible.length && (
+					<p className="text-[13px] text-muted-foreground">
+						{t("No keys match this filter")}
+					</p>
+				)}
+				{visible.map((row) => {
+					const edit = (next: Partial<Pair>) =>
+						change(
+							rows.map((item) =>
+								item.id === row.id ? { ...item, ...next } : item,
+							),
+						);
+					const known = keys.find(({ name }) => name === row.key);
+					const twice = rows.some(
+						(other) =>
+							other.id !== row.id && other.key.trim() === row.key.trim(),
+					);
+					const label = t("Value of {value}", {
+						value: row.key || "new key",
+					});
+					return (
+						<div
+							key={row.id}
+							className="enter rounded-xl border bg-card p-3 sm:p-4"
+						>
+							<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 gap-y-2 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_auto] lg:items-start lg:gap-x-4">
+								<div className="flex min-w-0 items-center gap-0.5 lg:col-start-1 lg:row-start-1">
+									<KeyInput
+										value={row.key}
+										suggestions={keys.filter(
+											({ name }) =>
+												!rows.some(
+													(other) => other.id !== row.id && other.key === name,
+												),
+										)}
+										required={!!row.value}
+										invalid={twice && !!row.key}
+										flat
+										onChange={(key) => edit({ key })}
+									/>
+									{keys.length > 0 && known && (
+										<span className="flex shrink-0 justify-center">
+											<Info about={known.name} page={known.page}>
+												<KeyInfoDetails info={known} />
+											</Info>
+										</span>
+									)}
+									{row.key && <KeyCopy value={row.key} />}
+								</div>
+								<div className="col-span-2 col-start-1 row-start-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:max-w-[40rem]">
+									<ConfigValue
+										label={label}
+										value={row.value}
+										onChange={(next) => edit({ value: next })}
+									/>
+									{twice && row.key && (
+										<p role="alert" className="mt-1 text-destructive">
+											{t("This key is set twice")}
+										</p>
+									)}
+								</div>
+								<div className="col-start-2 row-start-1 lg:col-start-3 lg:row-start-1">
+									<RemoveButton
+										label={t("Remove {value}", { value: row.key || "key" })}
+										onClick={() =>
+											change(rows.filter((item) => item.id !== row.id))
+										}
+									/>
+								</div>
+							</div>
+						</div>
+					);
+				})}
+				<AddButton
+					onClick={() => {
+						setFilter("");
+						change([...rows, { id: newId(), key: "", value: "" }]);
+					}}
+				>
+					{t("Key")}
+				</AddButton>
+			</fieldset>
+		);
 	return (
 		<fieldset className="space-y-2">
 			<legend className="mb-2 text-sm font-medium">{t(label)}</legend>

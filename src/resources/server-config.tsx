@@ -72,16 +72,16 @@ export function ServerConfig({
 	};
 	return (
 		<>
-			<form ref={form} className="space-y-4 px-3 text-sm" onSubmit={submit}>
-				<div className="space-y-2">
-					<ConfigEditor
-						label={t("Configuration")}
-						value={draft}
-						keys={keys}
-						hidden={() => false}
-						onChange={setDraft}
-					/>
-				</div>
+			<form ref={form} className="space-y-4 text-sm" onSubmit={submit}>
+				<ConfigEditor
+					label={t("Configuration")}
+					value={draft}
+					keys={keys}
+					hidden={() => false}
+					variant="cards"
+					filterable
+					onChange={setDraft}
+				/>
 				{error && (
 					<div
 						role="alert"

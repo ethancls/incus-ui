@@ -17,6 +17,8 @@ export interface Image {
 	cached: boolean;
 	aliases: { name: string }[] | null;
 	properties: Record<string, string> | null;
+	/** Where Incus downloaded it from, for an image it keeps up to date. */
+	update_source?: { alias?: string } | null;
 }
 
 export interface Profile {

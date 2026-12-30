@@ -1428,4 +1428,5 @@ export const fr: Record<MessageKey, string> = {
 	"Create bucket": "Créer un bucket",
 	"Create ISO": "Créer une ISO",
 	"Create project": "Créer un projet",
+	OS: "Système",
 };

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { OsLogo } from "@/create/os-logo";
 import { translate, useT } from "@/i18n";
 import { Copy } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
@@ -44,11 +45,42 @@ const title = (image: Image) =>
 	image.aliases?.[0]?.name ||
 	image.fingerprint.slice(0, 12);
 
-const aliases = (image: Image) =>
-	image.aliases?.map(({ name }) => name).join(", ") || undefined;
+/** Its aliases here, or the name it has where it comes from. */
+const name = (image: Image) =>
+	image.aliases?.map((alias) => alias.name).join(", ") ||
+	image.update_source?.alias ||
+	image.properties?.name ||
+	image.properties?.id ||
+	image.fingerprint.slice(0, 12);
+
+const system = ({ properties }: Image) => {
+	const os = properties?.os;
+	if (!os) return undefined;
+	const label = os.charAt(0).toUpperCase() + os.slice(1);
+	return properties.release ? `${label} ${properties.release}` : label;
+};
 
 const columns: Column<Image>[] = [
-	{ key: "description", label: "Description", value: title },
+	{ key: "name", label: "Name", value: name },
+	{
+		key: "os",
+		label: "OS",
+		value: system,
+		cell: (image) =>
+			system(image) ? (
+				<span className="inline-flex items-center gap-2 whitespace-nowrap">
+					<OsLogo os={image.properties?.os} />
+					{system(image)}
+				</span>
+			) : (
+				translate("None")
+			),
+	},
+	{
+		key: "description",
+		label: "Description",
+		value: (image) => image.properties?.description || undefined,
+	},
 	{
 		key: "type",
 		label: "Type",
@@ -65,7 +97,6 @@ const columns: Column<Image>[] = [
 		cell: (image) => formatBytes(image.size),
 		align: "right",
 	},
-	{ key: "aliases", label: "Aliases", value: aliases },
 	projectColumn(),
 	{
 		key: "cached",

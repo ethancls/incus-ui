@@ -3,6 +3,9 @@
 
 /** English source catalog: every translatable message, keyed by its English text. */
 export const en = [
+	"Loki did not start.",
+	"Operations history for the web interface",
+	"Runs Loki and a small collector on this server to keep Incus logs, operations and who did what. Logs from inside instances are not included.",
 	"Reconnecting",
 	"4 GiB",
 	"2 GiB",
@@ -11,7 +14,6 @@ export const en = [
 	"No limit",
 	"{size} used",
 	"{size} free",
-	"Runs Loki in a container on this server to keep Incus logs and who did what. Logs from inside instances are not included.",
 	"Loki needs an update: Incus or this interface has changed.",
 	"Keep logs",
 	"Stop keeping logs?",

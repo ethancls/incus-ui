@@ -227,7 +227,7 @@ const fileUrl = (path: string, instance = INSTANCE) =>
 const SETUP_KEY = "user.incus-ui.setup";
 
 export async function fingerprint(
-	files: Record<string, string>,
+	files: Record<string, unknown>,
 ): Promise<string> {
 	const bytes = new TextEncoder().encode(JSON.stringify(files));
 	const digest = await crypto.subtle.digest("SHA-256", bytes);

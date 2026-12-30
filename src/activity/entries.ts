@@ -80,12 +80,24 @@ export function buildEntries({
 	warnings?: Warning[];
 }): Entry[] {
 	const changes = events.filter(({ type }) => type === "lifecycle");
-	const taken = new Set<LiveEvent>();
+	// An event goes to the operation it is closest to, when several could claim it.
+	const nearest = new Map<LiveEvent, string>();
+	for (const event of changes) {
+		let best: { id: string; near: number } | undefined;
+		for (const operation of operations) {
+			if (!belongs(event, operation)) continue;
+			const near = Math.min(
+				Math.abs(event.time - Date.parse(operation.created_at)),
+				Math.abs(event.time - Date.parse(operation.updated_at)),
+			);
+			if (!best || near < best.near) best = { id: operation.id, near };
+		}
+		if (best) nearest.set(event, best.id);
+	}
 	const entries: Entry[] = operations.map((operation) => {
 		const matched = changes.filter(
-			(event) => !taken.has(event) && belongs(event, operation),
+			(event) => nearest.get(event) === operation.id,
 		);
-		for (const event of matched) taken.add(event);
 		return {
 			kind: "operation",
 			key: `operation:${operation.id}`,
@@ -98,7 +110,7 @@ export function buildEntries({
 		};
 	});
 	for (const event of changes)
-		if (!taken.has(event))
+		if (!nearest.has(event))
 			entries.push({
 				kind: "change",
 				key: `change:${event.id}`,

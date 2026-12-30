@@ -2,12 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Operation } from "./api.ts";
 import { message } from "./job.ts";
-import { LOGS_PAGE, logsEnabled, readPastEvents } from "./logs-api.ts";
+import {
+	LOGS_PAGE,
+	logsEnabled,
+	readPastEvents,
+	readPastOperations,
+} from "./logs-api.ts";
 import type { EventType, LiveEvent } from "./stream.ts";
 
-interface Past {
-	events: LiveEvent[];
+interface Past<T> {
+	items: T[];
 	/** Nothing older is stored. */
 	ended: boolean;
 }
@@ -29,29 +35,29 @@ export function useLogsKept() {
  * What was kept before a time, newest first and read page by page.
  * Another time, as after a lost connection, starts over from there.
  */
-export function usePastEvents(
-	type: EventType,
+function usePast<T>(
+	read: (before: number, signal: AbortSignal) => Promise<T[]>,
+	at: (item: T) => number,
 	enabled: boolean,
 	since: number | undefined,
-	project: string | undefined,
 ) {
-	const [past, setPast] = useState<Past>();
+	const [past, setPast] = useState<Past<T>>();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
 	const reading = useRef<AbortController>(undefined);
 
-	const read = useCallback(
-		async (known: LiveEvent[], before: number) => {
+	const more = useCallback(
+		async (known: T[], before: number) => {
 			reading.current?.abort();
 			const abort = new AbortController();
 			reading.current = abort;
 			setBusy(true);
 			setError(undefined);
 			try {
-				const page = await readPastEvents(type, before, project, abort.signal);
+				const page = await read(before, abort.signal);
 				if (abort.signal.aborted) return;
 				setPast({
-					events: [...known, ...page],
+					items: [...known, ...page],
 					ended: page.length < LOGS_PAGE,
 				});
 			} catch (cause) {
@@ -60,26 +66,56 @@ export function usePastEvents(
 				if (reading.current === abort) setBusy(false);
 			}
 		},
-		[type, project],
+		[read],
 	);
 
 	useEffect(() => {
 		if (!enabled || !since) return;
 		setPast(undefined);
-		void read([], since);
+		void more([], since);
 		return () => reading.current?.abort();
-	}, [enabled, since, read]);
+	}, [enabled, since, more]);
 
-	const events = enabled ? past?.events : undefined;
+	const items = enabled ? past?.items : undefined;
 	return {
 		/** Undefined until the first answer. */
-		events,
+		items,
 		busy: enabled && busy,
 		error: enabled ? error : undefined,
 		more: enabled && !!past && !past.ended,
 		/** Continues after the oldest entry read so far, or starts again. */
 		load: () => {
-			if (since) void read(events ?? [], events?.at(-1)?.time ?? since);
+			if (!since) return;
+			const last = items?.at(-1);
+			void more(items ?? [], last ? at(last) : since);
 		},
 	};
+}
+
+export function usePastEvents(
+	type: EventType,
+	enabled: boolean,
+	since: number | undefined,
+	project: string | undefined,
+) {
+	const read = useCallback(
+		(before: number, signal: AbortSignal) =>
+			readPastEvents(type, before, project, signal),
+		[type, project],
+	);
+	return usePast(read, (event: LiveEvent) => event.time, enabled, since);
+}
+
+/** The operations the collector copied into Loki. */
+export function usePastOperations(enabled: boolean, since: number | undefined) {
+	const read = useCallback(
+		(before: number, signal: AbortSignal) => readPastOperations(before, signal),
+		[],
+	);
+	return usePast(
+		read,
+		(operation: Operation) => Date.parse(operation.updated_at ?? ""),
+		enabled,
+		since,
+	);
 }

@@ -5,6 +5,11 @@ import type { MessageKey } from "./en";
 
 /** French catalog, keyed by the English source message. */
 export const fr: Record<MessageKey, string> = {
+	"Loki did not start.": "Loki n’a pas démarré.",
+	"Operations history for the web interface":
+		"Historique des opérations pour l’interface web",
+	"Runs Loki and a small collector on this server to keep Incus logs, operations and who did what. Logs from inside instances are not included.":
+		"Lance Loki et un petit collecteur sur ce serveur pour garder les journaux et les opérations d’Incus, et qui a fait quoi. Les journaux internes des instances n’y sont pas.",
 	Reconnecting: "Reconnexion",
 	"4 GiB": "4 Gio",
 	"2 GiB": "2 Gio",
@@ -13,8 +18,6 @@ export const fr: Record<MessageKey, string> = {
 	"No limit": "Sans limite",
 	"{size} used": "{size} utilisés",
 	"{size} free": "{size} libres",
-	"Runs Loki in a container on this server to keep Incus logs and who did what. Logs from inside instances are not included.":
-		"Lance Loki dans un conteneur sur ce serveur pour garder les journaux d’Incus et qui a fait quoi. Les journaux internes des instances n’y sont pas.",
 	"Loki needs an update: Incus or this interface has changed.":
 		"Loki doit être mis à jour : Incus ou cette interface a changé.",
 	"Keep logs": "Garder les journaux",

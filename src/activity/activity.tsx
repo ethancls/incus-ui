@@ -24,7 +24,11 @@ import {
 import { EntryDetail, useNow } from "./detail.tsx";
 import { buildEntries, type Entry, targets } from "./entries.ts";
 import { History } from "./history.tsx";
-import { useLogsKept, usePastEvents } from "./past-events.ts";
+import {
+	useLogsKept,
+	usePastEvents,
+	usePastOperations,
+} from "./past-events.ts";
 import { actor } from "./sentence.tsx";
 import {
 	isRunning,
@@ -160,14 +164,27 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 		logs.opened?.time,
 		undefined,
 	);
-	const pasts = [pastChanges, pastLogs];
+	const pastOps = usePastOperations(
+		!!kept && (!tab || tab === "operations"),
+		opened?.time,
+	);
+	const pasts = [pastChanges, pastLogs, pastOps];
 	const pastMore = pasts.some((past) => past.more);
 	const pastBusy = pasts.some((past) => past.busy);
 
+	// What Incus still holds and what the collector copied may name one operation.
+	const everyOperation = [...(operations ?? [])];
+	const knownOperations = new Set(everyOperation.map(({ id }) => id));
+	for (const operation of pastOps.items ?? []) {
+		if (knownOperations.has(operation.id)) continue;
+		knownOperations.add(operation.id);
+		everyOperation.push(operation);
+	}
+
 	const live = buildEntries({
-		operations,
-		events: joined({ events, opened }, pastChanges.events),
-		logs: joined(logs, pastLogs.events),
+		operations: everyOperation,
+		events: joined({ events, opened }, pastChanges.items),
+		logs: joined(logs, pastLogs.items),
 		warnings: warnings.data,
 	}).filter(
 		(entry) =>
@@ -318,7 +335,7 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 							(past, index) =>
 								past.error && (
 									<LoadError
-										key={index ? "logs" : "changes"}
+										key={["changes", "logs", "operations"][index]}
 										message={past.error}
 										stale
 										onRetry={past.load}

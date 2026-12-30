@@ -162,9 +162,10 @@ function KeyInput({
 				onChange(next);
 			}}
 			open={open && some}
-			onOpenChange={(next) => {
+			onOpenChange={(next, details) => {
 				setOpen(next);
-				if (next) setTyping(false);
+				// Typing narrows the list; only opening it by hand shows every name.
+				if (next && details.reason !== "input-change") setTyping(false);
 			}}
 			openOnInputClick
 			autoHighlight

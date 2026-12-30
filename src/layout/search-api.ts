@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { readClustering, readMembers } from "@/cluster/api";
+import { translate } from "@/i18n";
 import { list } from "@/instance/api";
 import {
 	type Bucket,
@@ -78,9 +79,43 @@ const page = (
 
 /** Every sidebar destination, plus the settings sub-page under Access. */
 export const PAGES: SearchEntry[] = [
-	page("Overview", "/", "overview", "home", "dashboard"),
-	page("Activity", "/activity", "activity", "events", "operations", "warnings"),
-	page("Instances", "/instances", "instances", "containers", "vms"),
+	page(
+		"Overview",
+		"/",
+		"overview",
+		"home",
+		"dashboard",
+		"accueil",
+		"vue d'ensemble",
+	),
+	page(
+		"Activity",
+		"/activity",
+		"activity",
+		"events",
+		"operations",
+		"warnings",
+		"history",
+		"historique",
+		"logs",
+		"journaux",
+	),
+	page(
+		"Instances",
+		"/instances",
+		"instances",
+		"containers",
+		"vms",
+		"backups",
+		"backup",
+		"sauvegardes",
+		"sauvegarde",
+		"snapshots",
+		"instantanes",
+		"ports",
+		"port",
+		"redirections",
+	),
 	page("Containers", "/instances/containers", "container", "instances"),
 	page(
 		"Virtual machines",
@@ -89,9 +124,9 @@ export const PAGES: SearchEntry[] = [
 		"instances",
 		"vms",
 	),
-	page("Images", "/images", "images", "aliases"),
+	page("Images", "/images", "images", "aliases", "alias"),
 	page("Profiles", "/profiles", "profiles"),
-	page("Networks", "/networks", "networks"),
+	page("Networks", "/networks", "networks", "ports", "port"),
 	page("ACLs", "/networks/acls", "acl", "network"),
 	page("Address sets", "/networks/address-sets", "addressSets", "network"),
 	page("Zones", "/networks/zones", "zones", "network", "dns"),
@@ -109,14 +144,60 @@ export const PAGES: SearchEntry[] = [
 		"network",
 		"ovn",
 	),
-	page("Storage Pools", "/storage-pools", "storage", "pools", "storage"),
-	page("Volumes", "/storage/volumes", "volumes", "storage"),
+	page(
+		"Storage Pools",
+		"/storage-pools",
+		"storage",
+		"pools",
+		"storage",
+		"disk",
+		"disks",
+		"disque",
+		"disques",
+	),
+	page(
+		"Volumes",
+		"/storage/volumes",
+		"volumes",
+		"storage",
+		"disk",
+		"disks",
+		"disque",
+		"disques",
+	),
 	page("Buckets", "/storage/buckets", "buckets", "storage", "s3"),
-	page("ISOs", "/storage/isos", "disc", "storage", "images"),
+	page(
+		"ISOs",
+		"/storage/isos",
+		"disc",
+		"storage",
+		"images",
+		"iso",
+		"isos",
+		"image iso",
+	),
 	page("Projects", "/projects", "project"),
-	page("Cluster", "/cluster", "cluster", "members", "servers"),
-	page("Server", "/settings", "server", "settings", "configuration"),
-	page("Access", "/access", "access", "certificates", "tokens"),
+	page("Cluster", "/cluster", "cluster", "members", "servers", "membres"),
+	page(
+		"Server",
+		"/settings",
+		"server",
+		"settings",
+		"configuration",
+		"history",
+		"historique",
+	),
+	page(
+		"Access",
+		"/access",
+		"access",
+		"certificates",
+		"tokens",
+		"invite",
+		"invitation",
+		"connection",
+		"connexion",
+	),
 	page(
 		"Settings",
 		"/access/settings",
@@ -125,6 +206,8 @@ export const PAGES: SearchEntry[] = [
 		"settings",
 		"oidc",
 		"sso",
+		"connection",
+		"connexion",
 	),
 ];
 
@@ -412,10 +495,28 @@ export async function loadSearchEntries(
 	};
 }
 
-const matches = (entry: SearchEntry, term: string) =>
-	[entry.name, ...(entry.terms ?? [])].some((value) =>
-		value.toLowerCase().includes(term),
-	);
+const fold = (value: string) =>
+	value
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.replace(/œ/gi, "oe")
+		.toLowerCase();
+
+/** The name shown for an entry, translated for the fixed pages only. */
+const shownName = (entry: SearchEntry) =>
+	entry.kind === "Page" ? translate(entry.name) : entry.name;
+
+const matches = (entry: SearchEntry, term: string) => {
+	const needle = fold(term);
+	const names =
+		entry.kind === "Page" ? [entry.name, translate(entry.name)] : [entry.name];
+	return [
+		...names,
+		translate(entry.kind),
+		translate(entry.group),
+		...(entry.terms ?? []),
+	].some((value) => fold(value).includes(needle));
+};
 
 /** Keeps the group order the entries were built in, sorted by name inside each group. */
 export function filterGroups(
@@ -423,7 +524,7 @@ export function filterGroups(
 	query: string,
 	limit = 8,
 ): SearchGroup[] {
-	const term = query.trim().toLowerCase();
+	const term = query.trim();
 	if (!term) return [];
 	const groups = new Map<string, SearchEntry[]>();
 	for (const entry of entries) {
@@ -436,12 +537,13 @@ export function filterGroups(
 		label,
 		items: items
 			.sort((a, b) =>
-				a.name.localeCompare(b.name, undefined, {
+				shownName(a).localeCompare(shownName(b), undefined, {
 					numeric: true,
 					sensitivity: "base",
 				}),
 			)
-			.slice(0, limit),
+			.slice(0, limit)
+			.map((entry) => ({ ...entry, name: shownName(entry) })),
 	}));
 }
 
@@ -472,7 +574,10 @@ export function readRecent(): SearchEntry[] {
 	try {
 		const parsed: unknown = JSON.parse(raw);
 		if (!Array.isArray(parsed)) return [];
-		return parsed.filter(isStoredEntry).slice(0, recentLimit);
+		return parsed
+			.filter(isStoredEntry)
+			.slice(0, recentLimit)
+			.map((entry) => ({ ...entry, name: shownName(entry) }));
 	} catch {
 		return [];
 	}

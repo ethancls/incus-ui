@@ -764,7 +764,7 @@ export function SignInSetup({
 
 	return (
 		<div ref={frame} className="max-w-3xl space-y-6 px-3 pb-4">
-			<nav aria-label={t("Setup")} className="flex gap-5 border-b">
+			<nav aria-label={t("Setup")} className="tabs">
 				{steps.map(({ key, label }, position) => (
 					<button
 						key={key}
@@ -773,7 +773,8 @@ export function SignInSetup({
 						className={`tab ${key === step ? "active" : ""}`}
 						onClick={() => open(key)}
 					>
-						<span className="tabular-nums">{position + 1}</span> {t(label)}
+						<span className="mr-1.5 tabular-nums">{position + 1}</span>
+						{t(label)}
 					</button>
 				))}
 			</nav>

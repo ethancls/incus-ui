@@ -152,7 +152,7 @@ function Clock({
 		onActive(Math.floor((turn - Math.floor(turn)) * count));
 	};
 	return (
-		<div className="mx-auto w-full max-w-80 min-w-0 text-center">
+		<div className="mx-auto w-full max-w-(--clock,17rem) min-w-0 text-center">
 			<div className="relative aspect-square w-full">
 				<svg
 					viewBox="0 0 400 400"
@@ -264,7 +264,7 @@ function Clock({
 /** Three leave room above for the controls laid over them. */
 const layouts: Record<number, string> = {
 	3: "grid-cols-3 pt-12",
-	4: "grid-cols-2 xl:grid-cols-4",
+	4: "grid-cols-2 [--clock:15rem] xl:grid-cols-4",
 };
 
 /** Usage over time as clocks read together: pointing at a time on one shows it on all. */

@@ -41,6 +41,7 @@ const glyphs = {
 	open: "↗",
 	back: "←",
 	up: "↑",
+	forward: "→",
 	falling: "↓",
 	next: "›",
 	down: "›",

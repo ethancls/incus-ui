@@ -15,6 +15,7 @@ import {
 	message,
 	type Operation,
 } from "./api.ts";
+import { TerminalKeys, useTerminalKeys } from "./terminal-keys.tsx";
 
 export type SessionKind = "exec" | "console";
 
@@ -124,6 +125,8 @@ export function Session({
 }) {
 	const t = useT();
 	const host = useRef<HTMLDivElement>(null);
+	const terminalRef = useRef<Terminal>(undefined);
+	const { apply, ...keys } = useTerminalKeys(terminalRef);
 	const [phase, setPhase] = useState<Phase>({ state: "connecting" });
 	const { name, project } = instance;
 
@@ -133,7 +136,7 @@ export function Session({
 		const terminal = new Terminal({
 			cursorBlink: true,
 			fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-			fontSize: 13,
+			fontSize: matchMedia("(pointer: coarse)").matches ? 14 : 13,
 			minimumContrastRatio: 4.5,
 			theme: theme(),
 		});
@@ -165,8 +168,10 @@ export function Session({
 		const encoder = new TextEncoder();
 		// Text frames mean end of stream to Incus, so input is always binary.
 		terminal.onData((input) => {
-			if (data?.readyState === WebSocket.OPEN) data.send(encoder.encode(input));
+			if (data?.readyState === WebSocket.OPEN)
+				data.send(encoder.encode(apply(input)));
 		});
+		terminalRef.current = terminal;
 
 		const close = (detail: string, error?: boolean) => {
 			if (disposed || ended) return;
@@ -262,9 +267,10 @@ export function Session({
 			control?.close();
 			observer.disconnect();
 			repaint.disconnect();
+			terminalRef.current = undefined;
 			terminal.dispose();
 		};
-	}, [name, project, kind, force]);
+	}, [name, project, kind, force, apply]);
 
 	return (
 		<div className={fill ? "flex h-full min-h-0 flex-col gap-3" : "space-y-3"}>
@@ -296,10 +302,11 @@ export function Session({
 				)}
 			</div>
 			<div
-				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(20rem,50svh)]" : "h-[calc(100svh-var(--session-above,19rem))] min-h-80"} overflow-hidden rounded-xl border bg-background p-2`}
+				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(20rem,50svh)]" : "h-[calc(100svh-var(--session-above,19rem))] min-h-80 pointer-coarse:h-[calc(100svh-var(--session-above,19rem)-3.5rem-env(safe-area-inset-bottom,0px))]"} overflow-hidden rounded-xl border bg-background p-2`}
 			>
 				<div ref={host} className="size-full" />
 			</div>
+			{phase.state === "connected" && <TerminalKeys {...keys} />}
 		</div>
 	);
 }

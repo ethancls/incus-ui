@@ -986,6 +986,12 @@ export const fr: Record<MessageKey, string> = {
 	Templates: "Modèles",
 	Terminal: "Terminal",
 	"Terminal, {name}": "Terminal, {name}",
+	"Terminal keys": "Touches du terminal",
+	"Up arrow": "Flèche haut",
+	"Down arrow": "Flèche bas",
+	"Left arrow": "Flèche gauche",
+	"Right arrow": "Flèche droite",
+	Metric: "Métrique",
 	"Text console": "Console texte",
 	Thawing: "Dégel",
 	"The {action} request did not finish.":

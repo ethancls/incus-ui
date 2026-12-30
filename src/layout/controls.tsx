@@ -326,10 +326,7 @@ export function Segmented<T extends string>({
 	onChange(value: T): void;
 	className?: string;
 }) {
-	const active = Math.max(
-		0,
-		choices.findIndex((choice) => choice.value === value),
-	);
+	const active = choices.findIndex((choice) => choice.value === value);
 	return (
 		<RadioGroup
 			aria-label={label}
@@ -339,8 +336,12 @@ export function Segmented<T extends string>({
 			}}
 			className={`segmented-switch ${className}`}
 			style={
-				{ "--active": active, "--count": choices.length } as React.CSSProperties
+				{
+					"--active": Math.max(0, active),
+					"--count": choices.length,
+				} as React.CSSProperties
 			}
+			data-none={active < 0 ? "" : undefined}
 		>
 			{choices.map(({ value: option, label: name, short, icon: Icon }) => (
 				<Radio.Root

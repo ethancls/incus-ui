@@ -175,6 +175,13 @@ export function Overview() {
 	const busiest = [...(instances ?? [])].sort(
 		(a, b) => load(instanceKey(b)) - load(instanceKey(a)),
 	);
+	const controls = (
+		<UsageControls
+			page="overview"
+			className={wide ? "mb-4" : "mt-3"}
+			onChange={() => setActive(undefined)}
+		/>
+	);
 	return (
 		<>
 			<PageHeader title={t("Overview")}>
@@ -191,7 +198,8 @@ export function Overview() {
 						))}
 					</div>
 				)}
-				<div ref={measured} className="relative">
+				<div ref={measured}>
+					{wide && controls}
 					<section
 						aria-label={t("Usage")}
 						hidden={clock && wide}
@@ -272,11 +280,7 @@ export function Overview() {
 							/>
 						</section>
 					)}
-					<UsageControls
-						page="overview"
-						className={wide ? "absolute -top-1 right-0 z-1" : "mt-3"}
-						onChange={() => setActive(undefined)}
-					/>
+					{!wide && controls}
 				</div>
 				<div className="grid gap-10 lg:grid-cols-3">
 					<Section

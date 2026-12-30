@@ -3,6 +3,10 @@
 
 /** English source catalog: every translatable message, keyed by its English text. */
 export const en = [
+	"Last 30 days",
+	"Last 7 days",
+	"More",
+	"Longer time range",
 	"30 days",
 	"90 days",
 	"Applying",

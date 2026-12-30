@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useRef, useState } from "react";
-import { formatTime } from "@/i18n";
+import { formatTime, getLocale } from "@/i18n";
 
 export interface Bar {
 	/** Start of the time slot. */
@@ -22,6 +22,7 @@ export interface TimeRange {
 }
 
 const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
 export const timeRanges = [
 	{
 		label: "5 min",
@@ -46,30 +47,61 @@ export const timeRanges = [
 	},
 ] as const satisfies readonly TimeRange[];
 
-export const formatSlot = (time: number, width: number) =>
-	formatTime(time, {
+/** Only Prometheus remembers this far. */
+export const longRanges = [
+	{
+		label: "7 days",
+		title: "Last 7 days",
+		width: 3 * HOUR_MS,
+		count: 56,
+		major: 8,
+	},
+	{
+		label: "30 days",
+		title: "Last 30 days",
+		width: 24 * HOUR_MS,
+		count: 30,
+		major: 5,
+	},
+] as const satisfies readonly TimeRange[];
+
+/** Days start at local midnight, so long slots are counted from there. */
+const zone = (time: number) => new Date(time).getTimezoneOffset() * MINUTE_MS;
+
+export const formatSlot = (time: number, width: number) => {
+	if (width > HOUR_MS)
+		return new Date(time).toLocaleString(getLocale(), {
+			day: "numeric",
+			month: "short",
+			...(width < 24 * HOUR_MS && { hour: "2-digit", minute: "2-digit" }),
+		});
+	return formatTime(time, {
 		hour: "2-digit",
 		minute: "2-digit",
 		...(width < MINUTE_MS && { second: "2-digit" }),
 	});
+};
 
 /** Averages measurements into equal time slots; a slot nobody measured stays empty. */
 export function toBars(
 	samples: { time: number; values: (number | undefined)[] }[],
 	{ width, count }: TimeRange,
 ): (Bar | undefined)[] {
-	const end = Math.floor((samples.at(-1)?.time ?? 0) / width);
+	const last = samples.at(-1)?.time ?? 0;
+	const shift = zone(last);
+	const slotOf = (time: number) => Math.floor((time - shift) / width);
+	const end = slotOf(last);
 	const slots: number[][][] = Array.from({ length: count }, () => []);
 	for (const { time, values } of samples) {
 		if (values.some((value) => value === undefined)) continue;
-		slots[count - 1 - (end - Math.floor(time / width))]?.push(
+		slots[count - 1 - (end - slotOf(time))]?.push(
 			values.map((value) => value ?? 0),
 		);
 	}
 	return slots.map((slot, index) =>
 		slot[0]
 			? {
-					time: (end - count + 1 + index) * width,
+					time: (end - count + 1 + index) * width + shift,
 					values: slot[0].map(
 						(_, part) =>
 							slot.reduce((total, values) => total + (values[part] ?? 0), 0) /

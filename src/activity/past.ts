@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useSyncExternalStore } from "react";
-import { type TimeRange, timeRanges } from "@/monitoring/usage-bars";
+import {
+	longRanges,
+	type TimeRange,
+	timeRanges,
+} from "@/monitoring/usage-bars";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import {
 	type HistoryFile,
@@ -10,7 +14,9 @@ import {
 	type HistorySeries,
 	type HistorySubject,
 	isEnabled,
+	type Retention,
 	readHistoryFile,
+	readRetention,
 } from "./history-api.ts";
 
 const REFRESH_MS = 60_000;
@@ -18,6 +24,8 @@ const REFRESH_MS = 60_000;
 const SHORT_REFRESH_MS = 15_000;
 /** Older than this, Prometheus has stopped and this browser knows better. */
 const STALE_MS = 5 * 60_000;
+/** Days are written less often. */
+const STALE_DAYS_MS = 30 * 60_000;
 
 /** One bar for each measurement, so that none stays empty between two. */
 const SHORT_RANGE: TimeRange = {
@@ -26,6 +34,14 @@ const SHORT_RANGE: TimeRange = {
 	count: 20,
 	major: 4,
 };
+
+const names = new Map<string, HistoryRange>([
+	[timeRanges[0].label, "5m"],
+	[timeRanges[1].label, "1h"],
+	[timeRanges[2].label, "24h"],
+	[longRanges[0].label, "7d"],
+	[longRanges[1].label, "30d"],
+]);
 
 export type StoredPoint = { time: number } & Partial<
 	Record<HistorySeries, number>
@@ -64,14 +80,35 @@ const subscribe = (listener: () => void) => {
 	return () => listeners.delete(listener);
 };
 
+/** Unknown until the first answer, then the retention or null when history is off. */
+let retention: Retention | null | undefined;
+
+/** The ranges of several days that Prometheus keeps; undefined until known. */
+export function useLongRanges() {
+	const kept = useSyncExternalStore(subscribe, () => retention);
+	useEffect(() => {
+		const abort = new AbortController();
+		readRetention(abort.signal)
+			.catch(() => undefined)
+			.then((next) => {
+				if (abort.signal.aborted) return;
+				retention = next ?? null;
+				for (const listener of listeners) listener();
+			});
+		return () => abort.abort();
+	}, []);
+	if (kept === undefined) return;
+	const days = kept ? Number.parseInt(kept, 10) : 0;
+	return longRanges.filter(({ label }) => Number.parseInt(label, 10) <= days);
+}
+
 /** What Prometheus stored, or nothing when history is off, stopped or out of reach. */
 function useStored(
 	subject: HistorySubject,
 	range: TimeRange,
 	matches: Parameters<typeof toPoints>[1],
 ): Past | undefined {
-	const name: HistoryRange =
-		range === timeRanges[0] ? "5m" : range === timeRanges[1] ? "1h" : "24h";
+	const name = names.get(range.label) ?? "24h";
 	const key = `${subject}/${name}`;
 	const file = useSyncExternalStore(subscribe, () => files.get(key));
 	useEffect(() => {
@@ -107,7 +144,11 @@ function useStored(
 		0,
 		...file.memory.data.result.map(({ values }) => values.at(-1)?.[0] ?? 0),
 	);
-	if (Date.now() - newest * 1000 > STALE_MS) return;
+	if (
+		Date.now() - newest * 1000 >
+		(name.endsWith("d") ? STALE_DAYS_MS : STALE_MS)
+	)
+		return;
 	const points = toPoints(file, matches);
 	const last = points.at(-1);
 	if (!last) return;

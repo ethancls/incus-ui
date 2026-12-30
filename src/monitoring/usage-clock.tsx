@@ -28,6 +28,7 @@ export interface ClockSeries {
 }
 
 const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
 /** Inner radius and height of the bars. */
 const INNER = 128;
 const HEIGHT = 44;
@@ -41,7 +42,15 @@ const localTime = (time: number) =>
 /** The figures around the dial, with their place in one turn. */
 function dial(span: number, end: number) {
 	const hours = span > 60 * MINUTE;
-	const step = hours ? 180 * MINUTE : span > 5 * MINUTE ? 5 * MINUTE : MINUTE;
+	const days = span / DAY;
+	const step =
+		days > 1
+			? (days > 7 ? 5 : 1) * DAY
+			: hours
+				? 180 * MINUTE
+				: span > 5 * MINUTE
+					? 5 * MINUTE
+					: MINUTE;
 	return Array.from({ length: span / step }, (_, index) => {
 		const at = index * step;
 		// The last time the hand passed here.
@@ -49,7 +58,10 @@ function dial(span: number, end: number) {
 		const figure = Math.floor(passed / (hours ? 60 * MINUTE : MINUTE));
 		return {
 			turn: at / span,
-			label: String(figure % (hours ? 24 : 60)).padStart(2, "0"),
+			label:
+				days > 1
+					? String(new Date(passed).getUTCDate())
+					: String(figure % (hours ? 24 : 60)).padStart(2, "0"),
 		};
 	});
 }
@@ -261,9 +273,8 @@ function Clock({
 	);
 }
 
-/** Three leave room above for the controls laid over them. */
 const layouts: Record<number, string> = {
-	3: "grid-cols-3 pt-12",
+	3: "grid-cols-3",
 	4: "grid-cols-2 [--clock:15rem] xl:grid-cols-4",
 };
 

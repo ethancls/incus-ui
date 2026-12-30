@@ -13,13 +13,18 @@ const DATA = "/prometheus/ui";
 /** Prometheus runs as this user in its image. */
 const OWNER = "65534";
 
-export type HistoryRange = "5m" | "1h" | "24h";
+export type HistoryRange = "5m" | "1h" | "24h" | "7d" | "30d";
 /** Whole projects for the overview, or every instance on its own. */
 export type HistorySubject = "projects" | "instances";
 
 const SCRAPE_SECONDS = 15;
-/** The long ranges are written once every this many turns. */
-const LONG_EVERY = 4;
+/** Ranges of hours, then of days, are written once every this many turns. */
+const HOURS_EVERY = 4;
+const DAYS_EVERY = 40;
+const DAYS = {
+	"7d": { span: 7 * 86_400, step: 3600, rate: "1h" },
+	"30d": { span: 30 * 86_400, step: 10_800, rate: "3h" },
+};
 const ranges: Record<
 	HistorySubject,
 	Record<HistoryRange, { span: number; step: number; rate: string }>
@@ -28,12 +33,14 @@ const ranges: Record<
 		"5m": { span: 300, step: SCRAPE_SECONDS, rate: "1m" },
 		"1h": { span: 3600, step: 60, rate: "2m" },
 		"24h": { span: 86_400, step: 300, rate: "5m" },
+		...DAYS,
 	},
 	instances: {
 		"5m": { span: 300, step: SCRAPE_SECONDS, rate: "1m" },
 		"1h": { span: 3600, step: 60, rate: "2m" },
 		// One file holds every instance, so a day is stored more coarsely.
 		"24h": { span: 86_400, step: 600, rate: "10m" },
+		...DAYS,
 	},
 };
 
@@ -107,9 +114,13 @@ while kill -0 $prometheus; do
   sleep ${SCRAPE_SECONDS} & wait $!
   now=$(date +%s)
 ${write("5m")}
-  if [ $((turn % ${LONG_EVERY})) -eq 0 ]; then
+  if [ $((turn % ${HOURS_EVERY})) -eq 0 ]; then
 ${write("1h")}
 ${write("24h")}
+  fi
+  if [ $((turn % ${DAYS_EVERY})) -eq 0 ]; then
+${write("7d")}
+${write("30d")}
   fi
   turn=$((turn + 1))
 done
@@ -195,6 +206,15 @@ async function fingerprint(files: Record<string, string>): Promise<string> {
 	return Array.from(new Uint8Array(digest), (byte) =>
 		byte.toString(16).padStart(2, "0"),
 	).join("");
+}
+
+/** How long usage is kept, or nothing when history is off. */
+export async function readRetention(
+	signal?: AbortSignal,
+): Promise<Retention | undefined> {
+	return (await isEnabled(signal))
+		? retentionOf(await readConfig(signal))
+		: undefined;
 }
 
 const readConfig = async (signal?: AbortSignal) =>

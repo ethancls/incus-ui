@@ -5,6 +5,10 @@ import type { MessageKey } from "./en";
 
 /** French catalog, keyed by the English source message. */
 export const fr: Record<MessageKey, string> = {
+	"Last 30 days": "30 derniers jours",
+	"Last 7 days": "7 derniers jours",
+	More: "Plus",
+	"Longer time range": "Période plus longue",
 	"30 days": "30 jours",
 	"90 days": "90 jours",
 	Applying: "Application",

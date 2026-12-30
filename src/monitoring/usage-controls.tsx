@@ -1,27 +1,37 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useLongRanges } from "@/activity/past";
 import { useT } from "@/i18n";
-import { Hint, Segmented } from "@/layout/controls";
+import { Hint, Segmented, Select } from "@/layout/controls";
 import { ChartIcon, ClockChartIcon } from "@/layout/icons";
 import { usePreference } from "@/layout/preferences";
-import { timeRanges } from "./usage-bars.tsx";
+import { longRanges, timeRanges } from "./usage-bars.tsx";
+
+const ranges = [...timeRanges, ...longRanges];
 
 /** How one page shows its usage: over which time, and as charts or as clocks. */
 export function useUsageView(page: "overview" | "instance") {
 	const [label, setLabel] = usePreference(
 		`${page}.range`,
 		timeRanges[0].label,
-		timeRanges.map(
-			(option) => option.label,
-		) as (typeof timeRanges)[number]["label"][],
+		ranges.map((option) => option.label) as (typeof ranges)[number]["label"][],
 	);
+	const long = useLongRanges();
+	const range = ranges.find((option) => option.label === label);
+	const forgotten =
+		long && !timeRanges.some((option) => option === range)
+			? !long.some((option) => option === range)
+			: false;
 	const [view, setView] = usePreference(`${page}.view`, "charts", [
 		"charts",
 		"clock",
 	]);
 	return {
-		range: timeRanges.find((option) => option.label === label) ?? timeRanges[0],
+		/** Choices of several days, empty without a stored history. */
+		long: long ?? [],
+		// Once history is off, a day is the most this browser remembers.
+		range: forgotten ? timeRanges[2] : (range ?? timeRanges[0]),
 		setRange: setLabel,
 		clock: view === "clock",
 		setClock: (clock: boolean) => setView(clock ? "clock" : "charts"),
@@ -63,7 +73,7 @@ export function UsageControls({
 	onChange?(): void;
 }) {
 	const t = useT();
-	const { range, setRange, clock, setClock } = useUsageView(page);
+	const { range, long, setRange, clock, setClock } = useUsageView(page);
 	return (
 		<div className={`flex items-center justify-end gap-1 ${className}`}>
 			<Segmented
@@ -76,6 +86,19 @@ export function UsageControls({
 				choices={timeRanges.map(({ label }) => ({ value: label, label }))}
 				className="mt-0! w-44 pointer-coarse:[&_.segmented-item]:h-10"
 			/>
+			{long.length > 0 && (
+				<Select
+					label="Longer time range"
+					placeholder="More"
+					value={long.find((option) => option === range)?.label ?? ""}
+					options={long.map(({ label }) => ({ value: label, label }))}
+					onChange={(next) => {
+						setRange(next as typeof range.label);
+						onChange?.();
+					}}
+					className={`w-auto! border-transparent! bg-transparent! pointer-coarse:h-11! ${long.some((option) => option === range) ? "text-foreground" : "text-muted-foreground"}`}
+				/>
+			)}
 			<ViewButton
 				label={clock ? t("Show as charts") : t("Show as a clock")}
 				icon={clock ? ChartIcon : ClockChartIcon}

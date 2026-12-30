@@ -830,6 +830,10 @@
     transform: translateX(calc(var(--active, 0) * 100%));
     transition: transform 200ms var(--ease);
     }
+  /* The value sits in a control beside this one. */
+  .segmented-switch[data-none]::before {
+    opacity: 0;
+    }
   .segmented-item {
     @apply relative grid h-8 cursor-pointer place-items-center rounded-md text-[13px] text-muted-foreground transition-colors outline-none;
     }

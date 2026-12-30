@@ -71,3 +71,11 @@
 		background: var(--sidebar);
 	}
 }
+
+/* iOS zooms a field whose text is under 16 px. */
+@media (pointer: coarse) {
+	.incus-app-project-selector .incus-project-selector-input,
+	.incus-app-project-selector .incus-project-selector-label {
+		font-size: 1rem;
+	}
+}

@@ -206,7 +206,7 @@
     background-color: var(--hover);
     }
   .primary {
-    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-primary-foreground outline-none transition-[background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50;
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-primary-foreground outline-none transition-[background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 pointer-coarse:h-11;
     background-color: var(--primary-fill);
     }
   .primary:hover:not(:disabled) {
@@ -223,7 +223,7 @@
     @apply pr-11 pointer-coarse:pr-12;
     }
   .control {
-    @apply inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-sm whitespace-nowrap outline-none transition-[background-color,border-color,transform] duration-150;
+    @apply inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-sm whitespace-nowrap outline-none transition-[background-color,border-color,transform] duration-150 pointer-coarse:h-11;
     border-color: var(--border-control);
     }
   .icon-button {
@@ -395,7 +395,7 @@
     background-color: color-mix(in srgb, var(--primary) 7%, transparent);
     }
   .sort-button {
-    @apply -mx-2 inline-flex h-7 items-center gap-1 rounded-md px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
+    @apply -mx-2 inline-flex h-7 items-center gap-1 rounded-md px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
     }
   .sort-button .glyph {
     @apply opacity-0 transition-opacity duration-150;
@@ -671,7 +671,7 @@
     @apply grid h-9 w-6 shrink-0 cursor-pointer place-items-center text-lg text-(--faint-text) outline-none transition-colors duration-150 hover:text-destructive focus-visible:text-destructive pointer-coarse:h-11 pointer-coarse:w-11;
     }
   .add-button {
-    @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60;
+    @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
     }
   .add-button :is(.glyph, svg) {
     color: var(--primary-text);
@@ -867,7 +867,7 @@
     opacity: 0;
     }
   .segmented-item {
-    @apply relative grid h-8 cursor-pointer place-items-center rounded-md text-[13px] text-muted-foreground transition-colors outline-none;
+    @apply relative grid h-8 cursor-pointer place-items-center rounded-md text-[13px] text-muted-foreground transition-colors outline-none pointer-coarse:h-11;
     }
   .segmented-item:is(:hover, [data-checked]) {
     color: var(--foreground);
@@ -955,7 +955,7 @@
     background-color: color-mix(in srgb, currentColor 12%, transparent);
     }
   .tab {
-    @apply relative inline-flex h-8 shrink-0 cursor-pointer items-center rounded-md px-3 text-[13px] whitespace-nowrap text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset pointer-coarse:h-10;
+    @apply relative inline-flex h-8 shrink-0 cursor-pointer items-center rounded-md px-3 text-[13px] whitespace-nowrap text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset pointer-coarse:h-11;
     }
   .tab:is(:hover, .active) {
     color: var(--foreground);
@@ -989,18 +989,18 @@
       }
     }
   .input {
-    @apply block h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60;
+    @apply block h-9 w-full min-w-0 rounded-lg border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11 pointer-coarse:text-base;
     border-color: var(--border-control);
     }
   .input::placeholder {
     color: var(--faint-text);
     }
   textarea:is(.input, .field-input) {
-    @apply block h-auto min-h-9 resize-none py-[7px] leading-5;
+    @apply block h-auto min-h-9 resize-none py-[7px] leading-5 pointer-coarse:min-h-11;
     field-sizing: content;
     }
   .input.font-mono {
-    @apply text-[13px];
+    @apply text-[13px] pointer-coarse:text-base;
     }
   :is(a, button).control.primary {
     border-color: var(--primary-fill);
@@ -1457,3 +1457,28 @@
     @apply flex min-h-9 items-center rounded-sm text-[13px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
     }
 }
+
+/* Touch targets shared by the shell and the mobile sheet. */
+.app-sidebar[data-mobile="true"] [data-slot="sidebar-menu-button"],
+.app-sidebar[data-mobile="true"] [data-slot="sidebar-menu-sub-button"],
+.app-sidebar[data-mobile="true"] .vem-sidebar-branch-row,
+.app-sidebar[data-mobile="true"] .vem-sidebar-branch-disclosure {
+    height: 2.75rem;
+    }
+.app-sidebar[data-mobile="true"] .vem-sidebar-branch-disclosure {
+    width: 2.75rem;
+    }
+.app-sidebar[data-mobile="true"] .sidebar-home.my-auto,
+[data-mobile="true"] .search-trigger {
+    min-height: 2.75rem;
+    height: 2.75rem;
+    }
+[data-mobile="true"] .new-entry {
+    width: 2.75rem;
+    height: 2.75rem;
+    }
+@media (pointer: coarse) {
+    .row.h-8 {
+        height: 2.75rem;
+        }
+    }

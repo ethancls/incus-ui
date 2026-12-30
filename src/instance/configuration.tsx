@@ -480,7 +480,7 @@ function Form({
 		<>
 			<UnsavedGuard dirty={dirty} onSave={saveForGuard} />
 			<form
-				className="max-w-4xl space-y-8"
+				className="space-y-8"
 				onSubmit={(event) => {
 					event.preventDefault();
 					void save();
@@ -636,7 +636,7 @@ export function InstanceConfiguration() {
 	return (
 		<div className="space-y-8">
 			<Definition />
-			<div ref={advanced} className="max-w-4xl text-sm">
+			<div ref={advanced} className="text-sm">
 				<Advanced defaultOpen={wanted}>
 					<LowLevel instance={instance} />
 				</Advanced>

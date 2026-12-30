@@ -253,7 +253,7 @@ export function ResourcePage<T>({
 					<RefreshButton onRefresh={refresh} />
 					{remover}
 				</PageHeader>
-				<div className="max-w-4xl space-y-4 pb-6 text-sm">
+				<div className="space-y-4 pb-6 text-sm">
 					{error && (
 						<LoadError message={error} stale={!!data} onRetry={refresh} />
 					)}

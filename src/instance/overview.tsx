@@ -228,9 +228,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<section aria-label={title} className="min-w-0">
 			<h2 className="mb-2 text-sm font-medium">{title}</h2>
-			<dl className="striped -mx-1.5 max-w-[32rem] text-sm sm:-mx-3">
-				{children}
-			</dl>
+			<dl className="striped -mx-1.5 text-sm sm:-mx-3">{children}</dl>
 		</section>
 	);
 }
@@ -329,7 +327,7 @@ function Devices({
 								</span>
 							</div>
 							{fields.length > 0 && (
-								<dl className="mt-0.5 max-w-[32rem] pl-[1.625rem]">
+								<dl className="mt-0.5 pl-[1.625rem]">
 									{fields.map(([key, value]) => (
 										<div
 											key={key}

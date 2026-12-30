@@ -65,11 +65,7 @@ export function View({
 	return (
 		<HeaderContext.Provider value={headerTarget}>
 			<header className="view-header flex h-(--header-height) shrink-0 items-center gap-2">
-				<div className="view-header-inner flex min-w-0 w-full items-center gap-1 sm:gap-2">
-					<div
-						ref={setHeaderTarget}
-						className="flex min-w-0 flex-1 items-center gap-2"
-					/>
+				<div className="flex min-w-0 w-full items-center gap-1 px-2 sm:gap-2">
 					<ShortcutButton
 						label={t("Toggle navigation")}
 						shortcut="mod+b"
@@ -78,6 +74,10 @@ export function View({
 					>
 						<SidebarIcon className="size-[18px]" />
 					</ShortcutButton>
+					<div
+						ref={setHeaderTarget}
+						className="flex min-w-0 flex-1 items-center gap-2"
+					/>
 					{selectorHidden ? null : instanceProject ? (
 						<span className="incus-project-name" title={t("Project")}>
 							<ProjectIcon className="size-4 shrink-0" />

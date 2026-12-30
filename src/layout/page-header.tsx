@@ -45,23 +45,32 @@ export function PageHeader({
 	const back = above.at(-1);
 	return (
 		<ViewHeader>
-			<div className="flex min-w-0 w-full items-center gap-2">
-				<div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-					{back && (
+			<div className="flex min-w-0 w-full items-center gap-1 sm:gap-2">
+				{back && (
+					<>
+						<Link
+							to={back.to}
+							search={back.search as never}
+							aria-label={t("Back to {value}", { value: t(back.title) })}
+							title={t("Back to {value}", { value: t(back.title) })}
+							className="grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:size-11 sm:hidden"
+						>
+							<Glyph name="back" className="text-lg" />
+						</Link>
 						<nav
 							aria-label={t("Breadcrumb")}
-							className="hidden min-w-0 items-center gap-2 text-sm leading-5 sm:flex"
+							className="hidden shrink-0 items-center gap-2 text-sm sm:flex"
 						>
 							{above.map((page) => (
 								// Only the nearest page stays where room is short.
 								<span
 									key={page.to}
-									className={`flex min-w-0 items-center gap-2 ${page === back ? "" : "max-xl:hidden"}`}
+									className={`flex items-center gap-2 ${page === back ? "" : "max-xl:hidden"}`}
 								>
 									<Link
 										to={page.to}
 										search={page.search as never}
-										className="truncate rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+										className="whitespace-nowrap rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
 									>
 										{t(page.title)}
 									</Link>
@@ -71,30 +80,17 @@ export function PageHeader({
 								</span>
 							))}
 						</nav>
-					)}
-					<div className="flex min-w-0 items-center gap-2">
-						<h1
-							title={t(title)}
-							className="page-title min-w-0 line-clamp-2 sm:line-clamp-1"
-						>
-							{t(title)}
-						</h1>
-						{status}
-					</div>
-				</div>
-				<div className="flex shrink-0 items-center gap-1 sm:gap-2">
+					</>
+				)}
+				<h1
+					title={t(title)}
+					className="page-title min-w-0 line-clamp-2 sm:line-clamp-1"
+				>
+					{t(title)}
+				</h1>
+				{status}
+				<div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
 					{children}
-					{back && (
-						<Link
-							to={back.to}
-							search={back.search as never}
-							aria-label={t("Back to {value}", { value: t(back.title) })}
-							title={t("Back to {value}", { value: t(back.title) })}
-							className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 sm:hidden"
-						>
-							<Glyph name="back" className="text-lg" />
-						</Link>
-					)}
 				</div>
 			</div>
 		</ViewHeader>

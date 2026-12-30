@@ -499,7 +499,7 @@ export function ConfigEditor({
 									)}
 									{row.key && <KeyCopy value={row.key} />}
 								</div>
-								<div className="col-span-2 col-start-1 row-start-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:max-w-[40rem]">
+								<div className="col-span-2 col-start-1 row-start-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
 									<ConfigValue
 										label={label}
 										value={row.value}

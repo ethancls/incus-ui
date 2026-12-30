@@ -94,7 +94,7 @@ export function ServerPage({ tab }: { tab?: ServerTab }) {
 			<PageHeader title={t("Server")}>
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
-			<div data-view="form" className="space-y-4">
+			<div className="space-y-4">
 				<nav aria-label={t("Server")} className="tabs">
 					{views.map((view) => (
 						<Link

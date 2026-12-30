@@ -102,6 +102,7 @@ export function ServerPage({ tab }: { tab?: ServerTab }) {
 							to="/settings"
 							search={view.tab === "summary" ? {} : { tab: view.tab }}
 							replace
+							activeProps={{}}
 							aria-current={current === view.tab ? "page" : undefined}
 							className={`tab ${current === view.tab ? "active" : ""}`}
 						>

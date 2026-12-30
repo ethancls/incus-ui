@@ -148,6 +148,10 @@ function KeyInput({
 	const t = useT();
 	const [open, setOpen] = useState(false);
 	const [typing, setTyping] = useState(false);
+	const matches = (item: KeyInfo, query: string) =>
+		!typing || item.name.toLowerCase().includes(query.toLowerCase());
+	// Without a name to suggest there is no list, not an empty one.
+	const some = suggestions.some((item) => matches(item, value));
 	return (
 		<Autocomplete.Root
 			items={suggestions}
@@ -157,16 +161,14 @@ function KeyInput({
 				setTyping(details.reason === "input-change");
 				onChange(next);
 			}}
-			open={open}
+			open={open && some}
 			onOpenChange={(next) => {
 				setOpen(next);
 				if (next) setTyping(false);
 			}}
 			openOnInputClick
 			autoHighlight
-			filter={(item, query) =>
-				!typing || item.name.toLowerCase().includes(query.toLowerCase())
-			}
+			filter={matches}
 		>
 			<Autocomplete.Input
 				aria-label={t("Key")}

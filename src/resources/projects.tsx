@@ -16,6 +16,7 @@ import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
 import { Tabs } from "./editing/parts.tsx";
 import { Failure, Lines, ListTab } from "./editing/ui.tsx";
+import { builtIn, inUse } from "./kept.ts";
 import { Rename } from "./rename.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 import { UsedByCell } from "./used-by.tsx";
@@ -198,7 +199,13 @@ export function ProjectsPage() {
 			remove={(project) =>
 				destroy(`/1.0/projects/${encodeURIComponent(project.name)}`)
 			}
-			removable={(project) => project.name !== "default"}
+			// Every project has a default profile, which goes with it.
+			blocked={({ name, used_by }) =>
+				builtIn(name) ??
+				inUse(
+					used_by?.filter((item) => !item.startsWith("/1.0/profiles/default")),
+				)
+			}
 			editor={(project, { refresh, open }) => {
 				const { name } = project;
 				const url = `/1.0/projects/${encodeURIComponent(name)}`;

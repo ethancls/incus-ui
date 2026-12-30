@@ -11,6 +11,7 @@ import {
 	scopedKey,
 	usedColumn,
 } from "./columns.tsx";
+import { builtIn, inUse } from "./kept.ts";
 import { ProfileEditor } from "./profile-editor.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 
@@ -47,9 +48,7 @@ export function ProfilesPage() {
 			editor={(profile, { refresh, open }) => (
 				<ProfileEditor profile={profile} refresh={refresh} open={open} />
 			)}
-			removable={(profile) =>
-				profile.name !== "default" && !profile.used_by?.length
-			}
+			blocked={(profile) => builtIn(profile.name) ?? inUse(profile.used_by)}
 		/>
 	);
 }

@@ -7,6 +7,7 @@ import { formatBytes } from "@/monitoring/format";
 import { Status } from "@/monitoring/panels";
 import { deletePool, type Pool, readStoragePools } from "./api.ts";
 import { muted, nameColumn } from "./columns.tsx";
+import { inUse } from "./kept.ts";
 import { PoolEditor } from "./pool-editor.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 
@@ -79,7 +80,7 @@ export function StoragePoolsPage() {
 			editor={(pool, { refresh }) => (
 				<PoolEditor pool={pool} refresh={refresh} />
 			)}
-			removable={(pool) => !pool.used_by?.length}
+			blocked={(pool) => inUse(pool.used_by)}
 		/>
 	);
 }

@@ -1252,6 +1252,15 @@ export const en = [
 	"Create ISO",
 	"Create project",
 	"OS",
+	"Used by 1 item",
+	"Used by {count} items",
+	"Incus always keeps this one",
+	"None of these can be deleted",
+	"This network belongs to the host, not to Incus",
+	"Deleted with its image",
+	"Deleted with its instance",
+	"Deleted from the snapshots of its volume",
+	"Take its members out first",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

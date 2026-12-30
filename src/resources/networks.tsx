@@ -12,6 +12,7 @@ import {
 	scopedKey,
 	usedColumn,
 } from "./columns.tsx";
+import { inUse } from "./kept.ts";
 import { NetworkEditor } from "./network-editor.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 
@@ -76,7 +77,11 @@ export function NetworksPage() {
 			editor={(network, { refresh, open }) => (
 				<NetworkEditor network={network} refresh={refresh} open={open} />
 			)}
-			removable={(network) => network.managed && !network.used_by?.length}
+			blocked={(network) =>
+				network.managed
+					? inUse(network.used_by)
+					: t("This network belongs to the host, not to Incus")
+			}
 		/>
 	);
 }

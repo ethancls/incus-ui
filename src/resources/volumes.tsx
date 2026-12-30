@@ -3,7 +3,7 @@
 
 import { useClustered } from "@/cluster/api";
 import { locationColumn } from "@/cluster/location";
-import { useT } from "@/i18n";
+import { translate, useT } from "@/i18n";
 import type { Column } from "@/layout/data-table";
 import { formatBytes } from "@/monitoring/format";
 import { deleteVolume, readIsos, readVolumes, type Volume } from "./api.ts";
@@ -15,6 +15,7 @@ import {
 	usedColumn,
 } from "./columns.tsx";
 import type { Field } from "./details.tsx";
+import { inUse } from "./kept.ts";
 import { ResourcePage } from "./resource-page.tsx";
 import { VolumeEditor } from "./volume-editor.tsx";
 
@@ -64,10 +65,14 @@ const details = (volume: Volume): Field[] => [
 ];
 
 /** Instance and image volumes follow their owner; snapshots are removed from their volume. */
-const removable = (volume: Volume) =>
-	volume.type === "custom" &&
-	!volume.name.includes("/") &&
-	!volume.used_by?.length;
+const blocked = (volume: Volume) =>
+	volume.type === "image"
+		? translate("Deleted with its image")
+		: volume.type !== "custom"
+			? translate("Deleted with its instance")
+			: volume.name.includes("/")
+				? translate("Deleted from the snapshots of its volume")
+				: inUse(volume.used_by);
 
 const usedBy = (volume: Volume) => volume.used_by;
 
@@ -96,7 +101,7 @@ export function VolumesPage() {
 			editor={(volume, { refresh, open }) => (
 				<VolumeEditor volume={volume} refresh={refresh} open={open} />
 			)}
-			removable={removable}
+			blocked={blocked}
 		/>
 	);
 }
@@ -116,7 +121,7 @@ export function IsosPage() {
 			editor={(volume, { refresh, open }) => (
 				<VolumeEditor volume={volume} refresh={refresh} open={open} />
 			)}
-			removable={removable}
+			blocked={blocked}
 		/>
 	);
 }

@@ -1451,4 +1451,15 @@ export const fr: Record<MessageKey, string> = {
 	"Create ISO": "Créer une ISO",
 	"Create project": "Créer un projet",
 	OS: "Système",
+	"Used by 1 item": "Utilisé par 1 élément",
+	"Used by {count} items": "Utilisé par {count} éléments",
+	"Incus always keeps this one": "Incus garde toujours celui-ci",
+	"None of these can be deleted": "Aucun de ces éléments ne peut être supprimé",
+	"This network belongs to the host, not to Incus":
+		"Ce réseau appartient à la machine hôte, pas à Incus",
+	"Deleted with its image": "Se supprime avec son image",
+	"Deleted with its instance": "Se supprime avec son instance",
+	"Deleted from the snapshots of its volume":
+		"Se supprime depuis les instantanés de son volume",
+	"Take its members out first": "Retirez d’abord ses membres",
 };

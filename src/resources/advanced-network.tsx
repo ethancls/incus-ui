@@ -16,6 +16,7 @@ import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
 import { RowsEditor, type Spec, Tabs } from "./editing/parts.tsx";
 import { Failure, Label, Lines } from "./editing/ui.tsx";
+import { inUse } from "./kept.ts";
 import { Rename } from "./rename.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 import { useResource } from "./use-resource.ts";
@@ -160,7 +161,7 @@ export function AclsPage() {
 			details={(acl) => [["Project", acl.project]]}
 			usedBy={(acl) => acl.used_by}
 			remove={removeScoped("network-acls")}
-			removable={(acl) => !acl.used_by?.length}
+			blocked={(acl) => inUse(acl.used_by)}
 			editor={(acl, { refresh, open }) => {
 				const url = path(["network-acls", acl.name], { project: acl.project });
 				return (
@@ -272,7 +273,7 @@ export function AddressSetsPage() {
 			details={(set) => [["Project", set.project]]}
 			usedBy={(set) => set.used_by}
 			remove={removeScoped("network-address-sets")}
-			removable={(set) => !set.used_by?.length}
+			blocked={(set) => inUse(set.used_by)}
 			editor={(set, { refresh, open }) => {
 				const url = path(["network-address-sets", set.name], {
 					project: set.project,
@@ -471,7 +472,7 @@ export function ZonesPage() {
 			details={(zone) => [["Project", zone.project]]}
 			usedBy={(zone) => zone.used_by}
 			remove={removeScoped("network-zones")}
-			removable={(zone) => !zone.used_by?.length}
+			blocked={(zone) => inUse(zone.used_by)}
 			editor={(zone, { refresh }) => (
 				<Tabs
 					tabs={[
@@ -539,7 +540,7 @@ export function IntegrationsPage() {
 			details={(item) => [["Type", item.type]]}
 			usedBy={(item) => item.used_by}
 			remove={(item) => destroy(path(["network-integrations", item.name]))}
-			removable={(item) => !item.used_by?.length}
+			blocked={(item) => inUse(item.used_by)}
 			editor={(item, { refresh, open }) => {
 				const url = path(["network-integrations", item.name]);
 				return (

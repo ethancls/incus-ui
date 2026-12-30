@@ -6,6 +6,7 @@ import { type ReactNode, useState } from "react";
 import { CreateLink } from "@/create/link";
 import { type CreateKind, openCreate, useOnCreated } from "@/create/store";
 import { useT } from "@/i18n";
+import { Blocked } from "@/layout/blocked";
 import { AddButton, Drawer } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { SearchIcon } from "@/layout/icons";
@@ -31,7 +32,7 @@ export function ResourcePage<T>({
 	details,
 	usedBy,
 	remove,
-	removable = () => true,
+	blocked = () => undefined,
 	missing,
 	editor,
 	action,
@@ -57,7 +58,8 @@ export function ResourcePage<T>({
 	details(row: T): Field[];
 	usedBy?(row: T): string[] | null;
 	remove(row: T): Promise<void>;
-	removable?(row: T): boolean;
+	/** Why a row cannot be deleted, for one that cannot. */
+	blocked?(row: T): string | undefined;
 	/** What the window says when the opened item is not in the list. */
 	missing?: string;
 	/** Everything about the opened row that can be changed, edited in place. */
@@ -102,7 +104,14 @@ export function ResourcePage<T>({
 			.includes(term),
 	);
 	const chosen = rows?.filter((row) => selected.has(rowKey(row))) ?? [];
-	const targets = chosen.filter(removable);
+	const targets = chosen.filter((row) => !blocked(row));
+	const reasons = new Set(chosen.map(blocked));
+	const refusal =
+		chosen.length > 0 && !targets.length
+			? reasons.size === 1
+				? [...reasons][0]
+				: t("None of these can be deleted")
+			: undefined;
 	const noun =
 		name ?? (["ISOs", "ACLs"].includes(title) ? title : title.toLowerCase());
 
@@ -158,14 +167,19 @@ export function ResourcePage<T>({
 		/>
 	);
 
-	const remover = opened && removable(opened) && (
-		<ConfirmButton
-			key={rowKey(opened)}
-			label={t("Delete")}
-			busy={deleting}
-			onConfirm={() => void destroy([opened])}
-		/>
-	);
+	const kept = opened && blocked(opened);
+	const remover =
+		opened &&
+		(kept ? (
+			<Blocked reason={kept}>{t("Delete")}</Blocked>
+		) : (
+			<ConfirmButton
+				key={rowKey(opened)}
+				label={t("Delete")}
+				busy={deleting}
+				onConfirm={() => void destroy([opened])}
+			/>
+		));
 	const problems = failures.length > 0 && (
 		<ul role="alert" className="rounded-xl border px-4 py-3 text-sm">
 			{failures.map((failure) => (
@@ -226,15 +240,21 @@ export function ResourcePage<T>({
 							<span className="mr-2 tabular-nums">
 								{t("{count} selected", { count: chosen.length })}
 							</span>
-							<button
-								type="button"
-								disabled={!targets.length || deleting}
-								aria-busy={deleting}
-								onClick={() => setConfirming(targets)}
-								className="row h-9 px-3 text-destructive disabled:opacity-40"
-							>
-								<BusyLabel busy={deleting}>{t("Delete")}</BusyLabel>
-							</button>
+							{refusal ? (
+								<Blocked reason={refusal} className="row h-9 px-3">
+									{t("Delete")}
+								</Blocked>
+							) : (
+								<button
+									type="button"
+									disabled={deleting}
+									aria-busy={deleting}
+									onClick={() => setConfirming(targets)}
+									className="row h-9 px-3 text-destructive disabled:opacity-40"
+								>
+									<BusyLabel busy={deleting}>{t("Delete")}</BusyLabel>
+								</button>
+							)}
 							<button
 								type="button"
 								onClick={() => setSelected(new Set())}

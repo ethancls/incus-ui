@@ -5,12 +5,14 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { Failure, Field, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
+import { Blocked } from "@/layout/blocked";
 import { Checkbox, Drawer } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
 import { DeleteIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
 import { useKeys } from "@/resources/editing/keys.ts";
 import { ConfigEditor } from "@/resources/editing/parts.tsx";
+import { builtIn, inUse } from "@/resources/kept.ts";
 import {
 	createGroup,
 	deleteGroup,
@@ -51,6 +53,28 @@ const columns = (onOpen: (target: GroupTarget) => void): Column<Group>[] => [
 	},
 ];
 
+/** Incus only deletes a group without members that nothing uses. */
+function DeleteGroup({ group, onDelete }: { group: Group; onDelete(): void }) {
+	const t = useT();
+	const label = t("Delete {name}", { name: group.name });
+	const reason =
+		builtIn(group.name) ??
+		(group.members?.length
+			? t("Take its members out first")
+			: inUse(group.used_by));
+	return reason ? (
+		<Blocked
+			reason={reason}
+			label={label}
+			className="icon-button pointer-coarse:size-11"
+		>
+			<DeleteIcon className="size-4" />
+		</Blocked>
+	) : (
+		<IconAction label={label} icon={DeleteIcon} danger onClick={onDelete} />
+	);
+}
+
 export type GroupTarget = { group?: Group; remove?: boolean };
 
 export function Groups({
@@ -75,11 +99,9 @@ export function Groups({
 			rowLabel={(group) => group.name}
 			actions={(group) => (
 				<div className="flex justify-end">
-					<IconAction
-						label={t("Delete {name}", { name: group.name })}
-						icon={DeleteIcon}
-						danger
-						onClick={() => onOpen({ group, remove: true })}
+					<DeleteGroup
+						group={group}
+						onDelete={() => onOpen({ group, remove: true })}
 					/>
 				</div>
 			)}

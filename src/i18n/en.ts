@@ -1274,6 +1274,9 @@ export const en = [
 	"Deleted with its instance",
 	"Deleted from the snapshots of its volume",
 	"Take its members out first",
+	"Restore a backup",
+	"Backup file",
+	"Choose a backup file.",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

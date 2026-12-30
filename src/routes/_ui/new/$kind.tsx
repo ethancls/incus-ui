@@ -11,6 +11,13 @@ export const Route = createFileRoute("/_ui/new/$kind")({
 		const presets: CreatePresets = {};
 		if (search.type === "virtual-machine" || search.type === "container")
 			presets.type = search.type;
+		if (
+			search.source === "remote" ||
+			search.source === "local" ||
+			search.source === "iso" ||
+			search.source === "backup"
+		)
+			presets.source = search.source;
 		if (typeof search.pool === "string") presets.pool = search.pool;
 		if (typeof search.project === "string") presets.project = search.project;
 		return presets;

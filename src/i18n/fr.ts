@@ -1475,4 +1475,7 @@ export const fr: Record<MessageKey, string> = {
 	"Deleted from the snapshots of its volume":
 		"Se supprime depuis les instantanés de son volume",
 	"Take its members out first": "Retirez d’abord ses membres",
+	"Restore a backup": "Restaurer une sauvegarde",
+	"Backup file": "Fichier de sauvegarde",
+	"Choose a backup file.": "Choisissez une sauvegarde.",
 };

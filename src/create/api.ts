@@ -128,7 +128,7 @@ export async function upload(
 			reject(new Error(translate("The upload was interrupted.")));
 		xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
 		signal.addEventListener("abort", abort, { once: true });
-		report({ label: "Uploading", percent: 0 });
+		report({ label: translate("Uploading"), percent: 0 });
 		xhr.send(body);
 	});
 	return follow(operation, report);

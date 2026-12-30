@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { NameInput } from "@/create/form";
 import { archiveName, nameAfter } from "@/create/random-name";
@@ -13,7 +14,7 @@ import {
 	type SelectOption,
 } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
-import { DeleteIcon, DownloadIcon } from "@/layout/icons";
+import { DeleteIcon, DownloadIcon, UploadIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
 import { request } from "@/monitoring/api";
 import { formatDate, instancePath, json, list, run } from "./api.ts";
@@ -292,7 +293,20 @@ export function InstanceBackups() {
 	return (
 		<>
 			<div className="space-y-4">
-				<CreateBackup onDone={refresh} />
+				<div className="flex flex-wrap items-start gap-2">
+					<div className="min-w-0 flex-1">
+						<CreateBackup onDone={refresh} />
+					</div>
+					<Link
+						to="/new/$kind"
+						params={{ kind: "instance" }}
+						search={{ project: instance.project, source: "backup" }}
+						className="control shrink-0 gap-1.5"
+					>
+						<UploadIcon className="size-4" />
+						{t("Restore a backup")}
+					</Link>
+				</div>
 				<ListTab
 					label={t("Backups")}
 					emptyIcon={DownloadIcon}

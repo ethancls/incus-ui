@@ -26,15 +26,19 @@ export type CreateKind =
 	| "iso"
 	| "project";
 
+export type InstanceSource = "remote" | "local" | "iso" | "backup";
+
 export interface CreateRequest {
 	kind: CreateKind;
 	type?: "container" | "virtual-machine";
+	source?: InstanceSource;
 	pool?: string;
 	project?: string;
 }
 
 export interface CreatePresets {
 	type?: "container" | "virtual-machine";
+	source?: InstanceSource;
 	pool?: string;
 	project?: string;
 }
@@ -68,6 +72,7 @@ export function openCreate(request: CreateRequest): void {
 		params: { kind: kindSlug[request.kind] },
 		search: {
 			type: request.type,
+			source: request.source,
 			pool: request.pool,
 			project: request.project,
 		},

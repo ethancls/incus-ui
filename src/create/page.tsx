@@ -23,6 +23,7 @@ import { ProjectForm } from "./project.tsx";
 import {
 	type CreateKind,
 	CreatePresetProvider,
+	type CreatePresets,
 	kindSlug,
 	MarkCleanProvider,
 	setCreateCancel,
@@ -143,11 +144,7 @@ export function CreatePage({
 	presets,
 }: {
 	kind: CreateKind;
-	presets: {
-		type?: "container" | "virtual-machine";
-		pool?: string;
-		project?: string;
-	};
+	presets: CreatePresets;
 }) {
 	const t = useT();
 	const frame = useRef<HTMLDivElement>(null);

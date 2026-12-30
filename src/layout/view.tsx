@@ -99,7 +99,7 @@ export function View({
 					)}
 				</div>
 			</header>
-			<div className="view-body mx-2 mb-2 min-w-0 flex-1 rounded-2xl border bg-background p-3 sm:p-6 md:mx-0 md:mb-0">
+			<div className="view-body mx-2 mb-2 min-w-0 flex-1 rounded-2xl border bg-background py-3 sm:py-6 md:mx-0 md:mb-0">
 				{children}
 			</div>
 		</HeaderContext.Provider>

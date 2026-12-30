@@ -354,7 +354,10 @@ export function CreatePage({
 				dirty={dirty}
 				description={t("What you typed has not been created yet.")}
 			/>
-			<div className="grid gap-6 text-sm md:grid-cols-[13rem_minmax(0,1fr)]">
+			<div
+				data-view="form"
+				className="mx-auto grid w-full max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-6 text-sm"
+			>
 				<nav aria-label={t("New")} ref={menu} className="scroll-fade side-nav">
 					{groups.map(({ label: group, kinds: members }) => (
 						<Fragment key={group}>

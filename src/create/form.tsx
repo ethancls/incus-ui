@@ -406,7 +406,7 @@ export function Form({
 			}}
 		>
 			{aside ? (
-				<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
+				<div className="grid gap-6 lg:grid-cols-[minmax(0,40rem)_16rem]">
 					{fields}
 					<div className="space-y-4 lg:sticky lg:top-0 lg:self-start">
 						<div>{aside}</div>
@@ -414,7 +414,7 @@ export function Form({
 					</div>
 				</div>
 			) : (
-				<div className="space-y-4">
+				<div className="max-w-[40rem] space-y-4">
 					{fields}
 					{actions}
 				</div>

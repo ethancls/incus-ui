@@ -24,6 +24,27 @@
 	}
 }
 
+/* Past this width the content is centred. A form or a page of settings sets less. */
+#main-content {
+	--view-width: 90rem;
+}
+
+#main-content:has([data-view="form"]) {
+	--view-width: 72rem;
+}
+
+/* The scrollbar stays at the edge of the card, so the margin is a padding. */
+.view-body {
+	--gutter: 0.75rem;
+	padding-inline: max(var(--gutter), (100% - var(--view-width)) / 2);
+}
+
+@media (min-width: 40rem) {
+	.view-body {
+		--gutter: 1.5rem;
+	}
+}
+
 /* The header content starts on the same gutter as the card content. */
 .view-header-inner {
 	padding-inline: 1.3125rem;
@@ -37,7 +58,7 @@
 
 @media (min-width: 48rem) {
 	.view-header-inner {
-		padding-inline: 1.5625rem;
+		padding-inline: max(1.5625rem, (100% - var(--view-width)) / 2);
 	}
 }
 

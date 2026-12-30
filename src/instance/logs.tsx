@@ -3,13 +3,13 @@
 
 import { useState } from "react";
 import { useT } from "@/i18n";
-import { Select } from "@/layout/controls";
+import { ConfirmDialog, Select } from "@/layout/controls";
 import { DeleteIcon, DownloadIcon, LogsIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
 import { instancePath, lastSegment, list, run } from "./api.ts";
 import { readText } from "./console.tsx";
 import { useInstance } from "./context.ts";
-import { Dialog, Failure, IconAction, Lines } from "./ui.tsx";
+import { Failure, IconAction, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 /** The end of a log is what matters, and a huge one would freeze the page. */
@@ -89,12 +89,11 @@ export function LogsView({
 			)}
 			{content.data && <pre className="log">{content.data.slice(-SHOWN)}</pre>}
 			{removing && (
-				<Dialog
+				<ConfirmDialog
 					title={t("Delete {selected}?", { selected: lastSegment(selected) })}
 					submit={t("Delete")}
-					danger
 					onClose={() => setRemoving(false)}
-					onSubmit={async () => {
+					onConfirm={async () => {
 						await run(instancePath(instance, selected), { method: "DELETE" });
 						setChosen(undefined);
 						logs.refresh();
@@ -103,7 +102,7 @@ export function LogsView({
 					<p className="text-muted-foreground">
 						{t("This log file is removed from the instance.")}
 					</p>
-				</Dialog>
+				</ConfirmDialog>
 			)}
 		</div>
 	);

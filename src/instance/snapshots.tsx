@@ -5,7 +5,13 @@ import { useState } from "react";
 import { NameInput } from "@/create/form";
 import { nameAfter } from "@/create/random-name";
 import { translate, useT } from "@/i18n";
-import { Checkbox, Drawer, Select, type SelectOption } from "@/layout/controls";
+import {
+	Checkbox,
+	ConfirmDialog,
+	Drawer,
+	Select,
+	type SelectOption,
+} from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { DeleteIcon, RestoreIcon, SnapshotsIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
@@ -14,7 +20,7 @@ import { formatBytes } from "@/monitoring/format";
 import { formatDate, instancePath, json, list, run } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { ListTab } from "./table.tsx";
-import { Dialog, Failure, Field, IconAction, Lines } from "./ui.tsx";
+import { Failure, Field, IconAction, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 interface Snapshot {
@@ -406,16 +412,15 @@ export function InstanceSnapshots() {
 				/>
 			)}
 			{confirm && (
-				<Dialog
+				<ConfirmDialog
 					title={
 						confirm.kind === "restore"
 							? t("Restore {name}?", { name: confirm.snapshot.name })
 							: t("Delete {name}?", { name: confirm.snapshot.name })
 					}
 					submit={confirm.kind === "restore" ? "Restore" : "Delete"}
-					danger
 					onClose={() => setConfirm(undefined)}
-					onSubmit={() =>
+					onConfirm={() =>
 						done(
 							confirm.kind === "restore"
 								? run(
@@ -431,7 +436,7 @@ export function InstanceSnapshots() {
 							{t("Changes made since this snapshot are lost.")}
 						</p>
 					)}
-				</Dialog>
+				</ConfirmDialog>
 			)}
 		</>
 	);

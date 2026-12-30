@@ -5,7 +5,14 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { Failure, Field, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { Checkbox, Copy, Drawer, Info, Select } from "@/layout/controls";
+import {
+	Checkbox,
+	ConfirmDialog,
+	Copy,
+	Drawer,
+	Info,
+	Select,
+} from "@/layout/controls";
 import { useKeys } from "@/resources/editing/keys.ts";
 import { ConfigEditor } from "@/resources/editing/parts.tsx";
 import {
@@ -20,7 +27,7 @@ import {
 	renameMember,
 } from "./api.ts";
 import { sameConfig, sameStrings } from "./config.ts";
-import { Confirm, DrawerForm, Labelled } from "./form.tsx";
+import { DrawerForm, Labelled } from "./form.tsx";
 
 /** Incus sets the other roles itself and refuses a change to them. */
 const roles = ["database-client", "event-hub", "ovn-chassis"];
@@ -273,12 +280,13 @@ export function EvacuateMember({
 }) {
 	const t = useT();
 	return (
-		<Confirm
+		<ConfirmDialog
 			title={t("Evacuate {server_name}?", { server_name: member.server_name })}
 			submit={t("Evacuate")}
+			size="medium"
 			danger
 			onClose={onClose}
-			onSubmit={async (data) => {
+			onConfirm={async (data) => {
 				await changeMemberState(
 					member.server_name,
 					"evacuate",
@@ -307,7 +315,7 @@ export function EvacuateMember({
 					? t("{instances} on this member.", { instances: member.instances })
 					: t("No instance on this member.")}
 			</p>
-		</Confirm>
+		</ConfirmDialog>
 	);
 }
 
@@ -322,18 +330,18 @@ export function RestoreMember({
 }) {
 	const t = useT();
 	return (
-		<Confirm
+		<ConfirmDialog
 			title={t("Restore {server_name}?", { server_name: member.server_name })}
 			submit={t("Restore")}
 			onClose={onClose}
-			onSubmit={async () => {
+			onConfirm={async () => {
 				await changeMemberState(member.server_name, "restore").finally(onDone);
 			}}
 		>
 			<p className="text-muted-foreground">
 				{t("Its evacuated instances move back.")}
 			</p>
-		</Confirm>
+		</ConfirmDialog>
 	);
 }
 
@@ -348,12 +356,12 @@ export function RemoveMember({
 }) {
 	const t = useT();
 	return (
-		<Confirm
+		<ConfirmDialog
 			title={t("Remove {server_name}?", { server_name: member.server_name })}
 			submit={t("Remove")}
 			danger
 			onClose={onClose}
-			onSubmit={async (data) => {
+			onConfirm={async (data) => {
 				await removeMember(member.server_name, data.has("force"));
 				onDone();
 			}}
@@ -362,6 +370,6 @@ export function RemoveMember({
 				{t("The server leaves the cluster and its Incus data is reset.")}
 			</p>
 			<Checkbox name="force" label={t("Force, even if it does not answer")} />
-		</Confirm>
+		</ConfirmDialog>
 	);
 }

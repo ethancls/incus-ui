@@ -3,12 +3,13 @@
 
 import { useState } from "react";
 import { translate, useT } from "@/i18n";
+import { ConfirmDialog } from "@/layout/controls";
 import { DeleteIcon, LogsIcon, TerminalIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
 import { instancePath, message, run } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { Session } from "./session.tsx";
-import { Dialog, Failure, Lines, StartButton } from "./ui.tsx";
+import { Failure, Lines, StartButton } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 export async function readText(path: string, signal: AbortSignal) {
@@ -66,12 +67,11 @@ function ConsoleLog() {
 				</>
 			)}
 			{clearing && (
-				<Dialog
+				<ConfirmDialog
 					title={t("Clear the console log?")}
 					submit={t("Clear")}
-					danger
 					onClose={() => setClearing(false)}
-					onSubmit={async () => {
+					onConfirm={async () => {
 						await run(instancePath(instance, "/console"), { method: "DELETE" });
 						refresh();
 					}}
@@ -79,7 +79,7 @@ function ConsoleLog() {
 					<p className="text-muted-foreground">
 						{t("The buffered console output is erased.")}
 					</p>
-				</Dialog>
+				</ConfirmDialog>
 			)}
 		</div>
 	);

@@ -7,7 +7,7 @@ import { CreateLink } from "@/create/link";
 import { type CreateKind, openCreate, useOnCreated } from "@/create/store";
 import { useT } from "@/i18n";
 import { Blocked } from "@/layout/blocked";
-import { AddButton, Drawer } from "@/layout/controls";
+import { AddButton, ConfirmDialog, Drawer } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { SearchIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
@@ -15,9 +15,8 @@ import { BusyLabel } from "@/layout/spinner";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
 import { useProjectScope } from "../../shared/state/src/index.ts";
-import { ConfirmDelete } from "./confirm-delete.tsx";
 import type { Field } from "./details.tsx";
-import { ConfirmButton, Facts, Lines, UsedBy } from "./editing/ui.tsx";
+import { Facts, Lines, UsedBy } from "./editing/ui.tsx";
 import { useResource } from "./use-resource.ts";
 
 export function ResourcePage<T>({
@@ -133,7 +132,6 @@ export function ResourcePage<T>({
 	];
 
 	const destroy = async (items: T[]) => {
-		setConfirming(undefined);
 		setFailures([]);
 		setDeleting(true);
 		// One at a time: Incus may refuse an item that another still uses.
@@ -159,12 +157,30 @@ export function ResourcePage<T>({
 
 	useOnCreated(refresh);
 	const offer = create ?? (creates && (() => openCreate({ kind: creates })));
+	const names = confirming?.map(rowLabel) ?? [];
 	const confirmation = confirming && (
-		<ConfirmDelete
-			names={confirming.map(rowLabel)}
-			onCancel={() => setConfirming(undefined)}
-			onConfirm={() => void destroy(confirming)}
-		/>
+		<ConfirmDialog
+			title={
+				names.length === 1
+					? t("Delete {value}?", { value: names[0] })
+					: t("Delete {length} items?", { length: names.length })
+			}
+			submit={t("Delete")}
+			onClose={() => setConfirming(undefined)}
+			onConfirm={() => destroy(confirming)}
+		>
+			{names.length > 1 && (
+				<ul className="mb-3 max-h-40 overflow-y-auto text-muted-foreground">
+					{names.map((name, index) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: names repeat across projects and never reorder.
+						<li key={index} className="break-all">
+							{name}
+						</li>
+					))}
+				</ul>
+			)}
+			<p className="text-muted-foreground">{t("This cannot be undone.")}</p>
+		</ConfirmDialog>
 	);
 
 	const kept = opened && blocked(opened);
@@ -173,12 +189,16 @@ export function ResourcePage<T>({
 		(kept ? (
 			<Blocked reason={kept}>{t("Delete")}</Blocked>
 		) : (
-			<ConfirmButton
+			<button
 				key={rowKey(opened)}
-				label={t("Delete")}
-				busy={deleting}
-				onConfirm={() => void destroy([opened])}
-			/>
+				type="button"
+				disabled={deleting}
+				aria-busy={deleting}
+				className="control text-destructive! disabled:opacity-50"
+				onClick={() => setConfirming([opened])}
+			>
+				<BusyLabel busy={deleting}>{t("Delete")}</BusyLabel>
+			</button>
 		));
 	const problems = failures.length > 0 && (
 		<ul role="alert" className="rounded-xl border px-4 py-3 text-sm">

@@ -6,7 +6,7 @@ import { useT } from "@/i18n";
 import { Failure, Field, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { Blocked } from "@/layout/blocked";
-import { Checkbox, Drawer } from "@/layout/controls";
+import { Checkbox, ConfirmDialog, Drawer } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
 import { DeleteIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
@@ -24,7 +24,7 @@ import {
 	renameGroup,
 } from "./api.ts";
 import { sameConfig, sameStrings } from "./config.ts";
-import { Confirm, DrawerForm } from "./form.tsx";
+import { DrawerForm } from "./form.tsx";
 
 const columns = (onOpen: (target: GroupTarget) => void): Column<Group>[] => [
 	{
@@ -130,12 +130,11 @@ export function GroupDialog({
 	);
 	if (initial && remove)
 		return (
-			<Confirm
+			<ConfirmDialog
 				title={t("Delete {name}?", { name: initial.name })}
 				submit={t("Delete")}
-				danger
 				onClose={onClose}
-				onSubmit={async () => {
+				onConfirm={async () => {
 					await deleteGroup(initial.name);
 					onDone();
 				}}

@@ -8,6 +8,7 @@ import { Announcement } from "@/layout/announcement";
 import {
 	AddButton,
 	Checkbox,
+	ConfirmDialog,
 	Copy,
 	Info,
 	RemoveButton,
@@ -46,7 +47,7 @@ import {
 	splitScopes,
 	usesOidc,
 } from "./sign-in.ts";
-import { ConfirmDialog, Field, Input } from "./ui";
+import { Field, Input } from "./ui";
 
 type Step = "provider" | "groups" | "review";
 

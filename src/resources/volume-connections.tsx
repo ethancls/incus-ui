@@ -3,13 +3,10 @@
 
 import { useState } from "react";
 import { useT } from "@/i18n";
-import { message } from "@/instance/api";
 import { CheckedConnection } from "@/instance/connection-details";
-import { Checkbox, Dialog, Drawer } from "@/layout/controls";
+import { Checkbox, ConfirmDialog, Drawer } from "@/layout/controls";
 import { RebuildIcon } from "@/layout/icons";
-import { BusyLabel } from "@/layout/spinner";
 import { post } from "./editing/api.ts";
-import { Failure } from "./editing/ui.tsx";
 
 interface ConnectionAction {
 	url: string;
@@ -65,8 +62,6 @@ export function RebuildAction({
 }) {
 	const t = useT();
 	const [open, setOpen] = useState(false);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string>();
 	return (
 		<>
 			<button type="button" className="control" onClick={() => setOpen(true)}>
@@ -74,56 +69,21 @@ export function RebuildAction({
 				{t("Rebuild")}
 			</button>
 			{open && (
-				<Dialog
+				<ConfirmDialog
 					title={t("Rebuild {name}?", { name: name })}
-					onClose={() => {
-						if (!busy) setOpen(false);
+					submit={t("Rebuild")}
+					onClose={() => setOpen(false)}
+					onConfirm={async () => {
+						await post(url, {});
+						onDone();
 					}}
-					footer={
-						<>
-							<button
-								type="button"
-								className="control"
-								disabled={busy}
-								onClick={() => setOpen(false)}
-							>
-								{t("Cancel")}
-							</button>
-							<button
-								type="button"
-								className="control text-destructive! disabled:opacity-50"
-								disabled={busy}
-								aria-busy={busy}
-								onClick={async () => {
-									setBusy(true);
-									setError(undefined);
-									try {
-										await post(url, {});
-										setBusy(false);
-										setOpen(false);
-										onDone();
-									} catch (cause) {
-										setError(message(cause));
-										setBusy(false);
-									}
-								}}
-							>
-								<BusyLabel busy={busy}>{t("Rebuild")}</BusyLabel>
-							</button>
-						</>
-					}
 				>
 					<p className="text-muted-foreground">
 						{t(
 							"The volume is wiped and recreated empty. This cannot be undone.",
 						)}
 					</p>
-					{error && (
-						<div className="mt-3">
-							<Failure>{error}</Failure>
-						</div>
-					)}
-				</Dialog>
+				</ConfirmDialog>
 			)}
 		</>
 	);

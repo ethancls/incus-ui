@@ -45,11 +45,18 @@ export function Dialog({
 	return (
 		<Window
 			title={t(title)}
-			onClose={onClose}
+			onClose={() => {
+				if (!busy) onClose();
+			}}
 			keepOnOutsidePress
 			footer={
 				<>
-					<button type="button" className="control" onClick={onClose}>
+					<button
+						type="button"
+						className="control"
+						disabled={busy}
+						onClick={onClose}
+					>
 						{t("Cancel")}
 					</button>
 					<button

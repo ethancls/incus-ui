@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { statusLabel, translate, useT } from "@/i18n";
-import { Dialog, Drawer, Info } from "@/layout/controls";
+import { ConfirmDialog, Drawer, Info } from "@/layout/controls";
 import { ActivityIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
 import { Empty, LoadError, Status } from "@/monitoring/panels";
@@ -268,35 +268,16 @@ export function History() {
 				</pre>
 			</Drawer>
 			{confirming && (
-				<Dialog
+				<ConfirmDialog
 					title={t("Turn off history?")}
+					submit={t("Turn off")}
 					onClose={() => setConfirming(false)}
-					footer={
-						<>
-							<button
-								type="button"
-								className="control"
-								onClick={() => setConfirming(false)}
-							>
-								{t("Cancel")}
-							</button>
-							<button
-								type="button"
-								className="control text-destructive!"
-								onClick={() => {
-									setConfirming(false);
-									void history.act("Removing", removeAll);
-								}}
-							>
-								{t("Turn off")}
-							</button>
-						</>
-					}
+					onConfirm={() => void history.act("Removing", removeAll)}
 				>
 					<p className="text-sm text-muted-foreground">
 						{t("The collected usage and logs are deleted.")}
 					</p>
-				</Dialog>
+				</ConfirmDialog>
 			)}
 		</div>
 	);

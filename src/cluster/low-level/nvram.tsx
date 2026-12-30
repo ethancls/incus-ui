@@ -13,13 +13,13 @@ import {
 } from "@/instance/api";
 import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { AddButton, Checkbox, Drawer } from "@/layout/controls";
+import { AddButton, Checkbox, ConfirmDialog, Drawer } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { DeleteIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
-import { Confirm, DrawerForm, Labelled } from "../form.tsx";
+import { DrawerForm, Labelled } from "../form.tsx";
 
 interface Variable {
 	guid: string;
@@ -325,12 +325,11 @@ function NamespaceView({
 				/>
 			)}
 			{removing && (
-				<Confirm
+				<ConfirmDialog
 					title={t("Delete {removing}?", { removing: removing })}
 					submit={t("Delete")}
-					danger
 					onClose={() => setRemoving(undefined)}
-					onSubmit={async () => {
+					onConfirm={async () => {
 						await run(path(instance, guid, removing), { method: "DELETE" });
 						refresh();
 					}}
@@ -338,17 +337,16 @@ function NamespaceView({
 					<p className="text-muted-foreground">
 						{t("This UEFI variable is removed from the virtual machine.")}
 					</p>
-				</Confirm>
+				</ConfirmDialog>
 			)}
 			{removingMany && (
-				<Confirm
+				<ConfirmDialog
 					title={t("Delete {length} variables?", {
 						length: removingMany.length,
 					})}
 					submit={t("Delete")}
-					danger
 					onClose={() => setRemovingMany(undefined)}
-					onSubmit={async () => {
+					onConfirm={async () => {
 						await run(
 							instancePath(instance, "/nvram"),
 							json("PATCH", {
@@ -364,7 +362,7 @@ function NamespaceView({
 					<p className="text-muted-foreground">
 						{t("These UEFI variables are removed from the virtual machine.")}
 					</p>
-				</Confirm>
+				</ConfirmDialog>
 			)}
 		</div>
 	);

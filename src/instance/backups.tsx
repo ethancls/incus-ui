@@ -8,6 +8,7 @@ import { archiveName, nameAfter } from "@/create/random-name";
 import { translate, useT } from "@/i18n";
 import {
 	Checkbox,
+	ConfirmDialog,
 	Drawer,
 	Hint,
 	Select,
@@ -21,7 +22,7 @@ import { formatDate, instancePath, json, list, run } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { fromInput } from "./snapshots.tsx";
 import { ListTab } from "./table.tsx";
-import { Dialog, Failure, Field, IconAction, Lines } from "./ui.tsx";
+import { Failure, Field, IconAction, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 interface Backup {
@@ -348,12 +349,11 @@ export function InstanceBackups() {
 				/>
 			)}
 			{removing && (
-				<Dialog
+				<ConfirmDialog
 					title={t("Delete {name}?", { name: removing.name })}
 					submit={t("Delete")}
-					danger
 					onClose={() => setRemoving(undefined)}
-					onSubmit={async () => {
+					onConfirm={async () => {
 						await run(one(removing), { method: "DELETE" });
 						refresh();
 					}}

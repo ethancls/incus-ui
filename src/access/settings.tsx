@@ -7,6 +7,7 @@ import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Announcement } from "@/layout/announcement";
 import {
+	ConfirmDialog,
 	Info,
 	LeavePrompt,
 	Select,
@@ -27,7 +28,7 @@ import {
 import { readScriptlet } from "./groups.ts";
 import { SignInSetup } from "./setup.tsx";
 import { isOpenToAll } from "./sign-in.ts";
-import { ConfirmDialog, Field, Input, TextArea } from "./ui";
+import { Field, Input, TextArea } from "./ui";
 import { useLoaded } from "./use-loaded";
 
 interface FieldInfo {

@@ -147,47 +147,6 @@ export function InlineForm({
 	);
 }
 
-/** Deleting asks once more, where the button is. */
-export function ConfirmButton({
-	label,
-	busy,
-	onConfirm,
-}: {
-	label: string;
-	busy?: boolean;
-	onConfirm(): void;
-}) {
-	const t = useT();
-	const [asked, setAsked] = useState(false);
-	return asked ? (
-		<div className="flex items-center gap-2">
-			<button type="button" className="control" onClick={() => setAsked(false)}>
-				{t("Cancel")}
-			</button>
-			<button
-				type="button"
-				disabled={busy}
-				className="control text-destructive! disabled:opacity-50"
-				onClick={() => {
-					setAsked(false);
-					onConfirm();
-				}}
-			>
-				{t("Confirm {label}", { label: t(label).toLowerCase() })}
-			</button>
-		</div>
-	) : (
-		<button
-			type="button"
-			disabled={busy}
-			className="control text-destructive! disabled:opacity-50"
-			onClick={() => setAsked(true)}
-		>
-			{t(label)}
-		</button>
-	);
-}
-
 export function Label({ children }: { children: ReactNode }) {
 	const t = useT();
 	return (

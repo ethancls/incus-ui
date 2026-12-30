@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useT } from "@/i18n";
 import { type InstanceDetail, instancePath, json, run } from "@/instance/api";
-import { Confirm } from "../form.tsx";
+import { ConfirmDialog } from "@/layout/controls";
 
 const actions = [
 	{
@@ -42,12 +42,11 @@ export function Repair({ instance }: { instance: InstanceDetail }) {
 				))}
 			</div>
 			{open && (
-				<Confirm
+				<ConfirmDialog
 					title={t("{label}?", { label: t(open.label) })}
 					submit={t("Run")}
-					danger
 					onClose={() => setOpen(undefined)}
-					onSubmit={() =>
+					onConfirm={() =>
 						run(
 							instancePath(instance, "/debug/repair"),
 							json("POST", { action: open.action }),
@@ -55,7 +54,7 @@ export function Repair({ instance }: { instance: InstanceDetail }) {
 					}
 				>
 					<p className="text-muted-foreground">{t(open.effect)}</p>
-				</Confirm>
+				</ConfirmDialog>
 			)}
 		</>
 	);

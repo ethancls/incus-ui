@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { statusLabel, translate, useT } from "@/i18n";
-import { Dialog, Info } from "@/layout/controls";
+import { ConfirmDialog, Info } from "@/layout/controls";
 import { LoadError, Status } from "@/monitoring/panels";
 import type { Retention } from "./history-api.ts";
 import { createJob, message } from "./job.ts";
@@ -176,35 +176,16 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 				</>
 			)}
 			{confirming && (
-				<Dialog
+				<ConfirmDialog
 					title={t("Stop keeping logs?")}
+					submit={t("Turn off")}
 					onClose={() => setConfirming(false)}
-					footer={
-						<>
-							<button
-								type="button"
-								className="control"
-								onClick={() => setConfirming(false)}
-							>
-								{t("Cancel")}
-							</button>
-							<button
-								type="button"
-								className="control text-destructive!"
-								onClick={() => {
-									setConfirming(false);
-									void logs.act("Removing", disableLogs);
-								}}
-							>
-								{t("Turn off")}
-							</button>
-						</>
-					}
+					onConfirm={() => void logs.act("Removing", disableLogs)}
 				>
 					<p className="text-sm text-muted-foreground">
 						{t("The kept logs are deleted.")}
 					</p>
-				</Dialog>
+				</ConfirmDialog>
 			)}
 		</section>
 	);

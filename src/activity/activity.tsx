@@ -5,13 +5,12 @@ import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { formatDateTime, useT } from "@/i18n";
-import { Drawer } from "@/layout/controls";
+import { ConfirmDialog, Drawer } from "@/layout/controls";
 import { SearchField } from "@/layout/data-table";
 import { ActivityIcon, FreezeIcon, InfoIcon, StartIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { BusyLabel } from "@/layout/spinner";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
-import { ConfirmDelete } from "@/resources/confirm-delete";
 import { useResource } from "@/resources/use-resource";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import {
@@ -540,19 +539,35 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 				{detail}
 			</Drawer>
 			{doomed && (
-				<ConfirmDelete
-					names={doomed.map(({ type }) => type)}
-					onCancel={() => setDoomed(undefined)}
+				<ConfirmDialog
+					title={
+						doomed.length === 1
+							? t("Delete {value}?", { value: doomed[0].type })
+							: t("Delete {length} items?", { length: doomed.length })
+					}
+					submit={t("Delete")}
+					onClose={() => setDoomed(undefined)}
 					onConfirm={() => {
 						const list = doomed;
-						setDoomed(undefined);
 						if (list.some(({ uuid }) => current?.key === `warning:${uuid}`)) {
 							setSelected(undefined);
 							setDrawer(false);
 						}
-						void apply(list, deleteWarning);
+						return apply(list, deleteWarning);
 					}}
-				/>
+				>
+					{doomed.length > 1 && (
+						<ul className="mb-3 max-h-40 overflow-y-auto text-muted-foreground">
+							{doomed.map(({ type }, index) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: names repeat and never reorder.
+								<li key={index} className="break-all">
+									{type}
+								</li>
+							))}
+						</ul>
+					)}
+					<p className="text-muted-foreground">{t("This cannot be undone.")}</p>
+				</ConfirmDialog>
 			)}
 		</>
 	);

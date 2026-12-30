@@ -4,7 +4,12 @@
 import { useState } from "react";
 import { TargetSelect } from "@/cluster/location";
 import { useT } from "@/i18n";
-import { Checkbox, Select, type SelectOption } from "@/layout/controls";
+import {
+	Checkbox,
+	ConfirmDialog,
+	Select,
+	type SelectOption,
+} from "@/layout/controls";
 import {
 	type InstanceDetail,
 	type InstanceId,
@@ -13,7 +18,7 @@ import {
 	list,
 	run,
 } from "./api.ts";
-import { Dialog, DrawerForm, Field } from "./ui.tsx";
+import { DrawerForm, Field } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 export type ManageKind = "rename" | "copy" | "move" | "rebuild" | "delete";
@@ -318,12 +323,11 @@ export function ManageDialog({
 
 	if (kind === "delete")
 		return (
-			<Dialog
+			<ConfirmDialog
 				title={t("Delete {name}?", { name: name })}
 				submit={t("Delete")}
-				danger
 				onClose={onClose}
-				onSubmit={async () => {
+				onConfirm={async () => {
 					await run(instancePath(instance), { method: "DELETE" });
 					onDeleted();
 				}}
@@ -331,7 +335,7 @@ export function ManageDialog({
 				<p className="text-muted-foreground">
 					{t("Its disk and snapshots go with it. This cannot be undone.")}
 				</p>
-			</Dialog>
+			</ConfirmDialog>
 		);
 	return null;
 }

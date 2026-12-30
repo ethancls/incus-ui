@@ -4,7 +4,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { translate, useT } from "@/i18n";
-import { Drawer, DrawerCancel, Hint } from "@/layout/controls";
+import { ConfirmDialog, Drawer, DrawerCancel, Hint } from "@/layout/controls";
 import { type Column, SearchField } from "@/layout/data-table";
 import {
 	DeleteIcon,
@@ -875,12 +875,11 @@ export function InstanceFiles() {
 				/>
 			)}
 			{removing && (
-				<Dialog
+				<ConfirmDialog
 					title={t("Delete {name}?", { name: removing.name })}
 					submit={t("Delete")}
-					danger
 					onClose={() => setRemoving(undefined)}
-					onSubmit={async () => {
+					onConfirm={async () => {
 						await check(
 							await fetch(url(join(path, removing.name)), {
 								method: "DELETE",
@@ -898,15 +897,14 @@ export function InstanceFiles() {
 							{t("Everything inside is deleted too.")}
 						</p>
 					)}
-				</Dialog>
+				</ConfirmDialog>
 			)}
 			{replacing && (
-				<Dialog
+				<ConfirmDialog
 					title={t("Replace existing files?")}
 					submit={t("Replace")}
-					danger
 					onClose={() => setReplacing(undefined)}
-					onSubmit={async () => void upload(replacing)}
+					onConfirm={async () => void upload(replacing)}
 				>
 					<p className="break-all text-muted-foreground">
 						{replacing
@@ -914,7 +912,7 @@ export function InstanceFiles() {
 							.map((file) => file.name)
 							.join(", ")}
 					</p>
-				</Dialog>
+				</ConfirmDialog>
 			)}
 		</div>
 	);

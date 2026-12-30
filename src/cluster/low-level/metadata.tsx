@@ -13,13 +13,13 @@ import {
 } from "@/instance/api";
 import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { AddButton } from "@/layout/controls";
+import { AddButton, ConfirmDialog } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
-import { Confirm, DrawerForm, Labelled } from "../form.tsx";
+import { DrawerForm, Labelled } from "../form.tsx";
 
 const templatePath = (instance: InstanceDetail, name?: string) =>
 	instancePath(
@@ -232,12 +232,11 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 				/>
 			)}
 			{removing && (
-				<Confirm
+				<ConfirmDialog
 					title={t("Delete {removing}?", { removing: removing })}
 					submit={t("Delete")}
-					danger
 					onClose={() => setRemoving(undefined)}
-					onSubmit={async () => {
+					onConfirm={async () => {
 						await run(templatePath(instance, removing), { method: "DELETE" });
 						templates.refresh();
 					}}

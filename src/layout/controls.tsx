@@ -17,6 +17,7 @@ import {
 	useCallback,
 	useContext,
 	useEffect,
+	useId,
 	useMemo,
 	useRef,
 	useState,
@@ -488,6 +489,88 @@ export function Dialog({
 				</BaseDialog.Popup>
 			</BaseDialog.Portal>
 		</BaseDialog.Root>
+	);
+}
+
+/** The one confirmation window: it names the object, states the consequence and stays until Incus answers. */
+export function ConfirmDialog({
+	title,
+	submit = "Delete",
+	danger = true,
+	size = "small",
+	onClose,
+	onConfirm,
+	children,
+}: {
+	title: string;
+	submit?: string;
+	danger?: boolean;
+	size?: "small" | "medium" | "large";
+	onClose(): void;
+	onConfirm(data: FormData): Promise<unknown> | unknown;
+	children?: ReactNode;
+}) {
+	const t = useT();
+	const form = useId();
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string>();
+	const confirm = async (data: FormData) => {
+		setBusy(true);
+		setError(undefined);
+		try {
+			await onConfirm(data);
+			onClose();
+		} catch (cause) {
+			setError(cause instanceof Error ? cause.message : String(cause));
+			setBusy(false);
+		}
+	};
+	return (
+		<Dialog
+			title={title}
+			size={size}
+			keepOnOutsidePress
+			onClose={() => {
+				if (!busy) onClose();
+			}}
+			footer={
+				<>
+					<button
+						type="button"
+						className="control"
+						disabled={busy}
+						onClick={onClose}
+					>
+						{t("Cancel")}
+					</button>
+					<button
+						type="submit"
+						form={form}
+						disabled={busy}
+						aria-busy={busy}
+						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
+					>
+						<BusyLabel busy={busy}>{t(submit)}</BusyLabel>
+					</button>
+				</>
+			}
+		>
+			<form
+				id={form}
+				className="space-y-3 text-sm"
+				onSubmit={(event) => {
+					event.preventDefault();
+					void confirm(new FormData(event.currentTarget));
+				}}
+			>
+				{children}
+				{error && (
+					<p role="alert" className="break-words text-destructive">
+						{error}
+					</p>
+				)}
+			</form>
+		</Dialog>
 	);
 }
 

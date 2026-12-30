@@ -3,11 +3,7 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import type { ComponentProps, ReactNode } from "react";
-import { useState } from "react";
 import { useT } from "@/i18n";
-import { message } from "@/instance/api";
-import { Dialog } from "@/layout/controls";
-import { BusyLabel } from "@/layout/spinner";
 
 export function Field({
 	label,
@@ -61,68 +57,5 @@ export function SkeletonLines() {
 			<Skeleton className="h-9 w-full" />
 			<Skeleton className="h-5 w-40" />
 		</output>
-	);
-}
-
-export function ConfirmDialog({
-	title,
-	submit,
-	danger = true,
-	onClose,
-	onConfirm,
-	children,
-}: {
-	title: string;
-	submit: string;
-	danger?: boolean;
-	onClose(): void;
-	onConfirm(): Promise<void>;
-	children?: ReactNode;
-}) {
-	const t = useT();
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string>();
-	const confirm = async () => {
-		setBusy(true);
-		setError(undefined);
-		try {
-			await onConfirm();
-			onClose();
-		} catch (cause) {
-			setError(message(cause));
-			setBusy(false);
-		}
-	};
-	return (
-		<Dialog
-			title={title}
-			keepOnOutsidePress
-			onClose={onClose}
-			footer={
-				<>
-					<button type="button" className="control" onClick={onClose}>
-						{t("Cancel")}
-					</button>
-					<button
-						type="button"
-						disabled={busy}
-						aria-busy={busy}
-						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
-						onClick={() => void confirm()}
-					>
-						<BusyLabel busy={busy}>{t(submit)}</BusyLabel>
-					</button>
-				</>
-			}
-		>
-			<div className="space-y-3 text-sm">
-				{children}
-				{error && (
-					<p role="alert" className="break-words text-destructive">
-						{error}
-					</p>
-				)}
-			</div>
-		</Dialog>
 	);
 }

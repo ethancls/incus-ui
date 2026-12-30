@@ -8,6 +8,7 @@ import { message } from "@/instance/api";
 import {
 	AddButton,
 	Checkbox,
+	ConfirmDialog,
 	Copy,
 	Drawer,
 	DrawerCancel,
@@ -40,7 +41,7 @@ import {
 } from "./api";
 import { certificateExpiry } from "./certificate";
 import { ReplaceCertificate } from "./certificate-replace";
-import { ConfirmDialog, Field, Input, SkeletonLines, TextArea } from "./ui";
+import { Field, Input, SkeletonLines, TextArea } from "./ui";
 import { useLoaded } from "./use-loaded";
 
 const short = (fingerprint: string) => fingerprint.slice(0, 12);

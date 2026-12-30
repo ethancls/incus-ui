@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 import { useT } from "@/i18n";
 import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
-import { Glyph } from "@/layout/controls";
+import { ConfirmDialog, Glyph } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { DeleteIcon } from "@/layout/icons";
 import { destroy, post } from "./api.ts";
@@ -91,7 +91,7 @@ export function Collection<T>({
 		);
 
 	const [first, ...others] = columns;
-	const forms = (!!form || (creating && !!create) || !!deleting) && (
+	const forms = (!!form || (creating && !!create)) && (
 		<div className="space-y-4">
 			{form}
 			{creating && create && (
@@ -107,68 +107,69 @@ export function Collection<T>({
 					{create.fields}
 				</InlineForm>
 			)}
+		</div>
+	);
+	return (
+		<>
+			<ListTab
+				form={forms}
+				label={label}
+				rows={data}
+				error={error}
+				columns={
+					editor
+						? [
+								{
+									...first,
+									cell: (row) => (
+										<button
+											type="button"
+											className="item-link text-left"
+											onClick={() => setOpenId(id(row))}
+										>
+											{first.cell
+												? first.cell(row)
+												: (first.value?.(row) ?? t("None"))}
+										</button>
+									),
+								},
+								...others,
+							]
+						: columns
+				}
+				rowKey={id}
+				create={
+					create && (
+						<AddButton onClick={() => setCreating(true)}>{nounLabel}</AddButton>
+					)
+				}
+				actions={(row) => (
+					<div className="flex justify-end">
+						{actions?.(row, changed)}
+						{removable(row) && (
+							<IconAction
+								label={t("Delete {row}", { row: title(row) })}
+								icon={DeleteIcon}
+								danger
+								onClick={() => setDeleting(row)}
+							/>
+						)}
+					</div>
+				)}
+			/>
 			{deleting && (
-				<InlineForm
+				<ConfirmDialog
 					title={t("Delete {deleting}?", { deleting: title(deleting) })}
 					submit={t("Delete")}
-					danger
 					onClose={() => setDeleting(undefined)}
-					onSubmit={async () => {
+					onConfirm={async () => {
 						await destroy(address(deleting));
 						changed();
 					}}
 				>
 					{warning && <p className="text-muted-foreground">{warning}</p>}
-				</InlineForm>
+				</ConfirmDialog>
 			)}
-		</div>
-	);
-	return (
-		<ListTab
-			form={forms}
-			label={label}
-			rows={data}
-			error={error}
-			columns={
-				editor
-					? [
-							{
-								...first,
-								cell: (row) => (
-									<button
-										type="button"
-										className="item-link text-left"
-										onClick={() => setOpenId(id(row))}
-									>
-										{first.cell
-											? first.cell(row)
-											: (first.value?.(row) ?? t("None"))}
-									</button>
-								),
-							},
-							...others,
-						]
-					: columns
-			}
-			rowKey={id}
-			create={
-				create && (
-					<AddButton onClick={() => setCreating(true)}>{nounLabel}</AddButton>
-				)
-			}
-			actions={(row) => (
-				<div className="flex justify-end">
-					{actions?.(row, changed)}
-					{removable(row) && (
-						<IconAction
-							label={t("Delete {row}", { row: title(row) })}
-							icon={DeleteIcon}
-							danger
-							onClick={() => setDeleting(row)}
-						/>
-					)}
-				</div>
-			)}
-		/>
+		</>
 	);
 }

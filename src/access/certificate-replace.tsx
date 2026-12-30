@@ -4,10 +4,10 @@
 import { useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
-import { useDrawerGuard } from "@/layout/controls";
+import { ConfirmDialog, useDrawerGuard } from "@/layout/controls";
 import { UploadIcon } from "@/layout/icons";
 import { type Certificate, replaceCertificate } from "./api.ts";
-import { ConfirmDialog, Field, TextArea } from "./ui.tsx";
+import { Field, TextArea } from "./ui";
 
 export function ReplaceCertificate({
 	fingerprint,

@@ -12,7 +12,7 @@ import {
 } from "@/instance/api";
 import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { Checkbox, Drawer, Select } from "@/layout/controls";
+import { Checkbox, ConfirmDialog, Drawer, Select } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
@@ -162,6 +162,7 @@ export function VolumeBitmaps({
 	);
 	const [failure, setFailure] = useState<string>();
 	const [opened, setOpened] = useState<string>();
+	const [removing, setRemoving] = useState<Bitmap>();
 	return (
 		<div className="space-y-3 text-sm">
 			{(error || failure) && <Failure>{failure ?? error}</Failure>}
@@ -198,14 +199,7 @@ export function VolumeBitmaps({
 									label={t("Delete {name}", { name: bitmap.name })}
 									icon={DeleteIcon}
 									danger
-									onClick={() => {
-										setFailure(undefined);
-										run(volumeBitmaps(volume, bitmap.name), {
-											method: "DELETE",
-										}).then(refresh, (cause: Error) =>
-											setFailure(cause.message),
-										);
-									}}
+									onClick={() => setRemoving(bitmap)}
 								/>
 							</span>
 						</li>
@@ -222,6 +216,21 @@ export function VolumeBitmaps({
 				<Drawer title={opened} open onClose={() => setOpened(undefined)}>
 					<BitmapFacts url={volumeBitmaps(volume, opened)} />
 				</Drawer>
+			)}
+			{removing && (
+				<ConfirmDialog
+					title={t("Delete {name}?", { name: removing.name })}
+					submit={t("Delete")}
+					onClose={() => setRemoving(undefined)}
+					onConfirm={async () => {
+						await run(volumeBitmaps(volume, removing.name), {
+							method: "DELETE",
+						});
+						refresh();
+					}}
+				>
+					<p className="text-muted-foreground">{t("This cannot be undone.")}</p>
+				</ConfirmDialog>
 			)}
 		</div>
 	);

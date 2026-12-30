@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useT } from "@/i18n";
-import { Dialog, Select } from "@/layout/controls";
+import { ConfirmDialog, Select } from "@/layout/controls";
 import type { Retention } from "./history-api.ts";
 
 /** From the shortest to the longest. */
@@ -46,33 +46,14 @@ export function Kept({
 					className="max-w-36"
 				/>
 				{shorter && (
-					<Dialog
+					<ConfirmDialog
 						title={t("Keep less history?")}
+						submit={t("Keep less")}
 						onClose={() => setShorter(undefined)}
-						footer={
-							<>
-								<button
-									type="button"
-									className="control"
-									onClick={() => setShorter(undefined)}
-								>
-									{t("Cancel")}
-								</button>
-								<button
-									type="button"
-									className="control text-destructive!"
-									onClick={() => {
-										setShorter(undefined);
-										onChange(shorter);
-									}}
-								>
-									{t("Keep less")}
-								</button>
-							</>
-						}
+						onConfirm={() => onChange(shorter)}
 					>
 						<p className="text-sm text-muted-foreground">{loss}</p>
-					</Dialog>
+					</ConfirmDialog>
 				)}
 			</dd>
 		</>

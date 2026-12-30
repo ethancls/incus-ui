@@ -4,7 +4,7 @@
 import { type FormEvent, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
-import { Dialog } from "@/layout/controls";
+import { ConfirmDialog } from "@/layout/controls";
 import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
@@ -70,11 +70,6 @@ export function ServerConfig({
 		if (risky) setConfirming(true);
 		else void save().then((ok) => ok && onReload());
 	};
-	const confirm = async () => {
-		setConfirming(false);
-		const ok = await save();
-		if (ok) onReload();
-	};
 	return (
 		<>
 			<form ref={form} className="space-y-4 px-3 text-sm" onSubmit={submit}>
@@ -132,34 +127,23 @@ export function ServerConfig({
 				}}
 			/>
 			{confirming && (
-				<Dialog
+				<ConfirmDialog
 					title={t("Change server configuration?")}
+					submit={t("Save changes")}
+					danger={false}
 					onClose={() => setConfirming(false)}
-					footer={
-						<>
-							<button
-								type="button"
-								className="control"
-								onClick={() => setConfirming(false)}
-							>
-								{t("Cancel")}
-							</button>
-							<button
-								type="button"
-								className="primary"
-								onClick={() => void confirm()}
-							>
-								{t("Save changes")}
-							</button>
-						</>
-					}
+					onConfirm={async () => {
+						const ok = await save();
+						if (ok) onReload();
+						else throw new Error(t("The configuration was not saved."));
+					}}
 				>
 					<p className="text-muted-foreground">
 						{t(
 							"An address, trust password, OIDC or authorization setting can stop clients from reaching or signing in to this server, including you. Root access on the Unix socket remains available for recovery.",
 						)}
 					</p>
-				</Dialog>
+				</ConfirmDialog>
 			)}
 		</>
 	);

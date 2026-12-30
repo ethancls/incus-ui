@@ -9,9 +9,8 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { useT } from "@/i18n";
 import { message } from "@/instance/api";
-import { Dialog, Drawer, DrawerCancel } from "@/layout/controls";
+import { ConfirmDialog, Drawer, DrawerCancel } from "@/layout/controls";
 import { UploadIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
 
@@ -161,65 +160,18 @@ export function DrawerForm({
 				</form>
 			</div>
 			{asked && (
-				<Confirm
+				<ConfirmDialog
 					title={asked.title}
 					submit={asked.submit ?? "Confirm"}
 					onClose={() => setAsked(undefined)}
-					onSubmit={async () => {
+					onConfirm={async () => {
 						await run(asked.data);
-						setAsked(undefined);
 					}}
 				>
 					{asked.body}
-				</Confirm>
+				</ConfirmDialog>
 			)}
 		</Drawer>
-	);
-}
-
-/** A short confirmation in a window. */
-export function Confirm({
-	title,
-	submit,
-	danger = false,
-	onSubmit,
-	onClose,
-	children,
-}: FormProps) {
-	const t = useT();
-	const form = useId();
-	const { busy, error, submit: send } = useSubmit(onSubmit, onClose);
-	return (
-		<Dialog
-			title={title}
-			keepOnOutsidePress
-			onClose={onClose}
-			footer={
-				<>
-					<button type="button" className="control" onClick={onClose}>
-						{t("Cancel")}
-					</button>
-					<button
-						type="submit"
-						form={form}
-						disabled={busy}
-						aria-busy={busy}
-						className={`control disabled:opacity-50 ${danger ? "text-destructive!" : "primary"}`}
-					>
-						<BusyLabel busy={busy}>{submit}</BusyLabel>
-					</button>
-				</>
-			}
-		>
-			<form id={form} onSubmit={send} className="space-y-4 text-sm">
-				{children}
-				{error && (
-					<p role="alert" className="break-words text-destructive">
-						{error}
-					</p>
-				)}
-			</form>
-		</Dialog>
 	);
 }
 

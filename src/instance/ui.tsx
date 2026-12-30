@@ -260,7 +260,7 @@ export function DrawerForm({
 			open
 			onClose={onClose}
 			dirty={changed}
-			onSave={persist}
+			onSave={danger ? undefined : persist}
 		>
 			<form
 				id={form}

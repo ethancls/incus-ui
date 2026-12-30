@@ -97,7 +97,7 @@ export function ManageDialog({
 	const [targetPool, setTargetPool] = useState("");
 	const [member, setMember] = useState("");
 	const [snapshots, setSnapshots] = useState(true);
-	const [fingerprint, setFingerprint] = useState("");
+	const [fingerprint, setFingerprint] = useState<string>();
 
 	const root = Object.entries(instance.expanded_devices ?? {}).find(
 		([, device]) => device.type === "disk" && device.path === "/",
@@ -122,12 +122,12 @@ export function ManageDialog({
 		})),
 		{ value: "", label: t("Empty disk") },
 	];
-	const selectedImage = imageOptions.some(
-		(option) => option.value === fingerprint,
-	)
-		? fingerprint
-		: (imageOptions[0]?.value ?? "");
 	const firstImage = choices.data?.images[0]?.fingerprint ?? "";
+	const selectedImage =
+		fingerprint !== undefined &&
+		imageOptions.some((option) => option.value === fingerprint)
+			? fingerprint
+			: firstImage;
 	const failure = choices.error && (
 		<p role="alert" className="text-destructive">
 			{choices.error}
@@ -285,7 +285,10 @@ export function ManageDialog({
 				title={t("Rebuild {name}", { name: name })}
 				submit={t("Rebuild")}
 				danger
-				dirty={!!choices.data && selectedImage !== ""}
+				dirty={
+					!!choices.data &&
+					(selectedImage !== firstImage || selectedImage !== "")
+				}
 				changed={!!choices.data && selectedImage !== firstImage}
 				onClose={onClose}
 				onSubmit={async () => {

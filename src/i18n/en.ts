@@ -3,6 +3,10 @@
 
 /** English source catalog: every translatable message, keyed by its English text. */
 export const en = [
+	"The secret could not be copied.",
+	"Copied",
+	"Hide secret key",
+	"Show secret key",
 	"Loki did not start.",
 	"Operations history for the web interface",
 	"Runs Loki and a small collector on this server to keep Incus logs, operations and who did what. Logs from inside instances are not included.",

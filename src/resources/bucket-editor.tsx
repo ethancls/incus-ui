@@ -5,8 +5,9 @@ import { useState } from "react";
 import { path } from "@/create/api";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
+import { Copy } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
-import { CheckIcon, CopyIcon } from "@/layout/icons";
+import { CopyIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import type { Bucket } from "./api.ts";
 import { Backups } from "./backup-list.tsx";
@@ -15,6 +16,7 @@ import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
 import { Tabs } from "./editing/parts.tsx";
 import { Choice, Failure, Field, IconAction } from "./editing/ui.tsx";
+import { SecretValue } from "./secret-value.tsx";
 
 interface Key {
 	name: string;
@@ -35,37 +37,6 @@ const keyColumns: Column<Key>[] = [
 		value: (k) => k.description || undefined,
 	},
 ];
-
-/** Puts a credential on the clipboard without ever showing it. */
-function SecretCopy({ label, value }: { label: string; value: string }) {
-	const [done, setDone] = useState(false);
-	const [error, setError] = useState<string>();
-	return (
-		<>
-			<button
-				type="button"
-				className="control"
-				onClick={async () => {
-					try {
-						await navigator.clipboard.writeText(value);
-						setDone(true);
-						setTimeout(() => setDone(false), 1500);
-					} catch (cause) {
-						setError(message(cause));
-					}
-				}}
-			>
-				{done ? (
-					<CheckIcon className="size-4 text-(--positive)" />
-				) : (
-					<CopyIcon className="size-4 text-muted-foreground" />
-				)}
-				{label}
-			</button>
-			{error && <Failure>{error}</Failure>}
-		</>
-	);
-}
 
 export function BucketEditor({
 	bucket,
@@ -146,15 +117,16 @@ export function BucketEditor({
 								)}
 								editor={(key, changed) => (
 									<div className="space-y-4">
-										<div className="flex flex-wrap gap-2">
-											<SecretCopy
-												label={t("Access key")}
-												value={key["access-key"]}
-											/>
-											<SecretCopy
-												label={t("Secret key")}
-												value={key["secret-key"]}
-											/>
+										<div className="flex flex-wrap gap-x-8 gap-y-3">
+											<div className="min-w-0">
+												<p className="mb-1 text-[13px] text-muted-foreground">
+													{t("Access key")}
+												</p>
+												<div className="flex min-h-9 items-center">
+													<Copy mono value={key["access-key"]} />
+												</div>
+											</div>
+											<SecretValue value={key["secret-key"]} />
 										</div>
 										<Definition<Key>
 											url={sub("keys", key.name)}

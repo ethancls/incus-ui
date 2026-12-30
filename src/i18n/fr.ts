@@ -5,6 +5,10 @@ import type { MessageKey } from "./en";
 
 /** French catalog, keyed by the English source message. */
 export const fr: Record<MessageKey, string> = {
+	"The secret could not be copied.": "Le secret n’a pas pu être copié.",
+	Copied: "Copié",
+	"Hide secret key": "Masquer la clé secrète",
+	"Show secret key": "Afficher la clé secrète",
 	"Loki did not start.": "Loki n’a pas démarré.",
 	"Operations history for the web interface":
 		"Historique des opérations pour l’interface web",

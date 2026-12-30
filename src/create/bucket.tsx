@@ -3,9 +3,9 @@
 
 import { useState } from "react";
 import { useT } from "@/i18n";
-import { Copy, Hint } from "@/layout/controls";
-import { CheckIcon, CopyIcon } from "@/layout/icons";
+import { Copy } from "@/layout/controls";
 import { scopedKey } from "../resources/columns.tsx";
+import { SecretValue } from "../resources/secret-value.tsx";
 import { create, list, path } from "./api.ts";
 import { compact, gibibytes, useLead, usePools } from "./common.ts";
 import {
@@ -23,41 +23,6 @@ import { announceCreated, useCreatePresets } from "./store.ts";
 interface Key {
 	"access-key": string;
 	"secret-key": string;
-}
-
-/** A secret key copies without ever showing its value. */
-function SecretKey({ value }: { value: string }) {
-	const t = useT();
-	const [copied, setCopied] = useState(false);
-	const Icon = copied ? CheckIcon : CopyIcon;
-	return (
-		<div>
-			<p className="text-[13px] text-muted-foreground">{t("Secret key")}</p>
-			<div className="mt-1">
-				<Hint text={t("Copy")}>
-					<button
-						type="button"
-						aria-label={t("Copy secret key")}
-						className="row -ml-2 inline-flex h-8 items-center gap-2 px-2"
-						onClick={() =>
-							navigator.clipboard.writeText(value).then(() => {
-								setCopied(true);
-								setTimeout(() => setCopied(false), 1400);
-							})
-						}
-					>
-						<span
-							aria-hidden="true"
-							className="tracking-[0.3em] text-muted-foreground"
-						>
-							{"••••••••••••"}
-						</span>
-						<Icon className="size-3.5 text-muted-foreground" />
-					</button>
-				</Hint>
-			</div>
-		</div>
-	);
 }
 
 export function BucketForm() {
@@ -87,7 +52,7 @@ export function BucketForm() {
 						<Copy value={made["access-key"]} />
 					</div>
 				</div>
-				<SecretKey value={made["secret-key"]} />
+				<SecretValue value={made["secret-key"]} />
 				<div className="flex justify-end pt-2">
 					<button type="button" onClick={show} className="primary">
 						{t("Done")}

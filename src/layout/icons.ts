@@ -38,6 +38,7 @@ export { DocumentTextIcon as LogsIcon } from "@solar-icons/react/bold-duotone/do
 export { DownloadMinimalisticIcon as DownloadIcon } from "@solar-icons/react/bold-duotone/download-minimalistic";
 export { EarthIcon as LanguageIcon } from "@solar-icons/react/bold-duotone/earth";
 export { EraserIcon as RebuildIcon } from "@solar-icons/react/bold-duotone/eraser";
+export { EyeIcon } from "@solar-icons/react/bold-duotone/eye";
 export { EyeClosedIcon as HideIcon } from "@solar-icons/react/bold-duotone/eye-closed";
 export { FileIcon } from "@solar-icons/react/bold-duotone/file";
 export { FolderIcon } from "@solar-icons/react/bold-duotone/folder";

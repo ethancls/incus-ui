@@ -111,7 +111,19 @@ const seenBefore = (history: Sample[], key: string, time: number): Point[] =>
 			: [];
 	});
 
-/** Incus keeps no usage history, so it is what this browser measured. */
+/**
+ * Stored usage completed with the disk, which Incus leaves out of its metrics.
+ * It ends with the stored points, so every chart covers the same time.
+ */
+export function withDisk(stored: Point[], seen: Point[]): Point[] {
+	const end = stored.at(-1)?.time ?? 0;
+	return [
+		...seen.flatMap(({ time, disk }) => (time < end ? [{ time, disk }] : [])),
+		...stored,
+	].sort((a, b) => a.time - b.time);
+}
+
+/** What this browser measured of an instance, for when nothing else keeps its history. */
 export function useHistory(instance: InstanceDetail) {
 	const key = instanceKey(instance);
 	const { history } = useMonitor();

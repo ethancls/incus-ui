@@ -3,6 +3,8 @@
 
 import { afterEach, expect, test, vi } from "vitest";
 import { readHistoryStatus, repairHistory } from "@/activity/history-api";
+import { toPoints } from "@/activity/past";
+import { withDisk } from "../../src/instance/history.ts";
 
 /** A cluster whose certificate changed after Prometheus was set up. */
 function serve() {
@@ -37,8 +39,8 @@ function serve() {
 					? new Response(files[path])
 					: new Response("{}", { status: 404 });
 		}
-		if (url.pathname.endsWith("/exec"))
-			commands.push(JSON.parse(String(init.body)).command);
+		if (init.method === "PUT")
+			commands.push(JSON.parse(String(init.body)).action);
 		return Response.json({
 			type: "sync",
 			metadata: answers[url.pathname] ?? null,
@@ -49,7 +51,7 @@ function serve() {
 
 afterEach(() => vi.unstubAllGlobals());
 
-test("a changed certificate is noticed and repaired without a restart", async () => {
+test("a changed certificate is noticed and repaired", async () => {
 	const { files, commands } = serve();
 	expect((await readHistoryStatus()).outdated).toBe(true);
 	await repairHistory();
@@ -60,6 +62,42 @@ test("a changed certificate is noticed and repaired without a restart", async ()
 	expect(files["/prometheus/prometheus.yml"]).toContain(
 		'server_name: "127.0.0.1"',
 	);
-	expect(commands).toHaveLength(1);
+	expect(commands).toEqual(["restart"]);
 	expect((await readHistoryStatus()).outdated).toBe(false);
+});
+
+test("stored series are read for one instance or added up", () => {
+	const series = (scale: number) => ({
+		data: {
+			result: [
+				{ metric: { project: "a", name: "x" }, values: [[60, `${scale}`]] },
+				{ metric: { project: "b", name: "x" }, values: [[60, "5"]] },
+			] as { metric: object; values: [number, string][] }[],
+		},
+	});
+	const file = {
+		cpu: series(1),
+		memory: series(2),
+		received: series(3),
+		sent: series(4),
+	};
+	expect(toPoints(file, ({ project }) => project === "a")).toEqual([
+		{ time: 60_000, cpu: 1, memory: 2, received: 3, sent: 4 },
+	]);
+	expect(toPoints(file, () => true)[0]?.cpu).toBe(6);
+});
+
+test("the disk joins stored usage without going past its end", () => {
+	expect(
+		withDisk(
+			[{ time: 10, cpu: 1 }],
+			[
+				{ time: 5, cpu: 9, disk: 2 },
+				{ time: 20, disk: 3 },
+			],
+		),
+	).toEqual([
+		{ time: 5, disk: 2 },
+		{ time: 10, cpu: 1 },
+	]);
 });

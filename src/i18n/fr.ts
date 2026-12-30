@@ -717,8 +717,8 @@ export const fr: Record<MessageKey, string> = {
 	Progress: "Progression",
 	Project: "Projet",
 	"project features": "fonctionnalités du projet",
-	"Prometheus is missing data: the certificate or members of Incus have changed.":
-		"Il manque des données à Prometheus : le certificat ou les membres d'Incus ont changé.",
+	"Prometheus needs an update: Incus or this interface has changed.":
+		"Prometheus doit être mis à jour : Incus ou cette interface a changé.",
 	"Project list incomplete": "Liste des projets incomplète",
 	"Project usage": "Utilisation par projet",
 	Projects: "Projets",

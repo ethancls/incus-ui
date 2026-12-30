@@ -642,7 +642,7 @@ export const en = [
 	"Project list incomplete",
 	"Project usage",
 	"Projects",
-	"Prometheus is missing data: the certificate or members of Incus have changed.",
+	"Prometheus needs an update: Incus or this interface has changed.",
 	"Properties",
 	"Protocol",
 	"Provider",

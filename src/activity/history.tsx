@@ -146,7 +146,7 @@ export function History() {
 					{status.outdated && !working && (
 						<p role="alert" className="text-destructive">
 							{t(
-								"Prometheus is missing data: the certificate or members of Incus have changed.",
+								"Prometheus needs an update: Incus or this interface has changed.",
 							)}
 						</p>
 					)}

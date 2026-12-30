@@ -13,22 +13,46 @@ const DATA = "/prometheus/ui";
 /** Prometheus runs as this user in its image. */
 const OWNER = "65534";
 
-export type HistoryRange = "1h" | "24h";
+export type HistoryRange = "5m" | "1h" | "24h";
+/** Whole projects for the overview, or every instance on its own. */
+export type HistorySubject = "projects" | "instances";
+
+const SCRAPE_SECONDS = 15;
+/** The long ranges are written once every this many turns. */
+const LONG_EVERY = 4;
 const ranges: Record<
-	HistoryRange,
-	{ span: number; step: number; rate: string }
+	HistorySubject,
+	Record<HistoryRange, { span: number; step: number; rate: string }>
 > = {
-	"1h": { span: 3600, step: 60, rate: "2m" },
-	"24h": { span: 86_400, step: 300, rate: "5m" },
+	projects: {
+		"5m": { span: 300, step: SCRAPE_SECONDS, rate: "1m" },
+		"1h": { span: 3600, step: 60, rate: "2m" },
+		"24h": { span: 86_400, step: 300, rate: "5m" },
+	},
+	instances: {
+		"5m": { span: 300, step: SCRAPE_SECONDS, rate: "1m" },
+		"1h": { span: 3600, step: 60, rate: "2m" },
+		// One file holds every instance, so a day is stored more coarsely.
+		"24h": { span: 86_400, step: 600, rate: "10m" },
+	},
 };
 
-const queries = (rate: string) => ({
-	cpu: `sum by (project) (rate(incus_cpu_seconds_total{mode!~"idle|iowait|steal"}[${rate}]))`,
-	memory:
-		"sum by (project) (incus_memory_MemTotal_bytes - incus_memory_MemAvailable_bytes)",
-	received: `sum by (project) (rate(incus_network_receive_bytes_total{device!="lo"}[${rate}]))`,
-	sent: `sum by (project) (rate(incus_network_transmit_bytes_total{device!="lo"}[${rate}]))`,
-});
+const queries = (subject: HistorySubject, rate: string) => {
+	const by = subject === "projects" ? "project" : "project, name";
+	const seconds = `sum by (${by}) (rate(incus_cpu_seconds_total{mode!~"idle|iowait|steal"}[${rate}]))`;
+	const traffic = (direction: string) =>
+		`round(sum by (${by}) (rate(incus_network_${direction}_bytes_total{device!="lo"}[${rate}])), 0.1)`;
+	return {
+		// An instance is measured against the processor time it may use.
+		cpu:
+			subject === "projects"
+				? seconds
+				: `round(100 * ${seconds} / max by (${by}) (incus_cpu_effective_total), 0.001)`,
+		memory: `sum by (${by}) (incus_memory_MemTotal_bytes - incus_memory_MemAvailable_bytes)`,
+		received: traffic("receive"),
+		sent: traffic("transmit"),
+	};
+};
 
 export type HistorySeries = keyof ReturnType<typeof queries>;
 export type HistoryFile = Record<
@@ -36,22 +60,30 @@ export type HistoryFile = Record<
 	{
 		data: {
 			result: {
-				metric: { project?: string };
+				metric: { project?: string; name?: string };
 				values: [number, string][];
 			}[];
 		};
 	}
 >;
 
+const filePath = (subject: HistorySubject, range: HistoryRange) =>
+	`${DATA}/${subject === "projects" ? "" : "instances-"}${range}.json`;
+
 /** Writes each range to a file, the only way a browser can read Prometheus. */
 function script(): string {
-	const write = Object.entries(ranges).map(([name, { span, step, rate }]) => {
-		const parts = Object.entries(queries(rate)).map(
-			([key, query], index) =>
-				`printf '${index ? "," : "{"}"${key}":' && wget -qO- "$api?query=${encodeURIComponent(query)}&start=$((now-${span}))&end=$now&step=${step}"`,
-		);
-		return `  { ${parts.join(" &&\n    ")} && printf '}'; } > ${DATA}/${name}.tmp && mv ${DATA}/${name}.tmp ${DATA}/${name}.json`;
-	});
+	const write = (range: HistoryRange) =>
+		(["projects", "instances"] as const)
+			.map((subject) => {
+				const { span, step, rate } = ranges[subject][range];
+				const parts = Object.entries(queries(subject, rate)).map(
+					([key, query], index) =>
+						`printf '${index ? "," : "{"}"${key}":' && wget -qO- "$api?query=${encodeURIComponent(query)}&start=$((now-${span}))&end=$now&step=${step}"`,
+				);
+				const path = filePath(subject, range);
+				return `  { ${parts.join(" &&\n    ")} && printf '}'; } > ${path}.tmp && mv ${path}.tmp ${path}`;
+			})
+			.join("\n");
 	return `#!/bin/sh
 /bin/prometheus --config.file=/prometheus/prometheus.yml --storage.tsdb.path=/prometheus/data \\
   --storage.tsdb.retention.time=7d --storage.tsdb.retention.size=1GB \\
@@ -60,10 +92,16 @@ prometheus=$!
 trap 'kill $prometheus; wait $prometheus; exit' TERM INT PWR
 mkdir -p ${DATA}
 api=http://127.0.0.1:9090/api/v1/query_range
+turn=0
 while kill -0 $prometheus; do
-  sleep 30 & wait $!
+  sleep ${SCRAPE_SECONDS} & wait $!
   now=$(date +%s)
-${write.join("\n")}
+${write("5m")}
+  if [ $((turn % ${LONG_EVERY})) -eq 0 ]; then
+${write("1h")}
+${write("24h")}
+  fi
+  turn=$((turn + 1))
 done
 `;
 }
@@ -84,7 +122,7 @@ export interface HistoryStatus {
 	memory?: number;
 	/** Time of the newest stored measurement. */
 	sampled?: number;
-	/** The certificate or members of Incus changed since the setup, so data is missing. */
+	/** Incus or this interface changed since the setup, so data is missing. */
 	outdated?: boolean;
 	/** Why it cannot be enabled here. */
 	blocked?: string;
@@ -103,8 +141,8 @@ async function readTargets(
 	return (metadata ?? []).map(({ url }) => new URL(url).host).sort();
 }
 
-/** The files that tell Prometheus which servers to read and how to trust them. */
-async function connection(
+/** The files that tell Prometheus what to read, how to trust it and what to write. */
+async function setup(
 	environment: Server["environment"],
 	signal?: AbortSignal,
 ): Promise<Record<string, string>> {
@@ -114,6 +152,7 @@ async function connection(
 		? "127.0.0.1"
 		: environment.server_name;
 	return {
+		"/prometheus/run.sh": script(),
 		"/prometheus/server.crt": environment.certificate,
 		"/prometheus/prometheus.yml": `global:
   scrape_interval: 15s
@@ -135,11 +174,11 @@ scrape_configs:
 const fileUrl = (path: string) =>
 	`${INSTANCE}/files?${PROJECT}&path=${encodeURIComponent(path)}`;
 
-/** Whether the stored connection still matches the server; unreadable files say nothing. */
+/** Whether the stored setup still matches the server; unreadable files say nothing. */
 async function isOutdated(signal?: AbortSignal): Promise<boolean> {
 	try {
 		const { metadata } = await request<Server>("/1.0", { signal });
-		const expected = await connection(metadata.environment, signal);
+		const expected = await setup(metadata.environment, signal);
 		const stored = await Promise.all(
 			Object.keys(expected).map(async (path) => {
 				const response = await fetch(fileUrl(path), {
@@ -177,7 +216,11 @@ export async function readHistoryStatus(
 		}>(`${INSTANCE}/state?${PROJECT}`, { signal });
 		const file =
 			metadata.status === "Running"
-				? await readHistoryFile("1h", signal ?? new AbortController().signal)
+				? await readHistoryFile(
+						"projects",
+						"1h",
+						signal ?? new AbortController().signal,
+					)
 				: undefined;
 		const sample = file?.memory.data.result[0]?.values.at(-1)?.[0];
 		return {
@@ -225,10 +268,11 @@ export async function readMetrics(): Promise<string> {
 }
 
 export async function readHistoryFile(
+	subject: HistorySubject,
 	range: HistoryRange,
 	signal: AbortSignal,
 ): Promise<HistoryFile | undefined> {
-	const response = await fetch(fileUrl(`${DATA}/${range}.json`), {
+	const response = await fetch(fileUrl(filePath(subject, range)), {
 		credentials: "include",
 		cache: "no-store",
 		signal,
@@ -258,7 +302,7 @@ async function run(path: string, method: string, body?: unknown) {
 	}
 }
 
-async function push(path: string, content: string, mode = "0600") {
+async function push(path: string, content: string) {
 	await request(fileUrl(path), {
 		method: "POST",
 		headers: {
@@ -266,7 +310,7 @@ async function push(path: string, content: string, mode = "0600") {
 			"X-Incus-type": "file",
 			"X-Incus-uid": OWNER,
 			"X-Incus-gid": OWNER,
-			"X-Incus-mode": mode,
+			"X-Incus-mode": path.endsWith(".sh") ? "0700" : "0600",
 		},
 		body: content,
 	});
@@ -303,7 +347,7 @@ export async function enableHistory(
 		});
 		step(translate("Configuring"));
 		for (const [path, content] of Object.entries(
-			await connection(metadata.environment),
+			await setup(metadata.environment),
 		))
 			await push(path, content);
 		await push(
@@ -311,7 +355,6 @@ export async function enableHistory(
 			pem("CERTIFICATE", client.certificate),
 		);
 		await push("/prometheus/metrics.key", client.key);
-		await push("/prometheus/run.sh", script(), "0700");
 		await run(`${INSTANCE}?${PROJECT}`, "PATCH", {
 			config: { "oci.entrypoint": "/bin/sh /prometheus/run.sh" },
 		});
@@ -333,22 +376,19 @@ async function removeCertificate() {
 			await run(`/1.0/certificates/${item.fingerprint}`, "DELETE");
 }
 
-/** Follows a server whose certificate or members changed, keeping what is stored. */
+/** Brings the setup up to date, keeping what is stored. */
 export async function repairHistory(): Promise<void> {
 	const { metadata } = await request<Server>("/1.0");
 	for (const [path, content] of Object.entries(
-		await connection(metadata.environment),
+		await setup(metadata.environment),
 	))
 		await push(path, content);
 	const { metadata: state } = await request<{ status: string }>(
 		`${INSTANCE}/state?${PROJECT}`,
 	);
-	if (state.status !== "Running") return startHistory();
-	// Prometheus reads its files again on this signal, without stopping.
-	await run(`${INSTANCE}/exec?${PROJECT}`, "POST", {
-		command: ["/bin/sh", "-c", "kill -HUP $(pidof prometheus)"],
-		interactive: false,
-		"wait-for-websocket": false,
+	await run(`${INSTANCE}/state?${PROJECT}`, "PUT", {
+		action: state.status === "Running" ? "restart" : "start",
+		timeout: 30,
 	});
 }
 

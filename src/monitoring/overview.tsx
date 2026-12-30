@@ -4,7 +4,7 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useState } from "react";
-import { usePast } from "@/activity/past";
+import { useProjectPast } from "@/activity/past";
 import { useT } from "@/i18n";
 import { Glyph, Hint } from "@/layout/controls";
 import { Ring } from "@/layout/data-table";
@@ -119,7 +119,7 @@ export function Overview() {
 	const t = useT();
 	const { instances, host, pools, history, minutes, error, refresh } =
 		useMonitor();
-	const { range, clock } = useUsageView("overview");
+	const { range: chosen, clock } = useUsageView("overview");
 	const [selected, setSelected] = usePreference<
 		(typeof metrics)[number]["key"]
 	>("overview.metric", "cpu");
@@ -149,15 +149,14 @@ export function Overview() {
 		memory: host && t("of {total}", { total: formatBytes(host.memory.total) }),
 		network: latest && t("in and out"),
 	};
-	// Prometheus answers when history is on; otherwise this browser's own averages do.
-	const past = usePast(
-		range === timeRanges[2] ? "24h" : "1h",
-		minutes,
-		host?.cpu.total,
-	);
+	// Prometheus answers when history is on; otherwise this browser does.
+	const past = useProjectPast(chosen, host?.cpu.total);
+	const range = past?.range ?? chosen;
+	const samples: (Measured & { time: number })[] =
+		past?.points ?? (chosen === timeRanges[0] ? history : minutes);
 	const charts = metrics.map((metric) => {
 		const bars = toBars(
-			(range === timeRanges[0] ? history : past).map((sample) => ({
+			samples.map((sample) => ({
 				time: sample.time,
 				values: metric.read(sample),
 			})),

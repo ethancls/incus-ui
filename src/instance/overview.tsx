@@ -4,6 +4,7 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { useInstancePast } from "@/activity/past";
 import { useT } from "@/i18n";
 import { Copy, Glyph } from "@/layout/controls";
 import {
@@ -28,7 +29,7 @@ import { UsageClocks } from "@/monitoring/usage-clock";
 import { useUsageView } from "@/monitoring/usage-controls";
 import { formatDate } from "./api.ts";
 import { useInstance } from "./context.ts";
-import { type Point, rootDisk, useHistory } from "./history.ts";
+import { type Point, rootDisk, useHistory, withDisk } from "./history.ts";
 
 const metrics = [
 	{
@@ -333,7 +334,9 @@ function Devices({
 export function InstanceOverview() {
 	const t = useT();
 	const { instance } = useInstance();
-	const { range, clock } = useUsageView("instance");
+	const { range: chosen, clock } = useUsageView("instance");
+	const past = useInstancePast(chosen, instance);
+	const range = past?.range ?? chosen;
 	const { latest, measured, recent, minutes } = useHistory(instance);
 	const config = instance.expanded_config ?? instance.config;
 	const disk = rootDisk(instance);
@@ -351,7 +354,8 @@ export function InstanceOverview() {
 			? t("of {total}", { total: formatBytes(disk.total) })
 			: undefined,
 	};
-	const samples = range === timeRanges[0] ? recent : minutes;
+	const seen = chosen === timeRanges[0] ? recent : minutes;
+	const samples = past ? withDisk(past.points, seen) : seen;
 	const readings = metrics.map((metric) => {
 		const values = latest && metric.read(latest);
 		const value = values?.every((part) => part !== undefined)
@@ -392,7 +396,7 @@ export function InstanceOverview() {
 	return (
 		<div className="space-y-8">
 			<Usage
-				key={range.label}
+				key={chosen.label}
 				readings={readings}
 				range={range}
 				clock={clock}

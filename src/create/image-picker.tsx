@@ -4,6 +4,7 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { useEffect, useState } from "react";
 import { translate, useT } from "@/i18n";
+import { Glyph } from "@/layout/controls";
 import { CheckMarkIcon, SearchIcon } from "@/layout/icons";
 import { OsLogo } from "./os-logo.tsx";
 import {
@@ -156,9 +157,10 @@ export function ImagePicker({
 						href={IMAGE_SERVER}
 						target="_blank"
 						rel="noreferrer"
-						className="truncate text-foreground underline-offset-4 hover:underline"
+						className="flex min-w-0 items-center gap-1 rounded-sm text-foreground outline-none hover:text-(--primary-text) focus-visible:ring-2 focus-visible:ring-ring/60"
 					>
-						{new URL(IMAGE_SERVER).host}
+						<span className="truncate">{new URL(IMAGE_SERVER).host}</span>
+						<Glyph name="open" />
 					</a>
 				</p>
 			)}

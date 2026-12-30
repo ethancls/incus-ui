@@ -130,6 +130,7 @@ export function Collection<T>({
 											{first.cell
 												? first.cell(row)
 												: (first.value?.(row) ?? t("None"))}
+											<Glyph name="open" />
 										</button>
 									),
 								},

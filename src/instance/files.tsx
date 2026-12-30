@@ -594,7 +594,7 @@ export function InstanceFiles() {
 						onClick={() => void follow(entry)}
 					>
 						<Icon
-							className={`size-4! translate-x-0! opacity-100! ${entry.type === "directory" ? "text-primary" : "text-muted-foreground"}`}
+							className={`size-4! ${entry.type === "directory" ? "text-primary" : "text-muted-foreground"}`}
 						/>
 						{entry.name}
 					</button>

@@ -7,7 +7,7 @@ import { formatNumber, useT } from "@/i18n";
 import { formatDate } from "@/instance/api";
 import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { AddButton, Hint, RemoveButton } from "@/layout/controls";
+import { AddButton, Glyph, Hint, RemoveButton } from "@/layout/controls";
 import { type Column, DataTable, Ring } from "@/layout/data-table";
 import {
 	CertificateIcon,
@@ -134,6 +134,7 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 						onClick={() => setOpen({ kind: "edit", member })}
 					>
 						{member.server_name}
+						<Glyph name="open" />
 					</button>
 				</Hint>
 			),

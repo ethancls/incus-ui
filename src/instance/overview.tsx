@@ -419,6 +419,7 @@ export function InstanceOverview() {
 								className="item-link"
 							>
 								{image}
+								<Glyph name="open" />
 							</Link>
 						) : (
 							image || t("None")

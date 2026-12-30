@@ -13,7 +13,7 @@ import {
 } from "@/instance/api";
 import { DrawerForm, Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { AddButton, ConfirmDialog } from "@/layout/controls";
+import { AddButton, ConfirmDialog, Glyph } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
 import { request } from "@/monitoring/api";
@@ -209,6 +209,7 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 								}}
 							>
 								{name}
+								<Glyph name="open" />
 							</button>
 							<IconAction
 								label={t("Delete {name}", { name: name })}

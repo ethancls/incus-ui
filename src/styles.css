@@ -600,17 +600,14 @@
   .item-link {
     @apply inline-flex min-h-9 items-center gap-1 rounded-md outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
     }
-  .timeline-sentence .item-link {
-    min-height: 0;
-    }
   .item-link:hover {
     color: var(--primary-text);
     }
   .item-link :is(svg, .glyph) {
-    @apply size-4 -translate-x-0.5 opacity-0 transition-[opacity,translate] duration-150;
+    @apply size-4 shrink-0 text-(--faint-text) transition-colors duration-150;
     }
-  .item-link:is(:hover, :focus-visible) :is(svg, .glyph) {
-    @apply translate-x-0 opacity-100;
+  .item-link:is(:hover, :focus-visible) .glyph {
+    color: inherit;
     }
   .metric-tab {
     @apply relative rounded-md text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
@@ -1156,10 +1153,10 @@
     background-color: var(--hover);
     }
   .used-link .glyph {
-    @apply ml-auto text-(--faint-text) opacity-0 transition-opacity duration-150;
+    @apply ml-auto text-(--faint-text) transition-colors duration-150;
     }
   a.used-link:is(:hover, :focus-visible) .glyph {
-    opacity: 1;
+    color: var(--primary-text);
     }
   @media (prefers-reduced-motion: reduce) {
     .enter, .data-table tbody tr {
@@ -1474,7 +1471,16 @@
     @apply leading-5 break-words;
     }
   .timeline-sentence :is(a, .item-link), .timeline-link {
-    @apply relative z-10 rounded-sm font-medium underline decoration-(--border) underline-offset-4 outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/60;
+    @apply relative z-10 inline-flex min-h-0 items-center gap-1 rounded-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-0;
+    }
+  .timeline-link:hover {
+    color: var(--primary-text);
+    }
+  .timeline-link .glyph {
+    color: var(--faint-text);
+    }
+  .timeline-link:is(:hover, :focus-visible) .glyph {
+    color: inherit;
     }
   .timeline-meta {
     @apply mt-0.5 flex flex-wrap items-center gap-x-2.5 text-[13px] leading-5 text-muted-foreground;

@@ -7,7 +7,7 @@ import { CreateLink } from "@/create/link";
 import { type CreateKind, useOnCreated } from "@/create/store";
 import { useT } from "@/i18n";
 import { Blocked } from "@/layout/blocked";
-import { ConfirmDialog, Drawer } from "@/layout/controls";
+import { ConfirmDialog, Drawer, Glyph } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { SearchIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
@@ -144,6 +144,7 @@ export function ResourcePage<T>({
 					className="item-link text-left"
 				>
 					{first.cell ? first.cell(row) : (first.value?.(row) ?? t("None"))}
+					<Glyph name="open" />
 				</button>
 			),
 		},

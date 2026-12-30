@@ -7,6 +7,7 @@ import { useAccount } from "@/auth/session";
 import { useSignOutEntry } from "@/auth/sign-out";
 import { useT } from "@/i18n";
 import { Avatar } from "./avatar";
+import { Glyph } from "./controls";
 import { CheckMarkIcon, DocsIcon, GithubIcon, SignOutIcon } from "./icons";
 import { usePreference } from "./preferences";
 
@@ -87,6 +88,7 @@ export function AccountMenu({
 							>
 								<link.icon className="size-[18px] shrink-0" />
 								{t(link.title)}
+								<Glyph name="open" className="ml-auto text-(--faint-text)" />
 							</Menu.Item>
 						))}
 						<Menu.Separator className="mx-2 my-1 h-px bg-border" />

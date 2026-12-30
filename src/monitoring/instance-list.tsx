@@ -275,6 +275,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 							className="item-link"
 						>
 							{instance.name}
+							<Glyph name="open" />
 						</Link>
 						{showProject && (
 							<span className="text-muted-foreground">{instance.project}</span>

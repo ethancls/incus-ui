@@ -12,7 +12,13 @@ import {
 } from "@/instance/api";
 import { Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { Checkbox, ConfirmDialog, Drawer, Select } from "@/layout/controls";
+import {
+	Checkbox,
+	ConfirmDialog,
+	Drawer,
+	Glyph,
+	Select,
+} from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
@@ -180,6 +186,7 @@ export function VolumeBitmaps({
 								onClick={() => setOpened(bitmap.name)}
 							>
 								{bitmap.name}
+								<Glyph name="open" />
 							</button>
 							<span className="text-muted-foreground">
 								{[

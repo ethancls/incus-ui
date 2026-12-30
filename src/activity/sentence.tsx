@@ -4,6 +4,7 @@
 import { Link } from "@tanstack/react-router";
 import { Fragment, type ReactNode } from "react";
 import { statusLabel, useT } from "@/i18n";
+import { Glyph } from "@/layout/controls";
 import type { Requestor } from "./api.ts";
 import { type Entry, targets } from "./entries.ts";
 import { EntityLink } from "./parts.tsx";
@@ -170,6 +171,7 @@ function Target({ path }: { path: string }) {
 			className="timeline-link"
 		>
 			{label}
+			<Glyph name="open" />
 		</Link>
 	);
 }

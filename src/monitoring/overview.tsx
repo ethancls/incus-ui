@@ -357,6 +357,7 @@ export function Overview() {
 												className="item-link min-w-0"
 											>
 												<span className="truncate">{instance.name}</span>
+												<Glyph name="open" />
 											</Link>
 											{(pending[key] || !isRunning(instance)) && (
 												<span

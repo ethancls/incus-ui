@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 import { NameInput } from "@/create/form";
 import { nameAfter } from "@/create/random-name";
 import { useT } from "@/i18n";
-import { AddButton, Checkbox, ConfirmDialog } from "@/layout/controls";
+import { AddButton, Checkbox, ConfirmDialog, Glyph } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import {
 	DeleteIcon,
@@ -227,6 +227,7 @@ export function SnapshotList<T extends SnapshotRow>({
 					onClick={() => setOpened(row)}
 				>
 					{rowName(row)}
+					<Glyph name="open" />
 				</button>
 			),
 		},
@@ -444,6 +445,7 @@ export function BackupList<T extends BackupRow>({
 					onClick={() => setOpened(row)}
 				>
 					{rowName(row)}
+					<Glyph name="open" />
 				</button>
 			),
 		},

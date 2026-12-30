@@ -99,6 +99,7 @@ function Strip({
 							>
 								<DocsIcon className="size-4" />
 								{t("Documentation")}
+								<Glyph name="open" />
 							</a>
 						)}
 						{actions}

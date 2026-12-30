@@ -13,7 +13,13 @@ import {
 } from "@/instance/api";
 import { DrawerForm, Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { AddButton, Checkbox, ConfirmDialog, Drawer } from "@/layout/controls";
+import {
+	AddButton,
+	Checkbox,
+	ConfirmDialog,
+	Drawer,
+	Glyph,
+} from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { DeleteIcon } from "@/layout/icons";
 import { request } from "@/monitoring/api";
@@ -252,6 +258,7 @@ function NamespaceView({
 					onClick={() => setEditing({ name })}
 				>
 					{name}
+					<Glyph name="open" />
 				</button>
 			),
 		},
@@ -403,6 +410,7 @@ export function Nvram({ instance }: { instance: InstanceDetail }) {
 					onClick={() => setGuid(guid)}
 				>
 					{namespaceLabel(guid)}
+					<Glyph name="open" />
 				</button>
 			),
 		},

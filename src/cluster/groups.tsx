@@ -6,7 +6,7 @@ import { useT } from "@/i18n";
 import { DrawerForm, Failure, Field, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { Blocked } from "@/layout/blocked";
-import { Checkbox, ConfirmDialog, Drawer } from "@/layout/controls";
+import { Checkbox, ConfirmDialog, Drawer, Glyph } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
 import { DeleteIcon } from "@/layout/icons";
 import { Empty } from "@/monitoring/panels";
@@ -37,6 +37,7 @@ const columns = (onOpen: (target: GroupTarget) => void): Column<Group>[] => [
 				onClick={() => onOpen({ group })}
 			>
 				{group.name}
+				<Glyph name="open" />
 			</button>
 		),
 	},

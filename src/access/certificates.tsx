@@ -679,7 +679,7 @@ export function AccessPage() {
 							className="primary"
 							onClick={() => setAdding(true)}
 						>
-							<Glyph name="add" />
+							<CertificateIcon className="size-4 shrink-0" />
 							{t("Add certificate")}
 						</button>
 					</div>

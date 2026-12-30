@@ -3,33 +3,36 @@
 
 import { Link } from "@tanstack/react-router";
 import { useT } from "@/i18n";
-import { Glyph } from "@/layout/controls";
+import { ContainersIcon, MachineIcon, NewIcon } from "@/layout/icons";
 import { kinds } from "./kinds.ts";
 import { type CreateRequest, kindSlug } from "./store.ts";
 
 const typed = {
-	container: "Create container",
-	"virtual-machine": "Create virtual machine",
+	container: { create: "Create container", icon: ContainersIcon },
+	"virtual-machine": { create: "Create virtual machine", icon: MachineIcon },
 };
 
 /** Leads from a list to the form that adds to it. */
 export function CreateLink({ kind, type, pool, project }: CreateRequest) {
 	const t = useT();
-	const label = t(
-		type
-			? typed[type]
-			: (kinds.find((item) => item.kind === kind)?.create ?? "New"),
-	);
+	const { create, icon: Icon } = (type
+		? typed[type]
+		: kinds.find((item) => item.kind === kind)) ?? {
+		create: "New",
+		icon: NewIcon,
+	};
+	const label = t(create);
 	return (
 		<Link
 			to="/new/$kind"
 			params={{ kind: kindSlug[kind] }}
 			search={{ type, pool, project }}
 			aria-label={label}
-			className="primary pointer-coarse:h-11 pointer-coarse:min-w-11"
+			className="primary pointer-coarse:h-11"
 		>
-			<Glyph name="add" />
+			<Icon className="size-4 shrink-0" />
 			<span className="max-sm:hidden">{label}</span>
+			<span className="sm:hidden">{t("Create")}</span>
 		</Link>
 	);
 }

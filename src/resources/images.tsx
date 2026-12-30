@@ -61,7 +61,16 @@ const system = ({ properties }: Image) => {
 };
 
 const columns: Column<Image>[] = [
-	{ key: "name", label: "Name", value: name },
+	{
+		key: "name",
+		label: "Name",
+		value: name,
+		cell: (image) => (
+			<span className="block max-w-56 truncate" title={name(image)}>
+				{name(image)}
+			</span>
+		),
+	},
 	{
 		key: "os",
 		label: "OS",
@@ -75,11 +84,6 @@ const columns: Column<Image>[] = [
 			) : (
 				translate("None")
 			),
-	},
-	{
-		key: "description",
-		label: "Description",
-		value: (image) => image.properties?.description || undefined,
 	},
 	{
 		key: "type",

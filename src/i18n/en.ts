@@ -1277,6 +1277,8 @@ export const en = [
 	"Restore a backup",
 	"Backup file",
 	"Choose a backup file.",
+	"Administration",
+	"Pools",
 	"No ACL yet",
 	"An ACL filters traffic entering and leaving a network.",
 	"No address set yet",

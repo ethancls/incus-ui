@@ -96,7 +96,7 @@ const groups: { label?: string; items: NavigationItem[] }[] = [
 		],
 	},
 	{
-		label: "Infrastructure",
+		label: "Resources",
 		items: [
 			{
 				title: "Networks",
@@ -123,18 +123,22 @@ const groups: { label?: string; items: NavigationItem[] }[] = [
 				],
 			},
 			{
-				title: "Storage Pools",
+				title: "Storage",
 				route: "/storage-pools",
 				icon: StorageIcon,
 				subItems: [
+					{ title: "Pools", route: "/storage-pools", icon: StorageIcon },
 					{ title: "Volumes", route: "/storage/volumes", icon: VolumesIcon },
 					{ title: "Buckets", route: "/storage/buckets", icon: BucketsIcon },
 					{ title: "ISOs", route: "/storage/isos", icon: DiscIcon },
 				],
 			},
+		],
+	},
+	{
+		label: "Administration",
+		items: [
 			{ title: "Projects", route: "/projects", icon: ProjectIcon },
-			{ title: "Cluster", route: "/cluster", icon: ClusterIcon },
-			{ title: "Server", route: "/settings", icon: ServerIcon },
 			{
 				title: "Access",
 				route: "/access",
@@ -152,6 +156,8 @@ const groups: { label?: string; items: NavigationItem[] }[] = [
 					},
 				],
 			},
+			{ title: "Cluster", route: "/cluster", icon: ClusterIcon },
+			{ title: "Server", route: "/settings", icon: ServerIcon },
 		],
 	},
 ];
@@ -214,8 +220,14 @@ function NavigationEntry({
 						{item.subItems.map((child) => (
 							<SidebarMenuSubItem key={child.route}>
 								<SidebarMenuSubButton
-									isActive={isCurrent(child)}
-									aria-current={isCurrent(child) ? "page" : undefined}
+									isActive={
+										isCurrent(child) && !(current && child.route === item.route)
+									}
+									aria-current={
+										isCurrent(child) && !(current && child.route === item.route)
+											? "page"
+											: undefined
+									}
 									title={t(child.title)}
 									render={<Link to={child.route} />}
 									onClick={closeMobile}

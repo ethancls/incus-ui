@@ -50,12 +50,22 @@ const home: Record<CreateKind, string> = {
 
 /** The same families as the main navigation. */
 const groups: { label: string; kinds: CreateKind[] }[] = [
-	{ label: "Compute", kinds: ["instance", "image", "profile", "project"] },
+	{ label: "Compute", kinds: ["instance", "image", "profile"] },
 	{
-		label: "Network",
-		kinds: ["network", "acl", "address-set", "zone", "integration"],
+		label: "Resources",
+		kinds: [
+			"network",
+			"acl",
+			"address-set",
+			"zone",
+			"integration",
+			"pool",
+			"volume",
+			"bucket",
+			"iso",
+		],
 	},
-	{ label: "Storage", kinds: ["pool", "volume", "bucket", "iso"] },
+	{ label: "Administration", kinds: ["project"] },
 ];
 
 /** Every field of one form, so a change and its undo compare equal. */

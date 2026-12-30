@@ -13,7 +13,7 @@ const parents = [
 	{ prefix: "/access/", title: "Access", to: "/access" },
 	{ prefix: "/instances/", title: "Instances", to: "/instances" },
 	{ prefix: "/networks/", title: "Networks", to: "/networks" },
-	{ prefix: "/storage/", title: "Storage Pools", to: "/storage-pools" },
+	{ prefix: "/storage/", title: "Storage", to: "/storage-pools" },
 ];
 
 export function PageHeader({

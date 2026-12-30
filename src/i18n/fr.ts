@@ -1478,6 +1478,8 @@ export const fr: Record<MessageKey, string> = {
 	"Restore a backup": "Restaurer une sauvegarde",
 	"Backup file": "Fichier de sauvegarde",
 	"Choose a backup file.": "Choisissez une sauvegarde.",
+	Administration: "Administration",
+	Pools: "Pools",
 	"No ACL yet": "Aucune règle ACL pour le moment",
 	"An ACL filters traffic entering and leaving a network.":
 		"Une ACL filtre le trafic entrant et sortant d’un réseau.",

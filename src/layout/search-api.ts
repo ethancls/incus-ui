@@ -160,10 +160,12 @@ export const PAGES: SearchEntry[] = [
 		"ovn",
 	),
 	page(
-		"Storage Pools",
+		"Storage",
 		"/storage-pools",
 		"storage",
 		"pools",
+		"storage pools",
+		"pool",
 		"storage",
 		"disk",
 		"disks",

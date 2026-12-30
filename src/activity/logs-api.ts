@@ -787,16 +787,13 @@ export async function readPastEvents(
 	);
 }
 
-/** The operations the collector copied into Loki, newest first. */
-export async function readPastOperations(
+/** Reads the operations the collector copied into Loki, newest first. */
+async function readKeptOperations(
+	query: string,
 	before: number,
 	signal: AbortSignal,
 ): Promise<Operation[]> {
-	const answer = await queryLoki(
-		`{app="incus", type="operation"}`,
-		before,
-		signal,
-	);
+	const answer = await queryLoki(query, before, signal);
 	const known = new Set<string>();
 	return answer.data.result
 		.flatMap(({ stream, values }) =>
@@ -823,3 +820,18 @@ export async function readPastOperations(
 			(a, b) => Date.parse(b.updated_at ?? "") - Date.parse(a.updated_at ?? ""),
 		);
 }
+
+export const readPastOperations = (before: number, signal: AbortSignal) =>
+	readKeptOperations(`{app="incus", type="operation"}`, before, signal);
+
+/** The failed operations of one instance. */
+export const readKeptFailures = (
+	{ project, name }: { project: string; name: string },
+	before: number,
+	signal: AbortSignal,
+) =>
+	readKeptOperations(
+		`{app="incus", type="operation", project=${JSON.stringify(project)}} |= ${JSON.stringify('"status_code":400')} |= ${JSON.stringify(`/1.0/instances/${encodeURIComponent(name)}`)}`,
+		before,
+		signal,
+	);

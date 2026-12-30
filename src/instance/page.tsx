@@ -13,6 +13,7 @@ import { UsageControls } from "@/monitoring/usage-controls";
 import { Actions } from "./actions.tsx";
 import { type InstanceId, readInstance } from "./api.ts";
 import { InstanceContext } from "./context.ts";
+import { FailureBanner } from "./failure.tsx";
 import { Lines } from "./ui.tsx";
 import { RefreshSignal, useLoad } from "./use-load.ts";
 
@@ -137,20 +138,15 @@ export function InstancePage({ project, name }: InstanceId) {
 					{status}
 					<div className="flex flex-wrap items-center gap-2">{actions}</div>
 				</div>
-				{failure && (
-					<div
-						role="alert"
-						className="flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
-					>
-						<p className="min-w-0 break-words">{failure}</p>
-						<button
-							type="button"
-							className="row shrink-0 px-2 text-muted-foreground"
-							onClick={() => setFailure(undefined)}
-						>
-							{t("Dismiss")}
-						</button>
-					</div>
+				{data && (
+					<FailureBanner
+						instance={data}
+						pending={pending}
+						onPending={setPending}
+						refresh={refresh}
+						refusal={failure}
+						onRefusal={setFailure}
+					/>
 				)}
 				<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
 					<nav

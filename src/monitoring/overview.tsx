@@ -10,7 +10,6 @@ import { Glyph, Hint } from "@/layout/controls";
 import { Ring } from "@/layout/data-table";
 import {
 	ChartIcon,
-	ClockChartIcon,
 	ContainersIcon,
 	InstancesIcon,
 	MachineIcon,
@@ -33,6 +32,7 @@ import {
 import { Empty, LoadError, RefreshButton, statusTone } from "./panels.tsx";
 import { Tween, timeRanges, toBars, UsageBars } from "./usage-bars.tsx";
 import { TickRing, UsageClocks } from "./usage-clock.tsx";
+import { UsageControls, useUsageView, ViewButton } from "./usage-controls.tsx";
 
 type Measured = Pick<MinuteAverage, "cpu" | "memory" | "received" | "sent">;
 
@@ -102,30 +102,6 @@ function Section({
 	);
 }
 
-/** Switches a chart to its other form, whose icon it shows. */
-function ViewButton({
-	label,
-	icon: ViewIcon,
-	onClick,
-}: {
-	label: string;
-	icon: typeof ChartIcon;
-	onClick(): void;
-}) {
-	return (
-		<Hint text={label}>
-			<button
-				type="button"
-				aria-label={label}
-				onClick={onClick}
-				className="icon-button size-8! pointer-coarse:size-11!"
-			>
-				<ViewIcon className="size-[18px]" />
-			</button>
-		</Hint>
-	);
-}
-
 const Lines = () => (
 	<div aria-hidden="true" className="space-y-5 py-4">
 		<Skeleton className="h-4 w-full" />
@@ -143,23 +119,10 @@ export function Overview() {
 	const t = useT();
 	const { instances, host, pools, history, minutes, error, refresh } =
 		useMonitor();
-	const [rangeLabel, setRange] = usePreference(
-		"overview.range",
-		timeRanges[0].label,
-		timeRanges.map(
-			(option) => option.label,
-		) as (typeof timeRanges)[number]["label"][],
-	);
-	const range =
-		timeRanges.find((option) => option.label === rangeLabel) ?? timeRanges[0];
+	const { range, clock } = useUsageView("overview");
 	const [selected, setSelected] = usePreference<
 		(typeof metrics)[number]["key"]
 	>("overview.metric", "cpu");
-	const [view, setView] = usePreference("overview.view", "charts", [
-		"charts",
-		"clock",
-	]);
-	const clock = view === "clock";
 	const [storageView, setStorageView] = usePreference(
 		"overview.storage",
 		"bars",
@@ -310,31 +273,11 @@ export function Overview() {
 							/>
 						</section>
 					)}
-					<fieldset
-						className={`flex justify-end gap-1 ${wide ? "absolute -top-1 right-0 z-1" : "mt-3"}`}
-					>
-						<legend className="sr-only">{t("Time range")}</legend>
-						{timeRanges.map((option) => (
-							<button
-								key={t(option.label)}
-								type="button"
-								aria-label={t(option.title)}
-								aria-pressed={option === range}
-								onClick={() => {
-									setRange(option.label);
-									setActive(undefined);
-								}}
-								className="row h-8 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground pointer-coarse:h-11"
-							>
-								{option.label}
-							</button>
-						))}
-						<ViewButton
-							label={clock ? t("Show as charts") : t("Show as a clock")}
-							icon={clock ? ChartIcon : ClockChartIcon}
-							onClick={() => setView(clock ? "charts" : "clock")}
-						/>
-					</fieldset>
+					<UsageControls
+						page="overview"
+						className={wide ? "absolute -top-1 right-0 z-1" : "mt-3"}
+						onChange={() => setActive(undefined)}
+					/>
 				</div>
 				<div className="grid gap-10 lg:grid-cols-3">
 					<Section

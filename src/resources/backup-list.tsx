@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { NameInput } from "@/create/form";
+import { archiveName, nameAfter } from "@/create/random-name";
 import { useT } from "@/i18n";
 import { formatDate, lastSegment } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
@@ -106,10 +108,11 @@ export function Backups({
 					fields: (
 						<>
 							<Field label={t("Name")}>
-								<input
+								<NameInput
 									name="name"
+									required={false}
 									placeholder={t("Automatic")}
-									className="input"
+									make={nameAfter(owner)}
 								/>
 							</Field>
 							<Expiry />
@@ -139,7 +142,7 @@ export function Backups({
 							label={t("Download {backup}", { backup: short(backup) })}
 							icon={DownloadIcon}
 							href={one(backup, "/export")}
-							name={`${owner}-${short(backup)}.tar.gz`}
+							name={`${archiveName(owner, short(backup))}.tar.gz`}
 						/>
 						<IconAction
 							label={t("Rename {backup}", { backup: short(backup) })}

@@ -6,7 +6,8 @@ import {
 	ActivityToasts,
 	type ActivityToastsProps,
 } from "@hyecompany/vem-ui/data";
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { SessionWatch } from "@/auth/watch";
 import { I18nProvider, useT } from "@/i18n";
 import { usePreference } from "@/layout/preferences";
@@ -28,6 +29,12 @@ function RouteComponent() {
 
 function AppFrame() {
 	const t = useT();
+	const { pathname } = useLocation();
+	// The box that scrolls outlives the page in it, so each page starts at its top.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the path is the trigger.
+	useEffect(() => {
+		document.querySelector("#main-content .view-body")?.scrollTo(0, 0);
+	}, [pathname]);
 	const [sidebar, setSidebar] = usePreference("sidebar", "open", [
 		"open",
 		"closed",

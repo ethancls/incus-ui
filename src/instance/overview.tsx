@@ -3,7 +3,7 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useT } from "@/i18n";
 import { Copy, Glyph } from "@/layout/controls";
 import {
@@ -16,76 +16,19 @@ import {
 	VolumesIcon,
 } from "@/layout/icons";
 import { formatBytes, formatPercent, formatRate } from "@/monitoring/format";
-import { allocatedTime, measure, POLL_INTERVAL_MS } from "@/monitoring/monitor";
-import { Tween, timeRanges, toBars, UsageBars } from "@/monitoring/usage-bars";
-import { formatDate, type InstanceDetail } from "./api.ts";
+import {
+	type Bar,
+	type TimeRange,
+	Tween,
+	timeRanges,
+	toBars,
+	UsageBars,
+} from "@/monitoring/usage-bars";
+import { UsageClocks } from "@/monitoring/usage-clock";
+import { useUsageView } from "@/monitoring/usage-controls";
+import { formatDate } from "./api.ts";
 import { useInstance } from "./context.ts";
-
-type Counters = NonNullable<Parameters<typeof measure>[0]>;
-
-interface Point {
-	time: number;
-	cpu?: number;
-	memory?: number;
-	disk?: number;
-	received?: number;
-	sent?: number;
-}
-
-const histories = new Map<string, { points: Point[]; counters?: Counters }>();
-
-const rootDisk = (instance: InstanceDetail) => {
-	const found = Object.entries(instance.expanded_devices ?? {}).find(
-		([, device]) => device.type === "disk" && device.path === "/",
-	);
-	const usage = found && instance.state?.disk?.[found[0]];
-	return usage && usage.usage >= 0 ? usage : undefined;
-};
-
-/** Incus keeps no usage history, so it starts when this page is first opened. */
-function useHistory(instance: InstanceDetail) {
-	const key = `${instance.project}/${instance.name}`;
-	const [points, setPoints] = useState(() => histories.get(key)?.points ?? []);
-	useEffect(() => {
-		const time = Date.now();
-		const saved = histories.get(key) ?? { points: [] };
-		const last = saved.points.at(-1);
-		if (last && time - last.time < POLL_INTERVAL_MS / 2) return;
-		const { state } = instance;
-		let counters: Counters | undefined;
-		if (instance.status === "Running" && state?.cpu) {
-			let received = 0;
-			let sent = 0;
-			for (const device of Object.values(state.network ?? {})) {
-				if (device.type === "loopback") continue;
-				received += device.counters.bytes_received;
-				sent += device.counters.bytes_sent;
-			}
-			counters = {
-				time,
-				cpu: state.cpu.usage,
-				allocated: allocatedTime(instance),
-				received,
-				sent,
-			};
-		}
-		const rates = measure(saved.counters, counters, undefined);
-		const next = [
-			...saved.points,
-			{
-				time,
-				cpu: rates.cpuLoad,
-				memory: counters ? state?.memory?.usage : undefined,
-				disk: rootDisk(instance)?.usage,
-				received: rates.received,
-				sent: rates.sent,
-			},
-		].slice(-360);
-		histories.set(key, { points: next, counters });
-		setPoints(next);
-	}, [instance, key]);
-	return points;
-}
+import { type Point, rootDisk, useHistory } from "./history.ts";
 
 const metrics = [
 	{
@@ -126,48 +69,51 @@ const metrics = [
 	},
 ] as const;
 
-function Chart({
-	metric,
-	points,
-	note,
-	warming,
-	active,
-	onActive,
-}: {
+interface Reading {
 	metric: (typeof metrics)[number];
-	points: Point[];
+	bars: (Bar | undefined)[];
+	value: number | undefined;
 	note?: string;
 	/** Rates need two answers before they say anything. */
 	warming: boolean;
+}
+
+function Figure({ metric, value, note, warming }: Reading) {
+	const t = useT();
+	return (
+		<>
+			<span className="block text-[13px]">{t(metric.title)}</span>
+			<span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+				<span className="text-xl leading-8 font-medium tracking-tight whitespace-nowrap">
+					{warming ? (
+						<span className="inline-flex h-8 items-center">
+							<Skeleton className="h-5 w-16" />
+						</span>
+					) : (
+						<Tween value={value} format={metric.format} />
+					)}
+				</span>
+				<span className="text-[13px] text-muted-foreground">{note}</span>
+			</span>
+		</>
+	);
+}
+
+function Chart({
+	range,
+	active,
+	onActive,
+	...reading
+}: Reading & {
+	range: TimeRange;
 	active?: number;
 	onActive(index: number | undefined): void;
 }) {
 	const t = useT();
-	const range = timeRanges[0];
-	const bars = toBars(
-		points.map((point) => ({ time: point.time, values: metric.read(point) })),
-		range,
-	);
-	const latest = points.at(-1);
-	const values = latest && metric.read(latest);
-	const total = values?.every((value) => value !== undefined)
-		? values.reduce<number>((sum, value) => sum + (value ?? 0), 0)
-		: undefined;
+	const { metric, bars } = reading;
 	return (
 		<div className="min-w-0">
-			<p className="text-[13px]">{t(metric.title)}</p>
-			<div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-				<span className="text-xl leading-8 font-medium tracking-tight whitespace-nowrap">
-					{latest && !(warming && total === undefined) ? (
-						<Tween value={total} format={metric.format} />
-					) : (
-						<span className="inline-flex h-8 items-center">
-							<Skeleton className="h-5 w-16" />
-						</span>
-					)}
-				</span>
-				<span className="text-[13px] text-muted-foreground">{note}</span>
-			</div>
+			<Figure {...reading} />
 			<UsageBars
 				label={t("{title} history", { title: t(metric.title) })}
 				bars={bars}
@@ -188,6 +134,72 @@ function Chart({
 				onActive={onActive}
 			/>
 		</div>
+	);
+}
+
+/** Every metric of the instance over one range, read together. */
+function Usage({
+	readings,
+	range,
+	clock,
+}: {
+	readings: Reading[];
+	range: TimeRange;
+	clock: boolean;
+}) {
+	const t = useT();
+	const [active, setActive] = useState<number>();
+	const [selected, setSelected] = useState<string>(metrics[0].key);
+	if (!clock)
+		return (
+			<div className="small-charts grid grid-cols-2 gap-x-4 gap-y-4 lg:grid-cols-4 lg:gap-x-8">
+				{readings.map((reading) => (
+					<Chart
+						key={reading.metric.key}
+						{...reading}
+						range={range}
+						active={active}
+						onActive={setActive}
+					/>
+				))}
+			</div>
+		);
+	const series = readings.map(({ metric, bars, value, note, warming }) => ({
+		...metric,
+		bars,
+		value,
+		note,
+		pending: warming,
+	}));
+	const shared = { range, active, onActive: setActive };
+	return (
+		<>
+			{/* Four faces are too small to read on a phone, so one is chosen. */}
+			<div className="space-y-6 sm:hidden">
+				<div className="grid grid-cols-2 gap-x-4 gap-y-3">
+					{readings.map((reading) => (
+						<button
+							key={reading.metric.key}
+							type="button"
+							aria-pressed={reading.metric.key === selected}
+							aria-label={t(reading.metric.title)}
+							className="metric-tab min-w-0"
+							style={{ color: reading.metric.color }}
+							onClick={() => setSelected(reading.metric.key)}
+						>
+							<Figure {...reading} />
+						</button>
+					))}
+				</div>
+				<UsageClocks
+					series={series.filter(({ key }) => key === selected)}
+					{...shared}
+				/>
+			</div>
+			<div className="hidden sm:block">
+				<UsageClocks series={series} {...shared} />
+			</div>
+		</>
 	);
 }
 
@@ -321,8 +333,8 @@ function Devices({
 export function InstanceOverview() {
 	const t = useT();
 	const { instance } = useInstance();
-	const [active, setActive] = useState<number>();
-	const points = useHistory(instance);
+	const { range, clock } = useUsageView("instance");
+	const { latest, measured, recent, minutes } = useHistory(instance);
 	const config = instance.expanded_config ?? instance.config;
 	const disk = rootDisk(instance);
 	const notes = {
@@ -339,6 +351,31 @@ export function InstanceOverview() {
 			? t("of {total}", { total: formatBytes(disk.total) })
 			: undefined,
 	};
+	const samples = range === timeRanges[0] ? recent : minutes;
+	const readings = metrics.map((metric) => {
+		const values = latest && metric.read(latest);
+		const value = values?.every((part) => part !== undefined)
+			? values.reduce<number>((sum, part) => sum + (part ?? 0), 0)
+			: undefined;
+		return {
+			metric,
+			bars: toBars(
+				samples.map((point) => ({
+					time: point.time,
+					values: metric.read(point),
+				})),
+				range,
+			),
+			value,
+			note: notes[metric.key],
+			warming:
+				value === undefined &&
+				(!latest ||
+					(instance.status === "Running" &&
+						measured < 2 &&
+						(metric.key === "cpu" || metric.key === "network"))),
+		};
+	});
 	const addresses = Object.entries(instance.state?.network ?? {})
 		.filter(([, device]) => device.type !== "loopback")
 		.flatMap(([name, device]) =>
@@ -354,23 +391,12 @@ export function InstanceOverview() {
 		[config["image.os"], config["image.release"]].filter(Boolean).join(" ");
 	return (
 		<div className="space-y-8">
-			<div className="small-charts grid grid-cols-2 gap-x-4 gap-y-4 lg:grid-cols-4 lg:gap-x-8">
-				{metrics.map((metric) => (
-					<Chart
-						key={metric.key}
-						metric={metric}
-						points={points}
-						note={notes[metric.key]}
-						warming={
-							instance.status === "Running" &&
-							points.length < 2 &&
-							(metric.key === "cpu" || metric.key === "network")
-						}
-						active={active}
-						onActive={setActive}
-					/>
-				))}
-			</div>
+			<Usage
+				key={range.label}
+				readings={readings}
+				range={range}
+				clock={clock}
+			/>
 			<div className="grid gap-8 lg:grid-cols-2 2xl:grid-cols-4">
 				<Group title={t("Addresses")}>
 					{addresses.length ? (

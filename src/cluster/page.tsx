@@ -81,7 +81,7 @@ export function ClusterPage() {
 				<PageHeader title={t("Cluster")}>
 					<RefreshButton onRefresh={clustering.refresh} />
 				</PageHeader>
-				<div className="grid min-h-[calc(100svh-6.5rem)] place-items-center">
+				<div className="grid min-h-[calc(100svh-7.5rem)] place-items-center">
 					<EnableClustering
 						server={clustering.data}
 						onEnabled={clustering.refresh}

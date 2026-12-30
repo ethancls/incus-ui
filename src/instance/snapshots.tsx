@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { NameInput } from "@/create/form";
+import { nameAfter } from "@/create/random-name";
 import { translate, useT } from "@/i18n";
 import { Checkbox, Drawer, Select, type SelectOption } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
@@ -117,13 +119,15 @@ function CreateSnapshot({ onDone }: { onDone(): void }) {
 				setBusy(false);
 			}}
 		>
-			<input
-				aria-label={t("Snapshot name")}
-				placeholder={t("Snapshot name")}
-				className="input w-48!"
-				value={name}
-				onChange={(event) => setName(event.target.value)}
-			/>
+			<div className="w-full sm:w-72">
+				<NameInput
+					aria-label={t("Snapshot name")}
+					placeholder={t("Snapshot name")}
+					make={nameAfter(instance.name)}
+					value={name}
+					onChange={(event) => setName(event.target.value)}
+				/>
+			</div>
 			<Select
 				label={t("Expires")}
 				value={expires}

@@ -496,16 +496,7 @@
     }
   /* The kinds of the New page, drawn like the main sidebar. */
   .side-nav {
-    @apply -mx-3 flex gap-1 overflow-x-auto px-3 md:mx-0 md:flex-col md:gap-0.5 md:sticky md:top-(--announcement-h,0px) md:max-h-[calc(100svh-8rem)] md:self-start md:overflow-x-hidden md:overflow-y-auto md:px-0 md:[mask-image:none];
-    }
-  /* Only the form scrolls: the header and the menu stay in place. */
-  @media (width >= 48rem) {
-    #main-content:has(.side-nav) {
-      height: calc(100svh - 1rem - var(--announcement-h, 0px));
-      }
-    #main-content:has(.side-nav) .view-body {
-      @apply min-h-0 overflow-y-auto;
-      }
+    @apply -mx-3 flex gap-1 overflow-x-auto px-3 md:mx-0 md:flex-col md:gap-0.5 md:sticky md:top-0 md:max-h-[calc(100svh-8rem)] md:self-start md:overflow-x-hidden md:overflow-y-auto md:px-0 md:[mask-image:none];
     }
   .side-nav-label {
     @apply hidden h-8 items-center px-2 text-xs text-muted-foreground md:flex md:not-first:mt-3;

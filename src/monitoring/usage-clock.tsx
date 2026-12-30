@@ -19,6 +19,8 @@ export interface ClockSeries {
 	color: string;
 	bars: (Bar | undefined)[];
 	value: number | undefined;
+	/** False when no value will come, as for a stopped instance. */
+	pending?: boolean;
 	note?: string;
 	minimumTop: number;
 	binary: boolean;
@@ -114,8 +116,17 @@ function Clock({
 	named: boolean;
 }) {
 	const t = useT();
-	const { title, color, bars, value, note, format, minimumTop, binary } =
-		metric;
+	const {
+		title,
+		color,
+		bars,
+		value,
+		pending = true,
+		note,
+		format,
+		minimumTop,
+		binary,
+	} = metric;
 	const { width, count } = range;
 	const span = width * count;
 	const known = bars.findIndex((bar) => bar);
@@ -230,7 +241,7 @@ function Clock({
 								) : (
 									t("None")
 								)
-							) : value === undefined ? (
+							) : value === undefined && pending ? (
 								<Skeleton className="inline-block h-6 w-20" />
 							) : (
 								<Tween value={value} format={format} />
@@ -250,6 +261,12 @@ function Clock({
 	);
 }
 
+/** Three leave room above for the controls laid over them. */
+const layouts: Record<number, string> = {
+	3: "grid-cols-3 pt-12",
+	4: "grid-cols-2 xl:grid-cols-4",
+};
+
 /** Usage over time as clocks read together: pointing at a time on one shows it on all. */
 export function UsageClocks({
 	series,
@@ -261,9 +278,7 @@ export function UsageClocks({
 	onActive(index: number | undefined): void;
 }) {
 	return (
-		<div
-			className={`grid gap-6 ${series.length > 1 ? "grid-cols-3 pt-12" : ""}`}
-		>
+		<div className={`grid gap-6 ${layouts[series.length] ?? ""}`}>
 			{series.map((metric) => (
 				<Clock
 					key={metric.key}

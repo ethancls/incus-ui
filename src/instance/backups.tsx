@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { NameInput } from "@/create/form";
+import { archiveName, nameAfter } from "@/create/random-name";
 import { translate, useT } from "@/i18n";
 import {
 	Checkbox,
@@ -109,13 +111,15 @@ function CreateBackup({ onDone }: { onDone(): void }) {
 				setBusy(false);
 			}}
 		>
-			<input
-				aria-label={t("Backup name")}
-				placeholder={t("Backup name")}
-				className="input w-48!"
-				value={name}
-				onChange={(event) => setName(event.target.value)}
-			/>
+			<div className="w-full sm:w-72">
+				<NameInput
+					aria-label={t("Backup name")}
+					placeholder={t("Backup name")}
+					make={nameAfter(instance.name)}
+					value={name}
+					onChange={(event) => setName(event.target.value)}
+				/>
+			</div>
 			<Select
 				label={t("Expires")}
 				value={expires}
@@ -303,7 +307,7 @@ export function InstanceBackups() {
 									className="icon-button pointer-coarse:size-11"
 									aria-label={t("Download {name}", { name: backup.name })}
 									href={one(backup, "/export")}
-									download={`${instance.name}-${backup.name}.tar.gz`}
+									download={`${archiveName(instance.name, backup.name)}.tar.gz`}
 								>
 									<DownloadIcon className="size-4" />
 								</a>

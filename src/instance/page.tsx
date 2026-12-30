@@ -14,6 +14,7 @@ import {
 	Status,
 	statusTone,
 } from "@/monitoring/panels";
+import { UsageControls } from "@/monitoring/usage-controls";
 import { Actions } from "./actions.tsx";
 import { type InstanceId, readInstance } from "./api.ts";
 import { SftpConnectionButton } from "./connections.tsx";
@@ -51,6 +52,8 @@ export function InstancePage({ project, name }: InstanceId) {
 		: pathname.endsWith("/console")
 			? "console"
 			: undefined;
+	// The other tabs add a segment after the project and the name.
+	const overview = pathname.split("/").filter(Boolean).length === 3;
 	const Icon = data?.type === "virtual-machine" ? MachineIcon : ContainersIcon;
 	const navigate = useNavigate();
 	const tabList = useRef<HTMLElement>(null);
@@ -145,19 +148,31 @@ export function InstancePage({ project, name }: InstanceId) {
 						</button>
 					</div>
 				)}
-				<nav ref={tabList} aria-label={t("Instance")} className="tabs">
-					{tabs.map(([path, label]) => (
-						<Link
-							key={label}
-							to={`/instances/$project/$name${path}`}
-							params={{ project, name }}
-							activeOptions={{ exact: true, includeSearch: false }}
-							className="tab"
-						>
-							{t(label)}
-						</Link>
-					))}
-				</nav>
+				<div className="flex flex-wrap items-start gap-x-6 gap-y-3 md:flex-nowrap">
+					<nav
+						ref={tabList}
+						aria-label={t("Instance")}
+						className="tabs min-w-0 max-md:basis-full"
+					>
+						{tabs.map(([path, label]) => (
+							<Link
+								key={label}
+								to={`/instances/$project/$name${path}`}
+								params={{ project, name }}
+								activeOptions={{ exact: true, includeSearch: false }}
+								className="tab"
+							>
+								{t(label)}
+							</Link>
+						))}
+					</nav>
+					{overview && (
+						<UsageControls
+							page="instance"
+							className="ml-auto shrink-0 md:-mt-1.5 md:pointer-coarse:-mt-3"
+						/>
+					)}
+				</div>
 				{data ? (
 					<InstanceContext value={{ instance: data, refresh }}>
 						<RefreshSignal value={turn}>

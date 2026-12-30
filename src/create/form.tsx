@@ -107,7 +107,10 @@ export const Input = (props: ComponentProps<"input">) => (
 );
 
 /** The name of a new item, with a button that makes one up. */
-export function NameInput(props: ComponentProps<"input">) {
+export function NameInput({
+	make = randomName,
+	...props
+}: ComponentProps<"input"> & { make?(): string }) {
 	const t = useT();
 	const frame = useRef<HTMLDivElement>(null);
 	const generate = () => {
@@ -117,7 +120,7 @@ export function NameInput(props: ComponentProps<"input">) {
 		Object.getOwnPropertyDescriptor(
 			HTMLInputElement.prototype,
 			"value",
-		)?.set?.call(input, randomName());
+		)?.set?.call(input, make());
 		input.dispatchEvent(new Event("input", { bubbles: true }));
 	};
 	return (

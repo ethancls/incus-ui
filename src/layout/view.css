@@ -40,3 +40,27 @@
 		width: 2.75rem;
 	}
 }
+
+/* Only the page scrolls: its header stays, as the sidebar does. */
+@media (min-width: 48rem) {
+	#main-content {
+		height: calc(100svh - 1rem - var(--announcement-h, 0px));
+	}
+
+	.view-body {
+		min-height: 0;
+		overflow-y: auto;
+	}
+}
+
+/* On a phone the whole document scrolls, which lets the browser bar fold, under a fixed header. */
+@media (max-width: 47.99rem) {
+	.view-header {
+		position: sticky;
+		top: var(--announcement-h, 0px);
+		z-index: 20;
+		margin-inline: -0.5rem;
+		padding-inline: 0.5rem;
+		background: var(--sidebar);
+	}
+}

@@ -16,3 +16,10 @@ const pick = (words: string[]) =>
 
 /** A name such as brave-otter, valid for every kind of Incus object. */
 export const randomName = () => `${pick(adjectives)}-${pick(nouns)}`;
+
+/** Names that say whose snapshot or backup it is, such as web-brave-otter. */
+export const nameAfter = (owner: string) => () => `${owner}-${randomName()}`;
+
+/** A file name with the owner in front, once. */
+export const archiveName = (owner: string, name: string) =>
+	name.startsWith(`${owner}-`) ? name : `${owner}-${name}`;

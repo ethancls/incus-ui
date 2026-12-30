@@ -5,6 +5,8 @@ import { useState } from "react";
 import { TargetSelect } from "@/cluster/location";
 import { VolumeBitmaps } from "@/cluster/low-level/bitmaps";
 import { path, useList } from "@/create/api";
+import { NameInput } from "@/create/form";
+import { nameAfter } from "@/create/random-name";
 import { useT } from "@/i18n";
 import { formatDate, lastSegment } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
@@ -106,10 +108,11 @@ function Snapshots({ url, volume }: { url: string; volume: string }) {
 					fields: (
 						<>
 							<Field label={t("Name")}>
-								<input
+								<NameInput
 									name="name"
+									required={false}
 									placeholder={t("Automatic")}
-									className="input"
+									make={nameAfter(volume)}
 								/>
 							</Field>
 							<Expiry />

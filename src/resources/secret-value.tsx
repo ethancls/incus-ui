@@ -41,7 +41,7 @@ export function SecretValue({ value }: { value: string }) {
 						type="button"
 						aria-label={label}
 						aria-pressed={shown}
-						className="icon-button size-8! shrink-0 pointer-coarse:size-11!"
+						className="icon-button size-9! shrink-0 pointer-coarse:size-11!"
 						onClick={() => setShown(!shown)}
 					>
 						{shown ? (
@@ -55,7 +55,7 @@ export function SecretValue({ value }: { value: string }) {
 					<button
 						type="button"
 						aria-label={t("Copy secret key")}
-						className="icon-button size-8! shrink-0 pointer-coarse:size-11!"
+						className="icon-button size-9! shrink-0 pointer-coarse:size-11!"
 						onClick={copy}
 					>
 						{copied ? (

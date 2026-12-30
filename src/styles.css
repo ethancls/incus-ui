@@ -395,7 +395,7 @@
     background-color: color-mix(in srgb, var(--primary) 7%, transparent);
     }
   .sort-button {
-    @apply -mx-2 inline-flex h-7 items-center gap-1 rounded-md px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
+    @apply -mx-2 inline-flex h-9 items-center gap-1 rounded-md px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
     }
   .sort-button .glyph {
     @apply opacity-0 transition-opacity duration-150;
@@ -557,7 +557,10 @@
     opacity: 0.35;
     }
   .item-link {
-    @apply inline-flex items-center gap-1 rounded-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
+    @apply inline-flex min-h-9 items-center gap-1 rounded-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
+    }
+  .timeline-sentence .item-link {
+    min-height: 0;
     }
   .item-link:hover {
     color: var(--primary-text);
@@ -668,7 +671,7 @@
     @apply rotate-90;
     }
   .remove-button {
-    @apply grid h-9 w-6 shrink-0 cursor-pointer place-items-center text-lg text-(--faint-text) outline-none transition-colors duration-150 hover:text-destructive focus-visible:text-destructive pointer-coarse:h-11 pointer-coarse:w-11;
+    @apply grid h-9 w-9 shrink-0 cursor-pointer place-items-center text-lg text-(--faint-text) outline-none transition-colors duration-150 hover:text-destructive focus-visible:text-destructive pointer-coarse:h-11 pointer-coarse:w-11;
     }
   .add-button {
     @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
@@ -677,10 +680,10 @@
     color: var(--primary-text);
     }
   .info-popup {
-    @apply relative w-80 max-w-[calc(100vw-2rem)] p-3! pr-8! text-[13px] leading-5;
+    @apply relative w-80 max-w-[calc(100vw-2rem)] p-3! pr-11! text-[13px] leading-5;
     }
   .info-close {
-    @apply absolute top-1.5 right-1.5 grid size-6 cursor-pointer place-items-center rounded-md text-base leading-none text-(--faint-text) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60;
+    @apply absolute top-1 right-1 grid size-9 cursor-pointer place-items-center rounded-md text-base leading-none text-(--faint-text) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60;
     }
   .info-body {
     @apply space-y-2 text-muted-foreground;
@@ -695,18 +698,15 @@
     @apply rounded bg-muted px-1 font-mono text-xs;
     }
   .info-doc {
-    @apply mt-3 inline-flex items-center gap-1 rounded-sm text-[13px] font-medium outline-none transition-colors duration-150 hover:underline focus-visible:ring-2 focus-visible:ring-ring/60;
+    @apply mt-3 inline-flex min-h-9 items-center gap-1 rounded-sm text-[13px] font-medium outline-none transition-colors duration-150 hover:underline focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
     color: var(--primary-text);
     }
   .info-button {
-    @apply inline-grid shrink-0 cursor-pointer place-items-center rounded-full align-middle text-(--faint-text) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 data-popup-open:text-foreground;
-    width: max(1.25rem, 1.15em);
-    height: max(1.25rem, 1.15em);
+    @apply inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-full align-middle text-(--faint-text) outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 data-popup-open:text-foreground;
     line-height: 1;
     }
   .info-button svg {
-    width: max(0.875rem, 0.8em);
-    height: max(0.875rem, 0.8em);
+    @apply size-4;
     }
   .vem-sidebar-branch-chevron {
     display: none;
@@ -719,7 +719,7 @@
     @apply rotate-90;
     }
   .copy {
-    @apply inline-flex max-w-full cursor-copy items-center gap-1.5 rounded-sm text-left tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/60;
+    @apply inline-flex min-h-9 max-w-full cursor-copy items-center gap-1.5 rounded-sm text-left tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
     }
   .copy-icons {
     @apply grid shrink-0 text-(--faint-text) transition-colors duration-150;
@@ -767,8 +767,13 @@
     @apply cursor-default opacity-40;
     }
   .checkbox {
-    @apply grid size-4 shrink-0 cursor-pointer place-items-center rounded-[4px] border bg-card outline-none transition-[background-color,border-color,scale] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-90;
+    @apply relative grid size-4 shrink-0 cursor-pointer place-items-center rounded-[4px] border bg-card outline-none transition-[background-color,border-color,scale] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-90;
     border-color: var(--border-control);
+    }
+  .checkbox::after {
+    content: "";
+    position: absolute;
+    inset: -0.625rem;
     }
   .checkbox:hover {
     border-color: var(--primary-text);
@@ -1057,7 +1062,7 @@
     @apply flex shrink-0 pt-1 pr-1.5;
     }
   .key-option-info .info-button {
-    @apply size-7;
+    @apply size-9;
     }
 }
 /* Resource and settings screens */
@@ -1096,7 +1101,7 @@
     scale: 0.98;
     }
   .used-link {
-    @apply -mx-2 flex min-h-8 items-center gap-2 rounded-lg px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
+    @apply -mx-2 flex min-h-9 items-center gap-2 rounded-lg px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
     }
   a.used-link:hover {
     background-color: var(--hover);
@@ -1477,8 +1482,19 @@
     width: 2.75rem;
     height: 2.75rem;
     }
+.row.h-8 {
+    height: 2.25rem;
+    }
 @media (pointer: coarse) {
     .row.h-8 {
         height: 2.75rem;
+        }
+    .info-button,
+    .info-close {
+        width: 2.75rem;
+        height: 2.75rem;
+        }
+    .checkbox::after {
+        inset: -0.875rem;
         }
     }

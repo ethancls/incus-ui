@@ -79,3 +79,13 @@
 		font-size: 1rem;
 	}
 }
+
+/* The project trigger keeps its 24 px chevron but its target covers the group height. */
+.incus-app-project-selector .incus-project-selector-trigger {
+	position: relative;
+}
+.incus-app-project-selector .incus-project-selector-trigger::after {
+	content: "";
+	position: absolute;
+	inset: -0.375rem;
+}

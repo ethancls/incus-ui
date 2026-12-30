@@ -54,7 +54,7 @@ export function ViewButton({
 				type="button"
 				aria-label={label}
 				onClick={onClick}
-				className="icon-button size-8! pointer-coarse:size-11!"
+				className="icon-button size-9! pointer-coarse:size-11!"
 			>
 				<ViewIcon className="size-[18px]" />
 			</button>

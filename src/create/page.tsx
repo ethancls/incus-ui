@@ -356,7 +356,7 @@ export function CreatePage({
 			/>
 			<div
 				data-view="form"
-				className="mx-auto grid w-full max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-6 text-sm"
+				className="mx-auto grid w-full max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-6 text-sm xl:grid-cols-[13rem_minmax(0,1fr)]"
 			>
 				<nav aria-label={t("New")} ref={menu} className="scroll-fade side-nav">
 					{groups.map(({ label: group, kinds: members }) => (

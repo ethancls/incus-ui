@@ -347,7 +347,7 @@ export function Form({
 							className="h-1.5 overflow-hidden rounded-full bg-(--track)"
 						>
 							<div
-								className="h-full rounded-full bg-primary transition-[width] duration-300 ease-(--ease)"
+								className="h-full rounded-full bg-(--primary) transition-[width] duration-300 ease-(--ease)"
 								style={{ width: `${progress.percent}%` }}
 							/>
 						</div>

@@ -17,7 +17,7 @@ export function Choices<T extends string>({
 }) {
 	const t = useT();
 	return (
-		<fieldset className="flex rounded-lg bg-muted p-0.5">
+		<fieldset className="flex rounded-md bg-muted p-0.5">
 			<legend className="sr-only">{t(label)}</legend>
 			{options.map((option) => (
 				<label

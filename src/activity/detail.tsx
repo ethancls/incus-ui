@@ -54,7 +54,7 @@ export function Progress({ operation }: { operation: Operation }) {
 					className="mt-1 block h-1 max-w-48 overflow-hidden rounded-full bg-(--track)"
 				>
 					<span
-						className="block h-full rounded-full bg-primary transition-[width] duration-300 ease-(--ease) motion-reduce:transition-none"
+						className="block h-full rounded-full bg-(--primary) transition-[width] duration-300 ease-(--ease) motion-reduce:transition-none"
 						style={{ width: `${percent}%` }}
 					/>
 				</span>

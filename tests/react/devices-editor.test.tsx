@@ -56,6 +56,15 @@ test("exposes a container port through a proxy device", () => {
 	});
 });
 
+test("keeps the port form when something other than a digit is typed", () => {
+	expose(false);
+	fireEvent.change(screen.getByLabelText("Server port"), {
+		target: { value: "80a" },
+	});
+	expect(screen.getByLabelText("Server port")).toBeTruthy();
+	expect(latest[0].options.listen).toBe("tcp:0.0.0.0:80");
+});
+
 test("uses NAT for a virtual machine, which Incus requires", () => {
 	expect(expose(true).options).toEqual({
 		type: "proxy",

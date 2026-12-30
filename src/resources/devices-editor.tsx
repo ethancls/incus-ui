@@ -247,7 +247,8 @@ function PortFields({
 				pattern={PORT}
 				title={t("A port from 1 to 65535")}
 				value={current}
-				onChange={(e) => set(e.target.value.trim())}
+				// Anything but digits would no longer read as a port and drop this form.
+				onChange={(e) => set(e.target.value.replace(/\D/g, ""))}
 			/>
 		</Field>
 	);

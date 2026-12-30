@@ -1,16 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { path } from "@/create/api";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
-import { Copy } from "@/layout/controls";
+import { Copy, Glyph } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { CopyIcon } from "@/layout/icons";
+import { Group, Row } from "@/layout/pairs";
 import { request } from "@/monitoring/api";
 import type { Bucket } from "./api.ts";
 import { Backups } from "./backup-list.tsx";
+import { BucketAddress } from "./bucket-address.tsx";
 import { Collection } from "./editing/collection.tsx";
 import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
@@ -32,6 +35,13 @@ const keyColumns: Column<Key>[] = [
 	{ key: "name", label: "Name", value: (k) => k.name },
 	{ key: "role", label: "Role", value: (k) => k.role, card: "side" },
 	{
+		key: "access-key",
+		label: "Access key",
+		card: "line",
+		value: (k) => k["access-key"],
+		cell: (k) => <Copy mono value={k["access-key"]} />,
+	},
+	{
 		key: "description",
 		label: "Description",
 		clip: true,
@@ -51,11 +61,152 @@ export function BucketEditor({
 	const { name, pool, project } = bucket;
 	const sub = (...parts: string[]) =>
 		path(["storage-pools", pool, "buckets", name, ...parts], { project });
+	// What a client asks for apart from the bucket name.
+	const endpoint = URL.canParse(bucket.s3_url)
+		? new URL(bucket.s3_url).origin
+		: undefined;
 	const keys = useKeys("storage_bucket_*");
 	const [copyError, setCopyError] = useState<string>();
 	return (
 		<Tabs
 			tabs={[
+				{
+					label: "Overview",
+					content: (
+						<div className="space-y-8">
+							<BucketAddress bucket={bucket} onApplied={refresh} />
+							<div className="grid gap-x-8 gap-y-8 lg:grid-cols-2">
+								<Group title={t("Details")}>
+									<Row label={t("Description")}>
+										{bucket.description || t("None")}
+									</Row>
+									<Row label={t("Pool")}>
+										<Link
+											to="/storage-pools"
+											search={{ pool } as never}
+											className="item-link"
+										>
+											{pool}
+											<Glyph name="open" />
+										</Link>
+									</Row>
+									<Row label={t("Project")}>{project}</Row>
+									{bucket.location && bucket.location !== "none" && (
+										<Row label={t("Location")}>{bucket.location}</Row>
+									)}
+									<Row label={t("Size limit")}>
+										{bucket.config?.size || t("Unlimited")}
+									</Row>
+								</Group>
+								<Group title={t("S3 connection")}>
+									<Row label={t("S3 URL")}>
+										{bucket.s3_url ? (
+											<Copy mono value={bucket.s3_url} />
+										) : (
+											t("None")
+										)}
+									</Row>
+									{endpoint && (
+										<Row label={t("Endpoint")}>
+											<Copy mono value={endpoint} />
+										</Row>
+									)}
+									<Row label={t("Bucket")}>
+										<Copy mono value={name} />
+									</Row>
+								</Group>
+							</div>
+							<section aria-label={t("Access keys")} className="space-y-3">
+								<h2 className="text-sm font-medium">{t("Access keys")}</h2>
+								{copyError && <Failure>{copyError}</Failure>}
+								<Collection<Key>
+									label={t("Access keys")}
+									noun="Key"
+									url={sub("keys")}
+									columns={keyColumns}
+									id={(key) => key.name}
+									create={{
+										fields: (
+											<>
+												<Field label={t("Name")}>
+													<input name="name" required className="input" />
+												</Field>
+												<Choice
+													label={t("Role")}
+													name="role"
+													defaultValue={roles[0]}
+													values={roles}
+												/>
+												<Field label={t("Description")}>
+													<input name="description" className="input" />
+												</Field>
+											</>
+										),
+										body: (form) => Object.fromEntries(form.entries()),
+									}}
+									actions={(key) => (
+										<IconAction
+											label={t("Copy secret key of {name}", { name: key.name })}
+											icon={CopyIcon}
+											onClick={async () => {
+												setCopyError(undefined);
+												try {
+													const { metadata } = await request<Key>(
+														sub("keys", key.name),
+													);
+													await navigator.clipboard.writeText(
+														metadata["secret-key"],
+													);
+												} catch (cause) {
+													setCopyError(message(cause));
+												}
+											}}
+										/>
+									)}
+									editor={(key, changed) => (
+										<div className="space-y-4">
+											<div className="flex flex-wrap gap-x-8 gap-y-3">
+												<div className="min-w-0">
+													<p className="mb-1 text-[13px] text-muted-foreground">
+														{t("Access key")}
+													</p>
+													<div className="flex min-h-9 items-center">
+														<Copy mono value={key["access-key"]} />
+													</div>
+												</div>
+												<SecretValue value={key["secret-key"]} />
+											</div>
+											<Definition<Key>
+												url={sub("keys", key.name)}
+												writable={[
+													"description",
+													"role",
+													"access-key",
+													"secret-key",
+												]}
+												config={false}
+												onSaved={changed}
+											>
+												{(draft, change) => (
+													<Choice
+														label={t("Role")}
+														value={draft.role}
+														values={roles}
+														onChange={(role) => change({ role })}
+													/>
+												)}
+											</Definition>
+										</div>
+									)}
+								/>
+							</section>
+						</div>
+					),
+				},
+				{
+					label: "Backups",
+					content: <Backups url={sub("backups")} owner={name} />,
+				},
 				{
 					label: "Configuration",
 					content: (
@@ -67,98 +218,6 @@ export function BucketEditor({
 							onSaved={refresh}
 						/>
 					),
-				},
-				{
-					label: "Keys",
-					content: (
-						<div className="space-y-3">
-							{copyError && <Failure>{copyError}</Failure>}
-							<Collection<Key>
-								label={t("Keys")}
-								noun="Key"
-								url={sub("keys")}
-								columns={keyColumns}
-								id={(key) => key.name}
-								create={{
-									fields: (
-										<>
-											<Field label={t("Name")}>
-												<input name="name" required className="input" />
-											</Field>
-											<Choice
-												label={t("Role")}
-												name="role"
-												defaultValue={roles[0]}
-												values={roles}
-											/>
-											<Field label={t("Description")}>
-												<input name="description" className="input" />
-											</Field>
-										</>
-									),
-									body: (form) => Object.fromEntries(form.entries()),
-								}}
-								actions={(key) => (
-									<IconAction
-										label={t("Copy secret key of {name}", { name: key.name })}
-										icon={CopyIcon}
-										onClick={async () => {
-											setCopyError(undefined);
-											try {
-												const { metadata } = await request<Key>(
-													sub("keys", key.name),
-												);
-												await navigator.clipboard.writeText(
-													metadata["secret-key"],
-												);
-											} catch (cause) {
-												setCopyError(message(cause));
-											}
-										}}
-									/>
-								)}
-								editor={(key, changed) => (
-									<div className="space-y-4">
-										<div className="flex flex-wrap gap-x-8 gap-y-3">
-											<div className="min-w-0">
-												<p className="mb-1 text-[13px] text-muted-foreground">
-													{t("Access key")}
-												</p>
-												<div className="flex min-h-9 items-center">
-													<Copy mono value={key["access-key"]} />
-												</div>
-											</div>
-											<SecretValue value={key["secret-key"]} />
-										</div>
-										<Definition<Key>
-											url={sub("keys", key.name)}
-											writable={[
-												"description",
-												"role",
-												"access-key",
-												"secret-key",
-											]}
-											config={false}
-											onSaved={changed}
-										>
-											{(draft, change) => (
-												<Choice
-													label={t("Role")}
-													value={draft.role}
-													values={roles}
-													onChange={(role) => change({ role })}
-												/>
-											)}
-										</Definition>
-									</div>
-								)}
-							/>
-						</div>
-					),
-				},
-				{
-					label: "Backups",
-					content: <Backups url={sub("backups")} owner={name} />,
 				},
 			]}
 		/>

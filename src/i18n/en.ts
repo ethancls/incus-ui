@@ -3,6 +3,10 @@
 
 /** English source catalog: every translatable message, keyed by its English text. */
 export const en = [
+	"Access keys",
+	"Endpoint",
+	"S3 connection",
+	"Size limit",
 	"A port from 1 to 65535",
 	"Expose a port",
 	"Folder on the server",

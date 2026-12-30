@@ -3,7 +3,7 @@
 
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link, useLocation } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { readCertificateNames } from "@/activity/api";
 import { useInstancePast } from "@/activity/past";
 import { useT } from "@/i18n";
@@ -17,6 +17,7 @@ import {
 	UsbIcon,
 	VolumesIcon,
 } from "@/layout/icons";
+import { Group, Row } from "@/layout/pairs";
 import { formatBytes, formatPercent, formatRate } from "@/monitoring/format";
 import {
 	type Bar,
@@ -223,22 +224,6 @@ function Usage({
 		</>
 	);
 }
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-	return (
-		<section aria-label={title} className="min-w-0">
-			<h2 className="mb-2 text-sm font-medium">{title}</h2>
-			<dl className="striped -mx-1.5 text-sm sm:-mx-3">{children}</dl>
-		</section>
-	);
-}
-
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-	<div className="flex min-h-10 items-center justify-between gap-4 rounded-lg px-1.5 py-2 sm:px-3">
-		<dt className="shrink-0 text-muted-foreground">{label}</dt>
-		<dd className="min-w-0 text-right break-all tabular-nums">{children}</dd>
-	</div>
-);
 
 const deviceIcons: Record<string, typeof NetworksIcon> = {
 	nic: NetworksIcon,

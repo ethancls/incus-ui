@@ -68,6 +68,7 @@ export function ResourcePage<T>({
 	/** Search parameter that opens one row. */
 	param?: string;
 	itemId?(row: T): string;
+	/** Read-only facts above the editor; none when the editor shows them itself. */
 	details(row: T): Field[];
 	usedBy?(row: T): string[] | null;
 	remove(row: T): Promise<void>;
@@ -226,10 +227,11 @@ export function ResourcePage<T>({
 			))}
 		</ul>
 	);
+	const facts = opened ? details(opened) : [];
 	const item = opened ? (
 		<div key={rowKey(opened)} className="enter space-y-6">
 			{problems}
-			<Facts fields={details(opened)} />
+			{facts.length > 0 && <Facts fields={facts} />}
 			{editor?.(opened, { refresh, open })}
 			<UsedBy paths={usedBy?.(opened)} />
 		</div>
@@ -248,7 +250,7 @@ export function ResourcePage<T>({
 			<>
 				<PageHeader
 					title={opened ? rowLabel(opened) : openId}
-					parent={{ title, to: pathname }}
+					trail={[{ title, to: pathname }]}
 				>
 					<RefreshButton onRefresh={refresh} />
 					{remover}

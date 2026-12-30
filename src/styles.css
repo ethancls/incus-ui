@@ -416,7 +416,7 @@
     @apply text-right;
     }
   .data-table th {
-    @apply h-9 text-[13px] text-muted-foreground;
+    @apply h-9 text-[13px] leading-5 text-muted-foreground;
     }
   .data-table td {
     @apply h-12;
@@ -514,7 +514,7 @@
     @apply w-fit cursor-pointer rounded-sm py-1 text-left text-[13px] leading-5 text-muted-foreground underline underline-offset-4 outline-none transition-colors duration-150 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:py-3;
     }
   .auth-screen .auth-command {
-    @apply rounded-xl border bg-card text-xs leading-5 sm:text-[13px] sm:leading-6;
+    @apply rounded-xl border bg-card text-xs leading-5 sm:text-[13px] sm:leading-5;
     }
   .auth-screen .auth-command-text {
     @apply px-3 py-2.5;
@@ -739,7 +739,7 @@
     @apply rounded bg-muted px-1 font-mono text-xs;
     }
   .info-doc {
-    @apply mt-3 inline-flex min-h-9 items-center gap-1 rounded-sm text-[13px] font-medium outline-none transition-colors duration-150 hover:underline focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
+    @apply mt-3 inline-flex min-h-9 items-center gap-1 rounded-sm text-[13px] leading-5 font-medium outline-none transition-colors duration-150 hover:underline focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
     color: var(--primary-text);
     }
   .info-button {
@@ -920,7 +920,7 @@
     opacity: 0;
     }
   .segmented-item {
-    @apply relative grid h-8 cursor-pointer place-items-center rounded-md text-[13px] text-muted-foreground transition-colors outline-none pointer-coarse:h-11;
+    @apply relative grid h-8 cursor-pointer place-items-center rounded-md text-[13px] leading-5 text-muted-foreground transition-colors outline-none pointer-coarse:h-11;
     }
   .segmented-item:is(:hover, [data-checked]) {
     color: var(--foreground);
@@ -939,7 +939,7 @@
     @apply mt-1;
     }
   .preference-trigger {
-    @apply flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
+    @apply flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md px-2 text-[13px] leading-5 text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
     }
   .preference-trigger:hover, .preference-trigger[data-popup-open] {
     background-color: var(--sidebar-accent);
@@ -1005,11 +1005,11 @@
     scroll-padding-inline: 1.75rem;
     }
   .status-pill {
-    @apply inline-flex h-7 items-center gap-1.5 rounded-full pr-3 pl-2 text-[13px] font-medium whitespace-nowrap;
+    @apply inline-flex h-7 items-center gap-1.5 rounded-full pr-3 pl-2 text-[13px] leading-5 font-medium whitespace-nowrap;
     background-color: color-mix(in srgb, currentColor 12%, transparent);
     }
   .tab {
-    @apply relative inline-flex h-8 shrink-0 cursor-pointer items-center rounded-md px-3 text-[13px] whitespace-nowrap text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset pointer-coarse:h-11;
+    @apply relative inline-flex h-8 shrink-0 cursor-pointer items-center rounded-md px-3 text-[13px] leading-5 whitespace-nowrap text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset pointer-coarse:h-11;
     }
   .tab:is(:hover, .active) {
     color: var(--foreground);
@@ -1054,7 +1054,7 @@
     field-sizing: content;
     }
   .input.font-mono {
-    @apply text-[13px] pointer-coarse:text-base;
+    @apply text-[13px] leading-5 pointer-coarse:text-base;
     }
   :is(a, button).control.primary {
     border-color: var(--primary-fill);
@@ -1141,7 +1141,7 @@
       }
     }
   .ident {
-    @apply font-mono text-[13px];
+    @apply font-mono text-[13px] leading-5;
     }
   .close-button {
     @apply grid size-9 shrink-0 cursor-pointer place-items-center rounded-md text-lg text-muted-foreground outline-none transition-[background-color,color,transform] duration-150 hover:bg-(--hover) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-95 pointer-coarse:size-11;
@@ -1407,7 +1407,7 @@
 /* Activity: a timeline of dots on one line, newest at the top. */
 @layer components {
   .timeline-day {
-    @apply pt-4 pb-1 text-[13px] font-medium text-muted-foreground first-letter:uppercase;
+    @apply pt-4 pb-1 text-[13px] leading-5 font-medium text-muted-foreground first-letter:uppercase;
     }
   .timeline-entry {
     @apply relative flex gap-3 rounded-lg px-2 py-2.5 text-sm;
@@ -1480,7 +1480,7 @@
     @apply mt-0.5 flex flex-wrap items-center gap-x-2.5 text-[13px] leading-5 text-muted-foreground;
     }
   .timeline-state {
-    @apply text-[13px] font-medium;
+    @apply text-[13px] leading-5 font-medium;
     }
   .timeline-error {
     @apply mt-1 text-[13px] leading-5 break-words text-destructive;
@@ -1489,13 +1489,13 @@
     @apply space-y-3;
     }
   .timeline-rows dt {
-    @apply text-[13px] text-muted-foreground;
+    @apply text-[13px] leading-5 text-muted-foreground;
     }
   .timeline-rows dd {
     @apply mt-0.5 break-words;
     }
   .timeline-technical summary {
-    @apply flex min-h-9 items-center rounded-sm text-[13px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
+    @apply flex min-h-9 items-center rounded-sm text-[13px] leading-5 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-11;
     }
 }
 

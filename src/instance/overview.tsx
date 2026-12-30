@@ -7,7 +7,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { readCertificateNames } from "@/activity/api";
 import { useInstancePast } from "@/activity/past";
 import { useT } from "@/i18n";
-import { Copy, Glyph } from "@/layout/controls";
+import { Copy, Glyph, Segmented } from "@/layout/controls";
 import {
 	CertificateIcon,
 	CpuIcon,
@@ -42,7 +42,7 @@ const metrics = [
 		binary: false,
 		read: ({ cpu }: Point) => [cpu],
 		format: formatPercent,
-		minimumTop: 1,
+		minimumTop: 0.2,
 	},
 	{
 		key: "memory",
@@ -106,41 +106,38 @@ function Figure({ metric, value, note, warming }: Reading) {
 	);
 }
 
-function Chart({
+function Bars({
+	metric,
+	bars,
 	range,
 	active,
 	onActive,
-	...reading
 }: Reading & {
 	range: TimeRange;
 	active?: number;
 	onActive(index: number | undefined): void;
 }) {
 	const t = useT();
-	const { metric, bars } = reading;
 	return (
-		<div className="min-w-0">
-			<Figure {...reading} />
-			<UsageBars
-				label={t("{title} history", { title: t(metric.title) })}
-				bars={bars}
-				range={range}
-				color={metric.color}
-				minimumTop={metric.minimumTop}
-				binary={metric.binary}
-				formatScale={metric.format}
-				format={([first, second]) =>
-					metric.key === "network"
-						? t("{first} in, {second} out", {
-								first: formatRate(first),
-								second: formatRate(second),
-							})
-						: metric.format(first)
-				}
-				active={active}
-				onActive={onActive}
-			/>
-		</div>
+		<UsageBars
+			label={t("{title} history", { title: t(metric.title) })}
+			bars={bars}
+			range={range}
+			color={metric.color}
+			minimumTop={metric.minimumTop}
+			binary={metric.binary}
+			formatScale={metric.format}
+			format={([first, second]) =>
+				metric.key === "network"
+					? t("{first} in, {second} out", {
+							first: formatRate(first),
+							second: formatRate(second),
+						})
+					: metric.format(first)
+			}
+			active={active}
+			onActive={onActive}
+		/>
 	);
 }
 
@@ -157,54 +154,71 @@ function Usage({
 	const t = useT();
 	const [active, setActive] = useState<number>();
 	const [selected, setSelected] = useState<string>(metrics[0].key);
-	if (!clock)
-		return (
-			<div className="small-charts grid grid-cols-2 gap-x-4 gap-y-4 lg:grid-cols-4 lg:gap-x-8">
-				{readings.map((reading) => (
-					<Chart
-						key={reading.metric.key}
-						{...reading}
-						range={range}
-						active={active}
-						onActive={setActive}
-					/>
-				))}
-			</div>
-		);
-	const series = readings.map(({ metric, bars, value, note, warming }) => ({
-		...metric,
-		bars,
-		value,
-		note,
-		pending: warming,
-	}));
 	const shared = { range, active, onActive: setActive };
+	const clocks = (shown: Reading[]) => (
+		<UsageClocks
+			series={shown.map(({ metric, bars, value, note, warming }) => ({
+				...metric,
+				bars,
+				value,
+				note,
+				pending: warming,
+			}))}
+			{...shared}
+		/>
+	);
+	const chosen = readings.filter(({ metric }) => metric.key === selected);
 	return (
 		<>
-			{/* Four faces are too small to read on a phone, so one is chosen. */}
+			{/* Four charts are too small to read on a phone, so one is chosen. */}
 			<div className="space-y-6 sm:hidden">
 				<div className="grid grid-cols-2 gap-x-4 gap-y-3">
 					{readings.map((reading) => (
-						<button
+						<div
 							key={reading.metric.key}
-							type="button"
-							aria-pressed={reading.metric.key === selected}
-							aria-label={t(reading.metric.title)}
-							className="metric-tab min-w-0"
+							className="min-w-0"
 							style={{ color: reading.metric.text }}
-							onClick={() => setSelected(reading.metric.key)}
 						>
 							<Figure {...reading} />
-						</button>
+						</div>
 					))}
 				</div>
-				<UsageClocks
-					series={series.filter(({ key }) => key === selected)}
-					{...shared}
-				/>
+				<div>
+					<Segmented
+						label={t("Metric")}
+						value={selected}
+						onChange={(key) => {
+							setSelected(key);
+							setActive(undefined);
+						}}
+						choices={metrics.map(({ key, title }) => ({
+							value: key,
+							label: t(title),
+						}))}
+						className="mt-0! mb-3"
+					/>
+					{clock
+						? clocks(chosen)
+						: chosen.map((reading) => (
+								<div key={reading.metric.key} className="short-chart min-w-0">
+									<Bars {...reading} {...shared} />
+								</div>
+							))}
+				</div>
 			</div>
 			<div className="hidden sm:block">
-				<UsageClocks series={series} {...shared} />
+				{clock ? (
+					clocks(readings)
+				) : (
+					<div className="small-charts grid grid-cols-2 gap-x-4 gap-y-4 lg:grid-cols-4 lg:gap-x-8">
+						{readings.map((reading) => (
+							<div key={reading.metric.key} className="min-w-0">
+								<Figure {...reading} />
+								<Bars {...reading} {...shared} />
+							</div>
+						))}
+					</div>
+				)}
 			</div>
 		</>
 	);

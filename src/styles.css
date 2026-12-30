@@ -609,15 +609,6 @@
   .item-link:is(:hover, :focus-visible) .glyph {
     color: inherit;
     }
-  .metric-tab {
-    @apply relative rounded-md text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
-    }
-  .metric-tab:hover {
-    opacity: 0.75;
-    }
-  .metric-tab[aria-pressed="true"] {
-    font-weight: 500;
-    }
   /* Charts: a ruled scale, bars that stand on it and a tick for every slot. */
   .usage {
     @apply relative pt-5;

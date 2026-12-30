@@ -174,28 +174,45 @@ scrape_configs:
 const fileUrl = (path: string) =>
 	`${INSTANCE}/files?${PROJECT}&path=${encodeURIComponent(path)}`;
 
-/** Whether the stored setup still matches the server; unreadable files say nothing. */
+/** The setting of the container that says which setup it received. */
+const SETUP_KEY = "user.incus-ui.setup";
+
+async function fingerprint(files: Record<string, string>): Promise<string> {
+	const bytes = new TextEncoder().encode(JSON.stringify(files));
+	const digest = await crypto.subtle.digest("SHA-256", bytes);
+	return Array.from(new Uint8Array(digest), (byte) =>
+		byte.toString(16).padStart(2, "0"),
+	).join("");
+}
+
+/** Whether the container received another setup than the one this server needs. */
 async function isOutdated(signal?: AbortSignal): Promise<boolean> {
 	try {
-		const { metadata } = await request<Server>("/1.0", { signal });
-		const expected = await setup(metadata.environment, signal);
-		const stored = await Promise.all(
-			Object.keys(expected).map(async (path) => {
-				const response = await fetch(fileUrl(path), {
-					credentials: "include",
-					cache: "no-store",
-					signal,
-				});
-				return response.ok ? response.text() : undefined;
+		const [server, instance] = await Promise.all([
+			request<Server>("/1.0", { signal }),
+			request<{ config: Record<string, string> }>(`${INSTANCE}?${PROJECT}`, {
+				signal,
 			}),
-		);
-		return Object.values(expected).some((content, index) => {
-			const found = stored[index];
-			return found !== undefined && found.trim() !== content.trim();
-		});
+		]);
+		const files = await setup(server.metadata.environment, signal);
+		return instance.metadata.config[SETUP_KEY] !== (await fingerprint(files));
 	} catch {
+		// Someone who may not read the server cannot repair it either.
 		return false;
 	}
+}
+
+/** Writes the setup, then notes it on the container. */
+async function configure(environment: Server["environment"]) {
+	const files = await setup(environment);
+	for (const [path, content] of Object.entries(files))
+		await push(path, content);
+	await run(`${INSTANCE}?${PROJECT}`, "PATCH", {
+		config: {
+			"oci.entrypoint": "/bin/sh /prometheus/run.sh",
+			[SETUP_KEY]: await fingerprint(files),
+		},
+	});
 }
 
 export async function isEnabled(signal?: AbortSignal): Promise<boolean> {
@@ -346,18 +363,12 @@ export async function enableHistory(
 			},
 		});
 		step(translate("Configuring"));
-		for (const [path, content] of Object.entries(
-			await setup(metadata.environment),
-		))
-			await push(path, content);
 		await push(
 			"/prometheus/metrics.crt",
 			pem("CERTIFICATE", client.certificate),
 		);
 		await push("/prometheus/metrics.key", client.key);
-		await run(`${INSTANCE}?${PROJECT}`, "PATCH", {
-			config: { "oci.entrypoint": "/bin/sh /prometheus/run.sh" },
-		});
+		await configure(metadata.environment);
 		step(translate("Starting"));
 		await run(`${INSTANCE}/state?${PROJECT}`, "PUT", { action: "start" });
 	} catch (error) {
@@ -379,10 +390,7 @@ async function removeCertificate() {
 /** Brings the setup up to date, keeping what is stored. */
 export async function repairHistory(): Promise<void> {
 	const { metadata } = await request<Server>("/1.0");
-	for (const [path, content] of Object.entries(
-		await setup(metadata.environment),
-	))
-		await push(path, content);
+	await configure(metadata.environment);
 	const { metadata: state } = await request<{ status: string }>(
 		`${INSTANCE}/state?${PROJECT}`,
 	);

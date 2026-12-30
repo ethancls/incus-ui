@@ -13,6 +13,7 @@ function serve() {
 		"/prometheus/prometheus.yml": 'targets: ["10.0.0.1:8443"]',
 	};
 	const commands: unknown[] = [];
+	const config: Record<string, string> = {};
 	const answers: Record<string, unknown> = {
 		"/1.0": {
 			environment: {
@@ -27,6 +28,7 @@ function serve() {
 			{ url: "https://10.0.0.1:8443" },
 		],
 		"/1.0/instances": ["/1.0/instances/incus-ui-history"],
+		"/1.0/instances/incus-ui-history": { config },
 		"/1.0/instances/incus-ui-history/state": { status: "Running" },
 	};
 	vi.stubGlobal("fetch", async (input: string, init: RequestInit = {}) => {
@@ -39,6 +41,8 @@ function serve() {
 					? new Response(files[path])
 					: new Response("{}", { status: 404 });
 		}
+		if (init.method === "PATCH")
+			Object.assign(config, JSON.parse(String(init.body)).config);
 		if (init.method === "PUT")
 			commands.push(JSON.parse(String(init.body)).action);
 		return Response.json({

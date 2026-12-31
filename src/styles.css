@@ -1655,12 +1655,12 @@
 
 /* One look for every field; the project selector takes the same tokens from the shared kit. */
 @layer components {
-  .select-trigger, .search-field, .input, .field-input {
+  .select-trigger, .search-box, .input, .field-input {
     border-color: var(--input);
     border-radius: 0.75rem;
     background-color: transparent;
     }
-  .dark :is(.select-trigger, .search-field, .input, .field-input) {
+  .dark :is(.select-trigger, .search-box, .input, .field-input) {
     background-color: color-mix(in oklab, var(--input) 30%, transparent);
     }
   .select-trigger:hover:not([data-disabled]), .dark .select-trigger:hover:not([data-disabled]) {

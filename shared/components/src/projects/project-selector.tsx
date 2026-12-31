@@ -218,10 +218,7 @@ export function ProjectSelector({
 					)}
 				</div>
 				{warning && (
-					<span
-						id={descriptionId}
-						className="incus-project-selector-accessible"
-					>
+					<span id={descriptionId} className="incus-project-selector-accessible">
 						{selectedProject.problem && selected !== undefined
 							? projectSelectionMessage(selectedProject, messages).replaceAll(
 									"{project}",

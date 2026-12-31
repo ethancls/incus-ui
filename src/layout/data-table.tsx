@@ -480,7 +480,7 @@ export function SearchField({
 }) {
 	const t = useT();
 	return (
-		<label className="control search-field w-full min-w-0 cursor-text! sm:w-56 pointer-coarse:h-11">
+		<label className="control search-box w-full min-w-0 cursor-text! sm:w-56 pointer-coarse:h-11">
 			<SearchIcon className="size-4 shrink-0 text-muted-foreground" />
 			<input
 				type="search"

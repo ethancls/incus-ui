@@ -5,17 +5,17 @@ import { useState } from "react";
 import { path } from "@/create/api";
 import { useT } from "@/i18n";
 import { useLoad } from "@/instance/use-load";
-import { Checkbox, ConfirmDialog } from "@/layout/controls";
+import { Checkbox } from "@/layout/controls";
+import type { Column } from "@/layout/data-table";
 import {
 	CopyIcon,
-	DeleteIcon,
 	DownloadIcon,
 	RefreshIcon,
 	RenameIcon,
 	UploadIcon,
 } from "@/layout/icons";
+import { useRemoval } from "@/layout/removal";
 import { request } from "@/monitoring/api";
-import { Empty } from "@/monitoring/panels";
 import { ALIAS_LENGTH, finishAlias, typeAlias } from "./alias-name.ts";
 import type { Image } from "./api.ts";
 import { destroy, patch, post, put, readTagged } from "./editing/api.ts";
@@ -28,11 +28,10 @@ import {
 } from "./editing/parts.tsx";
 import {
 	Expiry,
-	Failure,
 	Field,
 	IconAction,
 	InlineForm,
-	Lines,
+	ListTab,
 } from "./editing/ui.tsx";
 import { ImageSecretDrawer, PushImageDrawer } from "./image-transfer.tsx";
 
@@ -49,6 +48,17 @@ interface Alias {
 	description: string;
 }
 
+const aliasColumns: Column<Alias>[] = [
+	{ key: "name", label: "Name", value: (alias) => alias.name },
+	{
+		key: "description",
+		label: "Description",
+		clip: true,
+		card: "line",
+		value: (alias) => alias.description || undefined,
+	},
+];
+
 function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 	const t = useT();
 	const url = path(["images", image.fingerprint], { project: image.project });
@@ -61,14 +71,16 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 		return metadata.aliases ?? [];
 	});
 	const [open, setOpen] = useState<{ alias?: Alias }>();
-	const [removing, setRemoving] = useState<Alias>();
 	const changed = () => {
 		refresh();
 		onChange();
 	};
-	if (error) return <Failure>{error}</Failure>;
-	if (!data) return <Lines />;
-	// Opened in the place of what was pressed: a line, the button or the empty list.
+	const removal = useRemoval<Alias>({
+		rows: data,
+		rowKey: (alias) => alias.name,
+		remove: (alias) => destroy(one(alias.name)),
+		onDone: changed,
+	});
 	const form = open && (
 		<InlineForm
 			title={
@@ -116,69 +128,25 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 			</Field>
 		</InlineForm>
 	);
-	const adding = !!open && !open.alias;
 	return (
-		<div className="space-y-3">
-			{!data.length && !adding && (
-				<Empty
-					action={
-						<AddButton onClick={() => setOpen({})}>{t("Alias")}</AddButton>
-					}
-				>
-					{t("No aliases yet")}
-				</Empty>
+		<ListTab
+			label={t("Aliases")}
+			rows={data}
+			error={error}
+			columns={aliasColumns}
+			rowKey={(alias) => alias.name}
+			form={form}
+			removal={removal}
+			empty={{ title: t("No aliases yet") }}
+			create={<AddButton onClick={() => setOpen({})}>{t("Alias")}</AddButton>}
+			actions={(alias) => (
+				<IconAction
+					label={t("Edit {name}", { name: alias.name })}
+					icon={RenameIcon}
+					onClick={() => setOpen({ alias })}
+				/>
 			)}
-			<ul className="striped">
-				{data.map((alias) =>
-					open?.alias?.name === alias.name ? (
-						<li key={alias.name}>{form}</li>
-					) : (
-						<li
-							key={alias.name}
-							className="flex items-center gap-2 rounded-lg px-3 py-1.5"
-						>
-							<span className="min-w-0 flex-1 break-all">
-								{alias.name}
-								{alias.description && (
-									<span className="ml-3 text-muted-foreground">
-										{alias.description}
-									</span>
-								)}
-							</span>
-							<IconAction
-								label={t("Edit {name}", { name: alias.name })}
-								icon={RenameIcon}
-								onClick={() => setOpen({ alias })}
-							/>
-							<IconAction
-								label={t("Delete {name}", { name: alias.name })}
-								icon={DeleteIcon}
-								danger
-								onClick={() => setRemoving(alias)}
-							/>
-						</li>
-					),
-				)}
-			</ul>
-			{adding
-				? form
-				: !!data.length && (
-						<AddButton onClick={() => setOpen({})}>{t("Alias")}</AddButton>
-					)}
-			{removing && (
-				<ConfirmDialog
-					title={t("Delete {name}?", { name: removing.name })}
-					submit={t("Delete")}
-					onClose={() => setRemoving(undefined)}
-					onConfirm={async () => {
-						await destroy(one(removing.name));
-						changed();
-					}}
-				>
-					<p className="text-muted-foreground">{t("This cannot be undone.")}</p>
-				</ConfirmDialog>
-			)}
-		</div>
+		/>
 	);
 }
 

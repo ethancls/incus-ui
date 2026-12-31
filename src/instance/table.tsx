@@ -4,18 +4,20 @@
 import type { ComponentType, ReactNode } from "react";
 import { useT } from "@/i18n";
 import { type Column, DataTable } from "@/layout/data-table";
+import type { Removal } from "@/layout/removal";
 import { Empty } from "@/monitoring/panels";
 import { Failure } from "./ui.tsx";
 
-/** A list with its toolbar, skeleton, empty state and Incus's refusal. */
+/** A list with its skeleton, empty state and Incus's refusal. */
 export function ListTab<T>({
 	label,
 	rows,
 	error,
 	columns,
 	rowKey,
+	rowLabel,
 	actions,
-	toolbar,
+	removal,
 	emptyIcon,
 	empty,
 }: {
@@ -24,8 +26,9 @@ export function ListTab<T>({
 	error?: string;
 	columns: Column<T>[];
 	rowKey(row: T): string;
+	rowLabel(row: T): string;
 	actions(row: T): ReactNode;
-	toolbar?: ReactNode;
+	removal: Removal;
 	emptyIcon?: ComponentType<{ className?: string }>;
 	/** Overrides the empty state, for example when a search matches nothing. */
 	empty?: ReactNode;
@@ -33,7 +36,6 @@ export function ListTab<T>({
 	const t = useT();
 	return (
 		<div className="space-y-4">
-			{toolbar && <div className="flex justify-end gap-2">{toolbar}</div>}
 			{error && <Failure>{error}</Failure>}
 			{(rows || !error) && (
 				<div className="relative min-w-0 overflow-hidden">
@@ -43,7 +45,9 @@ export function ListTab<T>({
 						rows={rows ?? []}
 						columns={columns}
 						rowKey={rowKey}
-						rowLabel={rowKey}
+						rowLabel={rowLabel}
+						selected={removal.selected}
+						onSelect={removal.onSelect}
 						actions={actions}
 						reveal
 						empty={

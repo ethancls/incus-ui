@@ -7,12 +7,12 @@ import { CreateLink } from "@/create/link";
 import { type CreateKind, useOnCreated } from "@/create/store";
 import { useT } from "@/i18n";
 import { Blocked } from "@/layout/blocked";
-import { ActionMenu, ConfirmDialog, Drawer, Glyph } from "@/layout/controls";
+import { ActionMenu, Drawer, Glyph } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { DeleteIcon, SearchIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { Group, Groups, Row } from "@/layout/pairs";
-import { SelectionAction, SelectionBar } from "@/layout/selection-bar";
+import { useRemoval } from "@/layout/removal";
 import { BusyLabel } from "@/layout/spinner";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
@@ -93,10 +93,6 @@ export function ResourcePage<T>({
 	const { data, error, refresh } = useResource(read);
 	const { scope } = useProjectScope();
 	const [search, setSearch] = useState("");
-	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-	const [confirming, setConfirming] = useState<T[]>();
-	const [deleting, setDeleting] = useState(false);
-	const [failures, setFailures] = useState<string[]>([]);
 	const [view, setView] = useState<string>();
 	const activeFilter =
 		filters?.options.find((option) => option.key === view) ??
@@ -123,15 +119,6 @@ export function ResourcePage<T>({
 			.toLowerCase()
 			.includes(term),
 	);
-	const chosen = rows?.filter((row) => selected.has(rowKey(row))) ?? [];
-	const targets = chosen.filter((row) => !blocked(row));
-	const reasons = new Set(chosen.map(blocked));
-	const refusal =
-		chosen.length > 0 && !targets.length
-			? reasons.size === 1
-				? [...reasons][0]
-				: t("None of these can be deleted")
-			: undefined;
 	const noun =
 		name ?? (["ISOs", "ACLs"].includes(title) ? title : title.toLowerCase());
 
@@ -153,57 +140,18 @@ export function ResourcePage<T>({
 		...others,
 	];
 
-	const destroy = async (items: T[]) => {
-		setFailures([]);
-		setDeleting(true);
-		// One at a time: Incus may refuse an item that another still uses.
-		for (const item of items) {
-			try {
-				await remove(item);
-				setSelected((current) => {
-					const next = new Set(current);
-					next.delete(rowKey(item));
-					return next;
-				});
-				if (itemId(item) === openId) open(undefined);
-			} catch (cause) {
-				setFailures((current) => [
-					...current,
-					`${rowLabel(item)}: ${cause instanceof Error ? cause.message : String(cause)}`,
-				]);
-			}
-		}
-		setDeleting(false);
-		refresh();
-	};
-
+	const removal = useRemoval<T>({
+		rows,
+		rowKey,
+		rowLabel,
+		blocked,
+		remove: async (row) => {
+			await remove(row);
+			if (itemId(row) === openId) open(undefined);
+		},
+		onDone: refresh,
+	});
 	useOnCreated(refresh);
-	const names = confirming?.map(rowLabel) ?? [];
-	const confirmation = confirming && (
-		<ConfirmDialog
-			key="confirmation"
-			title={
-				names.length === 1
-					? t("Delete {value}?", { value: names[0] })
-					: t("Delete {length} items?", { length: names.length })
-			}
-			submit={t("Delete")}
-			onClose={() => setConfirming(undefined)}
-			onConfirm={() => destroy(confirming)}
-		>
-			{names.length > 1 && (
-				<ul className="mb-3 max-h-40 overflow-y-auto text-muted-foreground">
-					{names.map((name, index) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: names repeat across projects and never reorder.
-						<li key={index} className="break-all">
-							{name}
-						</li>
-					))}
-				</ul>
-			)}
-			<p className="text-muted-foreground">{t("This cannot be undone.")}</p>
-		</ConfirmDialog>
-	);
 
 	const kept = opened && blocked(opened);
 	const remover =
@@ -214,25 +162,18 @@ export function ResourcePage<T>({
 			<button
 				key={rowKey(opened)}
 				type="button"
-				disabled={deleting}
-				aria-busy={deleting}
+				disabled={removal.busy}
+				aria-busy={removal.busy}
 				className="control text-destructive! disabled:opacity-50"
-				onClick={() => setConfirming([opened])}
+				onClick={() => removal.ask([opened])}
 			>
-				<BusyLabel busy={deleting}>{t("Delete")}</BusyLabel>
+				<BusyLabel busy={removal.busy}>{t("Delete")}</BusyLabel>
 			</button>
 		));
-	const problems = failures.length > 0 && (
-		<ul role="alert" className="rounded-xl border px-4 py-3 text-sm">
-			{failures.map((failure) => (
-				<li key={failure}>{failure}</li>
-			))}
-		</ul>
-	);
 	const facts = opened ? details(opened) : [];
 	const item = opened ? (
 		<div key={rowKey(opened)} className="enter space-y-6">
-			{problems}
+			{removal.problems}
 			{facts.length > 0 && (
 				<Groups>
 					<Group title={t("Details")}>
@@ -277,9 +218,9 @@ export function ResourcePage<T>({
 										label: "Delete",
 										icon: DeleteIcon,
 										danger: !kept,
-										disabled: !!kept || deleting,
+										disabled: !!kept || removal.busy,
 										reason: kept,
-										onSelect: () => setConfirming([opened]),
+										onSelect: () => removal.ask([opened]),
 									},
 								]}
 							/>
@@ -292,7 +233,7 @@ export function ResourcePage<T>({
 					)}
 					{item}
 				</div>
-				{confirmation}
+				{removal.dialog}
 			</>
 		);
 
@@ -306,26 +247,9 @@ export function ResourcePage<T>({
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
-				{openId === undefined && problems}
+				{openId === undefined && removal.problems}
 				<div className="list-toolbar flex flex-wrap items-center justify-between gap-3">
-					{chosen.length > 0 && (
-						<SelectionBar
-							count={chosen.length}
-							onClear={() => setSelected(new Set())}
-						>
-							{refusal ? (
-								<Blocked reason={refusal}>{t("Delete")}</Blocked>
-							) : (
-								<SelectionAction
-									label="Delete"
-									danger
-									disabled={deleting}
-									busy={deleting}
-									onClick={() => setConfirming(targets)}
-								/>
-							)}
-						</SelectionBar>
-					)}
+					{removal.bar}
 					<div className="gives-way contents">
 						{filters ? (
 							<fieldset className="tabs enter min-w-0">
@@ -339,7 +263,7 @@ export function ResourcePage<T>({
 											aria-pressed={active}
 											onClick={() => {
 												setView(key);
-												setSelected(new Set());
+												removal.onSelect(new Set());
 											}}
 											className={`tab ${active ? "active" : ""}`}
 										>
@@ -395,8 +319,8 @@ export function ResourcePage<T>({
 						columns={linked}
 						rowKey={rowKey}
 						rowLabel={rowLabel}
-						selected={selected}
-						onSelect={setSelected}
+						selected={removal.selected}
+						onSelect={removal.onSelect}
 						load={load}
 					/>
 				)}
@@ -409,7 +333,7 @@ export function ResourcePage<T>({
 			>
 				<div className="[--surface:var(--popover)]">{item}</div>
 			</Drawer>
-			{confirmation}
+			{removal.dialog}
 		</>
 	);
 }

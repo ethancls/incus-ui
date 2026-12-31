@@ -10,16 +10,11 @@ import {
 	list,
 	run,
 } from "@/instance/api";
-import { Failure, IconAction, Lines } from "@/instance/ui";
+import { Failure, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import {
-	Checkbox,
-	ConfirmDialog,
-	Drawer,
-	Glyph,
-	Select,
-} from "@/layout/controls";
-import { DeleteIcon } from "@/layout/icons";
+import { Checkbox, Drawer, Glyph, Select } from "@/layout/controls";
+import { type Column, DataTable } from "@/layout/data-table";
+import { useRemoval } from "@/layout/removal";
 import { request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
 import { Empty } from "@/monitoring/panels";
@@ -168,77 +163,84 @@ export function VolumeBitmaps({
 	);
 	const [failure, setFailure] = useState<string>();
 	const [opened, setOpened] = useState<string>();
-	const [removing, setRemoving] = useState<Bitmap>();
+	const removal = useRemoval<Bitmap>({
+		rows: data,
+		rowKey: (bitmap) => bitmap.name,
+		remove: (bitmap) =>
+			run(volumeBitmaps(volume, bitmap.name), { method: "DELETE" }),
+		onDone: refresh,
+	});
+	const columns: Column<Bitmap>[] = [
+		{
+			key: "name",
+			label: "Name",
+			value: (bitmap) => bitmap.name,
+			cell: (bitmap) => (
+				<button
+					type="button"
+					className="item-link text-left break-all"
+					onClick={() => setOpened(bitmap.name)}
+				>
+					{bitmap.name}
+					<Glyph name="open" />
+				</button>
+			),
+		},
+		{
+			key: "dirty",
+			label: "Dirty",
+			card: "side",
+			value: (bitmap) => bitmap.count,
+			cell: (bitmap) => formatBytes(bitmap.count) || "0 B",
+		},
+		{
+			key: "state",
+			label: "State",
+			card: "line",
+			value: (bitmap) =>
+				[
+					bitmap.recording ? t("recording") : t("paused"),
+					bitmap.persistent && t("persistent"),
+					bitmap.busy && t("busy"),
+					bitmap.inconsistent && t("inconsistent"),
+				]
+					.filter(Boolean)
+					.join(", "),
+		},
+	];
 	return (
 		<div className="space-y-3 text-sm">
+			{removal.problems}
 			{(error || failure) && <Failure>{failure ?? error}</Failure>}
-			{!data && !error && <Lines />}
-			{!!data?.length && (
-				<ul className="striped">
-					{data.map((bitmap) => (
-						<li
-							key={bitmap.name}
-							className="flex min-h-12 items-center gap-3 rounded-lg px-3"
-						>
-							<button
-								type="button"
-								className="item-link min-w-0 break-all text-left"
-								onClick={() => setOpened(bitmap.name)}
-							>
-								{bitmap.name}
-								<Glyph name="open" />
-							</button>
-							<span className="text-muted-foreground">
-								{[
-									t("{value} dirty", {
-										value: formatBytes(bitmap.count) || "0 B",
-									}),
-									bitmap.recording ? t("recording") : t("paused"),
-									bitmap.persistent && t("persistent"),
-									bitmap.busy && t("busy"),
-									bitmap.inconsistent && t("inconsistent"),
-								]
-									.filter(Boolean)
-									.join(", ")}
-							</span>
-							<span className="ml-auto">
-								<IconAction
-									label={t("Delete {name}", { name: bitmap.name })}
-									icon={DeleteIcon}
-									danger
-									onClick={() => setRemoving(bitmap)}
-								/>
-							</span>
-						</li>
-					))}
-				</ul>
+			<div className="list-toolbar">
+				{removal.bar}
+				<div className="gives-way">
+					<NewBitmap
+						url={createUrl ?? url.replace("&recursion=1", "")}
+						onDone={refresh}
+						onError={setFailure}
+					/>
+				</div>
+			</div>
+			{(data || !error) && (
+				<DataTable
+					label={t("Dirty bitmaps")}
+					loading={!data}
+					empty={<Empty>{t("No bitmap yet")}</Empty>}
+					rows={data ?? []}
+					columns={columns}
+					rowKey={(bitmap) => bitmap.name}
+					rowLabel={(bitmap) => bitmap.name}
+					selected={removal.selected}
+					onSelect={removal.onSelect}
+				/>
 			)}
-			{data?.length === 0 && <Empty>{t("No bitmap yet")}</Empty>}
-			<NewBitmap
-				url={createUrl ?? url.replace("&recursion=1", "")}
-				onDone={refresh}
-				onError={setFailure}
-			/>
 			{opened && (
 				<Drawer title={opened} open onClose={() => setOpened(undefined)}>
 					<BitmapFacts url={volumeBitmaps(volume, opened)} />
 				</Drawer>
 			)}
-			{removing && (
-				<ConfirmDialog
-					title={t("Delete {name}?", { name: removing.name })}
-					submit={t("Delete")}
-					onClose={() => setRemoving(undefined)}
-					onConfirm={async () => {
-						await run(volumeBitmaps(volume, removing.name), {
-							method: "DELETE",
-						});
-						refresh();
-					}}
-				>
-					<p className="text-muted-foreground">{t("This cannot be undone.")}</p>
-				</ConfirmDialog>
-			)}
+			{removal.dialog}
 		</div>
 	);
 }

@@ -4,10 +4,9 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { translate, useT } from "@/i18n";
-import { ConfirmDialog, Drawer, Hint } from "@/layout/controls";
+import { Drawer, Hint } from "@/layout/controls";
 import { type Column, SearchField } from "@/layout/data-table";
 import {
-	DeleteIcon,
 	DownloadIcon,
 	FileIcon,
 	FolderIcon,
@@ -16,6 +15,7 @@ import {
 	SearchIcon,
 	SymlinkIcon,
 } from "@/layout/icons";
+import { useRemoval } from "@/layout/removal";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { UploadArea } from "@/layout/upload-area";
 import { formatBytes } from "@/monitoring/format";
@@ -28,7 +28,6 @@ import {
 	DrawerForm,
 	Failure,
 	Field,
-	IconAction,
 	Lines,
 	StartButton,
 } from "./ui.tsx";
@@ -513,7 +512,6 @@ export function InstanceFiles() {
 	const [editing, setEditing] = useState<
 		{ path: string; name: string } | "new" | undefined
 	>();
-	const [removing, setRemoving] = useState<Entry>();
 	const [failure, setFailure] = useState<string>();
 
 	const entries = names?.map((name) => details[name] ?? { name });
@@ -521,6 +519,26 @@ export function InstanceFiles() {
 	const visible = entries?.filter((entry) =>
 		entry.name.toLowerCase().includes(term),
 	);
+	const removal = useRemoval<Entry>({
+		rows: visible,
+		// The same name in another folder is another file.
+		rowKey: ({ name }) => join(path, name),
+		rowLabel: ({ name }) => name,
+		remove: async ({ name, type }) =>
+			check(
+				await fetch(url(join(path, name)), {
+					method: "DELETE",
+					headers: type === "directory" ? { "X-Incus-force": "true" } : {},
+				}),
+			),
+		note: (entries) =>
+			entries.some(({ type }) => type === "directory") ? (
+				<p className="text-muted-foreground">
+					{t("Everything inside is deleted too.")}
+				</p>
+			) : undefined,
+		onDone: node.refresh,
+	});
 	const follow = async (entry: Entry) => {
 		const target = join(path, entry.name);
 		if (!entry.type || entry.type === "directory") return open(target);
@@ -640,10 +658,12 @@ export function InstanceFiles() {
 
 	return (
 		<div className="space-y-4">
-			<div className="flex flex-wrap items-center justify-between gap-3">
+			{removal.problems}
+			<div className="list-toolbar flex flex-wrap items-center justify-between gap-3">
+				{removal.bar}
 				<nav
 					aria-label={t("Path")}
-					className="flex min-w-0 flex-wrap items-center text-sm"
+					className="gives-way flex min-w-0 flex-wrap items-center text-sm"
 				>
 					<button
 						type="button"
@@ -674,7 +694,7 @@ export function InstanceFiles() {
 						onChange={setSearch}
 					/>
 					{names && (
-						<>
+						<div className="gives-way contents">
 							<button
 								type="button"
 								className="control"
@@ -691,7 +711,7 @@ export function InstanceFiles() {
 								<FileIcon className="size-4 text-primary" />
 								{t("File")}
 							</button>
-						</>
+						</div>
 					)}
 				</div>
 			</div>
@@ -730,18 +750,14 @@ export function InstanceFiles() {
 					label={t("Files")}
 					rows={visible}
 					columns={columns}
-					rowKey={(entry) => entry.name}
+					rowKey={(entry) => join(path, entry.name)}
+					rowLabel={(entry) => entry.name}
+					removal={removal}
 					empty={emptyState}
 					actions={(entry) => (
 						<div className="flex justify-end">
 							{entry.type === "file" &&
 								download(join(path, entry.name), entry.name)}
-							<IconAction
-								label={t("Delete {name}", { name: entry.name })}
-								icon={DeleteIcon}
-								danger
-								onClick={() => setRemoving(entry)}
-							/>
 						</div>
 					)}
 				/>
@@ -777,31 +793,7 @@ export function InstanceFiles() {
 					onDone={node.refresh}
 				/>
 			)}
-			{removing && (
-				<ConfirmDialog
-					title={t("Delete {name}?", { name: removing.name })}
-					submit={t("Delete")}
-					onClose={() => setRemoving(undefined)}
-					onConfirm={async () => {
-						await check(
-							await fetch(url(join(path, removing.name)), {
-								method: "DELETE",
-								headers:
-									removing.type === "directory"
-										? { "X-Incus-force": "true" }
-										: {},
-							}),
-						);
-						node.refresh();
-					}}
-				>
-					{removing.type === "directory" && (
-						<p className="text-muted-foreground">
-							{t("Everything inside is deleted too.")}
-						</p>
-					)}
-				</ConfirmDialog>
-			)}
+			{removal.dialog}
 		</div>
 	);
 }

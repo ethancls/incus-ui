@@ -11,18 +11,12 @@ import {
 	list,
 	run,
 } from "@/instance/api";
-import { DrawerForm, Failure, IconAction, Lines } from "@/instance/ui";
+import { DrawerForm, Failure, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import {
-	AddButton,
-	Checkbox,
-	ConfirmDialog,
-	Drawer,
-	Glyph,
-} from "@/layout/controls";
+import { AddButton, Checkbox, Drawer, Glyph } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
-import { DeleteIcon } from "@/layout/icons";
 import { JsonInput } from "@/layout/json";
+import { useRemoval } from "@/layout/removal";
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
@@ -244,13 +238,15 @@ function NamespaceView({
 		(await list<string>(url, signal)).map((url) => lastSegment(url)),
 	);
 	const [search, setSearch] = useState("");
-	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [editing, setEditing] = useState<{ name?: string }>();
-	const [removing, setRemoving] = useState<string>();
-	const [removingMany, setRemovingMany] = useState<string[]>();
 	const term = search.trim().toLowerCase();
 	const rows = (data ?? []).filter((name) => name.toLowerCase().includes(term));
-	const chosen = rows.filter((name) => selected.has(name));
+	const removal = useRemoval<string>({
+		rows,
+		rowKey: (name) => name,
+		remove: (name) => run(path(instance, guid, name), { method: "DELETE" }),
+		onDone: refresh,
+	});
 	const columns: Column<string>[] = [
 		{
 			key: "name",
@@ -271,24 +267,18 @@ function NamespaceView({
 	return (
 		<div className="space-y-3">
 			{error && <Failure>{error}</Failure>}
-			<div className="flex flex-wrap items-center gap-2">
-				<button type="button" className="control" onClick={onBack}>
-					{t("All namespaces")}
-				</button>
-				<AddButton onClick={() => setEditing({})}>
-					{t("Add variable")}
-				</AddButton>
+			{removal.problems}
+			<div className="list-toolbar flex flex-wrap items-center gap-2">
+				{removal.bar}
+				<div className="gives-way contents">
+					<button type="button" className="control" onClick={onBack}>
+						{t("All namespaces")}
+					</button>
+					<AddButton onClick={() => setEditing({})}>
+						{t("Add variable")}
+					</AddButton>
+				</div>
 				<div className="ml-auto flex items-center gap-2">
-					{chosen.length > 0 && (
-						<button
-							type="button"
-							onClick={() => setRemovingMany(chosen)}
-							className="row inline-flex h-9 items-center gap-2 px-3 text-sm"
-						>
-							<DeleteIcon className="size-4 text-muted-foreground" />
-							{t("Delete")} {chosen.length}
-						</button>
-					)}
 					<SearchField
 						label={t("Search variables")}
 						value={search}
@@ -309,18 +299,8 @@ function NamespaceView({
 					columns={columns}
 					rowKey={(name) => name}
 					rowLabel={(name) => name}
-					selected={selected}
-					onSelect={setSelected}
-					actions={(name) => (
-						<div className="flex justify-end">
-							<IconAction
-								label={t("Delete {name}", { name: name })}
-								icon={DeleteIcon}
-								danger
-								onClick={() => setRemoving(name)}
-							/>
-						</div>
-					)}
+					selected={removal.selected}
+					onSelect={removal.onSelect}
 				/>
 			)}
 			{editing && (
@@ -336,46 +316,7 @@ function NamespaceView({
 					}}
 				/>
 			)}
-			{removing && (
-				<ConfirmDialog
-					title={t("Delete {removing}?", { removing: removing })}
-					submit={t("Delete")}
-					onClose={() => setRemoving(undefined)}
-					onConfirm={async () => {
-						await run(path(instance, guid, removing), { method: "DELETE" });
-						refresh();
-					}}
-				>
-					<p className="text-muted-foreground">
-						{t("This UEFI variable is removed from the virtual machine.")}
-					</p>
-				</ConfirmDialog>
-			)}
-			{removingMany && (
-				<ConfirmDialog
-					title={t("Delete {length} variables?", {
-						length: removingMany.length,
-					})}
-					submit={t("Delete")}
-					onClose={() => setRemovingMany(undefined)}
-					onConfirm={async () => {
-						await run(
-							instancePath(instance, "/nvram"),
-							json("PATCH", {
-								[guid]: Object.fromEntries(
-									removingMany.map((name) => [name, null]),
-								),
-							}),
-						);
-						setSelected(new Set());
-						refresh();
-					}}
-				>
-					<p className="text-muted-foreground">
-						{t("These UEFI variables are removed from the virtual machine.")}
-					</p>
-				</ConfirmDialog>
-			)}
+			{removal.dialog}
 		</div>
 	);
 }

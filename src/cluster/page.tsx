@@ -3,19 +3,15 @@
 
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { formatNumber, useT } from "@/i18n";
+import { formatNumber, translate, useT } from "@/i18n";
 import { formatDate } from "@/instance/api";
-import { Failure, IconAction, Lines } from "@/instance/ui";
+import { IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { AddButton, Glyph, Hint, RemoveButton } from "@/layout/controls";
+import { AddButton, Checkbox, Glyph, Hint } from "@/layout/controls";
 import { type Column, DataTable, Ring } from "@/layout/data-table";
-import {
-	CertificateIcon,
-	DeleteIcon,
-	EvacuateIcon,
-	RestoreIcon,
-} from "@/layout/icons";
+import { CertificateIcon, EvacuateIcon, RestoreIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { useRemoval } from "@/layout/removal";
 import { formatBytes } from "@/monitoring/format";
 import {
 	LoadError,
@@ -26,20 +22,23 @@ import {
 import { AddMember } from "./add-member.tsx";
 import {
 	type ClusterConfiguration,
+	deleteGroup,
+	type Group,
+	type Invitation,
 	type MemberUsage,
 	readClustering,
 	readGroups,
 	readInvitations,
 	readUsage,
+	removeMember,
 	revokeInvitation,
 } from "./api.ts";
 import { CertificateDialog } from "./certificate.tsx";
 import { EnableClustering } from "./enable.tsx";
-import { GroupDialog, Groups, type GroupTarget } from "./groups.tsx";
+import { GroupDialog, Groups, type GroupTarget, keptGroup } from "./groups.tsx";
 import {
 	EditMember,
 	EvacuateMember,
-	RemoveMember,
 	RestoreMember,
 } from "./member-dialogs.tsx";
 
@@ -47,8 +46,19 @@ const dialogs = {
 	edit: EditMember,
 	evacuate: EvacuateMember,
 	restore: RestoreMember,
-	remove: RemoveMember,
 };
+
+const invitationColumns: Column<Invitation>[] = [
+	{ key: "name", label: "Name", value: (item) => item.name },
+	{
+		key: "expires",
+		label: "Expires",
+		card: "line",
+		value: (item) => item.expires || undefined,
+		cell: (item) =>
+			item.expires ? formatDate(item.expires) : translate("Never"),
+	},
+];
 
 const cpu = ({ loadAverage, threads }: MemberUsage) =>
 	loadAverage === undefined || !threads
@@ -120,7 +130,6 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 	const [group, setGroup] = useState<GroupTarget>();
 	const [adding, setAdding] = useState(false);
 	const [certificate, setCertificate] = useState(false);
-	const [failure, setFailure] = useState<string>();
 	const refresh = () => {
 		members.refresh();
 		groups.refresh();
@@ -128,6 +137,37 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 	};
 	const error = members.error ?? groups.error;
 	const OpenDialog = open && dialogs[open.kind];
+	const memberRemoval = useRemoval<MemberUsage>({
+		rows: tab === "members" ? members.data : [],
+		rowKey: (member) => member.server_name,
+		word: "Remove",
+		remove: (member, form) =>
+			removeMember(member.server_name, form.has("force")),
+		note: () => (
+			<>
+				<p className="text-muted-foreground">
+					{t("The server leaves the cluster and its Incus data is reset.")}
+				</p>
+				<Checkbox name="force" label={t("Force, even if it does not answer")} />
+			</>
+		),
+		onDone: refresh,
+	});
+	const groupRemoval = useRemoval<Group>({
+		rows: tab === "groups" ? groups.data : [],
+		rowKey: (group) => group.name,
+		blocked: keptGroup,
+		remove: (group) => deleteGroup(group.name),
+		onDone: refresh,
+	});
+	const invitationRemoval = useRemoval<Invitation>({
+		rows: tab === "members" ? invitations.data : [],
+		rowKey: (item) => item.id,
+		rowLabel: (item) => item.name,
+		word: "Revoke",
+		remove: (item) => revokeInvitation(item.id),
+		onDone: invitations.refresh,
+	});
 
 	const columns: Column<MemberUsage>[] = [
 		{
@@ -240,7 +280,6 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 				{error && (
 					<LoadError message={error} stale={!!members.data} onRetry={refresh} />
 				)}
-				{failure && <Failure>{failure}</Failure>}
 				{config && (
 					<section>
 						<h2 className="mb-1 text-sm font-medium">{t("Configuration")}</h2>
@@ -289,19 +328,25 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 						</dl>
 					</section>
 				)}
-				<nav aria-label={t("Cluster")} className="tabs">
-					{(["members", "groups"] as const).map((key) => (
-						<button
-							key={key}
-							type="button"
-							aria-current={tab === key ? "page" : undefined}
-							className={`tab capitalize ${tab === key ? "active" : ""}`}
-							onClick={() => setTab(key)}
-						>
-							{t(key)}
-						</button>
-					))}
-				</nav>
+				{memberRemoval.problems}
+				{groupRemoval.problems}
+				{invitationRemoval.problems}
+				<div className="list-toolbar">
+					{memberRemoval.bar || groupRemoval.bar}
+					<nav aria-label={t("Cluster")} className="tabs gives-way">
+						{(["members", "groups"] as const).map((key) => (
+							<button
+								key={key}
+								type="button"
+								aria-current={tab === key ? "page" : undefined}
+								className={`tab capitalize ${tab === key ? "active" : ""}`}
+								onClick={() => setTab(key)}
+							>
+								{t(key)}
+							</button>
+						))}
+					</nav>
+				</div>
 				{tab === "members" ? (
 					<>
 						<DataTable
@@ -313,6 +358,11 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 							rowLabel={(member) => member.server_name}
 							load={(member) => Math.max(cpu(member) ?? 0, memory(member) ?? 0)}
 							reveal
+							selected={memberRemoval.selected}
+							onSelect={(next) => {
+								invitationRemoval.onSelect(new Set());
+								memberRemoval.onSelect(next);
+							}}
 							actions={(member) => {
 								const name = member.server_name;
 								const evacuated = member.status === "Evacuated";
@@ -331,12 +381,6 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 												})
 											}
 										/>
-										<IconAction
-											label={t("Remove {name}", { name: name })}
-											icon={DeleteIcon}
-											danger
-											onClick={() => setOpen({ kind: "remove", member })}
-										/>
 									</div>
 								);
 							}}
@@ -345,38 +389,25 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 							{t("Add member")}
 						</AddButton>
 						{!!invitations.data?.length && (
-							<section>
-								<h2 className="mb-1 text-sm font-medium">
-									{t("Pending invitations")}
-								</h2>
-								<ul className="striped text-sm">
-									{invitations.data.map((item) => (
-										<li
-											key={item.id}
-											className="flex h-12 items-center gap-3 rounded-lg px-3"
-										>
-											<span className="min-w-0 truncate">{item.name}</span>
-											<span className="ml-auto text-muted-foreground">
-												{item.expires &&
-													t("Expires {expires}", {
-														expires: formatDate(item.expires),
-													})}
-											</span>
-											<RemoveButton
-												label={t("Revoke the invitation of {name}", {
-													name: item.name,
-												})}
-												onClick={() => {
-													setFailure(undefined);
-													revokeInvitation(item.id).then(
-														invitations.refresh,
-														(cause: Error) => setFailure(cause.message),
-													);
-												}}
-											/>
-										</li>
-									))}
-								</ul>
+							<section className="space-y-2">
+								<div className="list-toolbar flex min-h-9 items-center pointer-coarse:min-h-11">
+									{invitationRemoval.bar}
+									<h2 className="gives-way text-sm font-medium">
+										{t("Pending invitations")}
+									</h2>
+								</div>
+								<DataTable
+									label={t("Pending invitations")}
+									rows={invitations.data}
+									columns={invitationColumns}
+									rowKey={(item) => item.id}
+									rowLabel={(item) => item.name}
+									selected={invitationRemoval.selected}
+									onSelect={(next) => {
+										memberRemoval.onSelect(new Set());
+										invitationRemoval.onSelect(next);
+									}}
+								/>
 							</section>
 						)}
 					</>
@@ -385,12 +416,16 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 						<Groups
 							groups={groups.data ?? []}
 							loading={!groups.data && !groups.error}
+							removal={groupRemoval}
 							onOpen={setGroup}
 						/>
 						<AddButton onClick={() => setGroup({})}>{t("Add group")}</AddButton>
 					</>
 				)}
 			</div>
+			{memberRemoval.dialog}
+			{groupRemoval.dialog}
+			{invitationRemoval.dialog}
 			{open && OpenDialog && (
 				<OpenDialog
 					member={open.member}

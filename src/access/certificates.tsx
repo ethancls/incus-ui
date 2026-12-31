@@ -8,17 +8,16 @@ import { DrawerForm } from "@/instance/ui";
 import {
 	AddButton,
 	Checkbox,
-	ConfirmDialog,
 	Copy,
 	Drawer,
 	DrawerCancel,
 	Glyph,
-	Hint,
 	Segmented,
 } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
-import { CertificateIcon, DeleteIcon, UploadIcon } from "@/layout/icons";
+import { CertificateIcon, UploadIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { useRemoval } from "@/layout/removal";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Empty, LoadError, RefreshButton, Status } from "@/monitoring/panels";
@@ -517,6 +516,8 @@ function EditCertificate({
 
 function certificateColumns(
 	open: (certificate: Certificate) => void,
+	/** The certificate this session signed in with. */
+	current: string | undefined,
 ): Column<Certificate>[] {
 	return [
 		{
@@ -524,14 +525,21 @@ function certificateColumns(
 			label: "Name",
 			value: ({ name }) => name,
 			cell: (certificate) => (
-				<button
-					type="button"
-					className="item-link"
-					onClick={() => open(certificate)}
-				>
-					{certificate.name || short(certificate.fingerprint)}
-					<Glyph name="open" />
-				</button>
+				<span className="inline-flex flex-wrap items-center gap-x-3">
+					<button
+						type="button"
+						className="item-link"
+						onClick={() => open(certificate)}
+					>
+						{certificate.name || short(certificate.fingerprint)}
+						<Glyph name="open" />
+					</button>
+					{certificate.fingerprint === current && (
+						<span className="text-[13px] text-muted-foreground">
+							{translate("This session")}
+						</span>
+					)}
+				</span>
 			),
 		},
 		{
@@ -597,15 +605,28 @@ export function AccessPage() {
 	const [adding, setAdding] = useState(false);
 	const [tokenOpen, setTokenOpen] = useState(false);
 	const [editing, setEditing] = useState<Certificate>();
-	const [revoking, setRevoking] = useState<Certificate>();
 	const current =
 		data?.server.auth_user_method === "tls"
 			? data.server.auth_user_name
 			: undefined;
-	const columns = certificateColumns(setEditing);
-	const revokeName = revoking
-		? revoking.name || short(revoking.fingerprint)
-		: "";
+	const columns = certificateColumns(setEditing, current);
+	const removal = useRemoval<Certificate>({
+		rows: data?.certificates,
+		rowKey: ({ fingerprint }) => fingerprint,
+		rowLabel: ({ name, fingerprint }) => name || short(fingerprint),
+		word: "Revoke",
+		remove: ({ fingerprint }) => deleteCertificate(fingerprint),
+		note: (certificates) => (
+			<p>
+				{certificates.some(({ fingerprint }) => fingerprint === current)
+					? t(
+							"Clients using this certificate will lose access, including this session.",
+						)
+					: t("Clients using this certificate will lose access.")}
+			</p>
+		),
+		onDone: refresh,
+	});
 	return (
 		<>
 			<PageHeader title={t("Access")}>
@@ -615,7 +636,9 @@ export function AccessPage() {
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
-				<div className="flex flex-wrap items-center gap-2 sm:justify-end">
+				{removal.problems}
+				<div className="list-toolbar flex flex-wrap items-center gap-2 sm:justify-end">
+					{removal.bar}
 					<button
 						type="button"
 						className="control tinted"
@@ -636,7 +659,6 @@ export function AccessPage() {
 					<DataTable
 						label={t("Certificates")}
 						loading={!data}
-						reveal
 						empty={
 							<Empty
 								icon={CertificateIcon}
@@ -653,27 +675,8 @@ export function AccessPage() {
 						columns={columns}
 						rowKey={({ fingerprint }) => fingerprint}
 						rowLabel={({ name, fingerprint }) => name || short(fingerprint)}
-						actions={(certificate) => (
-							<div className="flex items-center justify-end gap-2">
-								{certificate.fingerprint === current && (
-									<span className="text-[13px] text-muted-foreground">
-										{t("This session")}
-									</span>
-								)}
-								<Hint text={t("Revoke")}>
-									<button
-										type="button"
-										aria-label={t("Revoke {value}", {
-											value: certificate.name || short(certificate.fingerprint),
-										})}
-										className="icon-button pointer-coarse:size-11 hover:text-destructive!"
-										onClick={() => setRevoking(certificate)}
-									>
-										<DeleteIcon className="size-4" />
-									</button>
-								</Hint>
-							</div>
-						)}
+						selected={removal.selected}
+						onSelect={removal.onSelect}
 					/>
 				)}
 			</div>
@@ -699,25 +702,7 @@ export function AccessPage() {
 					onDone={refresh}
 				/>
 			)}
-			{revoking && (
-				<ConfirmDialog
-					title={t("Revoke {revokeName}?", { revokeName: revokeName })}
-					submit={t("Revoke")}
-					onClose={() => setRevoking(undefined)}
-					onConfirm={async () => {
-						await deleteCertificate(revoking.fingerprint);
-						refresh();
-					}}
-				>
-					<p>
-						{revoking.fingerprint === current
-							? t(
-									"Clients using this certificate will lose access, including this session.",
-								)
-							: t("Clients using this certificate will lose access.")}
-					</p>
-				</ConfirmDialog>
-			)}
+			{removal.dialog}
 		</>
 	);
 }

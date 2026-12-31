@@ -7,6 +7,7 @@ import { formatDate, message } from "@/instance/api";
 import { Failure } from "@/instance/ui";
 import { Hint, LeavePrompt, Select, useDrawerGuard } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
+import type { Removal } from "@/layout/removal";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Empty } from "@/monitoring/panels";
@@ -304,6 +305,7 @@ export function ListTab<T>({
 	actions,
 	create,
 	form,
+	removal,
 	empty,
 }: {
 	label: string;
@@ -316,16 +318,22 @@ export function ListTab<T>({
 	create?: ReactNode;
 	/** An open form, which takes the place of the button or of the empty list. */
 	form?: ReactNode;
+	/** Lets rows be picked and deleted. */
+	removal?: Removal;
 	/** The empty list's own title and one-line help. */
 	empty?: { title: string; help?: string };
 }) {
 	const t = useT();
 	return (
 		<div className="space-y-4">
-			{form ||
-				(create && !!rows?.length && (
-					<div className="flex justify-end">{create}</div>
-				))}
+			{removal?.problems}
+			{form}
+			{!!rows?.length && (removal || (create && !form)) && (
+				<div className="list-toolbar flex min-h-9 items-center justify-end pointer-coarse:min-h-11">
+					{removal?.bar}
+					{!form && <div className="gives-way contents">{create}</div>}
+				</div>
+			)}
 			{error && <Failure>{error}</Failure>}
 			{(rows || !error) && !(form && rows?.length === 0) && (
 				<DataTable
@@ -346,10 +354,13 @@ export function ListTab<T>({
 					columns={columns}
 					rowKey={rowKey}
 					rowLabel={rowKey}
+					selected={removal?.selected}
+					onSelect={removal?.onSelect}
 					actions={actions}
 					reveal
 				/>
 			)}
+			{removal?.dialog}
 		</div>
 	);
 }

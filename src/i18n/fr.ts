@@ -158,7 +158,6 @@ export const fr: Record<MessageKey, string> = {
 	"{value} all instances in {project}?":
 		"{value} toutes les instances de {project} ?",
 	"{value} copied": "{value} copié",
-	"{value} dirty": "{value} modifié(s)",
 	"{value} in, {value2} out": "{value} entrant, {value2} sortant",
 	"{value}h {value2}m": "{value} h {value2} min",
 	"<local port>": "<port local>",
@@ -431,13 +430,8 @@ export const fr: Record<MessageKey, string> = {
 	"Default size": "Taille par défaut",
 	"Default target address": "Adresse cible par défaut",
 	Delete: "Supprimer",
-	"Delete {deleting}?": "Supprimer {deleting} ?",
 	"Delete {length} items?": "Supprimer {length} éléments ?",
-	"Delete {length} variables?": "Supprimer {length} variables ?",
-	"Delete {name}": "Supprimer {name}",
 	"Delete {name}?": "Supprimer {name} ?",
-	"Delete {removing}?": "Supprimer {removing} ?",
-	"Delete {row}": "Supprimer {row}",
 	"Delete {selected}": "Supprimer {selected}",
 	"Delete {selected}?": "Supprimer {selected} ?",
 	"Delete {value}?": "Supprimer {value} ?",
@@ -888,9 +882,7 @@ export const fr: Record<MessageKey, string> = {
 	Reload: "Recharger",
 	Remove: "Retirer",
 	"Remove {label}": "Retirer {label}",
-	"Remove {name}": "Retirer {name}",
 	"Remove {noun} {value}": "Retirer {noun} {value}",
-	"Remove {server_name}?": "Retirer {server_name} ?",
 	"Remove {value}": "Retirer {value}",
 	"Remove profile {name}": "Retirer le profil {name}",
 	Removing: "Suppression",
@@ -934,9 +926,6 @@ export const fr: Record<MessageKey, string> = {
 	Retry: "Réessayer",
 	"Retry loading projects": "Réessayer de charger les projets",
 	Revoke: "Révoquer",
-	"Revoke {revokeName}?": "Révoquer {revokeName} ?",
-	"Revoke {value}": "Révoquer {value}",
-	"Revoke the invitation of {name}": "Révoquer l'invitation de {name}",
 	Role: "Rôle",
 	Roles: "Rôles",
 	"Root disk": "Disque racine",
@@ -1110,8 +1099,6 @@ export const fr: Record<MessageKey, string> = {
 	"The volume is wiped and recreated empty. This cannot be undone.":
 		"Le volume est effacé puis recréé vide. Cette action est irréversible.",
 	Theme: "Thème",
-	"These UEFI variables are removed from the virtual machine.":
-		"Ces variables UEFI sont supprimées de la machine virtuelle.",
 	"This alias is no longer on the server":
 		"Cet alias n'est plus sur le serveur",
 	"This cannot be undone.": "Cette action est irréversible.",
@@ -1136,8 +1123,6 @@ export const fr: Record<MessageKey, string> = {
 	"This session": "Cette session",
 	"This session's certificate is not a metrics certificate. Create one under Access to read the metrics.":
 		"Le certificat de cette session n'est pas un certificat de métriques. Créez-en un dans Accès pour lire les métriques.",
-	"This UEFI variable is removed from the virtual machine.":
-		"Cette variable UEFI est supprimée de la machine virtuelle.",
 	Threads: "Threads",
 	"threads {value}": "threads {value}",
 	TiB: "Tio",
@@ -1632,10 +1617,6 @@ export const fr: Record<MessageKey, string> = {
 	"Import an ISO image": "Importer une image ISO",
 	Internal: "Interne",
 	"Restore {snapshot}": "Restaurer {snapshot}",
-	"The snapshot is removed. This cannot be undone.":
-		"L’instantané est supprimé. Cette action est irréversible.",
-	"The backup is removed. This cannot be undone.":
-		"La sauvegarde est supprimée. Cette action est irréversible.",
 	Personal: "Personnels",
 	"Filter by type": "Filtrer par type",
 	"Stop the running instances first.":
@@ -1677,4 +1658,8 @@ export const fr: Record<MessageKey, string> = {
 	Variant: "Variante",
 	"Connection lost": "Connexion perdue",
 	"End session": "Terminer la session",
+	"Remove {value}?": "Retirer {value} ?",
+	"Remove {length} items?": "Retirer {length} éléments ?",
+	"Revoke {value}?": "Révoquer {value} ?",
+	"Revoke {length} items?": "Révoquer {length} éléments ?",
 };

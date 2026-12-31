@@ -77,7 +77,7 @@ test("shared snapshot list talks the same way for an instance and a volume", asy
 		screen.getByRole("button", { name: "Restore avant-maj" }),
 	).toBeTruthy();
 	expect(screen.getByRole("button", { name: "Rename avant-maj" })).toBeTruthy();
-	expect(screen.getByRole("button", { name: "Delete avant-maj" })).toBeTruthy();
+	expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
 	expect(fr["Restore {snapshot}"]).toBe("Restaurer {snapshot}");
 
 	fireEvent.click(name);
@@ -92,7 +92,8 @@ test("shared snapshot list talks the same way for an instance and a volume", asy
 	fireEvent.click(within(leave).getByRole("button", { name: "Discard" }));
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-	fireEvent.click(screen.getByRole("button", { name: "Delete avant-maj" }));
+	fireEvent.click(screen.getByRole("checkbox", { name: "Select avant-maj" }));
+	fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 	const confirm = await screen.findByRole("dialog");
 	expect(confirm.textContent).toContain("Delete avant-maj?");
 	expect(confirm.textContent).toContain("cannot be undone");

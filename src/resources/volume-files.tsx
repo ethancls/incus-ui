@@ -4,24 +4,18 @@
 import { useState } from "react";
 import { translate, useT } from "@/i18n";
 import { useLoad } from "@/instance/use-load";
+import { type Column, DataTable } from "@/layout/data-table";
 import {
-	DeleteIcon,
 	DownloadIcon,
 	FileIcon,
 	FolderIcon,
 	NewFolderIcon,
 } from "@/layout/icons";
+import { useRemoval } from "@/layout/removal";
 import { UploadArea } from "@/layout/upload-area";
 import { Empty } from "@/monitoring/panels";
 import { readText } from "./editing/api.ts";
-import {
-	Download,
-	Failure,
-	Field,
-	IconAction,
-	InlineForm,
-	Lines,
-} from "./editing/ui.tsx";
+import { Download, Failure, Field, InlineForm, Lines } from "./editing/ui.tsx";
 
 interface Entry {
 	name: string;
@@ -65,16 +59,66 @@ export function VolumeFiles({ base }: { base: string }) {
 		);
 	});
 	const [creating, setCreating] = useState(false);
-	const [removing, setRemoving] = useState<Entry>();
 	const [failure, setFailure] = useState<string>();
 	const parts = path.split("/").filter(Boolean);
+	const removal = useRemoval<Entry>({
+		rows: data,
+		// The same name in another folder is another file.
+		rowKey: ({ name }) => join(path, name),
+		rowLabel: ({ name }) => name,
+		remove: ({ name, directory }) =>
+			send(url(join(path, name)), {
+				method: "DELETE",
+				headers: directory ? { "X-Incus-force": "true" } : {},
+			}),
+		note: (entries) =>
+			entries.some(({ directory }) => directory) ? (
+				<p className="text-muted-foreground">
+					{t("Everything inside is deleted too.")}
+				</p>
+			) : undefined,
+		onDone: refresh,
+	});
+	const columns: Column<Entry>[] = [
+		{
+			key: "name",
+			label: "Name",
+			value: ({ directory, name }) => `${directory ? 0 : 1}${name}`,
+			cell: ({ directory, name }) => {
+				const Icon = directory ? FolderIcon : FileIcon;
+				const content = (
+					<>
+						<Icon
+							className={`size-4! shrink-0 ${directory ? "text-primary" : "text-muted-foreground"}`}
+						/>
+						<span className="break-all">{name}</span>
+					</>
+				);
+				return directory ? (
+					<button
+						type="button"
+						className="item-link gap-3! text-left"
+						onClick={() => setPath(join(path, name))}
+					>
+						{content}
+					</button>
+				) : (
+					<span className="inline-flex min-h-9 items-center gap-3">
+						{content}
+					</span>
+				);
+			},
+		},
+	];
 
 	return (
 		<div className="space-y-3">
-			<div className="flex flex-wrap items-center justify-between gap-2">
+			{removal.problems}
+			<div className="list-toolbar flex min-h-9 flex-wrap items-center justify-between gap-2">
+				{removal.bar}
 				<nav
 					aria-label={t("Path")}
-					className="flex min-w-0 flex-wrap items-center"
+					className="gives-way flex min-w-0 flex-wrap items-center"
 				>
 					<button
 						type="button"
@@ -98,7 +142,7 @@ export function VolumeFiles({ base }: { base: string }) {
 				{!creating && (
 					<button
 						type="button"
-						className="control"
+						className="control gives-way"
 						onClick={() => setCreating(true)}
 					>
 						<NewFolderIcon className="size-4 text-muted-foreground" />
@@ -146,79 +190,28 @@ export function VolumeFiles({ base }: { base: string }) {
 				<Empty>{t("This folder is empty")}</Empty>
 			)}
 			{!!data?.length && (
-				<ul className="striped">
-					{data.map((entry) => {
-						const Icon = entry.directory ? FolderIcon : FileIcon;
-						const target = join(path, entry.name);
-						const icon = (
-							<Icon
-								className={`size-4 shrink-0 ${entry.directory ? "text-foreground" : "text-muted-foreground"}`}
+				<DataTable
+					label={t("Files")}
+					rows={data}
+					columns={columns}
+					rowKey={({ name }) => join(path, name)}
+					rowLabel={({ name }) => name}
+					selected={removal.selected}
+					onSelect={removal.onSelect}
+					reveal
+					actions={({ directory, name }) =>
+						!directory && (
+							<Download
+								label={t("Download {name}", { name })}
+								icon={DownloadIcon}
+								href={url(join(path, name))}
+								name={name}
 							/>
-						);
-						if (removing?.name === entry.name)
-							return (
-								<li key={entry.name}>
-									<InlineForm
-										title={t("Delete {name}?", { name: removing.name })}
-										submit={t("Delete")}
-										danger
-										onClose={() => setRemoving(undefined)}
-										onSubmit={async () => {
-											await send(url(join(path, removing.name)), {
-												method: "DELETE",
-												headers: removing.directory
-													? { "X-Incus-force": "true" }
-													: {},
-											});
-											refresh();
-										}}
-									>
-										{removing.directory && (
-											<p className="text-muted-foreground">
-												{t("Everything inside is deleted too.")}
-											</p>
-										)}
-									</InlineForm>
-								</li>
-							);
-						return (
-							<li
-								key={entry.name}
-								className="flex items-center gap-2 rounded-lg px-3 py-1"
-							>
-								<span className="flex min-w-0 flex-1 items-center gap-3">
-									{icon}
-									{entry.directory ? (
-										<button
-											type="button"
-											className="item-link break-all text-left"
-											onClick={() => setPath(target)}
-										>
-											{entry.name}
-										</button>
-									) : (
-										<span className="break-all">{entry.name}</span>
-									)}
-								</span>
-								{!entry.directory && (
-									<Download
-										label={t("Download {name}", { name: entry.name })}
-										icon={DownloadIcon}
-										href={url(target)}
-										name={entry.name}
-									/>
-								)}
-								<IconAction
-									label={t("Delete {name}", { name: entry.name })}
-									icon={DeleteIcon}
-									danger
-									onClick={() => setRemoving(entry)}
-								/>
-							</li>
-						);
-					})}
-				</ul>
+						)
+					}
+				/>
 			)}
+			{removal.dialog}
 		</div>
 	);
 }

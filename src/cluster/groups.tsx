@@ -2,20 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { useT } from "@/i18n";
-import { DrawerForm, Failure, Field, IconAction, Lines } from "@/instance/ui";
+import { translate, useT } from "@/i18n";
+import { DrawerForm, Failure, Field, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { Blocked } from "@/layout/blocked";
-import { Checkbox, ConfirmDialog, Drawer, Glyph } from "@/layout/controls";
+import { Checkbox, Drawer, Glyph } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
-import { DeleteIcon } from "@/layout/icons";
+import type { Removal } from "@/layout/removal";
 import { Empty } from "@/monitoring/panels";
 import { useKeys } from "@/resources/editing/keys.ts";
 import { ConfigEditor } from "@/resources/editing/parts.tsx";
 import { builtIn, inUse } from "@/resources/kept.ts";
 import {
 	createGroup,
-	deleteGroup,
 	type Group,
 	type Member,
 	putGroup,
@@ -56,36 +54,23 @@ const columns = (onOpen: (target: GroupTarget) => void): Column<Group>[] => [
 ];
 
 /** Incus only deletes a group without members that nothing uses. */
-function DeleteGroup({ group, onDelete }: { group: Group; onDelete(): void }) {
-	const t = useT();
-	const label = t("Delete {name}", { name: group.name });
-	const reason =
-		builtIn(group.name) ??
-		(group.members?.length
-			? t("Take its members out first")
-			: inUse(group.used_by));
-	return reason ? (
-		<Blocked
-			reason={reason}
-			label={label}
-			className="icon-button pointer-coarse:size-11"
-		>
-			<DeleteIcon className="size-4" />
-		</Blocked>
-	) : (
-		<IconAction label={label} icon={DeleteIcon} danger onClick={onDelete} />
-	);
-}
+export const keptGroup = (group: Group) =>
+	builtIn(group.name) ??
+	(group.members?.length
+		? translate("Take its members out first")
+		: inUse(group.used_by));
 
-export type GroupTarget = { group?: Group; remove?: boolean };
+export type GroupTarget = { group?: Group };
 
 export function Groups({
 	groups,
 	loading,
+	removal,
 	onOpen,
 }: {
 	groups: Group[];
 	loading: boolean;
+	removal: Removal;
 	onOpen(target: GroupTarget): void;
 }) {
 	const t = useT();
@@ -93,26 +78,19 @@ export function Groups({
 		<DataTable
 			label={t("Cluster groups")}
 			empty={<Empty>{t("No group yet")}</Empty>}
-			reveal
 			loading={loading}
 			rows={groups}
 			columns={columns(onOpen)}
 			rowKey={(group) => group.name}
 			rowLabel={(group) => group.name}
-			actions={(group) => (
-				<div className="flex justify-end">
-					<DeleteGroup
-						group={group}
-						onDelete={() => onOpen({ group, remove: true })}
-					/>
-				</div>
-			)}
+			selected={removal.selected}
+			onSelect={removal.onSelect}
 		/>
 	);
 }
 
 export function GroupDialog({
-	target: { group, remove },
+	target: { group },
 	members,
 	onClose,
 	onDone,
@@ -126,22 +104,8 @@ export function GroupDialog({
 	// Kept from the opening, so a background read cannot reset the form.
 	const [initial] = useState(group);
 	const loaded = useLoad(`group:${initial?.name ?? ""}`, (signal) =>
-		initial && !remove
-			? readGroup(initial.name, signal)
-			: Promise.resolve(undefined),
+		initial ? readGroup(initial.name, signal) : Promise.resolve(undefined),
 	);
-	if (initial && remove)
-		return (
-			<ConfirmDialog
-				title={t("Delete {name}?", { name: initial.name })}
-				submit={t("Delete")}
-				onClose={onClose}
-				onConfirm={async () => {
-					await deleteGroup(initial.name);
-					onDone();
-				}}
-			/>
-		);
 	if (initial && !loaded.data)
 		return (
 			<Drawer

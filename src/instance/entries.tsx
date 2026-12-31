@@ -7,12 +7,8 @@ import { nameAfter } from "@/create/random-name";
 import { useT } from "@/i18n";
 import { AddButton, Checkbox, ConfirmDialog, Glyph } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
-import {
-	DeleteIcon,
-	DownloadIcon,
-	RenameIcon,
-	RestoreIcon,
-} from "@/layout/icons";
+import { DownloadIcon, RenameIcon, RestoreIcon } from "@/layout/icons";
+import { type Removal, useRemoval } from "@/layout/removal";
 import { post } from "@/resources/editing/api";
 import {
 	Download,
@@ -84,6 +80,7 @@ function EntryList<T>({
 	columns,
 	rowKey,
 	actions,
+	removal,
 	empty,
 }: {
 	label: string;
@@ -98,6 +95,7 @@ function EntryList<T>({
 	columns: Column<T>[];
 	rowKey(row: T): string;
 	actions(row: T): ReactNode;
+	removal: Removal;
 	empty?: { title: string; help?: string };
 }) {
 	const t = useT();
@@ -115,6 +113,7 @@ function EntryList<T>({
 			columns={columns}
 			rowKey={rowKey}
 			actions={actions}
+			removal={removal}
 			empty={empty}
 			create={
 				<AddButton onClick={() => setCreating(true)}>{nounLabel}</AddButton>
@@ -234,14 +233,17 @@ export function SnapshotList<T extends SnapshotRow>({
 	const listing = `${url}${url.includes("?") ? "&" : "?"}recursion=1`;
 	const { data, error, refresh } = useEntries<T>(listing, interval);
 	const [opened, setOpened] = useState<T>();
-	const [confirm, setConfirm] = useState<{
-		kind: "restore" | "delete";
-		row: T;
-	}>();
+	const [restoring, setRestoring] = useState<T>();
 	const changed = () => {
 		refresh();
 		onChanged?.();
 	};
+	const removal = useRemoval<T>({
+		rows: data,
+		rowKey: rowName,
+		remove,
+		onDone: changed,
+	});
 	const columns: Column<T>[] = [
 		{
 			key: "name",
@@ -314,23 +316,18 @@ export function SnapshotList<T extends SnapshotRow>({
 				})}
 				columns={columns}
 				rowKey={rowName}
+				removal={removal}
 				actions={(row) => (
 					<>
 						<IconAction
 							label={t("Restore {snapshot}", { snapshot: rowName(row) })}
 							icon={RestoreIcon}
-							onClick={() => setConfirm({ kind: "restore", row })}
+							onClick={() => setRestoring(row)}
 						/>
 						<IconAction
 							label={t("Rename {snapshot}", { snapshot: rowName(row) })}
 							icon={RenameIcon}
 							onClick={() => setOpened(row)}
-						/>
-						<IconAction
-							label={t("Delete {name}", { name: rowName(row) })}
-							icon={DeleteIcon}
-							danger
-							onClick={() => setConfirm({ kind: "delete", row })}
 						/>
 					</>
 				)}
@@ -349,35 +346,22 @@ export function SnapshotList<T extends SnapshotRow>({
 					}}
 				/>
 			)}
-			{confirm && (
+			{restoring && (
 				<ConfirmDialog
-					title={
-						confirm.kind === "restore"
-							? t("Restore {snapshot}?", { snapshot: rowName(confirm.row) })
-							: t("Delete {name}?", { name: rowName(confirm.row) })
-					}
-					submit={confirm.kind === "restore" ? t("Restore") : t("Delete")}
-					onClose={() => setConfirm(undefined)}
+					title={t("Restore {snapshot}?", { snapshot: rowName(restoring) })}
+					submit={t("Restore")}
+					onClose={() => setRestoring(undefined)}
 					onConfirm={async (form) => {
-						if (confirm.kind === "restore") await restore(confirm.row, form);
-						else await remove(confirm.row);
+						await restore(restoring, form);
 						changed();
 					}}
 				>
-					{confirm.kind === "restore" ? (
-						<>
-							{restoreNote?.(confirm.row) ?? (
-								<p className="text-muted-foreground">
-									{t("Changes made since this snapshot are lost.")}
-								</p>
-							)}
-							{restoreFields?.(confirm.row)}
-						</>
-					) : (
+					{restoreNote?.(restoring) ?? (
 						<p className="text-muted-foreground">
-							{t("The snapshot is removed. This cannot be undone.")}
+							{t("Changes made since this snapshot are lost.")}
 						</p>
 					)}
+					{restoreFields?.(restoring)}
 				</ConfirmDialog>
 			)}
 		</>
@@ -468,11 +452,16 @@ export function BackupList<T extends BackupRow>({
 	const listing = `${url}${url.includes("?") ? "&" : "?"}recursion=1`;
 	const { data, error, refresh } = useEntries<T>(listing, interval);
 	const [opened, setOpened] = useState<T>();
-	const [removing, setRemoving] = useState<T>();
 	const changed = () => {
 		refresh();
 		onChanged?.();
 	};
+	const removal = useRemoval<T>({
+		rows: data,
+		rowKey: rowName,
+		remove,
+		onDone: changed,
+	});
 	const columns: Column<T>[] = [
 		{
 			key: "name",
@@ -570,6 +559,7 @@ export function BackupList<T extends BackupRow>({
 				createBody={body}
 				columns={columns}
 				rowKey={rowName}
+				removal={removal}
 				actions={(row) => (
 					<>
 						<Download
@@ -582,12 +572,6 @@ export function BackupList<T extends BackupRow>({
 							label={t("Rename {backup}", { backup: rowName(row) })}
 							icon={RenameIcon}
 							onClick={() => setOpened(row)}
-						/>
-						<IconAction
-							label={t("Delete {name}", { name: rowName(row) })}
-							icon={DeleteIcon}
-							danger
-							onClick={() => setRemoving(row)}
 						/>
 					</>
 				)}
@@ -605,21 +589,6 @@ export function BackupList<T extends BackupRow>({
 						changed();
 					}}
 				/>
-			)}
-			{removing && (
-				<ConfirmDialog
-					title={t("Delete {name}?", { name: rowName(removing) })}
-					submit={t("Delete")}
-					onClose={() => setRemoving(undefined)}
-					onConfirm={async () => {
-						await remove(removing);
-						changed();
-					}}
-				>
-					<p className="text-muted-foreground">
-						{t("The backup is removed. This cannot be undone.")}
-					</p>
-				</ConfirmDialog>
 			)}
 		</>
 	);

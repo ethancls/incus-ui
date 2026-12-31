@@ -22,7 +22,6 @@ import {
 	type MemberUsage,
 	putMember,
 	readMember,
-	removeMember,
 	renameMember,
 } from "./api.ts";
 import { Labelled } from "./form.tsx";
@@ -327,35 +326,6 @@ export function RestoreMember({
 			<p className="text-muted-foreground">
 				{t("Its evacuated instances move back.")}
 			</p>
-		</ConfirmDialog>
-	);
-}
-
-export function RemoveMember({
-	member,
-	onClose,
-	onDone,
-}: {
-	member: MemberUsage;
-	onClose(): void;
-	onDone(): void;
-}) {
-	const t = useT();
-	return (
-		<ConfirmDialog
-			title={t("Remove {server_name}?", { server_name: member.server_name })}
-			submit={t("Remove")}
-			danger
-			onClose={onClose}
-			onConfirm={async (data) => {
-				await removeMember(member.server_name, data.has("force"));
-				onDone();
-			}}
-		>
-			<p className="text-muted-foreground">
-				{t("The server leaves the cluster and its Incus data is reset.")}
-			</p>
-			<Checkbox name="force" label={t("Force, even if it does not answer")} />
 		</ConfirmDialog>
 	);
 }

@@ -11,15 +11,15 @@ import {
 	message,
 	run,
 } from "@/instance/api";
-import { DrawerForm, Failure, IconAction, Lines } from "@/instance/ui";
+import { DrawerForm, Failure, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { AddButton, ConfirmDialog, Glyph } from "@/layout/controls";
-import { DeleteIcon } from "@/layout/icons";
+import { AddButton, Glyph } from "@/layout/controls";
 import { JsonInput } from "@/layout/json";
+import { useRemoval } from "@/layout/removal";
 import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { request } from "@/monitoring/api";
-import { Empty } from "@/monitoring/panels";
+import { ListTab } from "@/resources/editing/ui";
 import { segment } from "../api.ts";
 import { Labelled } from "../form.tsx";
 
@@ -130,12 +130,17 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 		list<string>(templatePath(instance), signal),
 	);
 	const [draft, setDraft] = useState<string>();
+	const removal = useRemoval<string>({
+		rows: templates.data,
+		rowKey: (name) => name,
+		remove: (name) => run(templatePath(instance, name), { method: "DELETE" }),
+		onDone: templates.refresh,
+	});
 	const [saving, setSaving] = useState(false);
 	const [template, setTemplate] = useState<{
 		name?: string;
 		content: string;
 	}>();
-	const [removing, setRemoving] = useState<string>();
 	const [failure, setFailure] = useState<string>();
 	const error = failure ?? metadata.error ?? templates.error;
 	const dirty = draft !== undefined && draft !== metadata.data;
@@ -195,39 +200,43 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 				<h3 className="mb-1 text-[13px] text-muted-foreground">
 					{t("Templates")}
 				</h3>
-				{templates.data?.length === 0 && <Empty>{t("No template yet")}</Empty>}
-				<ul className="striped">
-					{templates.data?.map((name) => (
-						<li
-							key={name}
-							className="flex min-h-12 items-center gap-1 rounded-lg px-3"
-						>
-							<button
-								type="button"
-								className="item-link mr-auto min-w-0 text-left break-all"
-								onClick={() => {
-									setFailure(undefined);
-									readTemplate(instance, name).then(
-										(content) => setTemplate({ name, content }),
-										(cause: Error) => setFailure(cause.message),
-									);
-								}}
-							>
-								{name}
-								<Glyph name="open" />
-							</button>
-							<IconAction
-								label={t("Delete {name}", { name: name })}
-								icon={DeleteIcon}
-								danger
-								onClick={() => setRemoving(name)}
-							/>
-						</li>
-					))}
-				</ul>
-				<AddButton onClick={() => setTemplate({ content: "" })}>
-					{t("Add template")}
-				</AddButton>
+				{(templates.data || !templates.error) && (
+					<ListTab
+						label={t("Templates")}
+						rows={templates.data}
+						columns={[
+							{
+								key: "name",
+								label: "Name",
+								value: (name) => name,
+								cell: (name) => (
+									<button
+										type="button"
+										className="item-link text-left break-all"
+										onClick={() => {
+											setFailure(undefined);
+											readTemplate(instance, name).then(
+												(content) => setTemplate({ name, content }),
+												(cause: Error) => setFailure(cause.message),
+											);
+										}}
+									>
+										{name}
+										<Glyph name="open" />
+									</button>
+								),
+							},
+						]}
+						rowKey={(name) => name}
+						removal={removal}
+						empty={{ title: t("No template yet") }}
+						create={
+							<AddButton onClick={() => setTemplate({ content: "" })}>
+								{t("Add template")}
+							</AddButton>
+						}
+					/>
+				)}
 			</div>
 			{template && (
 				<TemplateDialog
@@ -235,17 +244,6 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 					template={template}
 					onClose={() => setTemplate(undefined)}
 					onDone={templates.refresh}
-				/>
-			)}
-			{removing && (
-				<ConfirmDialog
-					title={t("Delete {removing}?", { removing: removing })}
-					submit={t("Delete")}
-					onClose={() => setRemoving(undefined)}
-					onConfirm={async () => {
-						await run(templatePath(instance, removing), { method: "DELETE" });
-						templates.refresh();
-					}}
 				/>
 			)}
 		</div>

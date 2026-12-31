@@ -85,7 +85,7 @@ function AppFrame() {
 						<SidebarInset
 							id="main-content"
 							tabIndex={-1}
-							className="min-w-0 bg-transparent p-0 md:shadow-none!"
+							className="min-w-0 bg-transparent p-0 outline-none md:shadow-none!"
 						>
 							<View pathname={pathname}>
 								<Outlet />

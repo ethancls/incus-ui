@@ -1424,7 +1424,6 @@ export const en = [
 	"Desktop",
 	"Variant",
 	"Connection lost",
-	"End session",
 	"Remove {value}?",
 	"Remove {length} items?",
 	"Revoke {value}?",

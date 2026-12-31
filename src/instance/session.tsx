@@ -62,9 +62,16 @@ export function Session({
 	return (
 		<div className={fill ? "flex h-full min-h-0 flex-col gap-3" : "space-y-3"}>
 			<div
-				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(23rem,50svh)]" : "h-[calc(100svh-var(--session-above,16.25rem))] min-h-80 pointer-coarse:h-[calc(100svh-var(--session-above,16.25rem)-3.5rem-env(safe-area-inset-bottom,0px))]"} flex flex-col overflow-hidden rounded-xl bg-(--terminal)`}
+				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(23rem,50svh)]" : "h-[calc(100svh-var(--session-above,16.25rem))] min-h-80 pointer-coarse:h-[calc(100svh-var(--session-above,16.25rem)-3.5rem-env(safe-area-inset-bottom,0px))]"} relative flex flex-col overflow-hidden rounded-xl bg-(--terminal)`}
 			>
-				<div className="flex min-h-11 shrink-0 flex-wrap items-center justify-end gap-2 border-b py-1 pr-1 pl-3 text-sm">
+				{/* An open session shows the terminal alone; connecting must not move it. */}
+				<div
+					className={
+						phase.state === "closed"
+							? "flex min-h-11 shrink-0 flex-wrap items-center justify-end gap-2 border-b py-1 pr-1 pl-3 text-sm"
+							: "pointer-events-none absolute top-2 right-4 z-10 bg-(--terminal) text-sm"
+					}
+				>
 					<output
 						className={`mr-auto min-w-0 break-words ${phase.state === "closed" && phase.error ? "text-destructive" : "text-muted-foreground"}`}
 					>
@@ -78,7 +85,7 @@ export function Session({
 								? t("The instance is stopped")
 								: phase.detail)}
 					</output>
-					{phase.state === "closed" ? (
+					{phase.state === "closed" && (
 						<>
 							{/* Incus only clears the console log of a container. */}
 							{kind === "console" &&
@@ -119,14 +126,6 @@ export function Session({
 								</>
 							)}
 						</>
-					) : (
-						<button
-							type="button"
-							className="control"
-							onClick={() => session?.end()}
-						>
-							{t("End session")}
-						</button>
 					)}
 				</div>
 				<div className="min-h-0 flex-1 p-2">

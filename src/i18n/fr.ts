@@ -1647,7 +1647,6 @@ export const fr: Record<MessageKey, string> = {
 	Desktop: "Bureau",
 	Variant: "Variante",
 	"Connection lost": "Connexion perdue",
-	"End session": "Terminer la session",
 	"Remove {value}?": "Retirer {value} ?",
 	"Remove {length} items?": "Retirer {length} éléments ?",
 	"Revoke {value}?": "Révoquer {value} ?",

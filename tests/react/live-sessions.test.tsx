@@ -175,14 +175,15 @@ test("a shell and a console of one instance are two sessions", async () => {
 	]);
 });
 
-test("ending a session offers to reconnect, and the next visit opens a new one", async () => {
+test("a shell that exits offers to reopen it, and the next visit opens a new one", async () => {
 	const page = <Session kind="exec" instance={web} />;
 	const first = render(page);
 	await connect();
-	fireEvent.click(screen.getByRole("button", { name: "End session" }));
+	expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
+	sockets[0].close();
+	await settle();
 	expect(screen.getByText("Session ended")).toBeTruthy();
 	expect(screen.getByRole("button", { name: "Reopen" })).toBeTruthy();
-	expect(screen.queryByRole("button", { name: "End session" })).toBeNull();
 	expect(sockets.every(({ readyState }) => readyState === 3)).toBe(true);
 	first.unmount();
 	render(page);
@@ -246,7 +247,7 @@ test("the console of a stopped instance shows its log, then connects once it is 
 	expect(posts).toHaveLength(1);
 	expect(screen.getByTestId("terminal").textContent).toBe("booted before");
 	expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
-	expect(screen.getByRole("button", { name: "End session" })).toBeTruthy();
+	expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
 });
 
 test("only the console log of a container can be cleared", async () => {

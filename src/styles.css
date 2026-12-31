@@ -1953,30 +1953,27 @@
 }
 
 /*
- * The boxes that pick rows wait in the margin of the page, so names line up with what is above.
- * Pointing at a row widens it over its box; once a row is picked, every box stays in sight.
+ * Rows are picked with round marks, forms keep square ones. A mark has its place at the start
+ * of the row and shows when the row is pointed at; once a row is picked, all of them stay.
  */
 @layer components {
   .data-table tr > [data-pick]:first-child {
-    @apply w-6 min-w-6 p-0 text-center align-middle;
+    @apply w-7.5 min-w-7.5 py-0 pr-0 pl-3 align-middle;
     }
   .data-table tr > [data-pick] + * {
-    @apply pl-3;
+    @apply pl-2.5;
     }
   .data-table [data-pick] label {
-    @apply align-middle;
+    @apply flex w-fit;
     }
-  .view-body .data-box:has(> .data-table [data-pick]) {
-    @apply -ml-6;
-    }
-  .data-table tbody tr:has(> [data-pick]) {
-    clip-path: inset(0 0 0 2px round 0.5rem);
+  :is(.data-table [data-pick], .row-card, .card-tools) .checkbox {
+    @apply size-[18px] rounded-full;
     }
   @media (hover: hover) {
-    .data-table:not([data-picking]) tbody tr:has(> [data-pick]):not(:hover, :focus-within) {
-      clip-path: inset(0 0 0 1.5rem round 0.5rem);
+    .data-table [data-pick] > * {
+      transition: opacity 150ms var(--ease);
       }
-    .data-table:not([data-picking]) thead tr:not(:hover, :focus-within) > [data-pick] > * {
+    .data-table:not([data-picking]) tr:not(:hover, :focus-within) > [data-pick] > * {
       opacity: 0;
       }
     }

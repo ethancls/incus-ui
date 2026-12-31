@@ -487,7 +487,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 										<Link
 											to="/new/$kind"
 											params={{ kind: "instance" }}
-											className="control"
+											className="primary"
 										>
 											{t("New instance")}
 										</Link>

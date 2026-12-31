@@ -159,7 +159,7 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 								)}
 								<button
 									type="button"
-									className="control"
+									className="control text-destructive!"
 									disabled={busy}
 									onClick={() => setConfirming(true)}
 								>

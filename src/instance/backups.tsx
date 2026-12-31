@@ -70,7 +70,7 @@ function InstanceBackups() {
 							to="/new/$kind"
 							params={{ kind: "instance" }}
 							search={{ project: instance.project, source: "backup" }}
-							className="control gap-1.5"
+							className="control tinted gap-1.5"
 						>
 							<UploadIcon className="size-4" />
 							{t("Restore a backup")}

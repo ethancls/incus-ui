@@ -295,7 +295,7 @@ export function Session({
 								{t("Take over")}
 							</button>
 						)}
-						<button type="button" className="control" onClick={onReconnect}>
+						<button type="button" className="primary" onClick={onReconnect}>
 							{t("Reconnect")}
 						</button>
 					</div>

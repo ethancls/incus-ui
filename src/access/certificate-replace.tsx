@@ -101,7 +101,7 @@ export function ReplaceCertificate({
 			<div className="flex justify-end">
 				<button
 					type="button"
-					className="control"
+					className="primary"
 					disabled={!pem.trim() || busy}
 					onClick={() => setConfirming(true)}
 				>

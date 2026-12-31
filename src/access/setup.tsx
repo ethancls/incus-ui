@@ -254,7 +254,7 @@ function ProviderStep({
 						</Status>
 						<button
 							type="button"
-							className="control"
+							className="control tinted"
 							onClick={() => change({ issuer: found.issuer })}
 						>
 							{t("Use this")}
@@ -889,7 +889,7 @@ export function SignInSetup({
 							</span>
 							<button
 								type="button"
-								className="control"
+								className="control tinted"
 								onClick={() => open(missing)}
 							>
 								{t("Complete")}

@@ -699,7 +699,7 @@ export function AccessPage() {
 					<div className="flex flex-wrap items-center gap-2">
 						<button
 							type="button"
-							className="control"
+							className="control tinted"
 							onClick={() => setTokenOpen(true)}
 						>
 							{t("Invite a client")}

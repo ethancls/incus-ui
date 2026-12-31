@@ -279,7 +279,7 @@ export function Overview() {
 						<Link
 							to="/new/$kind"
 							params={{ kind: "instance" }}
-							className="control"
+							className="primary"
 						>
 							{t("New instance")}
 						</Link>

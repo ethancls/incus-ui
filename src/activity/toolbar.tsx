@@ -94,7 +94,7 @@ export function Toolbar({
 					type="button"
 					aria-label={t("Filters")}
 					onClick={() => setOpen(true)}
-					className="control relative size-9 shrink-0 justify-center rounded-xl! border-input! px-0! pointer-coarse:size-11 @4xl:hidden"
+					className="control relative size-9 shrink-0 justify-center px-0! pointer-coarse:size-11 @4xl:hidden"
 				>
 					<AdvancedIcon className="size-[18px] text-muted-foreground" />
 					{used > 0 && <span className="filter-count">{used}</span>}

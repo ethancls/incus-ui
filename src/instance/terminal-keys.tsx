@@ -75,7 +75,7 @@ export function TerminalKeys({
 			</button>
 			<button
 				type="button"
-				className="control aria-pressed:bg-muted! aria-pressed:text-(--primary-text)!"
+				className="control"
 				aria-pressed={ctrl}
 				onClick={toggleCtrl}
 			>

@@ -1872,9 +1872,6 @@
   .tab, .tabs::before, .segmented-item, .segmented-switch::before {
     border-radius: 0.625rem;
     }
-  .control {
-    border-color: var(--input);
-    }
   /* An icon alone sits in a square, as wide as a finger on a phone. */
   .control:where(:not(.search-box)) {
     @apply min-w-9 justify-center pointer-coarse:min-w-11;
@@ -1893,5 +1890,40 @@
     }
   :where(.primary, .control:not(.search-box)) > svg.size-4:first-child ~ span {
     margin-inline-end: 0.125rem;
+    }
+}
+
+/*
+ * Buttons are filled, never outlined: orange for the main action, a light orange for one
+ * worth noticing, a light red for one that removes or turns off, a quiet gray for the rest.
+ */
+@layer components {
+  .control:where(:not(.search-box)) {
+    --fill: var(--secondary);
+    --fill-ink: var(--foreground);
+    border-color: transparent;
+    background-color: var(--fill);
+    background-clip: padding-box;
+    font-weight: 500;
+    cursor: pointer;
+    }
+  .control:where(.tinted, [aria-pressed="true"]) {
+    --fill: color-mix(in srgb, var(--primary) 10%, var(--card));
+    --fill-ink: var(--primary-text);
+    color: var(--primary-text);
+    }
+  .control:where(.text-destructive\!) {
+    --fill: color-mix(in srgb, var(--destructive) 10%, var(--card));
+    --fill-ink: var(--destructive);
+    }
+  :is(a, button).control:where(:not(.primary, .blocked, :disabled, .announcement-strip *)):hover {
+    background-color: color-mix(in srgb, var(--fill-ink) 6%, var(--fill));
+    color: var(--fill-ink);
+    }
+  :is(a, button).control:where(:not(.primary, .blocked, .announcement-strip *)):disabled {
+    background-color: var(--fill);
+    color: var(--fill-ink);
+    opacity: 0.5;
+    cursor: default;
     }
 }

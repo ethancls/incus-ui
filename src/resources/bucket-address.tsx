@@ -54,7 +54,7 @@ export function BucketAddress({
 				actions={
 					<button
 						type="button"
-						className="control"
+						className="primary"
 						onClick={() => setOpen(true)}
 					>
 						{t("Configure")}

@@ -408,7 +408,7 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 	const enable = kept === false && tab !== "warnings" && (
 		<button
 			type="button"
-			className="control pointer-coarse:h-11"
+			className="primary pointer-coarse:h-11"
 			onClick={() => setHistoryOpen(true)}
 		>
 			{t("Enable history")}

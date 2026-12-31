@@ -192,22 +192,22 @@ export function FailureBanner({
 				{inError && (
 					<button
 						type="button"
-						className="control disabled:opacity-50"
+						className="primary"
 						disabled={!!pending}
 						onClick={() => setConfirming(true)}
 					>
-						<RestartIcon className="size-4 text-primary" />
+						<RestartIcon className="size-4" />
 						{t("Restart")}
 					</button>
 				)}
 				{startable && (
 					<button
 						type="button"
-						className="control disabled:opacity-50"
+						className="primary"
 						disabled={!!pending}
 						onClick={() => void start()}
 					>
-						<StartIcon className="size-4 text-primary" />
+						<StartIcon className="size-4" />
 						{t("Start")}
 					</button>
 				)}

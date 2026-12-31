@@ -210,7 +210,7 @@ export function History() {
 								)}
 								<button
 									type="button"
-									className="control"
+									className="control text-destructive!"
 									disabled={!!working}
 									onClick={() => setConfirming(true)}
 								>
@@ -249,7 +249,7 @@ export function History() {
 				)}
 				<button
 					type="button"
-					className="control"
+					className="control tinted"
 					disabled={metricsBusy}
 					aria-busy={metricsBusy}
 					onClick={loadMetrics}

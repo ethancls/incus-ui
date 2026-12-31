@@ -338,7 +338,7 @@ function ConfigValue({
 				</pre>
 				<button
 					type="button"
-					className="control mt-2 w-full pointer-coarse:h-11 lg:w-auto"
+					className="control tinted mt-2 w-full pointer-coarse:h-11 lg:w-auto"
 					onClick={() => {
 						setOpenedWith(value);
 						setEditing(true);
@@ -363,7 +363,7 @@ function ConfigValue({
 				<div className="mt-2 flex flex-wrap gap-2">
 					<button
 						type="button"
-						className="control pointer-coarse:h-11"
+						className="control tinted pointer-coarse:h-11"
 						onClick={() => {
 							const staysLong = value.split("\n").length > 10;
 							setLong(staysLong);

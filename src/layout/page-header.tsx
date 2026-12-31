@@ -47,6 +47,14 @@ export function PageHeader({
 		? [parent, ...trail]
 		: trail;
 	const back = above.at(-1);
+	const heading = (
+		<h1
+			title={t(title)}
+			className="page-title min-w-0 line-clamp-2 wrap-anywhere sm:line-clamp-1"
+		>
+			{t(title)}
+		</h1>
+	);
 	return (
 		<ViewHeader>
 			<div
@@ -54,16 +62,18 @@ export function PageHeader({
 				className="flex min-w-0 w-full items-center gap-1 sm:gap-2"
 			>
 				{back && (
-					<>
-						<Link
-							to={back.to}
-							search={back.search as never}
-							aria-label={t("Back to {value}", { value: t(back.title) })}
-							title={t("Back to {value}", { value: t(back.title) })}
-							className="grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:size-11 sm:hidden"
-						>
-							<Glyph name="back" className="text-lg" />
-						</Link>
+					<Link
+						to={back.to}
+						search={back.search as never}
+						aria-label={t("Back to {value}", { value: t(back.title) })}
+						title={t("Back to {value}", { value: t(back.title) })}
+						className="grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:size-11 sm:hidden"
+					>
+						<Glyph name="back" className="text-lg" />
+					</Link>
+				)}
+				{back ? (
+					<div className="flex min-w-0 items-baseline gap-1 sm:gap-2">
 						<nav
 							aria-label={t("Breadcrumb")}
 							className="hidden shrink-0 items-center gap-2 text-sm sm:flex"
@@ -87,14 +97,11 @@ export function PageHeader({
 								</span>
 							))}
 						</nav>
-					</>
+						{heading}
+					</div>
+				) : (
+					heading
 				)}
-				<h1
-					title={t(title)}
-					className="page-title min-w-0 line-clamp-2 wrap-anywhere sm:line-clamp-1"
-				>
-					{t(title)}
-				</h1>
 				{status}
 				<div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
 					{children}

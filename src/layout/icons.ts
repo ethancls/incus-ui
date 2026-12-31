@@ -76,7 +76,6 @@ export { PulseIcon as ActivityIcon } from "@solar-icons/react/bold-duotone/pulse
 export { RefreshIcon } from "@solar-icons/react/bold-duotone/refresh";
 export { RestartIcon } from "@solar-icons/react/bold-duotone/restart";
 export { ServerMinimalisticIcon as ServerIcon } from "@solar-icons/react/bold-duotone/server-minimalistic";
-export { ShareCircleIcon as ClusterIcon } from "@solar-icons/react/bold-duotone/share-circle";
 export { ShieldIcon as AclIcon } from "@solar-icons/react/bold-duotone/shield";
 export { ShieldKeyholeIcon as SignInIcon } from "@solar-icons/react/bold-duotone/shield-keyhole";
 export { SidebarMinimalisticIcon as SidebarIcon } from "@solar-icons/react/bold-duotone/sidebar-minimalistic";
@@ -84,6 +83,7 @@ export { SignpostIcon as ZonesIcon } from "@solar-icons/react/bold-duotone/signp
 export { SquareTopDownIcon as NewWindowIcon } from "@solar-icons/react/bold-duotone/square-top-down";
 export { SsdSquareIcon as VolumesIcon } from "@solar-icons/react/bold-duotone/ssd-square";
 export { StopIcon } from "@solar-icons/react/bold-duotone/stop";
+export { StructureIcon as ClusterIcon } from "@solar-icons/react/bold-duotone/structure";
 export { Sun2Icon as SunIcon } from "@solar-icons/react/bold-duotone/sun-2";
 export { TransferHorizontalIcon as MoveIcon } from "@solar-icons/react/bold-duotone/transfer-horizontal";
 export { TransmissionIcon } from "@solar-icons/react/bold-duotone/transmission";

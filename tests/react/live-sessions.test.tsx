@@ -275,7 +275,11 @@ test("only the console log of a container can be cleared", async () => {
 });
 
 test("the shell suits the guest", () => {
-	expect(shell(web).command[2]).toContain("su -l");
+	const login = shell(web).command[2];
+	expect(login).toContain("su -l");
+	// su cannot keep PROMPT_COMMAND on NixOS: the prompt is set after the login profile.
+	expect(login).toContain("exec su -l -c 'export PROMPT_COMMAND=");
+	expect(login).toContain("exec bash -i");
 	expect(
 		shell({ ...web, expanded_config: { "volatile.container.oci": "true" } })
 			.command[2],

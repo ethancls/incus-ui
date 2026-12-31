@@ -26,6 +26,10 @@ export type LogView = (typeof logViews)[number];
 
 type LogTarget = InstanceId & { status: string };
 
+/** Incus keeps its own two logs, and anything that is not a log. */
+const isDeletable = (file: string) =>
+	file.endsWith(".log") && file !== "lxc.log" && file !== "qemu.log";
+
 /** The files Incus writes for the instance, or the output it kept of commands. */
 function LogFiles({
 	instance,
@@ -79,12 +83,14 @@ function LogFiles({
 					<DownloadIcon className="size-4 text-primary" />
 					{t("Download")}
 				</a>
-				<IconAction
-					label={t("Delete {selected}", { selected })}
-					icon={DeleteIcon}
-					danger
-					onClick={() => setRemoving(true)}
-				/>
+				{(commands || isDeletable(selected)) && (
+					<IconAction
+						label={t("Delete {selected}", { selected })}
+						icon={DeleteIcon}
+						danger
+						onClick={() => setRemoving(true)}
+					/>
+				)}
 			</div>
 			{content.error && <Failure>{content.error}</Failure>}
 			{content.data === undefined && !content.error && <Lines />}

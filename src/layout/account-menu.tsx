@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Menu } from "@base-ui/react/menu";
+import { useSidebar } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAccount } from "@/auth/session";
@@ -35,6 +36,7 @@ export function AccountMenu({
 }) {
 	const t = useT();
 	const account = useAccount();
+	const { isMobile, setOpenMobile } = useSidebar();
 	const [open, setOpen] = useState(false);
 	const signOut = useSignOutEntry(() => setOpen(true));
 	// Only single sign-on names a person; a certificate is named by its fingerprint.
@@ -79,6 +81,9 @@ export function AccountMenu({
 						<Menu.Item
 							className="floating-item"
 							render={<Link to="/shortcuts" />}
+							onClick={() => {
+								if (isMobile) setOpenMobile(false);
+							}}
 						>
 							<KeyboardIcon className="size-[18px] shrink-0" />
 							{t("Keyboard shortcuts")}

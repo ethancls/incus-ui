@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import { translate, useT } from "@/i18n";
-import { message } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import {
 	DeleteIcon,
@@ -11,9 +10,8 @@ import {
 	FileIcon,
 	FolderIcon,
 	NewFolderIcon,
-	UploadIcon,
 } from "@/layout/icons";
-import { Spinner } from "@/layout/spinner";
+import { UploadArea } from "@/layout/upload-area";
 import { Empty } from "@/monitoring/panels";
 import { readText } from "./editing/api.ts";
 import {
@@ -68,31 +66,8 @@ export function VolumeFiles({ base }: { base: string }) {
 	});
 	const [creating, setCreating] = useState(false);
 	const [removing, setRemoving] = useState<Entry>();
-	const [busy, setBusy] = useState<string>();
 	const [failure, setFailure] = useState<string>();
 	const parts = path.split("/").filter(Boolean);
-
-	const upload = async (files: File[]) => {
-		setFailure(undefined);
-		try {
-			for (const file of files) {
-				setBusy(file.name);
-				await send(url(join(path, file.name)), {
-					method: "POST",
-					headers: {
-						"Content-Type": "application/octet-stream",
-						"X-Incus-type": "file",
-						"X-Incus-write": "overwrite",
-					},
-					body: file,
-				});
-			}
-		} catch (cause) {
-			setFailure(message(cause));
-		}
-		setBusy(undefined);
-		refresh();
-	};
 
 	return (
 		<div className="space-y-3">
@@ -149,33 +124,22 @@ export function VolumeFiles({ base }: { base: string }) {
 					</Field>
 				</InlineForm>
 			)}
-			<label
-				className="drop-area"
-				onDragOver={(event) => event.preventDefault()}
-				onDrop={(event) => {
-					event.preventDefault();
-					if (!busy) void upload([...event.dataTransfer.files]);
-				}}
-			>
-				{busy ? (
-					<Spinner size="sm" decorative />
-				) : (
-					<UploadIcon className="size-4 text-muted-foreground" />
-				)}
-				{busy ? t("Uploading {busy}", { busy: busy }) : t("Upload files")}
-				<input
-					type="file"
-					aria-label={t("Files to upload")}
-					multiple
-					disabled={!!busy}
-					className="sr-only"
-					onChange={(event) => {
-						const files = [...(event.target.files ?? [])];
-						event.target.value = "";
-						void upload(files);
-					}}
-				/>
-			</label>
+			<UploadArea
+				names={data?.map(({ name }) => name)}
+				send={(file) =>
+					send(url(join(path, file.name)), {
+						method: "POST",
+						headers: {
+							"Content-Type": "application/octet-stream",
+							"X-Incus-type": "file",
+							"X-Incus-write": "overwrite",
+						},
+						body: file,
+					})
+				}
+				onFailure={setFailure}
+				onDone={refresh}
+			/>
 			{(failure || error) && <Failure>{failure || error}</Failure>}
 			{!data && !error && <Lines />}
 			{data?.length === 0 && !creating && (

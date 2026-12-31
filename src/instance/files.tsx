@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { ConfirmDialog, Drawer, Hint } from "@/layout/controls";
 import { type Column, SearchField } from "@/layout/data-table";
@@ -15,10 +15,9 @@ import {
 	RenameIcon,
 	SearchIcon,
 	SymlinkIcon,
-	UploadIcon,
 } from "@/layout/icons";
-import { Spinner } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
+import { UploadArea } from "@/layout/upload-area";
 import { formatBytes } from "@/monitoring/format";
 import { Empty } from "@/monitoring/panels";
 import { instancePath, message, readText } from "./api.ts";
@@ -186,7 +185,7 @@ function decodeText(buffer: ArrayBuffer): string | undefined {
 async function writeFile(
 	instance: { project: string; name: string },
 	target: string,
-	content: string,
+	content: string | File,
 ) {
 	await check(
 		await fetch(fileUrl(instance, target), {
@@ -511,40 +510,7 @@ export function InstanceFiles() {
 		{ path: string; name: string } | "new" | undefined
 	>();
 	const [removing, setRemoving] = useState<Entry>();
-	const [replacing, setReplacing] = useState<File[]>();
-	const [uploading, setUploading] = useState<string>();
 	const [failure, setFailure] = useState<string>();
-	const input = useRef<HTMLInputElement>(null);
-	const [over, setOver] = useState(false);
-
-	const upload = async (files: File[]) => {
-		setFailure(undefined);
-		try {
-			for (const file of files) {
-				setUploading(file.name);
-				await check(
-					await fetch(url(join(path, file.name)), {
-						method: "POST",
-						headers: {
-							"Content-Type": "application/octet-stream",
-							"X-Incus-type": "file",
-							"X-Incus-write": "overwrite",
-						},
-						body: file,
-					}),
-				);
-			}
-		} catch (cause) {
-			setFailure(message(cause));
-		}
-		setUploading(undefined);
-		node.refresh();
-	};
-
-	const receive = (files: File[]) => {
-		if (files.some((file) => names?.includes(file.name))) setReplacing(files);
-		else if (files.length) void upload(files);
-	};
 
 	const entries = names?.map((name) => details[name] ?? { name });
 	const term = search.trim().toLowerCase();
@@ -653,37 +619,12 @@ export function InstanceFiles() {
 	);
 
 	const dropArea = (
-		<button
-			type="button"
-			className="drop-area"
-			data-over={over ? "" : undefined}
-			disabled={!!uploading}
-			aria-busy={!!uploading}
-			onClick={() => input.current?.click()}
-			onDragOver={(event) => {
-				event.preventDefault();
-				setOver(true);
-			}}
-			onDragLeave={() => setOver(false)}
-			onDrop={(event) => {
-				event.preventDefault();
-				setOver(false);
-				if (!uploading) receive([...event.dataTransfer.files]);
-			}}
-		>
-			{uploading ? (
-				<Spinner size="sm" decorative className="text-primary" />
-			) : (
-				<UploadIcon className="size-4 text-primary" />
-			)}
-			{uploading ? (
-				<span className="truncate">
-					{t("Uploading")} {uploading}
-				</span>
-			) : (
-				t("Drop files or browse")
-			)}
-		</button>
+		<UploadArea
+			names={names}
+			send={(file) => writeFile(instance, join(path, file.name), file)}
+			onFailure={setFailure}
+			onDone={node.refresh}
+		/>
 	);
 	const emptyState: ReactNode = term ? (
 		<Empty icon={SearchIcon}>{t("Nothing matches")}</Empty>
@@ -751,17 +692,6 @@ export function InstanceFiles() {
 				</div>
 			</div>
 			{!!names?.length && dropArea}
-			<input
-				ref={input}
-				type="file"
-				multiple
-				hidden
-				onChange={(event) => {
-					const files = [...(event.target.files ?? [])];
-					event.target.value = "";
-					receive(files);
-				}}
-			/>
 			{failure && <Failure>{failure}</Failure>}
 			{node.error &&
 				(instance.status === "Stopped" ? (
@@ -866,21 +796,6 @@ export function InstanceFiles() {
 							{t("Everything inside is deleted too.")}
 						</p>
 					)}
-				</ConfirmDialog>
-			)}
-			{replacing && (
-				<ConfirmDialog
-					title={t("Replace existing files?")}
-					submit={t("Replace")}
-					onClose={() => setReplacing(undefined)}
-					onConfirm={async () => void upload(replacing)}
-				>
-					<p className="break-all text-muted-foreground">
-						{replacing
-							.filter((file) => names?.includes(file.name))
-							.map((file) => file.name)
-							.join(", ")}
-					</p>
 				</ConfirmDialog>
 			)}
 		</div>

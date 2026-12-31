@@ -2,10 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useSyncExternalStore } from "react";
-import { getPreference, setPreference, watchPreferences } from "./preferences";
+import {
+	getPreference,
+	rereadPreference,
+	setPreference,
+	watchPreferences,
+} from "./preferences";
 
 export type ThemeChoice = "light" | "dark" | "system";
 const legacyKey = "incus-ui:theme:v1";
+/** Tells the other windows of the interface that the theme was changed. */
+const CHANNEL = "incus-ui:theme";
 const system = () => window.matchMedia("(prefers-color-scheme: dark)");
 
 // Earlier versions kept the theme in localStorage.
@@ -43,7 +50,10 @@ function subscribe(listener: () => void) {
 	};
 	preference.addEventListener("change", update);
 	const stop = watchPreferences(update);
+	const others = new BroadcastChannel(CHANNEL);
+	others.onmessage = () => rereadPreference("theme");
 	return () => {
+		others.close();
 		preference.removeEventListener("change", update);
 		stop();
 	};
@@ -52,6 +62,9 @@ function subscribe(listener: () => void) {
 export function setTheme(theme: ThemeChoice): void {
 	setPreference("theme", theme === "system" ? undefined : theme);
 	applyTheme();
+	const others = new BroadcastChannel(CHANNEL);
+	others.postMessage(null);
+	others.close();
 }
 
 export const useTheme = () => useSyncExternalStore(subscribe, currentTheme);

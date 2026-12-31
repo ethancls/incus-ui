@@ -40,56 +40,37 @@ interface LiveSession {
 	wipe(): void;
 }
 
-const lightPalette = {
-	black: "#24292f",
-	red: "#cf222e",
-	green: "#116329",
-	yellow: "#9a6700",
-	blue: "#0969da",
-	magenta: "#8250df",
-	cyan: "#1b7c83",
-	white: "#6e7781",
-	brightBlack: "#57606a",
-	brightRed: "#a40e26",
-	brightGreen: "#1a7f37",
-	brightYellow: "#7d4e00",
-	brightBlue: "#0550ae",
-	brightMagenta: "#6639ba",
-	brightCyan: "#0a6c74",
-	brightWhite: "#8c959f",
-};
+const colors = [
+	"black",
+	"red",
+	"green",
+	"yellow",
+	"blue",
+	"magenta",
+	"cyan",
+	"white",
+] as const;
 
-const darkPalette = {
-	black: "#484f58",
-	red: "#ff7b72",
-	green: "#3fb950",
-	yellow: "#d29922",
-	blue: "#58a6ff",
-	magenta: "#bc8cff",
-	cyan: "#39c5cf",
-	white: "#b1bac4",
-	brightBlack: "#6e7681",
-	brightRed: "#ffa198",
-	brightGreen: "#56d364",
-	brightYellow: "#e3b341",
-	brightBlue: "#79c0ff",
-	brightMagenta: "#d2a8ff",
-	brightCyan: "#56d4dd",
-	brightWhite: "#ffffff",
-};
-
+/** The colors of the interface as they are now, from its style sheet. */
 function theme(): ITheme {
 	const style = getComputedStyle(document.documentElement);
 	const value = (name: string) => style.getPropertyValue(name).trim();
 	return {
-		background: value("--background"),
+		background: value("--terminal"),
 		foreground: value("--foreground"),
-		cursor: value("--primary"),
-		cursorAccent: value("--background"),
-		selectionBackground: value("--track"),
-		...(document.documentElement.classList.contains("dark")
-			? darkPalette
-			: lightPalette),
+		cursor: value("--terminal-cursor"),
+		cursorAccent: value("--terminal"),
+		selectionBackground: value("--terminal-selection"),
+		selectionForeground: value("--foreground"),
+		...Object.fromEntries(
+			colors.flatMap((color) => [
+				[color, value(`--terminal-${color}`)],
+				[
+					`bright${color[0].toUpperCase()}${color.slice(1)}`,
+					value(`--terminal-bright-${color}`),
+				],
+			]),
+		),
 	};
 }
 
@@ -99,6 +80,18 @@ const LOG_SHOWN = 500_000;
 /** One session of each kind for an instance, until the browser tab closes. */
 const sessions = new Map<string, LiveSession>();
 const listeners = new Set<() => void>();
+
+let following = false;
+
+/** Repaints every session, shown or not, over or not, when the interface changes theme. */
+function followTheme() {
+	if (following) return;
+	following = true;
+	new MutationObserver(() => {
+		for (const { terminal } of sessions.values())
+			terminal.options.theme = theme();
+	}).observe(document.documentElement, { attributeFilter: ["class"] });
+}
 
 const keyOf = (kind: SessionKind, { project, name }: InstanceId) =>
 	`${kind}:${project}/${name}`;
@@ -167,10 +160,7 @@ export function openSession(
 	let ended = false;
 	let blank = true;
 
-	const repaint = new MutationObserver(() => {
-		terminal.options.theme = theme();
-	});
-	repaint.observe(document.documentElement, { attributeFilter: ["class"] });
+	followTheme();
 
 	const show = (phase: Phase) => {
 		const session = sessions.get(key);
@@ -196,7 +186,6 @@ export function openSession(
 	const close = (detail: string, error?: boolean) => {
 		if (ended) return;
 		ended = true;
-		repaint.disconnect();
 		terminal.options.disableStdin = true;
 		terminal.options.cursorBlink = false;
 		data?.close();

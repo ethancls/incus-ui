@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { statusLabel, useT } from "@/i18n";
 import { ConfirmDialog } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
+import { useTheme } from "@/layout/theme";
 import { Status } from "@/monitoring/panels";
 import { instancePath, run } from "./api.ts";
 import {
@@ -36,6 +37,8 @@ export function Session({
 	onStart?(): void;
 }) {
 	const t = useT();
+	// On a phone and in a window of its own, nothing else follows the theme.
+	useTheme();
 	const place = useRef<HTMLDivElement>(null);
 	const session = useLiveSession(kind, instance);
 	const { apply, ...keys } = useTerminalKeys(session?.terminal);
@@ -59,7 +62,7 @@ export function Session({
 	return (
 		<div className={fill ? "flex h-full min-h-0 flex-col gap-3" : "space-y-3"}>
 			<div
-				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(23rem,50svh)]" : "h-[calc(100svh-var(--session-above,16.25rem))] min-h-80 pointer-coarse:h-[calc(100svh-var(--session-above,16.25rem)-3.5rem-env(safe-area-inset-bottom,0px))]"} flex flex-col overflow-hidden rounded-xl border bg-background`}
+				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(23rem,50svh)]" : "h-[calc(100svh-var(--session-above,16.25rem))] min-h-80 pointer-coarse:h-[calc(100svh-var(--session-above,16.25rem)-3.5rem-env(safe-area-inset-bottom,0px))]"} flex flex-col overflow-hidden rounded-xl bg-(--terminal)`}
 			>
 				<div className="flex min-h-11 shrink-0 flex-wrap items-center justify-end gap-2 border-b py-1 pr-1 pl-3 text-sm">
 					<output

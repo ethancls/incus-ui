@@ -100,7 +100,11 @@ beforeEach(() => {
 	offline = false;
 	log = "";
 	vi.stubGlobal("WebSocket", Socket);
-	vi.stubGlobal("matchMedia", () => ({ matches: true }));
+	vi.stubGlobal("matchMedia", () => ({
+		matches: true,
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn(),
+	}));
 	vi.stubGlobal(
 		"ResizeObserver",
 		class {

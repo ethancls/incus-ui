@@ -50,6 +50,13 @@ export function setPreference(key: string, value: string | undefined): void {
 	store();
 }
 
+/** Takes over what another window chose, without writing anything back. */
+export function rereadPreference(key: string): void {
+	const { [key]: value, ...others } = { ...values, [key]: decode()[key] };
+	values = value === undefined ? others : { ...others, [key]: value };
+	for (const listener of listeners) listener();
+}
+
 export function watchPreferences(listener: () => void): () => void {
 	listeners.add(listener);
 	return () => listeners.delete(listener);

@@ -2070,3 +2070,47 @@
       }
     }
 }
+
+/*
+ * The terminal sits on the color of the frame, one step from the page. Its sixteen colors
+ * take the hues of the interface, each readable on that ground; only the black of the dark
+ * theme stays dark, for the programs that paint with it.
+ */
+@layer base {
+  :root {
+    --terminal: var(--sidebar);
+    --terminal-cursor: var(--primary-fill);
+    --terminal-selection: #fbd9cf;
+    --terminal-black: var(--foreground);
+    --terminal-red: var(--destructive);
+    --terminal-green: var(--positive-text);
+    --terminal-yellow: var(--warning);
+    --terminal-blue: var(--series-2-text);
+    --terminal-magenta: var(--series-3-text);
+    --terminal-cyan: #0b7285;
+    --terminal-white: var(--muted-foreground);
+    --terminal-bright-black: #6e6e6e;
+    --terminal-bright-red: #d81e26;
+    --terminal-bright-green: #0a7f4f;
+    --terminal-bright-yellow: #a05e00;
+    --terminal-bright-blue: var(--series-2-status);
+    --terminal-bright-magenta: #8a4fd0;
+    --terminal-bright-cyan: #08788f;
+    --terminal-bright-white: #404040;
+    }
+  .dark {
+    --terminal-cursor: var(--primary);
+    --terminal-selection: #54281a;
+    --terminal-black: #3a3a3a;
+    --terminal-cyan: #3cc4d0;
+    --terminal-white: #c4c4c4;
+    --terminal-bright-black: var(--faint-text);
+    --terminal-bright-red: #ff8f91;
+    --terminal-bright-green: #5fdba4;
+    --terminal-bright-yellow: #ffd07a;
+    --terminal-bright-blue: #97c3ff;
+    --terminal-bright-magenta: #c5b4ff;
+    --terminal-bright-cyan: #7adfe8;
+    --terminal-bright-white: #ffffff;
+    }
+}

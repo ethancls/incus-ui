@@ -190,7 +190,7 @@ export function Overview() {
 	const controls = (
 		<UsageControls
 			page="overview"
-			className={wide ? "mb-4" : "mb-2"}
+			className={wide ? "" : "mb-3 justify-between"}
 			onChange={() => setActive(undefined)}
 		/>
 	);
@@ -432,6 +432,7 @@ export function Overview() {
 	return (
 		<>
 			<PageHeader title={t("Overview")}>
+				{wide && controls}
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
 			<div ref={measured} className="space-y-10 sm:p-2">
@@ -448,7 +449,6 @@ export function Overview() {
 				{wide ? (
 					<>
 						<div>
-							{controls}
 							{clocks ? (
 								<section aria-label={t("Usage")}>{clocks}</section>
 							) : (

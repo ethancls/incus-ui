@@ -186,7 +186,10 @@ export function InstancePage({ project, name }: InstanceId) {
 						/>
 					)}
 					{overview && (
-						<UsageControls page="instance" className="ml-auto shrink-0" />
+						<UsageControls
+							page="instance"
+							className="ml-auto shrink-0 max-sm:w-full max-sm:justify-between"
+						/>
 					)}
 				</div>
 				{data ? (

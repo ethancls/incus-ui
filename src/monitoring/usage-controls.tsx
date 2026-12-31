@@ -62,52 +62,45 @@ export function ViewButton({
 	);
 }
 
-/** The time range of the usage charts, and the switch between bars and clocks. */
+/** One menu for the time range, and beside it bars or clocks. */
 export function UsageControls({
 	page,
-	className,
+	className = "",
 	onChange,
 }: {
 	page: "overview" | "instance";
-	className: string;
+	className?: string;
 	onChange?(): void;
 }) {
 	const t = useT();
 	const { range, long, setRange, clock, setClock } = useUsageView(page);
 	return (
-		<div
-			className={`flex items-center justify-end gap-1 max-sm:w-full ${className}`}
-		>
-			<Segmented
-				label={t("Time range")}
+		<div className={`flex items-center gap-2 ${className}`}>
+			<Select
+				label="Time range"
 				value={range.label}
-				onChange={(label) => {
-					setRange(label);
+				options={[...timeRanges, ...long].map(({ label, title }) => ({
+					value: label,
+					label: title,
+				}))}
+				onChange={(next) => {
+					setRange(next as typeof range.label);
 					onChange?.();
 				}}
-				choices={timeRanges.map(({ label }) => ({ value: label, label }))}
-				className="mt-0! w-44 max-sm:flex-1 pointer-coarse:[&_.segmented-item]:h-10"
+				className="w-auto! gap-2"
 			/>
-			{long.length > 0 && (
-				<Select
-					label="Longer time range"
-					placeholder="More"
-					value={long.find((option) => option === range)?.label ?? ""}
-					options={long.map(({ label }) => ({ value: label, label }))}
-					onChange={(next) => {
-						setRange(next as typeof range.label);
-						onChange?.();
-					}}
-					className={`w-auto! border-transparent! bg-transparent! pointer-coarse:h-11! ${long.some((option) => option === range) ? "text-foreground" : "text-muted-foreground"}`}
-				/>
-			)}
-			<ViewButton
-				label={clock ? t("Show as charts") : t("Show as a clock")}
-				icon={clock ? ChartIcon : ClockChartIcon}
-				onClick={() => {
-					setClock(!clock);
+			<Segmented
+				label={t("Chart type")}
+				value={clock ? "clock" : "charts"}
+				onChange={(view) => {
+					setClock(view === "clock");
 					onChange?.();
 				}}
+				choices={[
+					{ value: "charts", label: t("Show as charts"), icon: ChartIcon },
+					{ value: "clock", label: t("Show as a clock"), icon: ClockChartIcon },
+				]}
+				className="mt-0! w-[4.75rem] shrink-0 pointer-coarse:w-24 pointer-coarse:[&_.segmented-item]:h-10"
 			/>
 		</div>
 	);

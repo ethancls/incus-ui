@@ -7,6 +7,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
 	DeviceList,
 	type DeviceRow,
+	DevicesEditor,
 } from "../../src/resources/devices-editor.tsx";
 
 // The creation form pulls in the build's virtual client module.
@@ -72,4 +73,25 @@ test("uses NAT for a virtual machine, which Incus requires", () => {
 		connect: "tcp:0.0.0.0:80",
 		nat: "true",
 	});
+});
+
+test("a profile says its port has no NAT, an instance does not", () => {
+	const warning = /a virtual machine needs NAT/;
+	expose(false);
+	expect(screen.queryByText(warning)).toBeNull();
+	cleanup();
+	render(
+		<DevicesEditor
+			value={{
+				port1: {
+					type: "proxy",
+					listen: "tcp:0.0.0.0:8080",
+					connect: "tcp:127.0.0.1:80",
+				},
+			}}
+			onChange={vi.fn()}
+			project="default"
+		/>,
+	);
+	expect(screen.getByText(warning)).toBeTruthy();
 });

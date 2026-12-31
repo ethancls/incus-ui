@@ -273,12 +273,15 @@ function PortFields({
 function DeviceFields({
 	device,
 	project,
+	shared,
 	onChange,
 }: {
 	device: DeviceRow;
 	project: string;
+	shared: boolean;
 	onChange(options: Record<string, string>): void;
 }) {
+	const t = useT();
 	const type = device.options.type ?? "disk";
 	const kind = kindOf(device.options);
 	const keys = useKeys(`devices:${sections[type] ?? "none"}`);
@@ -313,6 +316,13 @@ function DeviceFields({
 			{kind === "proxy" && (
 				<PortFields value={device.options} onChange={onChange} />
 			)}
+			{kind === "proxy" && shared && device.options.nat !== "true" && (
+				<p className="text-[13px] text-muted-foreground">
+					{t(
+						"For containers only: a virtual machine needs NAT, which is not added here.",
+					)}
+				</p>
+			)}
 			<Advanced label="Other options">{editor}</Advanced>
 		</>
 	);
@@ -331,6 +341,7 @@ export function DeviceList({
 	onChange,
 	project,
 	vm = false,
+	shared = false,
 	inherited = [],
 }: {
 	rows: DeviceRow[];
@@ -338,6 +349,8 @@ export function DeviceList({
 	project: string;
 	/** Virtual machines only take proxy devices in NAT mode. */
 	vm?: boolean;
+	/** Set for a profile, which may serve containers and virtual machines alike. */
+	shared?: boolean;
 	inherited?: [string, Record<string, string>][];
 }) {
 	const t = useT();
@@ -405,6 +418,7 @@ export function DeviceList({
 						<DeviceFields
 							device={device}
 							project={project}
+							shared={shared}
 							onChange={(next) =>
 								edit({ options: { ...next, type: device.options.type } })
 							}
@@ -477,6 +491,7 @@ export function DevicesEditor({
 		<DeviceList
 			rows={rows}
 			project={project}
+			shared
 			onChange={(next) => {
 				setRows(next);
 				onChange(

@@ -487,6 +487,8 @@ export const fr: Record<MessageKey, string> = {
 	"Edit {value}": "Modifier {value}",
 	"Egress rules": "Règles sortantes",
 	"Empty disk": "Disque vide",
+	"For containers only: a virtual machine needs NAT, which is not added here.":
+		"Pour les conteneurs seulement : une machine virtuelle a besoin du NAT, qui n’est pas ajouté ici.",
 	"Stop the instance first.": "Arrêtez d’abord l’instance.",
 	"The ephemeral ones are deleted when they stop.":
 		"Les instances éphémères sont supprimées à l’arrêt.",

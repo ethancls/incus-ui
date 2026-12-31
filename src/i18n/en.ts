@@ -421,6 +421,7 @@ export const en = [
 	"Edit {value}",
 	"Egress rules",
 	"Empty disk",
+	"For containers only: a virtual machine needs NAT, which is not added here.",
 	"Stop the instance first.",
 	"The ephemeral ones are deleted when they stop.",
 	"Ephemeral, so deleted when they stop: {names}.",

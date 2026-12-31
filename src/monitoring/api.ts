@@ -142,9 +142,9 @@ export async function readPools(signal: AbortSignal): Promise<StoragePool[]> {
 	);
 }
 
-export type InstanceAction = "start" | "stop" | "restart";
+export type InstanceAction = "start" | "stop" | "restart" | "unfreeze";
 
-export type BulkAction = InstanceAction | "freeze" | "unfreeze";
+export type BulkAction = InstanceAction | "freeze";
 
 export async function changeInstancesState(
 	project: string,

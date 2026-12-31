@@ -24,15 +24,31 @@ import {
 	type Instance,
 	type InstanceAction,
 } from "./api.ts";
-import { instanceKey, isRunning, useMonitor } from "./monitor.ts";
+import { instanceKey, isFrozen, isRunning, useMonitor } from "./monitor.ts";
 
 export const progress: Record<InstanceAction, string> = {
 	start: "Starting",
 	stop: "Stopping",
 	restart: "Restarting",
+	unfreeze: "Resuming",
 };
 
-/** Starts, stops and restarts instances, and remembers what is under way. */
+const powerActions = {
+	start: { action: "start", label: "Start", icon: StartIcon },
+	unfreeze: { action: "unfreeze", label: "Resume", icon: StartIcon },
+	restart: { action: "restart", label: "Restart", icon: RestartIcon },
+	stop: { action: "stop", label: "Stop", icon: StopIcon },
+} as const satisfies Record<InstanceAction, unknown>;
+
+/** What can be done to the power of an instance in its present state. */
+export const powerActionsFor = (instance: Instance) =>
+	isRunning(instance)
+		? [powerActions.restart, powerActions.stop]
+		: isFrozen(instance)
+			? [powerActions.unfreeze, powerActions.stop]
+			: [powerActions.start];
+
+/** Starts, stops, restarts and resumes instances, and remembers what is under way. */
 export function useInstanceActions(refresh: () => void) {
 	const t = useT();
 	const [pending, setPending] = useState<
@@ -128,31 +144,15 @@ export function QuickActions({
 						icon: CopyIcon,
 						onSelect: () => setDialog("copy"),
 					},
-					...(running
-						? [
-								{
-									label: "Restart",
-									icon: RestartIcon,
-									separated: true,
-									disabled: !!pending,
-									onSelect: () => onAction("restart"),
-								},
-								{
-									label: "Stop",
-									icon: StopIcon,
-									disabled: !!pending,
-									onSelect: () => onAction("stop"),
-								},
-							]
-						: [
-								{
-									label: "Start",
-									icon: StartIcon,
-									separated: true,
-									disabled: !!pending,
-									onSelect: () => onAction("start"),
-								},
-							]),
+					...powerActionsFor(instance).map(
+						({ action, label, icon }, index) => ({
+							label,
+							icon,
+							separated: index === 0,
+							disabled: !!pending,
+							onSelect: () => onAction(action),
+						}),
+					),
 					{
 						label: "Delete",
 						icon: DeleteIcon,
@@ -220,7 +220,7 @@ export function QuickActions({
 								| null
 								| undefined,
 						}}
-						onStart={() => onAction("start")}
+						onStart={() => onAction(isFrozen(instance) ? "unfreeze" : "start")}
 					/>
 				)}
 				{open === "logs" && (

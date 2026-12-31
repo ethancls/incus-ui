@@ -327,7 +327,7 @@ export function Overview() {
 								{(pending[key] || !isRunning(instance)) && (
 									<span aria-live="polite" className="text-muted-foreground">
 										{pending[key]
-											? progress[pending[key]]
+											? statusLabel(progress[pending[key]])
 											: statusLabel(instance.status)}
 									</span>
 								)}

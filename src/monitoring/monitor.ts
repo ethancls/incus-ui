@@ -165,6 +165,9 @@ export const instanceKey = ({
 
 export const isRunning = (instance: Instance) => instance.status === "Running";
 
+/** Paused with its memory kept: neither running nor stopped. */
+export const isFrozen = (instance: Instance) => instance.status === "Frozen";
+
 /** Threads named by limits.cpu: a count such as 4, or a set such as 0-3,8. */
 function threadCount(limit: string | undefined): number {
 	// Incus gives a virtual machine one processor unless told otherwise.

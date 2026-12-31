@@ -33,8 +33,12 @@ import {
 	isInternalInstance,
 } from "./api.ts";
 import { formatBytes } from "./format.ts";
-import { QuickActions } from "./instance-actions.tsx";
-import { instanceKey, isRunning, useMonitor } from "./monitor.ts";
+import {
+	powerActionsFor,
+	progress,
+	QuickActions,
+} from "./instance-actions.tsx";
+import { instanceKey, isFrozen, isRunning, useMonitor } from "./monitor.ts";
 import {
 	Empty,
 	LoadError,
@@ -44,18 +48,14 @@ import {
 } from "./panels.tsx";
 import { ProjectActions } from "./project-actions.tsx";
 
-type Filter = "all" | "running" | "stopped" | "internal";
+type Filter = "all" | "running" | "frozen" | "stopped" | "internal";
 const filters: { key: Filter; label: string }[] = [
 	{ key: "all", label: "All" },
 	{ key: "running", label: "Running" },
+	{ key: "frozen", label: "Frozen" },
 	{ key: "stopped", label: "Stopped" },
 	{ key: "internal", label: "Internal" },
 ];
-const progress: Record<InstanceAction, string> = {
-	start: "Starting",
-	stop: "Stopping",
-	restart: "Restarting",
-};
 
 function address(instance: Instance): string | undefined {
 	for (const device of Object.values(instance.state?.network ?? {})) {
@@ -143,15 +143,9 @@ function Actions({
 	onAction(action: InstanceAction): void;
 }) {
 	const t = useT();
-	const actions = isRunning(instance)
-		? ([
-				["restart", "Restart", RestartIcon],
-				["stop", "Stop", StopIcon],
-			] as const)
-		: ([["start", "Start", StartIcon]] as const);
 	return (
 		<div className="flex items-center justify-end">
-			{actions.map(([action, label, Icon]) => (
+			{powerActionsFor(instance).map(({ action, label, icon: Icon }) => (
 				<Hint key={action} text={label}>
 					<button
 						type="button"
@@ -179,6 +173,7 @@ const titles = {
 };
 const bulkActions = [
 	["start", "Start", StartIcon],
+	["unfreeze", "Resume", StartIcon],
 	["restart", "Restart", RestartIcon],
 	["stop", "Stop", StopIcon],
 ] as const;
@@ -192,6 +187,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 	const [filter, setFilter] = usePreference<Filter>("instances.state", "all", [
 		"all",
 		"running",
+		"frozen",
 		"stopped",
 		"internal",
 	]);
@@ -208,7 +204,12 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		key === "internal"
 			? isInternalInstance(instance)
 			: !isInternalInstance(instance) &&
-				(key === "all" || (key === "running") === isRunning(instance));
+				(key === "all" ||
+					(key === "running"
+						? isRunning(instance)
+						: key === "frozen"
+							? isFrozen(instance)
+							: !isRunning(instance) && !isFrozen(instance)));
 	const rows =
 		instances?.filter(
 			(instance) =>
@@ -278,7 +279,8 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 	const eligible = (action: InstanceAction) =>
 		chosen.filter(
 			(row) =>
-				!pending[instanceKey(row)] && isRunning(row) === (action !== "start"),
+				!pending[instanceKey(row)] &&
+				powerActionsFor(row).some((item) => item.action === action),
 		);
 
 	const columns: Column<Instance>[] = [
@@ -454,16 +456,20 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 							count={chosen.length}
 							onClear={() => setSelected(new Set())}
 						>
-							{bulkActions.map(([action, label, Icon]) => (
-								<SelectionAction
-									key={action}
-									label={label}
-									icon={Icon}
-									disabled={!eligible(action).length}
-									onClick={() => void act(eligible(action), action)}
-								/>
-							))}
-							{chosen.some(isRunning) ? (
+							{bulkActions
+								.filter(
+									([action]) => action !== "unfreeze" || chosen.some(isFrozen),
+								)
+								.map(([action, label, Icon]) => (
+									<SelectionAction
+										key={action}
+										label={label}
+										icon={Icon}
+										disabled={!eligible(action).length}
+										onClick={() => void act(eligible(action), action)}
+									/>
+								))}
+							{chosen.some((row) => isRunning(row) || isFrozen(row)) ? (
 								<Blocked reason={t("Stop the running instances first.")}>
 									<DeleteIcon className="size-4" />
 									<span>{t("Delete")}</span>
@@ -482,20 +488,27 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 					<div className="gives-way contents">
 						<fieldset className="tabs enter min-w-0">
 							<legend className="sr-only">{t("Filter by state")}</legend>
-							{filters.map(({ key, label }) => (
-								<button
-									key={key}
-									type="button"
-									aria-pressed={filter === key}
-									onClick={() => setFilter(key)}
-									className={`tab ${filter === key ? "active" : ""}`}
-								>
-									{t(label)}
-									<span className="ml-1.5 text-muted-foreground tabular-nums">
-										{instances?.filter((item) => matches(item, key)).length}
-									</span>
-								</button>
-							))}
+							{filters
+								.filter(
+									({ key }) =>
+										key !== "frozen" ||
+										filter === key ||
+										instances?.some((item) => matches(item, key)),
+								)
+								.map(({ key, label }) => (
+									<button
+										key={key}
+										type="button"
+										aria-pressed={filter === key}
+										onClick={() => setFilter(key)}
+										className={`tab ${filter === key ? "active" : ""}`}
+									>
+										{t(label)}
+										<span className="ml-1.5 text-muted-foreground tabular-nums">
+											{instances?.filter((item) => matches(item, key)).length}
+										</span>
+									</button>
+								))}
 						</fieldset>
 					</div>
 					<div className="flex w-full items-center gap-2 sm:w-auto">

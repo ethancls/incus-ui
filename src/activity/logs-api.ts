@@ -30,7 +30,7 @@ import type { EventType, LiveEvent } from "./stream.ts";
 /** Also the name of the logger Incus sends its events to. */
 export const LOGS_NAME = "incus-ui-logs";
 const INSTANCE = `/1.0/instances/${LOGS_NAME}`;
-const LOGGER = `logging.${LOGS_NAME}`;
+export const LOGGER = `logging.${LOGS_NAME}`;
 const PORT = 3100;
 /** Loki runs as this user in its image. */
 const OWNER = "10001";

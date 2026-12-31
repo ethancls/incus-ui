@@ -271,6 +271,8 @@ interface Pair {
 	id: number;
 	key: string;
 	value: string;
+	/** Set on another page. */
+	locked?: boolean;
 }
 
 /** Keys Incus writes itself, kept as they are and not shown. */
@@ -391,6 +393,9 @@ function ConfigValue({
 	);
 }
 
+/** Values that open something, never written on the page of another setting. */
+const secret = /password|token|secret|target\.address$/;
+
 /** Free-form key and value rows. Mount it again to take a new value. */
 export function ConfigEditor({
 	label = "Configuration",
@@ -400,6 +405,7 @@ export function ConfigEditor({
 	hidden = internal,
 	variant = "inline",
 	filterable = false,
+	elsewhere,
 }: {
 	label?: string;
 	value: Config | null | undefined;
@@ -409,12 +415,20 @@ export function ConfigEditor({
 	/** Server settings use cards with capped values; other forms stay inline. */
 	variant?: "inline" | "cards";
 	filterable?: boolean;
+	/** A link to the page that sets a key, which is then only shown here. Cards only. */
+	elsewhere?(key: string): ReactNode;
 }) {
 	const t = useT();
 	const [rows, setRows] = useState<Pair[]>(() =>
 		Object.entries(value ?? {})
 			.filter(([key]) => !hidden(key))
-			.map(([key, text]) => ({ id: newId(), key, value: text })),
+			.map(([key, text]) => ({
+				id: newId(),
+				key,
+				value: text,
+				// Only the keys already set: one being typed never locks itself.
+				locked: !!elsewhere?.(key),
+			})),
 	);
 	const [filter, setFilter] = useState("");
 	const term = filter.trim().toLowerCase();
@@ -454,6 +468,21 @@ export function ConfigEditor({
 					</p>
 				)}
 				{visible.map((row) => {
+					if (row.locked)
+						return (
+							<div
+								key={row.id}
+								className="enter grid items-center gap-x-4 gap-y-1 rounded-xl border bg-card p-3 sm:p-4 lg:grid-cols-[minmax(20rem,2fr)_minmax(0,3fr)_2.25rem]"
+							>
+								<span className="ident min-w-0 px-2 break-all">{row.key}</span>
+								<div className="flex min-h-9 min-w-0 items-center gap-4 px-2 lg:col-span-2 lg:pl-3">
+									<span className="ident min-w-0 flex-1 truncate text-muted-foreground">
+										{secret.test(row.key) ? "••••••••" : row.value}
+									</span>
+									{elsewhere?.(row.key)}
+								</div>
+							</div>
+						);
 					const edit = (next: Partial<Pair>) =>
 						change(
 							rows.map((item) =>

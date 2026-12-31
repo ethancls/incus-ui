@@ -1602,8 +1602,6 @@ export const fr: Record<MessageKey, string> = {
 	Summary: "Résumé",
 	"Server configuration": "Configuration du serveur",
 	"Server history": "Historique du serveur",
-	"These settings are managed on their own page:":
-		"Ces réglages se gèrent sur leur propre page :",
 	"Filter keys": "Filtrer les clés",
 	"No keys match this filter": "Aucune clé ne correspond à ce filtre",
 	"Import an ISO image": "Importer une image ISO",

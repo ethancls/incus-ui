@@ -1386,7 +1386,6 @@ export const en = [
 	"Summary",
 	"Server configuration",
 	"Server history",
-	"These settings are managed on their own page:",
 	"Filter keys",
 	"No keys match this filter",
 	"Import an ISO image",

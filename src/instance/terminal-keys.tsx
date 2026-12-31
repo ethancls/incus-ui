@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Terminal } from "@xterm/xterm";
-import { type RefObject, useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { Glyph } from "@/layout/controls";
 
@@ -14,7 +14,7 @@ const arrows = [
 ] as const;
 
 /** The keys a touch keyboard lacks, with a Ctrl that holds for the next key. */
-export function useTerminalKeys(terminal: RefObject<Terminal | undefined>) {
+export function useTerminalKeys(terminal: Terminal | undefined) {
 	const [ctrl, setCtrl] = useState(false);
 	const held = useRef(false);
 	const hold = useCallback((value: boolean) => {
@@ -37,16 +37,15 @@ export function useTerminalKeys(terminal: RefObject<Terminal | undefined>) {
 		ctrl,
 		apply,
 		toggleCtrl: () => hold(!held.current),
-		press: (bytes: string) => terminal.current?.input(bytes),
+		press: (bytes: string) => terminal?.input(bytes),
 		arrow(code: string) {
-			const current = terminal.current;
-			if (!current) return;
+			if (!terminal) return;
 			if (held.current) {
 				hold(false);
-				current.input(`\x1b[1;5${code}`);
+				terminal.input(`\x1b[1;5${code}`);
 			} else
-				current.input(
-					`\x1b${current.modes.applicationCursorKeysMode ? "O" : "["}${code}`,
+				terminal.input(
+					`\x1b${terminal.modes.applicationCursorKeysMode ? "O" : "["}${code}`,
 				);
 		},
 	};

@@ -350,7 +350,6 @@ export const fr: Record<MessageKey, string> = {
 	Configuring: "Configuration",
 	"Confirm {label}": "Confirmer {label}",
 	Connect: "Connexion",
-	Connected: "Connecté",
 	Connecting: "Connexion",
 	Connection: "Connexion",
 	"Connection details": "Détails de la connexion",
@@ -1091,7 +1090,6 @@ export const fr: Record<MessageKey, string> = {
 		"La description a changé depuis l'ouverture de ce formulaire. Rechargez pour la voir.",
 	"The instance is": "L'instance est",
 	"The instance is {status}": "L'instance est {status}",
-	"The instance is stopped": "L'instance est arrêtée",
 	"The member takes the new name across the cluster.":
 		"Le membre prend le nouveau nom dans tout le cluster.",
 	"The next incremental backup copies everything.":
@@ -1677,4 +1675,6 @@ export const fr: Record<MessageKey, string> = {
 	Latest: "Dernière",
 	Desktop: "Bureau",
 	Variant: "Variante",
+	"Connection lost": "Connexion perdue",
+	"End session": "Terminer la session",
 };

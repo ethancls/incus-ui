@@ -295,7 +295,6 @@ export const en = [
 	"Configuring",
 	"Confirm {label}",
 	"Connect",
-	"Connected",
 	"Connecting",
 	"Connection",
 	"Connection details",
@@ -980,7 +979,6 @@ export const en = [
 	"The description changed since this form was opened. Reload to see it.",
 	"The instance is",
 	"The instance is {status}",
-	"The instance is stopped",
 	"The member takes the new name across the cluster.",
 	"The next incremental backup copies everything.",
 	"The operation did not finish.",
@@ -1444,6 +1442,8 @@ export const en = [
 	"Latest",
 	"Desktop",
 	"Variant",
+	"Connection lost",
+	"End session",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

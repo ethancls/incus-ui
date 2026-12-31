@@ -14,6 +14,8 @@ import { Actions } from "./actions.tsx";
 import { type InstanceId, readInstance } from "./api.ts";
 import { InstanceContext } from "./context.ts";
 import { FailureBanner } from "./failure.tsx";
+import { endSession } from "./live-sessions.ts";
+import { EndSession } from "./session.tsx";
 import { Lines } from "./ui.tsx";
 import { RefreshSignal, useLoad } from "./use-load.ts";
 
@@ -83,6 +85,10 @@ export function InstancePage({ project, name }: InstanceId) {
 						rel="noopener"
 						aria-label={t("Open in a new window")}
 						className="control"
+						onClick={() => {
+							// Incus gives the console to one place at a time.
+							if (session === "console") endSession("console", data);
+						}}
 					>
 						<NewWindowIcon className="size-4 text-primary" />
 						<span className="max-sm:hidden">{t("New window")}</span>
@@ -170,23 +176,31 @@ export function InstancePage({ project, name }: InstanceId) {
 						))}
 					</nav>
 					{inTerminal && (
-						<Segmented
-							label={t("Session")}
-							value={session}
-							onChange={(next) =>
-								void navigate({
-									to: "/instances/$project/$name/terminal",
-									params: { project, name },
-									search: next === "console" ? { view: "console" } : {},
-									replace: true,
-								})
-							}
-							choices={[
-								{ value: "terminal", label: t("Shell") },
-								{ value: "console", label: t("Console") },
-							]}
-							className="mt-0! ml-auto w-44 shrink-0 pointer-coarse:[&_.segmented-item]:h-10"
-						/>
+						<div className="ml-auto flex shrink-0 items-center gap-2">
+							{data && (
+								<EndSession
+									kind={session === "console" ? "console" : "exec"}
+									instance={data}
+								/>
+							)}
+							<Segmented
+								label={t("Session")}
+								value={session}
+								onChange={(next) =>
+									void navigate({
+										to: "/instances/$project/$name/terminal",
+										params: { project, name },
+										search: next === "console" ? { view: "console" } : {},
+										replace: true,
+									})
+								}
+								choices={[
+									{ value: "terminal", label: t("Shell") },
+									{ value: "console", label: t("Console") },
+								]}
+								className="mt-0! w-44 shrink-0 pointer-coarse:[&_.segmented-item]:h-10"
+							/>
+						</div>
 					)}
 					{overview && (
 						<UsageControls

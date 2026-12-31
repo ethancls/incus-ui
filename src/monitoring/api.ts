@@ -65,7 +65,7 @@ export interface ServerInfo {
 }
 
 /** The request may have gone through: only its answer is missing. */
-class Unreachable extends Error {}
+export class Unreachable extends Error {}
 
 const unreachable = () =>
 	new Unreachable(translate("The server could not be reached."));

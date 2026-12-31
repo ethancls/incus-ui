@@ -12,6 +12,7 @@ import {
 } from "@/instance/api";
 import { LogsView, type LogView } from "@/instance/logs";
 import { ManageDialog, type ManageKind } from "@/instance/manage";
+import { EndSession } from "@/instance/session";
 import { StopEphemeral } from "@/instance/stop-ephemeral";
 import { TerminalView } from "@/instance/terminal";
 import { ActionMenu, Drawer } from "@/layout/controls";
@@ -228,14 +229,19 @@ export function QuickActions({
 				side="bottom"
 				actions={
 					open && (
-						<Link
-							to={full}
-							params={params}
-							search={open === "logs" ? { view: logView } : {}}
-							className="control"
-						>
-							{t("Full page")}
-						</Link>
+						<>
+							{open === "terminal" && (
+								<EndSession kind="exec" instance={params} />
+							)}
+							<Link
+								to={full}
+								params={params}
+								search={open === "logs" ? { view: logView } : {}}
+								className="control"
+							>
+								{t("Full page")}
+							</Link>
+						</>
 					)
 				}
 				onClose={() => setOpen(undefined)}
@@ -246,6 +252,7 @@ export function QuickActions({
 							...params,
 							type: instance.type,
 							status: instance.status,
+							expanded_config: instance.expanded_config,
 							state: instance.state as
 								| { processes?: number }
 								| null

@@ -27,6 +27,7 @@ export {
 	CloseCircleIcon as RemoveIcon,
 	CloseCircleIcon as ErrorIcon,
 } from "@solar-icons/react/bold-duotone/close-circle";
+export { CloseSquareIcon as EndSessionIcon } from "@solar-icons/react/bold-duotone/close-square";
 export { CodeSquareIcon as TerminalIcon } from "@solar-icons/react/bold-duotone/code-square";
 export { ContainerIcon as ContainersIcon } from "@solar-icons/react/bold-duotone/container";
 export { CopyIcon } from "@solar-icons/react/bold-duotone/copy";

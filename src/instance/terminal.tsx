@@ -105,7 +105,7 @@ export function InstanceTerminal({ view }: { view?: TerminalViewName }) {
 	const kind = view === "console" ? "console" : "exec";
 	return (
 		// The switch between the two takes a row of its own on a phone.
-		<div className="max-sm:[--session-above:19.25rem]">
+		<div className="max-sm:[--session-above:19.75rem]">
 			<TerminalView key={kind} kind={kind} instance={instance} />
 		</div>
 	);

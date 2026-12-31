@@ -15,6 +15,7 @@ import { DrawerForm, Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { AddButton, ConfirmDialog, Glyph } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
+import { JsonInput } from "@/layout/json";
 import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { request } from "@/monitoring/api";
@@ -162,12 +163,10 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 				<Lines />
 			) : (
 				<>
-					<textarea
+					<JsonInput
 						aria-label={t("Image metadata as JSON")}
-						spellCheck={false}
 						value={draft ?? metadata.data ?? ""}
 						onChange={(event) => setDraft(event.target.value)}
-						className="input max-h-80 overflow-y-auto font-mono"
 					/>
 					{dirty && (
 						<div className="flex gap-2">

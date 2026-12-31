@@ -22,6 +22,7 @@ import {
 } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { DeleteIcon } from "@/layout/icons";
+import { JsonInput } from "@/layout/json";
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import { segment } from "../api.ts";
@@ -142,18 +143,22 @@ function VariableForm({
 			<Labelled
 				label={structured ? t("Value (JSON)") : t("Value (hexadecimal)")}
 			>
-				<textarea
-					name="value"
-					rows={8}
-					aria-label={t("Value")}
-					spellCheck={false}
-					defaultValue={
-						structured
-							? JSON.stringify(variable?.data, null, 2)
-							: toHex(variable?.binary ?? "")
-					}
-					className="input font-mono"
-				/>
+				{structured ? (
+					<JsonInput
+						name="value"
+						aria-label={t("Value")}
+						defaultValue={JSON.stringify(variable?.data, null, 2)}
+					/>
+				) : (
+					<textarea
+						name="value"
+						rows={8}
+						aria-label={t("Value")}
+						spellCheck={false}
+						defaultValue={toHex(variable?.binary ?? "")}
+						className="input font-mono"
+					/>
+				)}
 			</Labelled>
 			<Labelled label={t("Attributes")}>
 				<div className="flex flex-wrap gap-x-4 gap-y-2">

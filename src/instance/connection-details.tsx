@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { translate, useT } from "@/i18n";
 import { Copy } from "@/layout/controls";
+import { JsonText } from "@/layout/json";
 import { Failure } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
@@ -108,7 +109,9 @@ export function ConnectionDetails({
 			</Detail>
 			{body !== undefined && (
 				<Detail label={t("Request body")}>
-					<Copy value={JSON.stringify(body)} />
+					<Copy mono value={JSON.stringify(body)}>
+						<JsonText text={JSON.stringify(body)} />
+					</Copy>
 				</Detail>
 			)}
 			{children}

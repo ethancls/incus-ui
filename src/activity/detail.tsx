@@ -7,6 +7,7 @@ import { message } from "@/instance/api";
 import { Failure } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { Copy, Glyph } from "@/layout/controls";
+import { Json } from "@/layout/json";
 import { BusyLabel } from "@/layout/spinner";
 import {
 	acknowledgeWarning,
@@ -131,7 +132,7 @@ function Technical({ children, raw }: { children?: ReactNode; raw: unknown }) {
 			</summary>
 			<div className="mt-2 space-y-3">
 				{children}
-				<pre className="log max-h-80">{JSON.stringify(raw, null, 2)}</pre>
+				<Json value={raw} />
 			</div>
 		</details>
 	);

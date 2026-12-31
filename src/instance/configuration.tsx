@@ -379,7 +379,10 @@ function Form({
 		const label = t(rawLabel);
 		const fallback =
 			key === "limits.memory" ? toGib(fromProfile(key)) : fromProfile(key);
-		const numeric = key === "limits.cpu" || key === "limits.memory";
+		const numeric =
+			key === "limits.cpu" ||
+			key === "limits.memory" ||
+			key === "boot.autostart.priority";
 		const hint = limitHint(key);
 		return (
 			<div key={key} className="field min-w-0">
@@ -464,7 +467,7 @@ function Form({
 					/>
 				</Field>
 
-				<fieldset className="grid gap-3 sm:grid-cols-2">
+				<fieldset className="form-row">
 					<legend className="mb-2 text-sm font-medium">{t("Limits")}</legend>
 					{fields.filter((item) => item.section === "Limits").map(field)}
 					<div className="field min-w-0">
@@ -492,7 +495,7 @@ function Form({
 					</div>
 				</fieldset>
 
-				<fieldset className="grid gap-3 sm:grid-cols-2">
+				<fieldset className="form-row">
 					<legend className="mb-2 text-sm font-medium">{t("Options")}</legend>
 					{fields.filter((item) => item.section === "Options").map(field)}
 				</fieldset>

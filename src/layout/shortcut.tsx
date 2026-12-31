@@ -4,7 +4,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@hyecompany/vem-ui";
 import { type ComponentProps, useEffect, useRef } from "react";
 import { useT } from "@/i18n";
-import { getPreference } from "./preferences";
+import { getPreference, usePreference } from "./preferences";
 
 const mac = () => /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -40,6 +40,30 @@ export function useShortcut(shortcut: string, action: () => void) {
 		window.addEventListener("keydown", listen);
 		return () => window.removeEventListener("keydown", listen);
 	}, [shortcut]);
+}
+
+/** Puts the cursor in the search field of the page when "/" is pressed. */
+export function useSearchKey() {
+	const input = useRef<HTMLInputElement>(null);
+	useShortcut("/", () => {
+		input.current?.focus();
+		input.current?.select();
+	});
+	return input;
+}
+
+/** The "/" at the end of a page's search field, gone once the field is in use. */
+export function SearchKey() {
+	const [shortcuts] = usePreference<"on" | "off">("shortcuts", "on", [
+		"on",
+		"off",
+	]);
+	if (shortcuts === "off") return null;
+	return (
+		<kbd aria-hidden="true" className="search-key">
+			/
+		</kbd>
+	);
 }
 
 /** An icon button that shows its name and shortcut on hover. */

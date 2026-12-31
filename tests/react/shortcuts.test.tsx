@@ -3,6 +3,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { SearchField } from "../../src/layout/data-table.tsx";
 import { setPreference } from "../../src/layout/preferences.ts";
 import { useShortcut } from "../../src/layout/shortcut.tsx";
 
@@ -54,4 +55,12 @@ test("single-key shortcuts can be turned off while mod shortcuts still work", ()
 	expect(single).not.toHaveBeenCalled();
 	expect(modified).toHaveBeenCalledTimes(1);
 	expect(screen.getAllByText("probe")).toHaveLength(2);
+});
+
+test("a slash goes to the search field of the page", () => {
+	render(<SearchField label="Search things" value="" onChange={() => {}} />);
+	const field = screen.getByRole("searchbox", { name: "Search things" });
+	fireEvent.keyDown(window, { key: "/" });
+	expect(document.activeElement).toBe(field);
+	expect(screen.getByText("/")).toBeTruthy();
 });

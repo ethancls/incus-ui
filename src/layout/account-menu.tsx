@@ -50,7 +50,8 @@ export function AccountMenu({
 	const keys = [
 		{ label: "New", key: "N" },
 		{ label: "Refresh", key: "R" },
-		{ label: "Search", key: `${mod} K /` },
+		{ label: "Search this page", key: "/" },
+		{ label: "Search everywhere", key: `${mod} K` },
 		{ label: "Save", key: `${mod} S` },
 	];
 	// Only single sign-on names a person; a certificate is named by its fingerprint.

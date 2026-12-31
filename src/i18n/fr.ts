@@ -1414,6 +1414,8 @@ export const fr: Record<MessageKey, string> = {
 	"Restored: {object}": "Restauration : {object}",
 	"Resumed: {object}": "Reprise : {object}",
 	"Search activity": "Rechercher dans l’activité",
+	"Search this page": "Rechercher dans la page",
+	"Search everywhere": "Rechercher partout",
 	"Sent: {object}": "Envoi : {object}",
 	"Server log": "Journal du serveur",
 	"Server logs": "Journaux du serveur",

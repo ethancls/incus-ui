@@ -19,6 +19,7 @@ import {
 	RemoveButton,
 	Select,
 } from "@/layout/controls";
+import { SearchField } from "@/layout/data-table";
 import { type AddIcon, CheckIcon, CopyIcon } from "@/layout/icons";
 import { BusyLabel, Spinner } from "@/layout/spinner";
 import type { Config } from "./api.ts";
@@ -438,15 +439,12 @@ export function ConfigEditor({
 				<legend className="sr-only">{t(label)}</legend>
 				{filterable && (
 					<div className="sticky top-[calc(var(--announcement-h,0px)+var(--header-height,3.25rem))] z-10 bg-background py-2 md:top-0">
-						<input
-							type="search"
-							aria-label={t("Filter keys")}
+						<SearchField
+							label={t("Filter keys")}
 							placeholder={t("Filter keys")}
-							autoComplete="off"
-							spellCheck={false}
-							className="input pointer-coarse:h-11 pointer-coarse:text-base"
 							value={filter}
-							onChange={(event) => setFilter(event.target.value)}
+							onChange={setFilter}
+							className=""
 						/>
 					</div>
 				)}

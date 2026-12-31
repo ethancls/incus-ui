@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { translate, useT } from "@/i18n";
 import { Glyph } from "@/layout/controls";
 import { CheckMarkIcon, SearchIcon } from "@/layout/icons";
+import { SearchKey, useSearchKey } from "@/layout/shortcut";
 import { OsLogo } from "./os-logo.tsx";
 import {
 	IMAGE_SERVER,
@@ -76,6 +77,7 @@ export function ImagePicker({
 }) {
 	const t = useT();
 	const [search, setSearch] = useState("");
+	const input = useSearchKey();
 	const terms = search.trim().toLowerCase().split(/\s+/);
 	const shown = options?.filter(
 		({ id, name, note, aliases = [] }) =>
@@ -96,7 +98,9 @@ export function ImagePicker({
 			<label className="flex h-10 cursor-text items-center gap-2 border-b px-3">
 				<SearchIcon className="size-4 shrink-0 text-muted-foreground" />
 				<input
+					ref={input}
 					type="search"
+					aria-keyshortcuts="/"
 					aria-label={t("Search images")}
 					placeholder={t("Search images")}
 					value={search}
@@ -105,6 +109,7 @@ export function ImagePicker({
 					onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
 					className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
 				/>
+				{!search && <SearchKey />}
 			</label>
 			<div className="relative h-56 overflow-y-auto p-1">
 				{error ? (

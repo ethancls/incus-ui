@@ -1224,6 +1224,8 @@ export const en = [
 	"Restored: {object}",
 	"Resumed: {object}",
 	"Search activity",
+	"Search this page",
+	"Search everywhere",
 	"Sent: {object}",
 	"Server log",
 	"Server logs",

@@ -296,7 +296,6 @@ export function SidebarSearch({ children }: { children?: ReactNode }) {
 	const navigate = useNavigate();
 
 	useShortcut("mod+k", () => setOpen((value) => !value));
-	useShortcut("/", () => setOpen(true));
 
 	const collapsed = state === "collapsed" && !isMobile;
 	const trigger = (

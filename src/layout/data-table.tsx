@@ -12,6 +12,7 @@ import {
 import { formatNumber, useT } from "@/i18n";
 import { ActionMenu, Checkbox, Glyph } from "./controls";
 import { SearchIcon } from "./icons";
+import { SearchKey, useSearchKey } from "./shortcut";
 
 export interface Column<T> {
 	key: string;
@@ -469,28 +470,42 @@ export function SearchField({
 	label,
 	value,
 	onChange,
+	placeholder,
+	className = "sm:w-56",
 }: {
 	label: string;
 	value: string;
 	onChange(value: string): void;
+	placeholder?: string;
+	className?: string;
 }) {
 	const t = useT();
+	const input = useSearchKey();
 	return (
-		<label className="control search-box w-full min-w-0 cursor-text! sm:w-56 pointer-coarse:h-11">
+		<label
+			className={`control search-box w-full min-w-0 cursor-text! pointer-coarse:h-11 ${className}`}
+		>
 			<SearchIcon className="size-4 shrink-0 text-muted-foreground" />
 			<input
+				ref={input}
 				type="search"
+				autoComplete="off"
+				spellCheck={false}
 				aria-label={label}
+				aria-keyshortcuts="/"
 				value={value}
 				onChange={(event) => onChange(event.target.value)}
 				onKeyDown={(event) => {
+					// Enter would submit the form around the field.
+					if (event.key === "Enter") event.preventDefault();
 					if (event.key !== "Escape") return;
 					if (value) onChange("");
 					else event.currentTarget.blur();
 				}}
-				placeholder={t("Search")}
+				placeholder={placeholder ?? t("Search")}
 				className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
 			/>
+			{!value && <SearchKey />}
 		</label>
 	);
 }

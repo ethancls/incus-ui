@@ -30,6 +30,10 @@ export interface InstanceDetail extends Instance {
 		| null;
 }
 
+/** Incus refuses to rename, rebuild or delete an instance that is up. */
+export const isUp = ({ status }: { status: string }) =>
+	status !== "Stopped" && status !== "Error";
+
 export type Devices = Record<string, Record<string, string>>;
 
 export type InstanceId = { project: string; name: string };

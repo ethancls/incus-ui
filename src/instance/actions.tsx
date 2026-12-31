@@ -22,6 +22,7 @@ import {
 	changeState,
 	type InstanceDetail,
 	type InstanceId,
+	isUp,
 	message,
 	type StateAction,
 } from "./api.ts";
@@ -107,16 +108,21 @@ export function Actions({
 			["rebuild", "Rebuild", RebuildIcon],
 			["delete", "Delete", DeleteIcon],
 		] as const
-	).map(([kind, label, icon]) => ({
-		label,
-		icon,
-		danger: kind === "delete" || kind === "rebuild",
-		separated:
-			kind === "delete" ||
-			kind === "rebuild" ||
-			(kind === "rename" && power.length > 0),
-		onSelect: () => setDialog(kind),
-	}));
+	).map(([kind, label, icon]) => {
+		const kept = kind !== "copy" && kind !== "move" && isUp(instance);
+		return {
+			label,
+			icon,
+			danger: !kept && (kind === "delete" || kind === "rebuild"),
+			separated:
+				kind === "delete" ||
+				kind === "rebuild" ||
+				(kind === "rename" && power.length > 0),
+			disabled: kept,
+			reason: kept ? t("Stop the instance first.") : undefined,
+			onSelect: () => setDialog(kind),
+		};
+	});
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			{buttons.map(([label, Icon, press]) => (

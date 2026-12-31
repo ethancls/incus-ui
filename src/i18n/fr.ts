@@ -487,6 +487,7 @@ export const fr: Record<MessageKey, string> = {
 	"Edit {value}": "Modifier {value}",
 	"Egress rules": "Règles sortantes",
 	"Empty disk": "Disque vide",
+	"Stop the instance first.": "Arrêtez d’abord l’instance.",
 	"The ephemeral ones are deleted when they stop.":
 		"Les instances éphémères sont supprimées à l’arrêt.",
 	"Ephemeral, so deleted when they stop: {names}.":

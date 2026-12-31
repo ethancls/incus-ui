@@ -4,7 +4,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
-import { changeState, type InstanceDetail, readInstance } from "@/instance/api";
+import {
+	changeState,
+	type InstanceDetail,
+	isUp,
+	readInstance,
+} from "@/instance/api";
 import { LogsView, type LogView } from "@/instance/logs";
 import { ManageDialog, type ManageKind } from "@/instance/manage";
 import { StopEphemeral } from "@/instance/stop-ephemeral";
@@ -180,8 +185,10 @@ export function QuickActions({
 					{
 						label: "Delete",
 						icon: DeleteIcon,
-						danger: true,
+						danger: !isUp(instance),
 						separated: true,
+						disabled: isUp(instance),
+						reason: isUp(instance) ? t("Stop the instance first.") : undefined,
 						onSelect: () => setDialog("delete"),
 					},
 				]}

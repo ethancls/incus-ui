@@ -421,6 +421,7 @@ export const en = [
 	"Edit {value}",
 	"Egress rules",
 	"Empty disk",
+	"Stop the instance first.",
 	"The ephemeral ones are deleted when they stop.",
 	"Ephemeral, so deleted when they stop: {names}.",
 	"It is ephemeral: Incus deletes it when it stops.",

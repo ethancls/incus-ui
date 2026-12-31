@@ -344,7 +344,7 @@ export function ImagePicker({
 			),
 	);
 	return (
-		<fieldset className="min-w-0 overflow-hidden rounded-xl border focus-within:border-ring">
+		<fieldset className="field min-w-0 overflow-hidden rounded-xl border focus-within:border-ring">
 			<legend className="sr-only">{t("Image")}</legend>
 			<label className="flex h-10 cursor-text items-center gap-2 border-b px-3 pointer-coarse:h-11">
 				<SearchIcon className="size-4 shrink-0 text-muted-foreground" />

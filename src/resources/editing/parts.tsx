@@ -677,7 +677,7 @@ export function RowsEditor<T extends object>({
 		onChange(next.map(({ row }) => row as T));
 	};
 	return (
-		<fieldset className="space-y-3">
+		<fieldset className="rows-editor space-y-3">
 			<legend className="mb-2 text-sm font-medium">{t(label)}</legend>
 			{rows.map(({ id, row }, index) => {
 				const set = (key: string, next: unknown) =>

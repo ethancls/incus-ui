@@ -2152,6 +2152,9 @@
   .view-body .config-editor {
     max-width: var(--form-wide);
     }
+  .view-body .rows-editor {
+    max-width: var(--form-measure);
+    }
   .form-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

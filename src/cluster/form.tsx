@@ -16,7 +16,7 @@ export function Labelled({
 	children: ReactNode;
 }) {
 	return (
-		<div className="min-w-0">
+		<div className="field min-w-0">
 			<span className="mb-1 flex items-center gap-1 text-[13px] text-muted-foreground">
 				{label}
 				{info}

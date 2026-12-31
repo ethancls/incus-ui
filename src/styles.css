@@ -1959,15 +1959,21 @@
 @layer components {
   .data-table tr > [data-pick]:first-child {
     @apply w-7.5 min-w-7.5 py-0 pr-0 pl-3 align-middle;
+    /* No text line around the mark, which would push it off the middle of the row. */
+    font-size: 0;
+    line-height: 0;
     }
   .data-table tr > [data-pick] + * {
     @apply pl-2.5;
     }
   .data-table [data-pick] label {
-    @apply flex w-fit;
+    vertical-align: top;
+    }
+  .data-table [data-pick] .checkbox {
+    @apply size-[18px];
     }
   :is(.data-table [data-pick], .row-card, .card-tools) .checkbox {
-    @apply size-[18px] rounded-full;
+    @apply rounded-full;
     }
   @media (hover: hover) {
     .data-table [data-pick] > * {

@@ -301,7 +301,10 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 	const unread =
 		warnings.data?.filter(({ status }) => status === "new").length ?? 0;
 	const running = operations?.filter(isRunning).length ?? 0;
-	const failure = tab === "warnings" ? warnings.error : tab !== "logs" && error;
+	const failure =
+		tab === "warnings"
+			? warnings.error
+			: (tab !== "logs" && error) || pasts.some((past) => past.error);
 	const show = (next: string) => {
 		setLimit(PAGE);
 		setPaused(undefined);
@@ -489,7 +492,10 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 									<button
 										type="button"
 										className="control pointer-coarse:h-11"
-										onClick={reload}
+										onClick={() => {
+											reload();
+											for (const past of pasts) if (past.error) past.load();
+										}}
 									>
 										{t("Try again")}
 									</button>

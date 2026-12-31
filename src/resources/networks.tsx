@@ -13,20 +13,16 @@ import {
 	usedColumn,
 } from "./columns.tsx";
 import { inUse } from "./kept.ts";
-import { NetworkEditor } from "./network-editor.tsx";
+import { address, NetworkEditor } from "./network-editor.tsx";
 import { ResourcePage } from "./resource-page.tsx";
-
-const address = (network: Network, family: "ipv4" | "ipv6") => {
-	const value = network.config?.[`${family}.address`];
-	return value === "none" ? undefined : value;
-};
+import { wordFor } from "./words.ts";
 
 const columns: Column<Network>[] = [
 	nameColumn(),
 	{
 		key: "type",
 		label: "Type",
-		value: (network) => network.type,
+		value: (network) => wordFor(network.type),
 		card: "line",
 	},
 	{
@@ -74,17 +70,7 @@ export function NetworksPage() {
 			rowLabel={(network) => network.name}
 			param="network"
 			itemId={(network) => network.name}
-			details={(network) => [
-				["Type", network.type],
-				["Managed", network.managed ? t("Yes") : t("No")],
-				["Project", network.project],
-				[
-					"State",
-					<Status key="state" status={network.status}>
-						{network.status}
-					</Status>,
-				],
-			]}
+			details={() => []}
 			usedBy={(network) => network.used_by}
 			full
 			creates="network"

@@ -5,7 +5,7 @@ import { useClustered } from "@/cluster/api";
 import { locationColumn } from "@/cluster/location";
 import { translate, useT } from "@/i18n";
 import type { Column } from "@/layout/data-table";
-import { formatBytes } from "@/monitoring/format";
+import { formatBytes, parseSize } from "@/monitoring/format";
 import { deleteVolume, readIsos, readVolumes, type Volume } from "./api.ts";
 import {
 	dateColumn,
@@ -14,10 +14,10 @@ import {
 	scopedKey,
 	usedColumn,
 } from "./columns.tsx";
-import type { Field } from "./details.tsx";
 import { inUse } from "./kept.ts";
 import { ResourcePage } from "./resource-page.tsx";
 import { VolumeEditor } from "./volume-editor.tsx";
+import { wordFor } from "./words.ts";
 
 const pool: Column<Volume> = {
 	key: "pool",
@@ -36,13 +36,13 @@ const volumeColumns: Column<Volume>[] = [
 	{
 		key: "type",
 		label: "Type",
-		value: (volume) => volume.type,
+		value: (volume) => wordFor(volume.type),
 		card: "side",
 	},
 	{
 		key: "content",
 		label: "Content",
-		value: (v) => v.content_type,
+		value: (v) => wordFor(v.content_type),
 		priority: 2,
 		card: "line",
 	},
@@ -52,7 +52,7 @@ const volumeColumns: Column<Volume>[] = [
 	usedColumn(),
 ];
 
-const size = (volume: Volume) => Number(volume.config?.size) || undefined;
+const size = (volume: Volume) => parseSize(volume.config?.size);
 
 const isoColumns: Column<Volume>[] = [
 	nameColumn(),
@@ -68,13 +68,6 @@ const isoColumns: Column<Volume>[] = [
 	projectColumn(),
 	created,
 	usedColumn(),
-];
-
-const details = (volume: Volume): Field[] => [
-	["Type", volume.type],
-	["Content", volume.content_type],
-	["Pool", volume.pool],
-	["Project", volume.project],
 ];
 
 /** Instance and image volumes follow their owner; snapshots are removed from their volume. */
@@ -139,7 +132,7 @@ export function VolumesPage() {
 			rowKey={(volume) => `${scopedKey(volume)}/${volume.location}`}
 			itemId={scopedKey}
 			rowLabel={(volume) => volume.name}
-			details={details}
+			details={() => []}
 			usedBy={usedBy}
 			creates="volume"
 			full
@@ -165,7 +158,7 @@ export function IsosPage() {
 			columns={isoColumns}
 			rowKey={scopedKey}
 			rowLabel={(volume) => volume.name}
-			details={details}
+			details={() => []}
 			usedBy={usedBy}
 			creates="iso"
 			remove={deleteVolume}

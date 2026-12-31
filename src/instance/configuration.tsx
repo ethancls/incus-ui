@@ -11,7 +11,7 @@ import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { type HostResources, readResources, request } from "@/monitoring/api";
-import { formatBytes } from "@/monitoring/format";
+import { formatBytes, fromGib, toGib } from "@/monitoring/format";
 import {
 	DeviceList,
 	type DeviceRow,
@@ -175,40 +175,6 @@ function KeyInfo({
 		</Info>
 	);
 }
-
-const SIZE_UNITS: Record<string, number> = {
-	b: 1,
-	kib: 1024,
-	mib: 1024 ** 2,
-	gib: 1024 ** 3,
-	tib: 1024 ** 4,
-	kb: 1000,
-	mb: 1000 ** 2,
-	gb: 1000 ** 3,
-	tb: 1000 ** 4,
-};
-
-const sizeMatch = (value: string) =>
-	/^([0-9]+(?:\.[0-9]*)?|\.[0-9]+)\s*(b|kib|mib|gib|tib|kb|mb|gb|tb)?$/i.exec(
-		value.trim(),
-	);
-
-/** A size in GiB for the form, which shows the same fields as creation. */
-const toGib = (value: string) => {
-	const text = value.trim();
-	if (!text) return "";
-	const match = sizeMatch(text);
-	if (!match) return text;
-	const unit = (match[2] ?? "gib").toLowerCase();
-	const bytes = Number(match[1]) * (SIZE_UNITS[unit] ?? 1024 ** 3);
-	return String(Number((bytes / 1024 ** 3).toFixed(3)));
-};
-
-const fromGib = (value: string) => {
-	const text = value.trim();
-	if (!text) return "";
-	return /^[0-9]+(?:\.[0-9]*)?$|^\.[0-9]+$/.test(text) ? `${text}GiB` : text;
-};
 
 const rootOf = (devices: Devices | undefined) =>
 	Object.entries(devices ?? {}).find(

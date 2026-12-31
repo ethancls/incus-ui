@@ -18,7 +18,7 @@ import {
 	VolumesIcon,
 } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
-import { formatBytes } from "@/monitoring/format";
+import { formatBytes, formatSize, parseSize } from "@/monitoring/format";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
 import {
@@ -87,11 +87,7 @@ const order = Object.keys(kinds) as Kind[];
 
 const limit = (config: Record<string, string> | null) => {
 	const size = config?.size;
-	const bytes = Number(size) || undefined;
-	return {
-		bytes,
-		space: bytes ? formatBytes(bytes) : size || translate("Unlimited"),
-	};
+	return { bytes: parseSize(size), space: formatSize(size) };
 };
 
 /** Everything that stores data. One kind that cannot be read does not hide the others. */

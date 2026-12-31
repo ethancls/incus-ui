@@ -3,6 +3,13 @@
 
 import type { ReactNode } from "react";
 
+/** Groups side by side where their own room allows it, in a page as in a drawer. */
+export const Groups = ({ children }: { children: ReactNode }) => (
+	<div className="@container">
+		<div className="grid gap-8 @3xl:grid-cols-2">{children}</div>
+	</div>
+);
+
 /** Label and value pairs under a heading, striped. */
 export function Group({
 	title,

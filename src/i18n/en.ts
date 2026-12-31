@@ -102,9 +102,7 @@ export const en = [
 	"Check and sign in",
 	"Account",
 	" = {value}",
-	" of {total} used",
 	" on ",
-	" used",
 	", until {expires}",
 	". Leaving a cluster later resets the server.",
 	'"{next}" already exists in this folder.',
@@ -1042,7 +1040,6 @@ export const en = [
 	"Unix socket",
 	"Unknown",
 	"Unlimited",
-	"Unlimited, or such as 10GiB",
 	"Unlocked",
 	"Update and reload",
 	"Update automatically",
@@ -1444,6 +1441,13 @@ export const en = [
 	"Address and port Incus listens on for S3. Each cluster member has its own setting.",
 	"Address and port Incus listens on for S3.",
 	"Apply",
+	"Read-only",
+	"Physical",
+	"Loopback",
+	"Uplink",
+	"Static",
+	"Dynamic",
+	"Traffic",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

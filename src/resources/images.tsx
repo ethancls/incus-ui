@@ -12,6 +12,7 @@ import { dateColumn, projectColumn } from "./columns.tsx";
 import { ImageAliasesPage } from "./image-aliases.tsx";
 import { ImageEditor } from "./image-editor.tsx";
 import { ResourcePage } from "./resource-page.tsx";
+import { wordFor } from "./words.ts";
 
 type ImageTab = "images" | "aliases";
 
@@ -91,10 +92,7 @@ const columns: Column<Image>[] = [
 		key: "type",
 		label: "Type",
 		card: "side",
-		value: (image) =>
-			image.type === "container"
-				? translate("Container")
-				: translate("Virtual machine"),
+		value: (image) => wordFor(image.type),
 	},
 	{
 		key: "architecture",
@@ -162,7 +160,7 @@ export function ImagesPage() {
 						{image.fingerprint.slice(0, 12)}
 					</Copy>,
 				],
-				["Type", image.type],
+				["Type", wordFor(image.type)],
 				["Architecture", image.architecture],
 				["Size", formatBytes(image.size)],
 				["Project", image.project],

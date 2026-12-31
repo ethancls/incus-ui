@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { TargetSelect } from "@/cluster/location";
 import { VolumeBitmaps } from "@/cluster/low-level/bitmaps";
@@ -8,11 +9,13 @@ import { path, useList } from "@/create/api";
 import { useT } from "@/i18n";
 import { lastSegment } from "@/instance/api";
 import { rowPathFor, SnapshotList, type SnapshotRow } from "@/instance/entries";
+import { DrawerForm } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { Checkbox } from "@/layout/controls";
+import { Checkbox, Glyph } from "@/layout/controls";
 import { CopyIcon, MoveIcon } from "@/layout/icons";
+import { Group, Groups, Row } from "@/layout/pairs";
 import { request } from "@/monitoring/api";
-import { formatBytes } from "@/monitoring/format";
+import { formatBytes, formatSize, fromGib, toGib } from "@/monitoring/format";
 import type { Volume } from "./api.ts";
 import { Backups } from "./backup-list.tsx";
 import { scopedKey } from "./columns.tsx";
@@ -20,10 +23,11 @@ import { destroy, patch, post, put, readTagged } from "./editing/api.ts";
 import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
 import { Tabs } from "./editing/parts.tsx";
-import { Choice, Field, InlineForm, Label } from "./editing/ui.tsx";
+import { Choice, Field, Label } from "./editing/ui.tsx";
 import { Rename } from "./rename.tsx";
 import { NbdAction, RebuildAction } from "./volume-connections.tsx";
 import { VolumeFiles } from "./volume-files.tsx";
+import { wordFor } from "./words.ts";
 
 type Located = Volume & { location?: string };
 
@@ -99,125 +103,153 @@ function VolumeSnapshots({
 	);
 }
 
+type Destination = Pick<Volume, "name" | "pool" | "project">;
+
 /** Moves or copies a custom volume to a name, pool and project. */
-function Transfer({
+function TransferDrawer({
 	volume,
 	url,
 	copy,
+	onClose,
 	done,
 }: {
 	volume: Located;
 	url: string;
 	copy: boolean;
-	done(next: Pick<Volume, "name" | "pool" | "project">): void;
+	onClose(): void;
+	done(next: Destination): void;
 }) {
 	const t = useT();
-	const [open, setOpen] = useState(false);
+	const first = copy ? `${volume.name}-copy` : volume.name;
+	const [name, setName] = useState(first);
+	const [pool, setPool] = useState(volume.pool);
+	const [project, setProject] = useState(volume.project);
 	const [member, setMember] = useState("");
+	const [snapshots, setSnapshots] = useState(true);
 	const pools = useList<{ name: string }>(
-		open ? path(["storage-pools"], { recursion: "1" }) : undefined,
-	).data;
+		path(["storage-pools"], { recursion: "1" }),
+	);
 	const projects = useList<{ name: string }>(
-		open ? path(["projects"], { recursion: "1" }) : undefined,
-	).data;
-	const label = copy ? t("Copy") : t("Move");
-	const Icon = copy ? CopyIcon : MoveIcon;
+		path(["projects"], { recursion: "1" }),
+	);
+	const next = { name: name.trim(), pool, project };
+	const elsewhere =
+		next.name !== first ||
+		pool !== volume.pool ||
+		project !== volume.project ||
+		!!member;
+	const source =
+		volume.location && volume.location !== "none" ? volume.location : undefined;
+	const migration = !copy && !!source && member !== "" && member !== source;
 	return (
-		<>
-			{open && pools && projects ? (
-				<InlineForm
-					title={t("{label} {name}", { label: label, name: volume.name })}
-					submit={label}
-					onClose={() => setOpen(false)}
-					onSubmit={async (form) => {
-						const name = String(form.get("name")).trim();
-						const pool = String(form.get("pool"));
-						const project = String(form.get("project"));
-						const source =
-							volume.location && volume.location !== "none"
-								? volume.location
-								: undefined;
-						const migration =
-							!copy && !!source && member !== "" && member !== source;
-						if (copy)
-							await post(
-								path(["storage-pools", pool, "volumes", "custom"], { project }),
-								{
-									name,
-									type: "custom",
-									content_type: volume.content_type,
-									source: {
-										type: "copy",
-										name: volume.name,
-										pool: volume.pool,
-										project: volume.project,
-										volume_only: !form.get("snapshots"),
-									},
-								},
-							);
-						else
-							await post(
-								migration
-									? path(
-											[
-												"storage-pools",
-												volume.pool,
-												"volumes",
-												volume.type,
-												volume.name,
-											],
-											{ project: volume.project, target: member },
-										)
-									: url,
-								{
-									name,
-									pool,
-									...(project !== volume.project && { project }),
-									...(migration && {
-										migration: true,
-										source: { location: source },
-									}),
-								},
-							);
-						done({ name, pool, project });
-					}}
-				>
-					<Field label={t("Name")}>
-						<input
-							name="name"
-							required
-							defaultValue={copy ? `${volume.name}-copy` : volume.name}
-							className="input"
-						/>
-					</Field>
-					<Choice
-						label={t("Pool")}
-						name="pool"
-						defaultValue={volume.pool}
-						values={pools.map(({ name }) => name)}
-					/>
-					<Choice
-						label={t("Project")}
-						name="project"
-						defaultValue={volume.project}
-						values={projects.map(({ name }) => name)}
-					/>
-					{!copy && <TargetSelect value={member} onChange={setMember} />}
-					{copy && (
-						<Checkbox
-							name="snapshots"
-							label={t("Include snapshots")}
-							defaultChecked
-						/>
-					)}
-				</InlineForm>
+		<DrawerForm
+			title={t(copy ? "Copy {name}" : "Move {name}", { name: volume.name })}
+			submit={copy ? t("Copy") : t("Move")}
+			dirty={copy || elsewhere}
+			changed={elsewhere || !snapshots}
+			submitDisabled={!next.name}
+			onClose={onClose}
+			onSubmit={async () => {
+				if (copy)
+					await post(
+						path(["storage-pools", pool, "volumes", "custom"], { project }),
+						{
+							name: next.name,
+							type: "custom",
+							content_type: volume.content_type,
+							source: {
+								type: "copy",
+								name: volume.name,
+								pool: volume.pool,
+								project: volume.project,
+								volume_only: !snapshots,
+							},
+						},
+					);
+				else
+					await post(
+						migration
+							? path(
+									[
+										"storage-pools",
+										volume.pool,
+										"volumes",
+										volume.type,
+										volume.name,
+									],
+									{ project: volume.project, target: member },
+								)
+							: url,
+						{
+							name: next.name,
+							pool,
+							...(project !== volume.project && { project }),
+							...(migration && {
+								migration: true,
+								source: { location: source },
+							}),
+						},
+					);
+				done(next);
+			}}
+		>
+			<Field label={t("Name")}>
+				<input
+					className="input"
+					spellCheck={false}
+					value={name}
+					onChange={(event) => setName(event.target.value)}
+				/>
+			</Field>
+			<Choice
+				label={t("Project")}
+				value={project}
+				onChange={setProject}
+				values={projects.data?.map((item) => item.name) ?? [project]}
+			/>
+			<Choice
+				label={t("Storage pool")}
+				value={pool}
+				onChange={setPool}
+				values={pools.data?.map((item) => item.name) ?? [pool]}
+			/>
+			{copy ? (
+				<Checkbox
+					label={t("Include snapshots")}
+					checked={snapshots}
+					onChange={setSnapshots}
+				/>
 			) : (
-				<button type="button" className="control" onClick={() => setOpen(true)}>
-					<Icon className="size-4 text-muted-foreground" />
-					{label}
-				</button>
+				<TargetSelect value={member} onChange={setMember} />
 			)}
-		</>
+		</DrawerForm>
+	);
+}
+
+/** The size in GiB, as when the volume is created. */
+function SizeField({
+	size,
+	onChange,
+}: {
+	size: string | undefined;
+	onChange(size: string): void;
+}) {
+	const t = useT();
+	const [text, setText] = useState(() => toGib(size));
+	return (
+		<Field label="Size (GiB)">
+			<input
+				className="input"
+				inputMode="decimal"
+				placeholder={t("Unlimited")}
+				value={text}
+				onChange={(event) => {
+					const next = event.target.value.replace(",", ".");
+					setText(next);
+					onChange(fromGib(next));
+				}}
+			/>
+		</Field>
 	);
 }
 
@@ -251,31 +283,64 @@ export function VolumeEditor({
 	});
 	const custom = type === "custom" && !name.includes("/");
 	const iso = content === "iso";
-	const moved = (next: Pick<Volume, "name" | "pool" | "project">) => {
+	const [transfer, setTransfer] = useState<"move" | "copy">();
+	const moved = (next: Destination) => {
 		refresh();
 		open(scopedKey({ ...next, type }));
 	};
 	return (
-		<div className="space-y-5">
-			{!!usage.data?.used && (
-				<p className="tabular-nums">
-					{formatBytes(usage.data.used)}
-					<span className="text-muted-foreground">
-						{usage.data.total
-							? t(" of {total} used", { total: formatBytes(usage.data.total) })
-							: t(" used")}
-					</span>
-				</p>
-			)}
+		<div className="space-y-6">
+			<Groups>
+				<Group title={t("Details")}>
+					<Row label={t("Type")}>{wordFor(type)}</Row>
+					<Row label={t("Content")}>{wordFor(content)}</Row>
+					<Row label={t("Project")}>{project}</Row>
+					{target && <Row label={t("Location")}>{target}</Row>}
+				</Group>
+				<Group title={t("Space")}>
+					<Row label={t("Pool")}>
+						<Link
+							to="/storage-pools"
+							search={{ pool } as never}
+							className="item-link"
+						>
+							{pool}
+							<Glyph name="open" />
+						</Link>
+					</Row>
+					{!!usage.data?.used && (
+						<Row label={t("Used")}>{formatBytes(usage.data.used)}</Row>
+					)}
+					<Row label={iso ? t("Size") : t("Size limit")}>
+						{usage.data?.total
+							? formatBytes(usage.data.total)
+							: formatSize(volume.config?.size)}
+					</Row>
+				</Group>
+			</Groups>
 			{custom && (
-				<div className="flex flex-wrap gap-2">
+				<div className="flex flex-wrap items-end gap-2">
 					<Rename
 						url={url}
 						name={name}
 						done={(next) => moved({ name: next, pool, project })}
 					/>
-					<Transfer volume={volume} url={url} copy={false} done={moved} />
-					<Transfer volume={volume} url={url} copy done={moved} />
+					<button
+						type="button"
+						className="control"
+						onClick={() => setTransfer("move")}
+					>
+						<MoveIcon className="size-4 text-muted-foreground" />
+						{t("Move")}
+					</button>
+					<button
+						type="button"
+						className="control"
+						onClick={() => setTransfer("copy")}
+					>
+						<CopyIcon className="size-4 text-muted-foreground" />
+						{t("Copy")}
+					</button>
 					<RebuildAction url={sub("rebuild")} name={name} onDone={refresh} />
 					{content === "block" && (
 						<NbdAction
@@ -301,22 +366,13 @@ export function VolumeEditor({
 							>
 								{(draft, change) =>
 									!iso && (
-										<label className="block">
-											<Label>{t("Size")}</Label>
-											<input
-												className="input"
-												placeholder={t("Unlimited, or such as 10GiB")}
-												defaultValue={draft.config?.size ?? ""}
-												onChange={(e) => {
-													const { size: _, ...rest } = draft.config ?? {};
-													change({
-														config: e.target.value
-															? { ...rest, size: e.target.value }
-															: rest,
-													});
-												}}
-											/>
-										</label>
+										<SizeField
+											size={draft.config?.size}
+											onChange={(size) => {
+												const { size: _, ...rest } = draft.config ?? {};
+												change({ config: size ? { ...rest, size } : rest });
+											}}
+										/>
 									)
 								}
 							</Definition>
@@ -357,6 +413,15 @@ export function VolumeEditor({
 					},
 				]}
 			/>
+			{transfer && (
+				<TransferDrawer
+					volume={volume}
+					url={url}
+					copy={transfer === "copy"}
+					onClose={() => setTransfer(undefined)}
+					done={moved}
+				/>
+			)}
 		</div>
 	);
 }

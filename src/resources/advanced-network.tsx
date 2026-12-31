@@ -21,6 +21,7 @@ import { Rename } from "./rename.tsx";
 import { ResourcePage } from "./resource-page.tsx";
 import { useResource } from "./use-resource.ts";
 import { UsedByCell } from "./used-by.tsx";
+import { wordFor } from "./words.ts";
 
 interface Acl {
 	name: string;
@@ -639,7 +640,7 @@ const allocationColumns: Column<Allocation>[] = [
 	{
 		key: "type",
 		label: "Type",
-		value: (item) => item.type,
+		value: (item) => wordFor(item.type),
 		card: "side",
 	},
 	{

@@ -94,6 +94,13 @@
 	}
 }
 
+/* The name of one object needs the room; its project is among its details. */
+@media (max-width: 39.99rem) {
+	.view-header:has([data-detail]) .incus-app-project-selector {
+		display: none;
+	}
+}
+
 /* On a phone the page fills the screen, without a card, and the whole document scrolls, which lets the browser bar fold, under a fixed header. */
 @media (max-width: 47.99rem) {
 	.view-header {

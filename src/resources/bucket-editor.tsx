@@ -9,8 +9,9 @@ import { message } from "@/instance/api";
 import { Copy, Glyph } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { CopyIcon } from "@/layout/icons";
-import { Group, Row } from "@/layout/pairs";
+import { Group, Groups, Row } from "@/layout/pairs";
 import { request } from "@/monitoring/api";
+import { formatSize } from "@/monitoring/format";
 import type { Bucket } from "./api.ts";
 import { Backups } from "./backup-list.tsx";
 import { BucketAddress } from "./bucket-address.tsx";
@@ -20,6 +21,7 @@ import { useKeys } from "./editing/keys.ts";
 import { Tabs } from "./editing/parts.tsx";
 import { Choice, Failure, Field, IconAction } from "./editing/ui.tsx";
 import { SecretValue } from "./secret-value.tsx";
+import { wordFor } from "./words.ts";
 
 interface Key {
 	name: string;
@@ -30,10 +32,12 @@ interface Key {
 }
 
 const roles = ["admin", "read-only"];
+const roleOptions = () =>
+	roles.map((role) => ({ value: role, label: wordFor(role) }));
 
 const keyColumns: Column<Key>[] = [
 	{ key: "name", label: "Name", value: (k) => k.name },
-	{ key: "role", label: "Role", value: (k) => k.role, card: "side" },
+	{ key: "role", label: "Role", value: (k) => wordFor(k.role), card: "side" },
 	{
 		key: "access-key",
 		label: "Access key",
@@ -75,7 +79,7 @@ export function BucketEditor({
 					content: (
 						<div className="space-y-8">
 							<BucketAddress bucket={bucket} onApplied={refresh} />
-							<div className="grid gap-x-8 gap-y-8 lg:grid-cols-2">
+							<Groups>
 								<Group title={t("Details")}>
 									<Row label={t("Description")}>
 										{bucket.description || t("None")}
@@ -95,7 +99,7 @@ export function BucketEditor({
 										<Row label={t("Location")}>{bucket.location}</Row>
 									)}
 									<Row label={t("Size limit")}>
-										{bucket.config?.size || t("Unlimited")}
+										{formatSize(bucket.config?.size)}
 									</Row>
 								</Group>
 								<Group title={t("S3 connection")}>
@@ -115,7 +119,7 @@ export function BucketEditor({
 										<Copy mono value={name} />
 									</Row>
 								</Group>
-							</div>
+							</Groups>
 							<section aria-label={t("Access keys")} className="space-y-3">
 								<h2 className="text-sm font-medium">{t("Access keys")}</h2>
 								{copyError && <Failure>{copyError}</Failure>}
@@ -135,7 +139,7 @@ export function BucketEditor({
 													label={t("Role")}
 													name="role"
 													defaultValue={roles[0]}
-													values={roles}
+													values={roleOptions()}
 												/>
 												<Field label={t("Description")}>
 													<input name="description" className="input" />
@@ -191,7 +195,7 @@ export function BucketEditor({
 													<Choice
 														label={t("Role")}
 														value={draft.role}
-														values={roles}
+														values={roleOptions()}
 														onChange={(role) => change({ role })}
 													/>
 												)}

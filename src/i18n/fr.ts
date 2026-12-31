@@ -118,9 +118,7 @@ export const fr: Record<MessageKey, string> = {
 	"Check and sign in": "Vérifier et se connecter",
 	Account: "Compte",
 	" = {value}": " = {value}",
-	" of {total} used": " sur {total} utilisés",
 	" on ": " sur ",
-	" used": " utilisé",
 	", until {expires}": ", jusqu'au {expires}",
 	". Leaving a cluster later resets the server.":
 		". Quitter le cluster plus tard réinitialise le serveur.",
@@ -1176,7 +1174,6 @@ export const fr: Record<MessageKey, string> = {
 	"Unix socket": "Socket Unix",
 	Unknown: "Inconnu",
 	Unlimited: "Illimité",
-	"Unlimited, or such as 10GiB": "Illimité, ou par exemple 10GiB",
 	Unlocked: "Déverrouillé",
 	"Update and reload": "Mettre à jour et recharger",
 	"Update automatically": "Mettre à jour automatiquement",
@@ -1678,4 +1675,11 @@ export const fr: Record<MessageKey, string> = {
 	"Address and port Incus listens on for S3.":
 		"Adresse et port sur lesquels Incus écoute en S3.",
 	Apply: "Appliquer",
+	"Read-only": "Lecture seule",
+	Physical: "Physique",
+	Loopback: "Boucle locale",
+	Uplink: "Liaison montante",
+	Static: "Statique",
+	Dynamic: "Dynamique",
+	Traffic: "Trafic",
 };

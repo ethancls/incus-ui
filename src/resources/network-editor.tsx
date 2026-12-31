@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { path } from "@/create/api";
-import { translate, useT } from "@/i18n";
+import { formatNumber, statusLabel, translate, useT } from "@/i18n";
 import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import { Copy } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
+import { Group, Groups, Row } from "@/layout/pairs";
 import { request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
+import { Status } from "@/monitoring/panels";
 import type { Network } from "./api.ts";
 import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
@@ -16,6 +18,7 @@ import { Tabs } from "./editing/parts.tsx";
 import { Failure, Lines, ListTab } from "./editing/ui.tsx";
 import { Balancers, Forwards, Peers } from "./network-children.tsx";
 import { Rename } from "./rename.tsx";
+import { wordFor } from "./words.ts";
 
 interface Lease {
 	hostname: string;
@@ -41,7 +44,7 @@ const leaseColumns: Column<Lease>[] = [
 		cell: (l) =>
 			l.hwaddr ? <Copy mono value={l.hwaddr} /> : translate("None"),
 	},
-	{ key: "type", label: "Type", value: (l) => l.type, card: "side" },
+	{ key: "type", label: "Type", value: (l) => wordFor(l.type), card: "side" },
 ];
 
 function Leases({ url }: { url: string }) {
@@ -91,35 +94,49 @@ function State({ url }: { url: string }) {
 	);
 	if (error) return <Failure>{error}</Failure>;
 	if (!data) return <Lines />;
-	const fields = [
-		["State", data.state],
-		["Type", data.type],
-		["MAC", data.hwaddr && <Copy mono key="mac" value={data.hwaddr} />],
-		["MTU", data.mtu],
-		[
-			"Addresses",
-			data.addresses?.map((a) => (
-				<span key={a.address} className="mr-3 inline-block">
-					<Copy mono value={`${a.address}/${a.netmask}`} />
-				</span>
-			)),
-		],
-		["Received", data.counters && formatBytes(data.counters.bytes_received)],
-		["Sent", data.counters && formatBytes(data.counters.bytes_sent)],
-		["Packets received", data.counters?.packets_received],
-		["Packets sent", data.counters?.packets_sent],
-	] as const;
+	const { counters } = data;
 	return (
-		<dl className="grid gap-4 sm:grid-cols-2">
-			{fields.map(([label, value]) => (
-				<div key={label}>
-					<dt className="text-[13px] text-muted-foreground">{t(label)}</dt>
-					<dd className="mt-1 break-all tabular-nums">{value || t("None")}</dd>
-				</div>
-			))}
-		</dl>
+		<Groups>
+			<Group title={t("Interface")}>
+				<Row label={t("State")}>{statusLabel(data.state)}</Row>
+				<Row label={t("Type")}>{wordFor(data.type)}</Row>
+				<Row label="MAC">
+					{data.hwaddr ? <Copy mono value={data.hwaddr} /> : t("None")}
+				</Row>
+				<Row label="MTU">{data.mtu || t("None")}</Row>
+				<Row label={t("Addresses")}>
+					{data.addresses?.length
+						? data.addresses.map(({ address: ip, netmask }) => (
+								<div key={ip}>
+									<Copy mono value={`${ip}/${netmask}`} />
+								</div>
+							))
+						: t("None")}
+				</Row>
+			</Group>
+			{counters && (
+				<Group title={t("Traffic")}>
+					<Row label={t("Received")}>
+						{formatBytes(counters.bytes_received)}
+					</Row>
+					<Row label={t("Sent")}>{formatBytes(counters.bytes_sent)}</Row>
+					<Row label={t("Packets received")}>
+						{formatNumber(counters.packets_received)}
+					</Row>
+					<Row label={t("Packets sent")}>
+						{formatNumber(counters.packets_sent)}
+					</Row>
+				</Group>
+			)}
+		</Groups>
 	);
 }
+
+/** The address a network gives one family, unless it is turned off. */
+export const address = (network: Network, family: "ipv4" | "ipv6") => {
+	const value = network.config?.[`${family}.address`];
+	return value === "none" ? undefined : value;
+};
 
 export function NetworkEditor({
 	network,
@@ -138,7 +155,29 @@ export function NetworkEditor({
 	const ovn = type === "ovn";
 	const served = managed && (ovn || type === "bridge");
 	return (
-		<div className="space-y-5">
+		<div className="space-y-6">
+			<Groups>
+				<Group title={t("Details")}>
+					<Row label={t("Type")}>{wordFor(type)}</Row>
+					<Row label={t("Managed")}>{managed ? t("Yes") : t("No")}</Row>
+					<Row label={t("Project")}>{project}</Row>
+					<Row label={t("State")}>
+						{network.status ? <Status status={network.status} /> : t("None")}
+					</Row>
+				</Group>
+				{managed && (
+					<Group title={t("Addresses")}>
+						{(["ipv4", "ipv6"] as const).map((family) => {
+							const value = address(network, family);
+							return (
+								<Row key={family} label={family === "ipv4" ? "IPv4" : "IPv6"}>
+									{value ? <Copy mono value={value} /> : t("None")}
+								</Row>
+							);
+						})}
+					</Group>
+				)}
+			</Groups>
 			{managed && !network.used_by?.length && (
 				<Rename
 					url={url}

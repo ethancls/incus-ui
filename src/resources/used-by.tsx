@@ -382,8 +382,8 @@ export function UsedBy({
 	if (!parseUsedBy(paths).length) return null;
 	return (
 		<div>
-			<h3 className="text-[13px] text-muted-foreground">{t("Used by")}</h3>
-			<div className="mt-3">
+			<h2 className="text-sm font-medium">{t("Used by")}</h2>
+			<div className="mt-2">
 				<UsedByList paths={paths} />
 			</div>
 		</div>

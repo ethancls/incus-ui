@@ -22,6 +22,7 @@ export function PageHeader({
 	parent: given,
 	trail = [],
 	status,
+	detail = false,
 	children,
 }: {
 	title: string;
@@ -29,6 +30,8 @@ export function PageHeader({
 	trail?: { title: string; to: string }[];
 	/** The state of what the page shows, beside its name. */
 	status?: ReactNode;
+	/** One object of a project: on a phone its name takes the place of the project selector. */
+	detail?: boolean;
 	/** For a page opened by a search parameter, which the path cannot name. */
 	parent?: { title: string; to: string; search?: Record<string, unknown> };
 	children?: ReactNode;
@@ -46,7 +49,10 @@ export function PageHeader({
 	const back = above.at(-1);
 	return (
 		<ViewHeader>
-			<div className="flex min-w-0 w-full items-center gap-1 sm:gap-2">
+			<div
+				data-detail={detail ? "" : undefined}
+				className="flex min-w-0 w-full items-center gap-1 sm:gap-2"
+			>
 				{back && (
 					<>
 						<Link

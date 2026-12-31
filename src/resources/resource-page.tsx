@@ -11,13 +11,14 @@ import { ActionMenu, ConfirmDialog, Drawer, Glyph } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { DeleteIcon, SearchIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { Group, Groups, Row } from "@/layout/pairs";
 import { SelectionAction, SelectionBar } from "@/layout/selection-bar";
 import { BusyLabel } from "@/layout/spinner";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import type { Field } from "./details.tsx";
-import { Facts, Lines, UsedBy } from "./editing/ui.tsx";
+import { Lines, UsedBy } from "./editing/ui.tsx";
 import { useResource } from "./use-resource.ts";
 
 export function ResourcePage<T>({
@@ -232,7 +233,17 @@ export function ResourcePage<T>({
 	const item = opened ? (
 		<div key={rowKey(opened)} className="enter space-y-6">
 			{problems}
-			{facts.length > 0 && <Facts fields={facts} />}
+			{facts.length > 0 && (
+				<Groups>
+					<Group title={t("Details")}>
+						{facts.map(([label, value]) => (
+							<Row key={label} label={t(label)}>
+								{value || t("None")}
+							</Row>
+						))}
+					</Group>
+				</Groups>
+			)}
 			{editor?.(opened, { refresh, open })}
 			<UsedBy paths={usedBy?.(opened)} />
 		</div>
@@ -252,6 +263,7 @@ export function ResourcePage<T>({
 				<PageHeader
 					title={opened ? rowLabel(opened) : openId}
 					trail={[{ title, to: pathname }]}
+					detail
 				>
 					<RefreshButton onRefresh={refresh} />
 					<div className="max-sm:hidden">{remover}</div>

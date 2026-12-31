@@ -180,6 +180,7 @@ export function ResourcePage<T>({
 	const names = confirming?.map(rowLabel) ?? [];
 	const confirmation = confirming && (
 		<ConfirmDialog
+			key="confirmation"
 			title={
 				names.length === 1
 					? t("Delete {value}?", { value: names[0] })
@@ -235,7 +236,7 @@ export function ResourcePage<T>({
 			{editor?.(opened, { refresh, open })}
 			<UsedBy paths={usedBy?.(opened)} />
 		</div>
-	) : !data && !error ? (
+	) : error ? null : !data ? (
 		<Lines />
 	) : (
 		// One project's list cannot tell whether the server still has the item.
@@ -261,6 +262,7 @@ export function ResourcePage<T>({
 					)}
 					{item}
 				</div>
+				{confirmation}
 			</>
 		);
 

@@ -226,6 +226,7 @@ export function QuickActions({
 				}
 				open={!!open}
 				side="bottom"
+				fill={open === "terminal"}
 				actions={
 					open && (
 						<Link

@@ -138,7 +138,13 @@ export function InstancePage({ project, name }: InstanceId) {
 					{actions}
 				</div>
 			</PageHeader>
-			<div className="space-y-5">
+			<div
+				className={
+					inTerminal
+						? "terminal-page flex min-h-0 flex-1 flex-col gap-5"
+						: "space-y-5"
+				}
+			>
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
@@ -203,7 +209,12 @@ export function InstancePage({ project, name }: InstanceId) {
 				{data ? (
 					<InstanceContext value={{ instance: data, refresh }}>
 						<RefreshSignal value={turn}>
-							<div key={key + pathname} className="enter">
+							<div
+								key={key + pathname}
+								className={
+									inTerminal ? "enter flex min-h-0 flex-1 flex-col" : "enter"
+								}
+							>
 								<Outlet />
 							</div>
 						</RefreshSignal>

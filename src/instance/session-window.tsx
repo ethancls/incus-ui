@@ -57,7 +57,6 @@ export function SessionWindow({
 					<TerminalView
 						kind={kind === "terminal" ? "exec" : "console"}
 						instance={data}
-						fill
 					/>
 				)}
 			</div>

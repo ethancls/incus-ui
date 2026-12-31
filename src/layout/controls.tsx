@@ -833,6 +833,7 @@ export function Drawer({
 	open,
 	side = "right",
 	actions,
+	fill = false,
 	dirty = false,
 	onSave,
 	onDiscard,
@@ -844,6 +845,8 @@ export function Drawer({
 	side?: "right" | "bottom";
 	/** Buttons shown beside the title. */
 	actions?: ReactNode;
+	/** Lets one child fill the drawer, instead of stacking scrolling content. */
+	fill?: boolean;
 	/** Whether the form in the drawer has changes. */
 	dirty?: boolean;
 	/** Saves the changes before closing; return false or throw to stay. */
@@ -922,7 +925,13 @@ export function Drawer({
 											<Glyph name="remove" />
 										</BaseDialog.Close>
 									</div>
-									<div className="min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-6">
+									<div
+										className={
+											fill
+												? "flex min-h-0 flex-1 flex-col overflow-hidden px-6 pt-2 pb-6"
+												: "min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-6"
+										}
+									>
 										{children}
 									</div>
 								</DrawerCloseContext.Provider>

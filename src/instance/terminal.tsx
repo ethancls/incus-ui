@@ -30,13 +30,10 @@ export interface TerminalTarget extends ShellTarget {
 export function TerminalView({
 	kind = "exec",
 	instance,
-	fill,
 	onStart,
 }: {
 	kind?: SessionKind;
 	instance: TerminalTarget;
-	/** Fills a window of its own. */
-	fill?: boolean;
 	/** Starts the instance from the empty state, when the caller knows how. */
 	onStart?(): void;
 }) {
@@ -59,15 +56,7 @@ export function TerminalView({
 		if (!open || again) forgetEnded(kind, { project, name });
 	}, [open, again, kind, project, name]);
 	if (open)
-		return (
-			<Session
-				kind={kind}
-				instance={instance}
-				fill={fill}
-				compact={!!onStart}
-				onStart={onStart}
-			/>
-		);
+		return <Session kind={kind} instance={instance} onStart={onStart} />;
 	if (agentless)
 		return (
 			<Empty

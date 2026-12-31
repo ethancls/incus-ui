@@ -75,6 +75,23 @@
 	}
 }
 
+/* The terminal page fills the view body, so its panel reaches the bottom. */
+.view-body:has(> .terminal-page) {
+	display: flex;
+	flex-direction: column;
+}
+
+@media (max-width: 47.99rem) {
+	.view-body:has(> .terminal-page) {
+		height: calc(
+			100dvh -
+			var(--announcement-h, 0px) -
+			var(--header-height, 3.25rem)
+		);
+		overflow-y: hidden;
+	}
+}
+
 /* Only the page scrolls: its header stays, as the sidebar does. */
 @media (min-width: 48rem) {
 	#main-content {

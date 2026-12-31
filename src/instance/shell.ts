@@ -4,6 +4,8 @@
 import type { InstanceId } from "./api.ts";
 
 export interface ShellTarget extends InstanceId {
+	type?: string;
+	status?: string;
 	expanded_config?: Record<string, string>;
 }
 

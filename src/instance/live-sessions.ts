@@ -12,6 +12,7 @@ import {
 	json,
 	message,
 	type Operation,
+	readText,
 } from "./api.ts";
 import { type ShellTarget, shell } from "./shell.ts";
 
@@ -20,7 +21,13 @@ export type SessionKind = "exec" | "console";
 type Phase =
 	| { state: "connecting" }
 	| { state: "connected" }
-	| { state: "closed"; detail: string; error?: boolean };
+	| {
+			state: "closed";
+			detail: string;
+			error?: boolean;
+			/** Whether nothing was ever shown. */
+			blank: boolean;
+	  };
 
 /** A terminal and its connection, which outlive the page that shows them. */
 interface LiveSession {
@@ -29,6 +36,8 @@ interface LiveSession {
 	/** Shows the terminal in a place, and gives back what takes it away again. */
 	attach(place: HTMLElement, filter: (input: string) => string): () => void;
 	end(): void;
+	/** Empties the screen of a session that is over. */
+	wipe(): void;
 }
 
 const lightPalette = {
@@ -84,6 +93,9 @@ function theme(): ITheme {
 	};
 }
 
+/** The end of a log is what matters, and a huge one would freeze the page. */
+const LOG_SHOWN = 500_000;
+
 /** One session of each kind for an instance, until the browser tab closes. */
 const sessions = new Map<string, LiveSession>();
 const listeners = new Set<() => void>();
@@ -124,7 +136,10 @@ export function forgetEnded(kind: SessionKind, instance: InstanceId) {
 	put(key, undefined);
 }
 
-/** Opens a session unless one is there already; it connects once it is shown. */
+/**
+ * Opens a session unless one is there already; it connects once it is shown.
+ * A console starts with what the instance wrote before, and stops there when it is not up.
+ */
 export function openSession(
 	kind: SessionKind,
 	instance: ShellTarget,
@@ -138,6 +153,7 @@ export function openSession(
 		fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
 		fontSize: matchMedia("(pointer: coarse)").matches ? 14 : 13,
 		minimumContrastRatio: 4.5,
+		scrollback: kind === "console" ? 10_000 : 1000,
 		theme: theme(),
 	});
 	const fit = new FitAddon();
@@ -149,6 +165,7 @@ export function openSession(
 	let control: WebSocket | undefined;
 	let filter = (input: string) => input;
 	let ended = false;
+	let blank = true;
 
 	const repaint = new MutationObserver(() => {
 		terminal.options.theme = theme();
@@ -184,7 +201,7 @@ export function openSession(
 		terminal.options.cursorBlink = false;
 		data?.close();
 		control?.close();
-		show({ state: "closed", detail, error });
+		show({ state: "closed", detail, error, blank });
 	};
 
 	const connect = async () => {
@@ -272,12 +289,36 @@ export function openSession(
 			};
 			data.onmessage = ({ data: chunk }) => {
 				if (typeof chunk === "string") void finish();
-				else terminal.write(new Uint8Array(chunk));
+				else {
+					blank = false;
+					terminal.write(new Uint8Array(chunk));
+				}
 			};
 			data.onclose = () => void finish();
 		} catch (cause) {
 			close(message(cause), true);
 		}
+	};
+
+	const begin = async () => {
+		if (kind === "console") {
+			const log = await readText(
+				instancePath(instance, "/console"),
+				AbortSignal.timeout(5000),
+			).catch(() => "");
+			if (ended) return;
+			if (log) {
+				blank = false;
+				// The guest's old questions to its terminal are answered before anyone listens.
+				await new Promise<void>((done) =>
+					terminal.write(log.slice(-LOG_SHOWN), done),
+				);
+				if (ended) return;
+			}
+			if (instance.status === "Stopped")
+				return close(translate("Session ended"));
+		}
+		await connect();
 	};
 
 	put(key, {
@@ -292,7 +333,7 @@ export function openSession(
 			} else {
 				terminal.open(element);
 				fit.fit();
-				void connect();
+				void begin();
 			}
 			const observer = new ResizeObserver(() => fit.fit());
 			observer.observe(element);
@@ -309,6 +350,12 @@ export function openSession(
 		end() {
 			if (kind === "exec") send({ command: "signal", signal: 1 });
 			close(translate("Session ended"));
+		},
+		wipe() {
+			blank = true;
+			terminal.reset();
+			const phase = sessions.get(key)?.phase;
+			if (phase?.state === "closed") show({ ...phase, blank });
 		},
 	});
 }

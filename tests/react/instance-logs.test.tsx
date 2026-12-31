@@ -25,7 +25,7 @@ async function open(file: string) {
 	);
 	render(
 		<LogsView
-			instance={{ project: "default", name: "web", status: "Running" }}
+			instance={{ project: "default", name: "web" }}
 			onView={vi.fn()}
 		/>,
 	);

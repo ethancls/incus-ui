@@ -1068,7 +1068,6 @@ export const fr: Record<MessageKey, string> = {
 		"La configuration n'a pas été enregistrée.",
 	"The connection was interrupted. Accepted server work may still be running.":
 		"La connexion a été interrompue. Le travail accepté par le serveur est peut-être toujours en cours.",
-	"The console log is empty": "Le journal de la console est vide",
 	"The description changed since this form was opened. Reload to see it.":
 		"La description a changé depuis l'ouverture de ce formulaire. Rechargez pour la voir.",
 	"The instance is": "L'instance est",
@@ -1652,4 +1651,5 @@ export const fr: Record<MessageKey, string> = {
 	"Remove {length} items?": "Retirer {length} éléments ?",
 	"Revoke {value}?": "Révoquer {value} ?",
 	"Revoke {length} items?": "Révoquer {length} éléments ?",
+	Reopen: "Relancer",
 };

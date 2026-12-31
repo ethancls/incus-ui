@@ -49,16 +49,15 @@ export function TerminalView({
 		status === "Running" &&
 		(instance.state?.processes ?? 0) < 0;
 	const ready =
-		live ||
-		(kind === "console"
-			? status !== "Stopped"
-			: status === "Running" && !agentless);
+		live || kind === "console" || (status === "Running" && !agentless);
 	const [open, setOpen] = useState(ready);
 	// A shell that was open stays on screen when the instance stops, with its last output.
-	if (open !== ready && (ready || kind === "console")) setOpen(ready);
+	if (!open && ready) setOpen(true);
+	// The console of an instance that is up again connects by itself, after its log.
+	const again = kind === "console" && status !== "Stopped";
 	useEffect(() => {
-		if (!open) forgetEnded(kind, { project, name });
-	}, [open, kind, project, name]);
+		if (!open || again) forgetEnded(kind, { project, name });
+	}, [open, again, kind, project, name]);
 	if (open)
 		return (
 			<Session
@@ -66,6 +65,7 @@ export function TerminalView({
 				instance={instance}
 				fill={fill}
 				compact={!!onStart}
+				onStart={onStart}
 			/>
 		);
 	if (agentless)

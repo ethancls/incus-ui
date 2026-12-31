@@ -33,6 +33,7 @@ const instance = "/instances/default/web";
 
 test.each([
 	["/console", "/terminal?view=console"],
+	["/logs?view=console", "/terminal?view=console"],
 	["/snapshots", "/backups"],
 	["/advanced", "/configuration#advanced"],
 	["/access", "#access"],
@@ -47,7 +48,6 @@ test.each([
 	"/backups",
 	"/files",
 	"/logs",
-	"/logs?view=console",
 	"/configuration",
 ])("%s stays where it is", async (path) => {
 	expect(await open(instance + path)).toBe(instance + path);

@@ -15,16 +15,14 @@ import {
 	run,
 } from "./api.ts";
 import { useInstance } from "./context.ts";
-import { Failure, IconAction, Lines, StartButton } from "./ui.tsx";
+import { Failure, IconAction, Lines } from "./ui.tsx";
 import { useLoad } from "./use-load.ts";
 
 /** The end of a log is what matters, and a huge one would freeze the page. */
 const SHOWN = 500_000;
 
-export const logViews = ["instance", "console", "commands"] as const;
+export const logViews = ["instance", "commands"] as const;
 export type LogView = (typeof logViews)[number];
-
-type LogTarget = InstanceId & { status: string };
 
 /** Incus keeps its own two logs, and anything that is not a log. */
 const isDeletable = (file: string) =>
@@ -35,7 +33,7 @@ function LogFiles({
 	instance,
 	commands,
 }: {
-	instance: LogTarget;
+	instance: InstanceId;
 	commands: boolean;
 }) {
 	const t = useT();
@@ -118,65 +116,12 @@ function LogFiles({
 	);
 }
 
-/** What the instance wrote on its console, which Incus buffers. */
-function ConsoleLog({ instance }: { instance: LogTarget }) {
-	const t = useT();
-	const path = instancePath(instance, "/console");
-	const { data, error, refresh } = useLoad(path, (signal) =>
-		readText(path, signal),
-	);
-	const [clearing, setClearing] = useState(false);
-	if (error) return <Failure>{error}</Failure>;
-	if (data === undefined) return <Lines />;
-	if (!data)
-		return (
-			<Empty
-				icon={LogsIcon}
-				action={
-					instance.status === "Stopped" && <StartButton instance={instance} />
-				}
-			>
-				{t("The console log is empty")}
-			</Empty>
-		);
-	return (
-		<>
-			<div className="flex justify-end">
-				<button
-					type="button"
-					className="control text-destructive!"
-					onClick={() => setClearing(true)}
-				>
-					<DeleteIcon className="size-4" />
-					{t("Clear")}
-				</button>
-			</div>
-			<pre className="log">{data.slice(-SHOWN)}</pre>
-			{clearing && (
-				<ConfirmDialog
-					title={t("Clear the console log?")}
-					submit={t("Clear")}
-					onClose={() => setClearing(false)}
-					onConfirm={async () => {
-						await run(path, { method: "DELETE" });
-						refresh();
-					}}
-				>
-					<p className="text-muted-foreground">
-						{t("The buffered console output is erased.")}
-					</p>
-				</ConfirmDialog>
-			)}
-		</>
-	);
-}
-
 export function LogsView({
 	instance,
 	view = "instance",
 	onView,
 }: {
-	instance: LogTarget;
+	instance: InstanceId;
 	view?: LogView;
 	onView(view: LogView): void;
 }) {
@@ -189,20 +134,11 @@ export function LogsView({
 				onChange={onView}
 				choices={[
 					{ value: "instance", label: t("Instance") },
-					{ value: "console", label: t("Console") },
 					{ value: "commands", label: t("Commands") },
 				]}
 				className="mt-0! max-w-sm"
 			/>
-			{view === "console" ? (
-				<ConsoleLog instance={instance} />
-			) : (
-				<LogFiles
-					key={view}
-					instance={instance}
-					commands={view === "commands"}
-				/>
-			)}
+			<LogFiles key={view} instance={instance} commands={view === "commands"} />
 		</div>
 	);
 }

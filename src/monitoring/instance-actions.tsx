@@ -12,7 +12,6 @@ import {
 } from "@/instance/api";
 import { LogsView, type LogView } from "@/instance/logs";
 import { ManageDialog, type ManageKind } from "@/instance/manage";
-import { EndSession } from "@/instance/session";
 import { StopEphemeral } from "@/instance/stop-ephemeral";
 import { TerminalView } from "@/instance/terminal";
 import { ActionMenu, Drawer } from "@/layout/controls";
@@ -229,19 +228,14 @@ export function QuickActions({
 				side="bottom"
 				actions={
 					open && (
-						<>
-							{open === "terminal" && (
-								<EndSession kind="exec" instance={params} />
-							)}
-							<Link
-								to={full}
-								params={params}
-								search={open === "logs" ? { view: logView } : {}}
-								className="control"
-							>
-								{t("Full page")}
-							</Link>
-						</>
+						<Link
+							to={full}
+							params={params}
+							search={open === "logs" ? { view: logView } : {}}
+							className="control"
+						>
+							{t("Full page")}
+						</Link>
 					)
 				}
 				onClose={() => setOpen(undefined)}
@@ -262,11 +256,7 @@ export function QuickActions({
 					/>
 				)}
 				{open === "logs" && (
-					<LogsView
-						instance={{ ...params, status: instance.status }}
-						view={logView}
-						onView={setLogView}
-					/>
+					<LogsView instance={params} view={logView} onView={setLogView} />
 				)}
 			</Drawer>
 		</>

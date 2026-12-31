@@ -2,22 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import "@xterm/xterm/css/xterm.css";
-import { useEffect, useRef } from "react";
-import { useT } from "@/i18n";
-import { Hint } from "@/layout/controls";
-import { EndSessionIcon } from "@/layout/icons";
+import { useEffect, useRef, useState } from "react";
+import { statusLabel, useT } from "@/i18n";
+import { ConfirmDialog } from "@/layout/controls";
+import { DeleteIcon } from "@/layout/icons";
 import { Status } from "@/monitoring/panels";
-import type { InstanceId } from "./api.ts";
+import { instancePath, run } from "./api.ts";
 import {
-	endSession,
 	forgetEnded,
-	isLive,
 	openSession,
 	type SessionKind,
 	useLiveSession,
 } from "./live-sessions.ts";
 import type { ShellTarget } from "./shell.ts";
 import { TerminalKeys, useTerminalKeys } from "./terminal-keys.tsx";
+import { StartButton } from "./ui.tsx";
 
 /** Shows the session of an instance, and opens it when there is none. */
 export function Session({
@@ -25,6 +24,7 @@ export function Session({
 	kind,
 	compact = false,
 	fill = false,
+	onStart,
 }: {
 	instance: ShellTarget;
 	kind: SessionKind;
@@ -32,11 +32,14 @@ export function Session({
 	compact?: boolean;
 	/** Fills the height of a window instead of a fixed share of the page. */
 	fill?: boolean;
+	/** Starts the instance, when the caller knows how. */
+	onStart?(): void;
 }) {
 	const t = useT();
 	const place = useRef<HTMLDivElement>(null);
 	const session = useLiveSession(kind, instance);
 	const { apply, ...keys } = useTerminalKeys(session?.terminal);
+	const [clearing, setClearing] = useState(false);
 	const phase = session?.phase ?? { state: "connecting" };
 	const attach = session?.attach;
 
@@ -51,77 +54,100 @@ export function Session({
 		forgetEnded(kind, instance);
 		openSession(kind, instance, force);
 	};
-	const closed = phase.state === "closed";
+	const { status } = instance;
+	const stopped = status === "Stopped";
 	return (
 		<div className={fill ? "flex h-full min-h-0 flex-col gap-3" : "space-y-3"}>
 			<div
-				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(20rem,50svh)]" : "h-[calc(100svh-var(--session-above,16.25rem))] min-h-80 pointer-coarse:h-[calc(100svh-var(--session-above,16.25rem)-3.5rem-env(safe-area-inset-bottom,0px))]"} relative flex flex-col overflow-hidden rounded-xl border bg-background p-2`}
+				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(23rem,50svh)]" : "h-[calc(100svh-var(--session-above,16.25rem))] min-h-80 pointer-coarse:h-[calc(100svh-var(--session-above,16.25rem)-3.5rem-env(safe-area-inset-bottom,0px))]"} flex flex-col overflow-hidden rounded-xl border bg-background`}
 			>
-				<div ref={place} className="relative min-h-0 flex-1" />
-				<div
-					className={
-						closed
-							? "mt-2 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t px-2 pt-2 text-sm"
-							: "pointer-events-none absolute inset-0 grid place-items-center text-sm"
-					}
-				>
+				<div className="flex min-h-11 shrink-0 flex-wrap items-center justify-end gap-2 border-b py-1 pr-1 pl-3 text-sm">
 					<output
-						className={`min-w-0 break-words ${closed && phase.error ? "text-destructive" : "text-muted-foreground"}`}
+						className={`mr-auto min-w-0 break-words ${phase.state === "closed" && phase.error ? "text-destructive" : "text-muted-foreground"}`}
 					>
 						{phase.state === "connecting" && (
 							<Status status="" busy>
 								{t("Connecting")}
 							</Status>
 						)}
-						{closed && phase.detail}
+						{phase.state === "closed" &&
+							(stopped && !phase.error
+								? t("The instance is {status}", {
+										status: statusLabel(status).toLowerCase(),
+									})
+								: phase.detail)}
 					</output>
-					{closed && (
-						<div className="flex gap-2">
-							{kind === "console" && phase.error && (
-								<button
-									type="button"
-									className="control"
-									onClick={() => reopen(true)}
-								>
-									{t("Take over")}
-								</button>
+					{phase.state === "closed" ? (
+						<>
+							{/* Incus only clears the console log of a container. */}
+							{kind === "console" &&
+								instance.type === "container" &&
+								!phase.blank && (
+									<button
+										type="button"
+										className="control text-destructive!"
+										onClick={() => setClearing(true)}
+									>
+										<DeleteIcon className="size-4" />
+										{t("Clear")}
+									</button>
+								)}
+							{stopped ? (
+								<StartButton
+									instance={{ ...instance, status }}
+									onStart={onStart}
+								/>
+							) : (
+								<>
+									{kind === "console" && phase.error && (
+										<button
+											type="button"
+											className="control"
+											onClick={() => reopen(true)}
+										>
+											{t("Take over")}
+										</button>
+									)}
+									<button
+										type="button"
+										className="primary"
+										onClick={() => reopen()}
+									>
+										{t("Reopen")}
+									</button>
+								</>
 							)}
-							<button
-								type="button"
-								className="primary"
-								onClick={() => reopen()}
-							>
-								{t("Reconnect")}
-							</button>
-						</div>
+						</>
+					) : (
+						<button
+							type="button"
+							className="control"
+							onClick={() => session?.end()}
+						>
+							{t("End session")}
+						</button>
 					)}
+				</div>
+				<div className="min-h-0 flex-1 p-2">
+					<div ref={place} className="relative size-full" />
 				</div>
 			</div>
 			{phase.state === "connected" && <TerminalKeys {...keys} />}
+			{clearing && (
+				<ConfirmDialog
+					title={t("Clear the console log?")}
+					submit={t("Clear")}
+					onClose={() => setClearing(false)}
+					onConfirm={async () => {
+						await run(instancePath(instance, "/console"), { method: "DELETE" });
+						session?.wipe();
+					}}
+				>
+					<p className="text-muted-foreground">
+						{t("The buffered console output is erased.")}
+					</p>
+				</ConfirmDialog>
+			)}
 		</div>
-	);
-}
-
-/** Ends the session of an instance, which otherwise stays open behind the other pages. */
-export function EndSession({
-	instance,
-	kind,
-}: {
-	instance: InstanceId;
-	kind: SessionKind;
-}) {
-	const t = useT();
-	if (!isLive(useLiveSession(kind, instance))) return null;
-	return (
-		<Hint text="End session">
-			<button
-				type="button"
-				className="control"
-				aria-label={t("End session")}
-				onClick={() => endSession(kind, instance)}
-			>
-				<EndSessionIcon className="size-4" />
-			</button>
-		</Hint>
 	);
 }

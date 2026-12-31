@@ -962,7 +962,6 @@ export const en = [
 	"The configuration volume is formatted and filled again.",
 	"The configuration was not saved.",
 	"The connection was interrupted. Accepted server work may still be running.",
-	"The console log is empty",
 	"The description changed since this form was opened. Reload to see it.",
 	"The instance is",
 	"The instance is {status}",
@@ -1429,6 +1428,7 @@ export const en = [
 	"Remove {length} items?",
 	"Revoke {value}?",
 	"Revoke {length} items?",
+	"Reopen",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

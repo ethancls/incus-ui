@@ -7,6 +7,7 @@ import {
 	fireEvent,
 	render,
 	screen,
+	within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -37,8 +38,14 @@ vi.mock("@xterm/xterm", () => ({
 		input(text: string) {
 			this.type?.(text);
 		}
-		write(bytes: Uint8Array) {
-			this.element?.append(new TextDecoder().decode(bytes));
+		write(text: Uint8Array | string, done?: () => void) {
+			this.element?.append(
+				typeof text === "string" ? text : new TextDecoder().decode(text),
+			);
+			done?.();
+		}
+		reset() {
+			this.element?.replaceChildren();
 		}
 		focus() {}
 		dispose() {}
@@ -46,13 +53,15 @@ vi.mock("@xterm/xterm", () => ({
 }));
 
 import { endSession, forgetEnded } from "../../src/instance/live-sessions.ts";
-import { EndSession, Session } from "../../src/instance/session.tsx";
+import { Session } from "../../src/instance/session.tsx";
 import { shell } from "../../src/instance/shell.ts";
+import { TerminalView } from "../../src/instance/terminal.tsx";
 
 const web = { project: "default", name: "web" };
 const sockets: Socket[] = [];
 let posts: { url: string; body: Record<string, unknown> }[] = [];
 let offline = false;
+let log = "";
 
 class Socket {
 	static OPEN = 1;
@@ -89,6 +98,7 @@ beforeEach(() => {
 	sockets.length = 0;
 	posts = [];
 	offline = false;
+	log = "";
 	vi.stubGlobal("WebSocket", Socket);
 	vi.stubGlobal("matchMedia", () => ({ matches: true }));
 	vi.stubGlobal(
@@ -102,6 +112,9 @@ beforeEach(() => {
 		"fetch",
 		vi.fn(async (url: string, init: RequestInit = {}) => {
 			if (offline) throw new TypeError("Failed to fetch");
+			if (init.method === "DELETE") log = "";
+			else if (url.includes("/console?") && !init.method)
+				return new Response(log);
 			if (init.method === "POST") {
 				posts.push({ url, body: JSON.parse(String(init.body)) });
 				return Response.json({
@@ -159,17 +172,12 @@ test("a shell and a console of one instance are two sessions", async () => {
 });
 
 test("ending a session offers to reconnect, and the next visit opens a new one", async () => {
-	const page = (
-		<>
-			<EndSession kind="exec" instance={web} />
-			<Session kind="exec" instance={web} />
-		</>
-	);
+	const page = <Session kind="exec" instance={web} />;
 	const first = render(page);
 	await connect();
 	fireEvent.click(screen.getByRole("button", { name: "End session" }));
 	expect(screen.getByText("Session ended")).toBeTruthy();
-	expect(screen.getByRole("button", { name: "Reconnect" })).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Reopen" })).toBeTruthy();
 	expect(screen.queryByRole("button", { name: "End session" })).toBeNull();
 	expect(sockets.every(({ readyState }) => readyState === 3)).toBe(true);
 	first.unmount();
@@ -190,7 +198,7 @@ test("a session lost while away says so on return", async () => {
 	render(<Session kind="exec" instance={web} />);
 	expect(screen.getByText("Connection lost")).toBeTruthy();
 	expect(posts).toHaveLength(1);
-	fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+	fireEvent.click(screen.getByRole("button", { name: "Reopen" }));
 	await connect();
 	expect(posts).toHaveLength(2);
 	expect(screen.queryByText("Connection lost")).toBeNull();
@@ -212,6 +220,53 @@ test("the touch keys reach a session found again", async () => {
 	expect(
 		data?.sent.map((bytes) => new TextDecoder().decode(bytes as Uint8Array)),
 	).toEqual(["\x1b", "\t", "\x1b[A", "\x1b[1;5D", "\x03"]);
+});
+
+test("the console of a stopped instance shows its log, then connects once it is up", async () => {
+	log = "booted before";
+	const target = { ...web, type: "container", status: "Stopped" };
+	const { rerender } = render(
+		<TerminalView kind="console" instance={target} />,
+	);
+	await settle();
+	expect(screen.getByTestId("terminal").textContent).toBe("booted before");
+	expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Clear" })).toBeTruthy();
+	expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
+	expect(posts).toHaveLength(0);
+
+	rerender(
+		<TerminalView kind="console" instance={{ ...target, status: "Running" }} />,
+	);
+	await connect();
+	expect(posts).toHaveLength(1);
+	expect(screen.getByTestId("terminal").textContent).toBe("booted before");
+	expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+	expect(screen.getByRole("button", { name: "End session" })).toBeTruthy();
+});
+
+test("only the console log of a container can be cleared", async () => {
+	log = "booted before";
+	const target = { ...web, type: "container", status: "Stopped" };
+	const first = render(<TerminalView kind="console" instance={target} />);
+	await settle();
+	fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+	const confirm = await screen.findByRole("dialog");
+	fireEvent.click(within(confirm).getByRole("button", { name: "Clear" }));
+	await settle();
+	expect(screen.getByTestId("terminal").textContent).toBe("");
+	first.unmount();
+
+	log = "booted before";
+	render(
+		<TerminalView
+			kind="console"
+			instance={{ ...target, type: "virtual-machine" }}
+		/>,
+	);
+	await settle();
+	expect(screen.getByTestId("terminal").textContent).toBe("booted before");
+	expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
 });
 
 test("the shell suits the guest", () => {

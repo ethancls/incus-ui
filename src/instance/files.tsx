@@ -15,6 +15,7 @@ import {
 	SearchIcon,
 	SymlinkIcon,
 } from "@/layout/icons";
+import { PathTrail } from "@/layout/path-trail";
 import { useRemoval } from "@/layout/removal";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { UploadArea } from "@/layout/upload-area";
@@ -345,7 +346,7 @@ function ExistingFileEditor({
 			href={fileUrl(instance, file.path)}
 			download={file.name}
 		>
-			<DownloadIcon className="size-4 text-primary" />
+			<DownloadIcon className="size-4 text-muted-foreground" />
 			{t("Download")}
 		</a>
 	);
@@ -623,10 +624,6 @@ export function InstanceFiles() {
 		},
 	];
 	const parts = path.split("/").filter(Boolean);
-	const pathColor = (depth: number) => {
-		const percent = Math.round(100 - (depth / Math.max(1, parts.length)) * 60);
-		return `color-mix(in srgb, var(--primary-text) ${percent}%, var(--muted-foreground))`;
-	};
 	const download = (target: string, name: string) => (
 		<Hint text={t("Download")}>
 			<a
@@ -661,32 +658,7 @@ export function InstanceFiles() {
 			{removal.problems}
 			<div className="list-toolbar flex flex-wrap items-center justify-between gap-3">
 				{removal.bar}
-				<nav
-					aria-label={t("Path")}
-					className="gives-way flex min-w-0 flex-wrap items-center text-sm"
-				>
-					<button
-						type="button"
-						className="row h-9 px-2"
-						style={{ color: pathColor(0) }}
-						onClick={() => open("/")}
-					>
-						/
-					</button>
-					{parts.map((part, index) => (
-						<button
-							// biome-ignore lint/suspicious/noArrayIndexKey: A part is its depth.
-							key={index}
-							type="button"
-							className="row h-9 px-2 break-all"
-							style={{ color: pathColor(index + 1) }}
-							aria-current={index === parts.length - 1 ? "page" : undefined}
-							onClick={() => open(`/${parts.slice(0, index + 1).join("/")}`)}
-						>
-							{part}
-						</button>
-					))}
-				</nav>
+				<PathTrail path={path} onOpen={open} />
 				<div className="flex flex-wrap items-center gap-2">
 					{names && (
 						<div className="gives-way contents">
@@ -695,7 +667,7 @@ export function InstanceFiles() {
 								className="control"
 								onClick={() => setCreating(true)}
 							>
-								<NewFolderIcon className="size-4 text-primary" />
+								<NewFolderIcon className="size-4 text-muted-foreground" />
 								{t("Folder")}
 							</button>
 							<button
@@ -703,7 +675,7 @@ export function InstanceFiles() {
 								className="control"
 								onClick={() => setEditing("new")}
 							>
-								<FileIcon className="size-4 text-primary" />
+								<FileIcon className="size-4 text-muted-foreground" />
 								{t("File")}
 							</button>
 						</div>
@@ -738,7 +710,7 @@ export function InstanceFiles() {
 						className="control ml-auto"
 						onClick={() => setEditing({ path, name: parts.at(-1) ?? "file" })}
 					>
-						<RenameIcon className="size-4 text-primary" />
+						<RenameIcon className="size-4 text-muted-foreground" />
 						{t("Edit")}
 					</button>
 					{download(path, parts.at(-1) ?? "file")}

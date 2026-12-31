@@ -11,6 +11,7 @@ import {
 	FolderIcon,
 	NewFolderIcon,
 } from "@/layout/icons";
+import { PathTrail } from "@/layout/path-trail";
 import { useRemoval } from "@/layout/removal";
 import { UploadArea } from "@/layout/upload-area";
 import { Empty } from "@/monitoring/panels";
@@ -60,7 +61,6 @@ export function VolumeFiles({ base }: { base: string }) {
 	});
 	const [creating, setCreating] = useState(false);
 	const [failure, setFailure] = useState<string>();
-	const parts = path.split("/").filter(Boolean);
 	const removal = useRemoval<Entry>({
 		rows: data,
 		// The same name in another folder is another file.
@@ -116,29 +116,7 @@ export function VolumeFiles({ base }: { base: string }) {
 			{removal.problems}
 			<div className="list-toolbar flex min-h-9 flex-wrap items-center justify-between gap-2">
 				{removal.bar}
-				<nav
-					aria-label={t("Path")}
-					className="gives-way flex min-w-0 flex-wrap items-center"
-				>
-					<button
-						type="button"
-						className="row h-8 px-2"
-						onClick={() => setPath("/")}
-					>
-						/
-					</button>
-					{parts.map((part, index) => (
-						<button
-							// biome-ignore lint/suspicious/noArrayIndexKey: A part is its depth.
-							key={index}
-							type="button"
-							className="row h-8 px-2 break-all"
-							onClick={() => setPath(`/${parts.slice(0, index + 1).join("/")}`)}
-						>
-							{part}
-						</button>
-					))}
-				</nav>
+				<PathTrail path={path} onOpen={setPath} />
 				{!creating && (
 					<button
 						type="button"

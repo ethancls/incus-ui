@@ -65,9 +65,9 @@ export function UploadArea({
 				}}
 			>
 				{uploading ? (
-					<Spinner size="sm" decorative className="text-primary" />
+					<Spinner size="sm" decorative />
 				) : (
-					<UploadIcon className="size-4 text-primary" />
+					<UploadIcon className="size-4" />
 				)}
 				{uploading ? (
 					<span className="truncate">

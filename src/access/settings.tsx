@@ -17,7 +17,7 @@ import {
 } from "@/layout/controls";
 import { AdvancedIcon, GuidedIcon, SignInIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
-import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
+import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Empty, LoadError, RefreshButton, Status } from "@/monitoring/panels";
@@ -437,7 +437,6 @@ function SettingsForm({
 				)}
 				{dirty && (
 					<div className="enter sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background py-3">
-						<SaveKeys />
 						<button type="button" className="control" onClick={discard}>
 							{t("Discard")}
 						</button>
@@ -448,6 +447,7 @@ function SettingsForm({
 							className="primary disabled:opacity-50"
 						>
 							<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
+							<SaveKey />
 						</button>
 					</div>
 				)}

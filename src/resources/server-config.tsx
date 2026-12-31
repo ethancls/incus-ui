@@ -6,7 +6,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { ConfirmDialog, Glyph } from "@/layout/controls";
-import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
+import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { patch } from "./editing/api.ts";
@@ -121,7 +121,6 @@ export function ServerConfig({
 				)}
 				{dirty && (
 					<div className="enter flex justify-end gap-2">
-						<SaveKeys />
 						<button
 							type="button"
 							className="control"
@@ -139,6 +138,7 @@ export function ServerConfig({
 							className="primary disabled:opacity-50"
 						>
 							<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
+							<SaveKey />
 						</button>
 					</div>
 				)}

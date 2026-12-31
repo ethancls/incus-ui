@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { path } from "@/create/api";
 import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Copy, useDrawerGuard } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
+import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { request } from "@/monitoring/api";
@@ -144,8 +145,11 @@ function AliasEditor({
 		}
 	};
 	useDrawerGuard(dirty, attempt);
+	const form = useRef<HTMLFormElement>(null);
+	useSaveShortcut(form, dirty && !busy);
 	return (
 		<form
+			ref={form}
 			className="space-y-4 text-sm"
 			onSubmit={(event) => {
 				event.preventDefault();
@@ -195,6 +199,7 @@ function AliasEditor({
 						className="primary disabled:opacity-50"
 					>
 						<BusyLabel busy={busy}>{t("Save")}</BusyLabel>
+						<SaveKey />
 					</button>
 				</div>
 			)}

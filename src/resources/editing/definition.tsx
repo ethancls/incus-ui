@@ -7,7 +7,7 @@ import { message } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import { useDrawerGuard } from "@/layout/controls";
 import { CheckMarkIcon } from "@/layout/icons";
-import { SaveKeys, useSaveShortcut } from "@/layout/shortcut";
+import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { type Config, patch, put, readTagged } from "./api.ts";
@@ -119,7 +119,6 @@ function Form<T extends object>({
 			{error && <Failure>{error}</Failure>}
 			{dirty ? (
 				<div className="enter sticky -bottom-6 flex justify-end gap-2 bg-(--surface,var(--background)) py-3">
-					<SaveKeys />
 					<button type="button" className="control" onClick={onReload}>
 						{t("Discard")}
 					</button>
@@ -130,6 +129,7 @@ function Form<T extends object>({
 						aria-busy={saving}
 					>
 						<BusyLabel busy={saving}>{t("Save")}</BusyLabel>
+						<SaveKey />
 					</button>
 				</div>
 			) : (

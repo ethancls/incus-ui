@@ -7,6 +7,7 @@ import { LowLevel } from "@/cluster/low-level/low-level";
 import { Advanced } from "@/create/form";
 import { translate, useT } from "@/i18n";
 import { Info, RemoveButton, Select } from "@/layout/controls";
+import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { type HostResources, readResources, request } from "@/monitoring/api";
@@ -313,6 +314,7 @@ function Form({
 	const t = useT();
 	const [draft, setDraft] = useState(() => draftOf(instance));
 	const [saving, setSaving] = useState(false);
+	const form = useRef<HTMLFormElement>(null);
 	const [error, setError] = useState<string>();
 	const profiles = useLoad(`profiles:${instance.project}`, (signal) =>
 		list<{ name: string }>(
@@ -325,6 +327,7 @@ function Form({
 	};
 	const [initial] = useState(() => JSON.stringify(content(draft)));
 	const dirty = JSON.stringify(content(draft)) !== initial;
+	useSaveShortcut(form, dirty && !saving);
 	const host = useLoad<HostResources>("resources", readResources).data;
 	const rootPool = rootOf(instance.expanded_devices)?.[1].pool;
 	const poolTotal = useLoad("pool-total", async (signal) => {
@@ -480,6 +483,7 @@ function Form({
 		<>
 			<UnsavedGuard dirty={dirty} onSave={saveForGuard} />
 			<form
+				ref={form}
 				className="space-y-8"
 				onSubmit={(event) => {
 					event.preventDefault();
@@ -590,6 +594,7 @@ function Form({
 								aria-busy={saving}
 							>
 								<BusyLabel busy={saving}>{t("Save")}</BusyLabel>
+								<SaveKey />
 							</button>
 						</div>
 					</div>

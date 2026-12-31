@@ -126,11 +126,11 @@ export function useSaveShortcut(
 	}, []);
 }
 
-/** The keycap shown beside a Save button on devices with a keyboard. */
-export function SaveKeys() {
+/** The shortcut drawn inside a Save button, on devices with a keyboard. */
+export function SaveKey() {
 	return (
-		<kbd className="mr-auto hidden items-center self-center font-sans text-[12px] text-muted-foreground pointer-fine:flex">
-			{mac() ? "⌘ S" : "Ctrl S"}
+		<kbd className="hidden h-5 items-center rounded-[5px] border border-current/25 px-1 font-sans text-[11px] leading-none opacity-75 pointer-fine:inline-flex">
+			{mac() ? "⌘S" : "Ctrl S"}
 		</kbd>
 	);
 }

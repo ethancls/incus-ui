@@ -1875,6 +1875,10 @@
   .control {
     border-color: var(--input);
     }
+  /* An icon alone sits in a square, as wide as a finger on a phone. */
+  .control:where(:not(.search-box)) {
+    @apply min-w-9 justify-center pointer-coarse:min-w-11;
+    }
   /* The color stops where the inside of a field stops; the box keeps its height. */
   .primary {
     border: 1px solid transparent;

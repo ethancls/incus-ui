@@ -20,7 +20,7 @@
 
 /* On its page it swaps its colors, like the entries below it. */
 .sidebar-search .new-entry[aria-current] {
-	background: color-mix(in srgb, var(--primary) 16%, transparent);
+	background-color: color-mix(in srgb, var(--primary) 16%, transparent);
 	color: var(--primary-text);
 }
 

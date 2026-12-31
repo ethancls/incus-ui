@@ -277,19 +277,14 @@ export function ResourcePage<T>({
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
 				{openId === undefined && problems}
-				<div className="flex flex-wrap items-center justify-between gap-3">
+				<div className="list-toolbar flex flex-wrap items-center justify-between gap-3">
 					{chosen.length > 0 && (
 						<SelectionBar
 							count={chosen.length}
 							onClear={() => setSelected(new Set())}
 						>
 							{refusal ? (
-								<Blocked
-									reason={refusal}
-									className="row h-9 px-3 pointer-coarse:h-11"
-								>
-									{t("Delete")}
-								</Blocked>
+								<Blocked reason={refusal}>{t("Delete")}</Blocked>
 							) : (
 								<SelectionAction
 									label="Delete"
@@ -301,8 +296,7 @@ export function ResourcePage<T>({
 							)}
 						</SelectionBar>
 					)}
-					{/* A phone keeps the filter in place: its bar sits at the bottom. */}
-					<div className={chosen.length > 0 ? "min-w-0 md:hidden" : "contents"}>
+					<div className="gives-way contents">
 						{filters ? (
 							<fieldset className="tabs enter min-w-0">
 								<legend className="sr-only">{t(filters.label)}</legend>
@@ -334,7 +328,11 @@ export function ResourcePage<T>({
 						)}
 					</div>
 					<div className="flex w-full items-center gap-2 sm:w-auto">
-						{creates && <CreateLink kind={creates} />}
+						{creates && (
+							<div className="gives-way contents">
+								<CreateLink kind={creates} />
+							</div>
+						)}
 						<SearchField
 							label={t("Search {noun}", { noun })}
 							value={search}

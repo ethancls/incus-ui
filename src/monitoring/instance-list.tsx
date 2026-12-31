@@ -448,7 +448,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						))}
 					</div>
 				)}
-				<div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
+				<div className="list-toolbar flex min-h-9 flex-wrap items-center justify-between gap-3">
 					{chosen.length > 0 && (
 						<SelectionBar
 							count={chosen.length}
@@ -464,12 +464,9 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 								/>
 							))}
 							{chosen.some(isRunning) ? (
-								<Blocked
-									reason={t("Stop the running instances first.")}
-									className="row inline-flex h-9 items-center gap-2 px-3 pointer-coarse:h-11"
-								>
+								<Blocked reason={t("Stop the running instances first.")}>
 									<DeleteIcon className="size-4" />
-									{t("Delete")}
+									<span>{t("Delete")}</span>
 								</Blocked>
 							) : (
 								<SelectionAction
@@ -482,8 +479,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 							)}
 						</SelectionBar>
 					)}
-					{/* A phone keeps the filter in place: its bar sits at the bottom. */}
-					<div className={chosen.length > 0 ? "min-w-0 md:hidden" : "contents"}>
+					<div className="gives-way contents">
 						<fieldset className="tabs enter min-w-0">
 							<legend className="sr-only">{t("Filter by state")}</legend>
 							{filters.map(({ key, label }) => (
@@ -503,10 +499,12 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						</fieldset>
 					</div>
 					<div className="flex w-full items-center gap-2 sm:w-auto">
-						{!type && !scope.allProjects && scope.project && (
-							<ProjectActions project={scope.project} onDone={refresh} />
-						)}
-						<CreateLink kind="instance" type={type} />
+						<div className="gives-way contents">
+							{!type && !scope.allProjects && scope.project && (
+								<ProjectActions project={scope.project} onDone={refresh} />
+							)}
+							<CreateLink kind="instance" type={type} />
+						</div>
 						<SearchField
 							label={t("Search instances")}
 							value={search}

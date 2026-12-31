@@ -1266,8 +1266,36 @@
     animation-range: calc(100% - 1.5rem) 100%;
     animation-fill-mode: both;
     }
+  /* The bar takes the place of the filters and of the button, so picking a row never moves the list. */
+  @media (min-width: 48rem) {
+    .list-toolbar {
+      position: relative;
+      container: toolbar / inline-size;
+      }
+    .list-toolbar > .selection-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      }
+    .list-toolbar:has(> .selection-bar) .gives-way {
+      visibility: hidden;
+      }
+    }
+  @container toolbar (width < 62rem) {
+    .selection-label {
+      display: none;
+      }
+    }
+  @container toolbar (width < 38rem) {
+    .list-toolbar > .selection-bar ~ * .search-box {
+      visibility: hidden;
+      }
+    }
   /* On a phone the actions on the picked rows stay under the thumb. */
   @media (max-width: 47.99rem) {
+    .selection-label {
+      display: none;
+      }
     .selection-bar {
       @apply fixed z-30 rounded-xl border bg-popover p-1 shadow-lg;
       inset-inline: calc(0.5rem + env(safe-area-inset-left, 0px)) calc(0.5rem + env(safe-area-inset-right, 0px));

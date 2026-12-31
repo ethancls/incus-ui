@@ -420,18 +420,40 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 				<RefreshButton onRefresh={reload} />
 			</PageHeader>
 			<div className="space-y-6">
-				<Toolbar
-					search={search}
-					onSearch={setSearch}
-					filters={filters}
-					live={{
-						connected: tab === "logs" ? logs.connected : connected || !since,
-						paused: !!paused,
-						waiting,
-						onToggle: () => setPaused(paused ? undefined : live),
-					}}
-					onHistory={() => setHistoryOpen(true)}
-				/>
+				<div className="list-toolbar">
+					{ticked.length > 0 && (
+						<SelectionBar
+							count={ticked.length}
+							onClear={() => setChosen(new Set())}
+						>
+							<SelectionAction
+								label="Acknowledge"
+								disabled={!fresh.length}
+								onClick={() => void apply(fresh, acknowledgeWarning)}
+							/>
+							<SelectionAction
+								label="Delete"
+								danger
+								onClick={() => setDoomed(ticked)}
+							/>
+						</SelectionBar>
+					)}
+					<div className="gives-way contents">
+						<Toolbar
+							search={search}
+							onSearch={setSearch}
+							filters={filters}
+							live={{
+								connected:
+									tab === "logs" ? logs.connected : connected || !since,
+								paused: !!paused,
+								waiting,
+								onToggle: () => setPaused(paused ? undefined : live),
+							}}
+							onHistory={() => setHistoryOpen(true)}
+						/>
+					</div>
+				</div>
 				{error && (
 					<LoadError message={error} stale={!!operations} onRetry={refresh} />
 				)}
@@ -459,23 +481,6 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 							<p key={failure}>{failure}</p>
 						))}
 					</div>
-				)}
-				{ticked.length > 0 && (
-					<SelectionBar
-						count={ticked.length}
-						onClear={() => setChosen(new Set())}
-					>
-						<SelectionAction
-							label="Acknowledge"
-							disabled={!fresh.length}
-							onClick={() => void apply(fresh, acknowledgeWarning)}
-						/>
-						<SelectionAction
-							label="Delete"
-							danger
-							onClick={() => setDoomed(ticked)}
-						/>
-					</SelectionBar>
 				)}
 				<div
 					className={

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { formatDateTime, useT } from "@/i18n";
 import { ConfirmDialog, Drawer } from "@/layout/controls";
@@ -22,7 +22,6 @@ import {
 } from "./api.ts";
 import { EntryDetail, useNow } from "./detail.tsx";
 import { buildEntries, type Entry, targets } from "./entries.ts";
-import { History } from "./history.tsx";
 import {
 	useLogsKept,
 	usePastEvents,
@@ -182,9 +181,7 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 		watch,
 	} = useActivity();
 	const navigate = useNavigate();
-	const [historyOpen, setHistoryOpen] = useState(false);
-	const [round, setRound] = useState(0);
-	const kept = useLogsKept(round);
+	const kept = useLogsKept();
 	const warnings = useResource(
 		useCallback((_: unknown, signal: AbortSignal) => readWarnings(signal), []),
 	);
@@ -193,7 +190,6 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 	const [search, setSearch] = useState("");
 	const [state, setState] = useState(ANY);
 	const [period, setPeriod] = useState(ANY);
-	const [paused, setPaused] = useState<Entry[]>();
 	const [limit, setLimit] = useState(PAGE);
 	const [selected, setSelected] = useState<Entry>();
 	const [drawer, setDrawer] = useState(false);
@@ -271,14 +267,10 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 					: tab === "logs"
 						? kind === "log"
 						: kind !== "log";
-	const inView = (paused ?? live).filter(viewed);
-	const held = new Set(paused?.map(({ key }) => key));
-	const waiting = paused
-		? live.filter((entry) => viewed(entry) && !held.has(entry.key)).length
-		: 0;
 	const term = search.trim().toLowerCase();
-	const matching = inView.filter(
+	const matching = live.filter(
 		(entry) =>
+			viewed(entry) &&
 			entry.time >= from &&
 			inState(entry, state) &&
 			(!term || searchText(entry, names).includes(term)),
@@ -307,7 +299,6 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 			: (tab !== "logs" && error) || pasts.some((past) => past.error);
 	const show = (next: string) => {
 		setLimit(PAGE);
-		setPaused(undefined);
 		setState(ANY);
 		setSelected(undefined);
 		setChosen(new Set());
@@ -406,13 +397,13 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 		</button>
 	);
 	const enable = kept === false && tab !== "warnings" && (
-		<button
-			type="button"
+		<Link
+			to="/settings"
+			search={{ tab: "history" }}
 			className="primary pointer-coarse:h-11"
-			onClick={() => setHistoryOpen(true)}
 		>
 			{t("Enable history")}
-		</button>
+		</Link>
 	);
 	return (
 		<>
@@ -420,7 +411,7 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 				<RefreshButton onRefresh={reload} />
 			</PageHeader>
 			<div className="space-y-6">
-				<div className="list-toolbar">
+				<div className="list-toolbar flex flex-wrap items-center justify-between gap-3">
 					{ticked.length > 0 && (
 						<SelectionBar
 							count={ticked.length}
@@ -438,21 +429,16 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 							/>
 						</SelectionBar>
 					)}
-					<div className="gives-way contents">
-						<Toolbar
-							search={search}
-							onSearch={setSearch}
-							filters={filters}
-							live={{
-								connected:
-									tab === "logs" ? logs.connected : connected || !since,
-								paused: !!paused,
-								waiting,
-								onToggle: () => setPaused(paused ? undefined : live),
-							}}
-							onHistory={() => setHistoryOpen(true)}
-						/>
-					</div>
+					<Toolbar
+						search={search}
+						onSearch={setSearch}
+						filters={filters}
+						lost={
+							tab === "logs"
+								? !!logs.opened && !logs.connected
+								: !!since && !connected
+						}
+					/>
 				</div>
 				{error && (
 					<LoadError message={error} stale={!!operations} onRetry={refresh} />
@@ -607,16 +593,6 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 				onClose={() => setDrawer(false)}
 			>
 				<div className="timeline-detail">{detail}</div>
-			</Drawer>
-			<Drawer
-				title={t("History and logs")}
-				open={historyOpen}
-				onClose={() => {
-					setHistoryOpen(false);
-					setRound(round + 1);
-				}}
-			>
-				<History />
 			</Drawer>
 			{doomed && (
 				<ConfirmDialog

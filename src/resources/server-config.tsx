@@ -94,7 +94,7 @@ export function ServerConfig({
 							search={{ tab: "history" }}
 							className="item-link font-medium"
 						>
-							{t("Logs")} · {t("Server")} › {t("History")}
+							{t("Logs")} · {t("Server")} › {t("History and logs")}
 							<Glyph name="open" />
 						</Link>
 					</div>

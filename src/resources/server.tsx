@@ -51,7 +51,7 @@ export type ServerTab = (typeof serverTabs)[number];
 const views: { tab: ServerTab; label: string }[] = [
 	{ tab: "summary", label: "Summary" },
 	{ tab: "configuration", label: "Configuration" },
-	{ tab: "history", label: "History" },
+	{ tab: "history", label: "History and logs" },
 ];
 
 export function ServerPage({ tab }: { tab?: ServerTab }) {

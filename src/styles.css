@@ -1678,7 +1678,7 @@
     border-radius: 50%;
     background: var(--badge, var(--faint));
     }
-  [data-tone="running"] > .timeline-badge, .live-dot[data-live]::after {
+  [data-tone="running"] > .timeline-badge {
     animation: timeline-breathe 1.6s ease-in-out infinite;
     }
   .timeline-select {
@@ -1798,26 +1798,16 @@
   .timeline-technical .timeline-rows {
     @apply border-t-0 pt-0;
     }
-  .live-dot {
-    @apply relative size-2 shrink-0 rounded-full;
-    background: var(--faint);
-    }
-  .live-dot[data-live] {
-    background: var(--positive);
-    }
-  .live-dot[data-live]::after {
-    content: "";
-    position: absolute;
-    inset: -3px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--positive) 35%, transparent);
+  .lost-dot {
+    @apply size-2 shrink-0 rounded-full;
+    background: var(--announce-warning-bg);
     }
   .filter-count {
     @apply absolute -top-1 -right-1 grid size-4 place-items-center rounded-full text-[11px] leading-none font-medium text-primary-foreground tabular-nums;
     background-color: var(--primary-fill);
     }
   @media (prefers-reduced-motion: reduce) {
-    [data-tone="running"] > .timeline-badge, .live-dot[data-live]::after {
+    [data-tone="running"] > .timeline-badge {
       animation: none;
       }
     }

@@ -334,6 +334,12 @@ const isExposed = (device: Record<string, string>) =>
 	device.type === "proxy" &&
 	!["instance", "guest", "container"].includes(device.bind ?? "");
 
+const limitNames: Record<string, string> = {
+	"limits.cpu": "Processor",
+	"limits.memory": "Memory",
+	"limits.processes": "Processes",
+};
+
 const roles: Record<string, string> = {
 	admin: "Administrator",
 	operator: "Operator",
@@ -468,83 +474,92 @@ export function InstanceOverview() {
 				range={range}
 				clock={clock}
 			/>
-			<div className="grid gap-8 lg:grid-cols-2 2xl:grid-cols-3">
-				<Group title={t("Details")}>
-					{instance.description && (
-						<Row label={t("Description")}>{instance.description}</Row>
-					)}
-					<Row label={t("Project")}>{instance.project}</Row>
-					<Row label={t("Image")}>
-						{image && config["volatile.base_image"] ? (
-							<Link
-								to={"/images" as never}
-								search={{ image: config["volatile.base_image"] } as never}
-								className="item-link"
-							>
-								{image}
-								<Glyph name="open" />
-							</Link>
-						) : (
-							image || t("None")
+			{/* Columns fill on their own: a short group never waits for a tall one beside it. */}
+			<div className="grid items-start gap-8 lg:grid-cols-2 2xl:grid-cols-3">
+				<div className="min-w-0 space-y-8 2xl:contents">
+					<div className="min-w-0">
+						<Group title={t("Details")}>
+							{instance.description && (
+								<Row label={t("Description")}>{instance.description}</Row>
+							)}
+							<Row label={t("Project")}>{instance.project}</Row>
+							<Row label={t("Image")}>
+								{image && config["volatile.base_image"] ? (
+									<Link
+										to={"/images" as never}
+										search={{ image: config["volatile.base_image"] } as never}
+										className="item-link"
+									>
+										{image}
+										<Glyph name="open" />
+									</Link>
+								) : (
+									image || t("None")
+								)}
+							</Row>
+							<Row label={t("Architecture")}>{instance.architecture}</Row>
+							<Row label={t("Created")}>{formatDate(instance.created_at)}</Row>
+							<Row label={t("Last started")}>
+								{formatDate(instance.last_used_at)}
+							</Row>
+							<Row label={t("Profiles")}>
+								{instance.profiles.join(", ") || t("None")}
+							</Row>
+							{instance.location && instance.location !== "none" && (
+								<Row label={t("Location")}>{instance.location}</Row>
+							)}
+						</Group>
+					</div>
+					<div className="min-w-0 space-y-8">
+						<Group title={t("Limits")}>
+							{limits.length ? (
+								limits.map(([key, value]) => (
+									<Row key={key} label={t(limitNames[key] ?? key.slice(7))}>
+										{value}
+									</Row>
+								))
+							) : (
+								<Row label={t("Processor and memory")}>{t("Unlimited")}</Row>
+							)}
+						</Group>
+						<Group title={t("Addresses")}>
+							{addresses.length ? (
+								addresses.map((address) => (
+									<Row
+										key={`${address.name}${address.address}`}
+										label={address.name}
+									>
+										<Copy mono value={address.address} />
+									</Row>
+								))
+							) : (
+								<Row label={t("Network")}>{t("None")}</Row>
+							)}
+						</Group>
+						<Group title={t("Exposed ports")}>
+							{ports.length ? (
+								ports.map(([name, device]) => (
+									<Row key={name} label={name}>
+										{t("{listen} to {connect}", {
+											listen: device.listen,
+											connect: device.connect,
+										})}
+									</Row>
+								))
+							) : (
+								<Row label={t("Ports")}>{t("None")}</Row>
+							)}
+						</Group>
+					</div>
+				</div>
+				<div className="min-w-0 space-y-8">
+					<Devices
+						devices={Object.fromEntries(
+							devices.filter(([, device]) => !isExposed(device)),
 						)}
-					</Row>
-					<Row label={t("Architecture")}>{instance.architecture}</Row>
-					<Row label={t("Created")}>{formatDate(instance.created_at)}</Row>
-					<Row label={t("Last started")}>
-						{formatDate(instance.last_used_at)}
-					</Row>
-					<Row label={t("Profiles")}>
-						{instance.profiles.join(", ") || t("None")}
-					</Row>
-					{instance.location && instance.location !== "none" && (
-						<Row label={t("Location")}>{instance.location}</Row>
-					)}
-				</Group>
-				<Group title={t("Limits")}>
-					{limits.length ? (
-						limits.map(([key, value]) => (
-							<Row key={key} label={key.slice(7)}>
-								{value}
-							</Row>
-						))
-					) : (
-						<Row label={t("Processor and memory")}>{t("Unlimited")}</Row>
-					)}
-				</Group>
-				<Group title={t("Addresses")}>
-					{addresses.length ? (
-						addresses.map((address) => (
-							<Row
-								key={`${address.name}${address.address}`}
-								label={address.name}
-							>
-								<Copy mono value={address.address} />
-							</Row>
-						))
-					) : (
-						<Row label={t("Network")}>{t("None")}</Row>
-					)}
-				</Group>
-				<Group title={t("Exposed ports")}>
-					{ports.length ? (
-						ports.map(([name, device]) => (
-							<Row key={name} label={name}>
-								{t("{listen} to {connect}", {
-									listen: device.listen,
-									connect: device.connect,
-								})}
-							</Row>
-						))
-					) : (
-						<Row label={t("Ports")}>{t("None")}</Row>
-					)}
-				</Group>
-				<WhoHasAccess />
-				<Devices
-					devices={Object.fromEntries(
-						devices.filter(([, device]) => !isExposed(device)),
-					)}
-				/>
+					/>
+					<WhoHasAccess />
+				</div>
 			</div>
 		</div>
 	);

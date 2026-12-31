@@ -8,7 +8,7 @@ import { locationColumn } from "@/cluster/location";
 import { CreateLink } from "@/create/link";
 import { useOnCreated } from "@/create/store";
 import { statusLabel, useT } from "@/i18n";
-import { changeState, instancePath, run } from "@/instance/api";
+import { instancePath, run } from "@/instance/api";
 import { Blocked } from "@/layout/blocked";
 import { ConfirmDialog, Copy, Glyph, Hint } from "@/layout/controls";
 import { type Column, DataTable, Ring, SearchField } from "@/layout/data-table";
@@ -36,6 +36,7 @@ import {
 	powerActionsFor,
 	progress,
 	QuickActions,
+	useInstanceActions,
 } from "./instance-actions.tsx";
 import { instanceKey, isFrozen, isRunning, useMonitor } from "./monitor.ts";
 import {
@@ -44,6 +45,7 @@ import {
 	RefreshButton,
 	Status,
 	statusTone,
+	Tag,
 } from "./panels.tsx";
 import { ProjectActions } from "./project-actions.tsx";
 
@@ -192,8 +194,8 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 	]);
 	const [search, setSearch] = useState("");
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-	const [pending, setPending] = useState<Record<string, InstanceAction>>({});
-	const [failures, setFailures] = useState<string[]>([]);
+	const { pending, failures, act, confirmation, fail, clearFailures } =
+		useInstanceActions(refresh);
 	const [removing, setRemoving] = useState<Instance[]>();
 	const instances = loaded?.filter((item) => !type || item.type === type);
 	const usage = history.at(-1)?.usage ?? {};
@@ -229,30 +231,8 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 	const chosen = rows.filter((row) => selected.has(instanceKey(row)));
 	const showProject = new Set(instances?.map((item) => item.project)).size > 1;
 
-	const act = async (targets: Instance[], action: InstanceAction) => {
-		setFailures([]);
-		await Promise.all(
-			targets.map(async (instance) => {
-				const key = instanceKey(instance);
-				setPending((current) => ({ ...current, [key]: action }));
-				try {
-					await changeState(instance, action);
-				} catch (cause) {
-					setFailures((current) => [
-						...current,
-						t("{name}: {value}", {
-							name: instance.name,
-							value: cause instanceof Error ? cause.message : String(cause),
-						}),
-					]);
-				}
-				setPending(({ [key]: _, ...rest }) => rest);
-			}),
-		);
-		refresh();
-	};
 	const destroy = async (targets: Instance[]) => {
-		setFailures([]);
+		clearFailures();
 		// One at a time: Incus may refuse one, and the others still go.
 		for (const instance of targets) {
 			const key = instanceKey(instance);
@@ -264,13 +244,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 					return next;
 				});
 			} catch (cause) {
-				setFailures((current) => [
-					...current,
-					t("{name}: {value}", {
-						name: instance.name,
-						value: cause instanceof Error ? cause.message : String(cause),
-					}),
-				]);
+				fail(instance, cause);
 			}
 		}
 		refresh();
@@ -308,11 +282,8 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						{showProject && (
 							<span className="text-muted-foreground">{instance.project}</span>
 						)}
-						{isInternalInstance(instance) && (
-							<span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-								{t("Internal")}
-							</span>
-						)}
+						{isInternalInstance(instance) && <Tag>{t("Internal")}</Tag>}
+						{instance.ephemeral && <Tag>{t("Ephemeral")}</Tag>}
 					</span>
 				);
 			},
@@ -465,7 +436,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 										label={label}
 										icon={Icon}
 										disabled={!eligible(action).length}
-										onClick={() => void act(eligible(action), action)}
+										onClick={() => act(eligible(action), action)}
 									/>
 								))}
 							{chosen.some((row) => isRunning(row) || isFrozen(row)) ? (
@@ -513,7 +484,16 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 					<div className="flex w-full items-center gap-2 sm:w-auto">
 						<div className="gives-way contents">
 							{!type && !scope.allProjects && scope.project && (
-								<ProjectActions project={scope.project} onDone={refresh} />
+								<ProjectActions
+									project={scope.project}
+									ephemeral={
+										!!loaded?.some(
+											(item) =>
+												item.ephemeral && (isRunning(item) || isFrozen(item)),
+										)
+									}
+									onDone={refresh}
+								/>
 							)}
 							<CreateLink kind="instance" type={type} />
 						</div>
@@ -524,6 +504,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						/>
 					</div>
 				</div>
+				{confirmation}
 				{removing && (
 					<ConfirmDialog
 						title={
@@ -596,7 +577,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 							<Actions
 								instance={instance}
 								pending={pending[instanceKey(instance)]}
-								onAction={(action) => void act([instance], action)}
+								onAction={(action) => act([instance], action)}
 							/>
 						)}
 					/>

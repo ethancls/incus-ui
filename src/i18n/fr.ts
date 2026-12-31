@@ -487,6 +487,15 @@ export const fr: Record<MessageKey, string> = {
 	"Edit {value}": "Modifier {value}",
 	"Egress rules": "Règles sortantes",
 	"Empty disk": "Disque vide",
+	"The ephemeral ones are deleted when they stop.":
+		"Les instances éphémères sont supprimées à l’arrêt.",
+	"Ephemeral, so deleted when they stop: {names}.":
+		"Éphémères, donc supprimées à l’arrêt : {names}.",
+	"It is ephemeral: Incus deletes it when it stops.":
+		"Elle est éphémère : Incus la supprime dès qu’elle s’arrête.",
+	"Stop {length} instances?": "Arrêter {length} instances ?",
+	"Stop {name}?": "Arrêter {name} ?",
+	Ephemeral: "Éphémère",
 	Enable: "Activer",
 	"Enable clustering": "Activer le clustering",
 	"Enable history": "Activer l'historique",

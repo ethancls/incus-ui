@@ -96,6 +96,13 @@ export function Status({
 	);
 }
 
+/** A short trait beside a name. */
+export const Tag = ({ children }: { children: ReactNode }) => (
+	<span className="rounded-full bg-muted px-2 py-0.5 text-xs whitespace-nowrap text-muted-foreground">
+		{children}
+	</span>
+);
+
 /** Says that a place is empty, the same way everywhere. */
 export function Empty({
 	icon: Icon = EmptyIcon,

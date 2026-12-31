@@ -8,7 +8,7 @@ import { translate, useT } from "@/i18n";
 import { Hint, Segmented } from "@/layout/controls";
 import { NewWindowIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
-import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
+import { LoadError, RefreshButton, Status, Tag } from "@/monitoring/panels";
 import { UsageControls } from "@/monitoring/usage-controls";
 import { Actions } from "./actions.tsx";
 import { type InstanceId, readInstance } from "./api.ts";
@@ -63,9 +63,12 @@ export function InstancePage({ project, name }: InstanceId) {
 		};
 	}, [pathname]);
 	const status = data ? (
-		<Status pill status={data.status} busy={!!pending}>
-			{pending ? translate(pending) : undefined}
-		</Status>
+		<span className="inline-flex items-center gap-2">
+			<Status pill status={data.status} busy={!!pending}>
+				{pending ? translate(pending) : undefined}
+			</Status>
+			{data.ephemeral && <Tag>{t("Ephemeral")}</Tag>}
+		</span>
 	) : (
 		!error && <Skeleton className="h-7 w-24 rounded-full" />
 	);

@@ -7,6 +7,7 @@ import { useT } from "@/i18n";
 import { changeState, type InstanceDetail, readInstance } from "@/instance/api";
 import { LogsView, type LogView } from "@/instance/logs";
 import { ManageDialog, type ManageKind } from "@/instance/manage";
+import { StopEphemeral } from "@/instance/stop-ephemeral";
 import { TerminalView } from "@/instance/terminal";
 import { ActionMenu, Drawer } from "@/layout/controls";
 import {
@@ -51,25 +52,52 @@ export function useInstanceActions(refresh: () => void) {
 		Record<string, InstanceAction | undefined>
 	>({});
 	const [failures, setFailures] = useState<string[]>([]);
-	const act = async (instance: Instance, action: InstanceAction) => {
-		const key = instanceKey(instance);
+	const [stopping, setStopping] = useState<Instance[]>();
+	const fail = (instance: Instance, cause: unknown) =>
+		setFailures((current) => [
+			...current,
+			t("{name}: {value}", {
+				name: instance.name,
+				value: cause instanceof Error ? cause.message : String(cause),
+			}),
+		]);
+	const send = async (targets: Instance[], action: InstanceAction) => {
 		setFailures([]);
-		setPending((current) => ({ ...current, [key]: action }));
-		try {
-			await changeState(instance, action);
-		} catch (cause) {
-			setFailures((current) => [
-				...current,
-				t("{name}: {value}", {
-					name: instance.name,
-					value: cause instanceof Error ? cause.message : String(cause),
-				}),
-			]);
-		}
-		setPending(({ [key]: _, ...rest }) => rest);
+		await Promise.all(
+			targets.map(async (instance) => {
+				const key = instanceKey(instance);
+				setPending((current) => ({ ...current, [key]: action }));
+				try {
+					await changeState(instance, action);
+				} catch (cause) {
+					fail(instance, cause);
+				}
+				setPending(({ [key]: _, ...rest }) => rest);
+			}),
+		);
 		refresh();
 	};
-	return { pending, failures, act };
+	const act = (targets: Instance[], action: InstanceAction) => {
+		if (action === "stop" && targets.some(({ ephemeral }) => ephemeral))
+			setStopping(targets);
+		else void send(targets, action);
+	};
+	/** Must be rendered by the page: some stops ask first. */
+	const confirmation = stopping && (
+		<StopEphemeral
+			instances={stopping}
+			onClose={() => setStopping(undefined)}
+			onConfirm={() => void send(stopping, "stop")}
+		/>
+	);
+	return {
+		pending,
+		failures,
+		act,
+		confirmation,
+		fail,
+		clearFailures: () => setFailures([]),
+	};
 }
 
 export function QuickActions({

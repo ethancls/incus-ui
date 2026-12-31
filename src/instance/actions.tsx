@@ -27,6 +27,7 @@ import {
 } from "./api.ts";
 import { PortForwardDrawer } from "./connections.tsx";
 import { ManageDialog, type ManageKind } from "./manage.tsx";
+import { StopEphemeral } from "./stop-ephemeral.tsx";
 
 const progress: Record<StateAction, string> = {
 	start: "Starting",
@@ -57,11 +58,13 @@ export function Actions({
 	const [dialog, setDialog] = useState<ManageKind>();
 	const [forward, setForward] = useState(false);
 	const [forcing, setForcing] = useState(false);
+	const [stopping, setStopping] = useState(false);
 	const act = async (action: StateAction, force = false) => {
 		onFailure(undefined);
 		setPending(progress[action]);
 		try {
 			await changeState(instance, action, force);
+			if (action === "stop" && instance.ephemeral) return onDeleted();
 		} catch (cause) {
 			onFailure(message(cause));
 		}
@@ -75,7 +78,12 @@ export function Actions({
 		!running && !frozen && (["Start", StartIcon, () => act("start")] as const),
 		frozen && (["Resume", StartIcon, () => act("unfreeze")] as const),
 		running && (["Restart", RestartIcon, () => act("restart")] as const),
-		!stopped && (["Stop", StopIcon, () => act("stop")] as const),
+		!stopped &&
+			([
+				"Stop",
+				StopIcon,
+				() => (instance.ephemeral ? setStopping(true) : act("stop")),
+			] as const),
 	].filter((button) => !!button);
 	const power = [
 		running && {
@@ -165,14 +173,24 @@ export function Actions({
 							refresh();
 							throw cause;
 						}
+						if (instance.ephemeral) return onDeleted();
 						setPending(undefined);
 						refresh();
 					}}
 				>
 					<p className="text-muted-foreground">
-						{t("The instance's unsaved state is lost.")}
+						{instance.ephemeral
+							? t("It is ephemeral: Incus deletes it when it stops.")
+							: t("The instance's unsaved state is lost.")}
 					</p>
 				</ConfirmDialog>
+			)}
+			{stopping && (
+				<StopEphemeral
+					instances={[instance]}
+					onClose={() => setStopping(false)}
+					onConfirm={() => void act("stop")}
+				/>
 			)}
 			{dialog && (
 				<ManageDialog

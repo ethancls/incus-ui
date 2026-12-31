@@ -28,9 +28,12 @@ const actions: {
 
 export function ProjectActions({
 	project,
+	ephemeral,
 	onDone,
 }: {
 	project: string;
+	/** Whether a stop also deletes some of them. */
+	ephemeral: boolean;
 	onDone(): void;
 }) {
 	const t = useT();
@@ -73,6 +76,9 @@ export function ProjectActions({
 						{t(
 							"Incus applies this to every eligible instance in the project, not only the selected rows.",
 						)}
+						{confirm === "stop" &&
+							ephemeral &&
+							` ${t("The ephemeral ones are deleted when they stop.")}`}
 					</p>
 				</ConfirmDialog>
 			)}

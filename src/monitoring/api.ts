@@ -23,6 +23,8 @@ export interface Instance {
 	project: string;
 	type: "container" | "virtual-machine";
 	status: string;
+	/** Incus deletes it as soon as it stops. */
+	ephemeral?: boolean;
 	created_at: string;
 	config: Record<string, string>;
 	expanded_config?: Record<string, string>;

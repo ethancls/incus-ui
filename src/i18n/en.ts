@@ -514,6 +514,7 @@ export const en = [
 	"in and out",
 	"Inactive",
 	"Include memory state",
+	"Restore the memory too",
 	"Include snapshots",
 	"Incompatible versions",
 	"inconsistent",

@@ -206,8 +206,23 @@ export function InstanceSnapshots() {
 							json(renamed ? "PUT" : "PATCH", { expires_at: next.expires_at }),
 						);
 				}}
-				restore={(row) =>
-					run(instancePath(instance), json("PUT", { restore: row.name }))
+				restoreFields={(row) =>
+					row.stateful && (
+						<Checkbox
+							name="stateful"
+							label={t("Restore the memory too")}
+							defaultChecked
+						/>
+					)
+				}
+				restore={(row, form) =>
+					run(
+						instancePath(instance),
+						json("PUT", {
+							restore: row.name,
+							...(form.get("stateful") && { stateful: true }),
+						}),
+					)
 				}
 				remove={(row) => run(rowPath(row), { method: "DELETE" })}
 				onChanged={refreshInstance}

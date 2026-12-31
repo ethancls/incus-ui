@@ -207,6 +207,7 @@ export function SnapshotList<T extends SnapshotRow>({
 	restore,
 	remove,
 	restoreNote,
+	restoreFields,
 	onChanged,
 }: {
 	label?: string;
@@ -222,9 +223,11 @@ export function SnapshotList<T extends SnapshotRow>({
 	extraCreateBody?(form: FormData): Record<string, unknown>;
 	extra?(row: T): ReactNode;
 	save(row: T, next: { name: string; expires_at: string }): Promise<unknown>;
-	restore(row: T): Promise<unknown>;
+	restore(row: T, form: FormData): Promise<unknown>;
 	remove(row: T): Promise<unknown>;
 	restoreNote?(row: T): ReactNode;
+	/** What to choose before a restore. */
+	restoreFields?(row: T): ReactNode;
 	onChanged?(): void;
 }) {
 	const t = useT();
@@ -355,18 +358,21 @@ export function SnapshotList<T extends SnapshotRow>({
 					}
 					submit={confirm.kind === "restore" ? t("Restore") : t("Delete")}
 					onClose={() => setConfirm(undefined)}
-					onConfirm={async () => {
-						if (confirm.kind === "restore") await restore(confirm.row);
+					onConfirm={async (form) => {
+						if (confirm.kind === "restore") await restore(confirm.row, form);
 						else await remove(confirm.row);
 						changed();
 					}}
 				>
 					{confirm.kind === "restore" ? (
-						(restoreNote?.(confirm.row) ?? (
-							<p className="text-muted-foreground">
-								{t("Changes made since this snapshot are lost.")}
-							</p>
-						))
+						<>
+							{restoreNote?.(confirm.row) ?? (
+								<p className="text-muted-foreground">
+									{t("Changes made since this snapshot are lost.")}
+								</p>
+							)}
+							{restoreFields?.(confirm.row)}
+						</>
 					) : (
 						<p className="text-muted-foreground">
 							{t("The snapshot is removed. This cannot be undone.")}

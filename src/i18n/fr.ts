@@ -588,6 +588,7 @@ export const fr: Record<MessageKey, string> = {
 	"in and out": "entrant et sortant",
 	Inactive: "Inactif",
 	"Include memory state": "Inclure l'état de la mémoire",
+	"Restore the memory too": "Restaurer aussi la mémoire",
 	"Include snapshots": "Inclure les instantanés",
 	"Incompatible versions": "Versions incompatibles",
 	inconsistent: "incohérent",

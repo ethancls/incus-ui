@@ -205,7 +205,7 @@ export function InstancePage({ project, name }: InstanceId) {
 						<RefreshSignal value={turn}>
 							<div
 								key={key + pathname}
-								className={inTerminal ? "enter -mt-5!" : "enter"}
+								className={inTerminal ? "enter -mt-2!" : "enter"}
 							>
 								<Outlet />
 							</div>

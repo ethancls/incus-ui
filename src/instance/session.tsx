@@ -62,7 +62,7 @@ export function Session({
 	return (
 		<div className={fill ? "flex h-full min-h-0 flex-col gap-3" : "space-y-3"}>
 			<div
-				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(23rem,50svh)]" : "h-[calc(100svh-var(--session-above,15rem))] min-h-80 pointer-coarse:h-[calc(100svh-var(--session-above,15rem)-3.5rem-env(safe-area-inset-bottom,0px))]"} relative flex flex-col overflow-hidden rounded-xl bg-(--terminal)`}
+				className={`${fill ? "min-h-0 flex-1" : compact ? "h-[min(23rem,50svh)]" : "h-[calc(100svh-var(--session-above,15.75rem))] min-h-80 pointer-coarse:h-[calc(100svh-var(--session-above,15.75rem)-3.5rem-env(safe-area-inset-bottom,0px))]"} relative flex flex-col overflow-hidden rounded-xl bg-(--terminal)`}
 			>
 				{/* An open session shows the terminal alone; connecting must not move it. */}
 				<div

@@ -8,11 +8,13 @@ import { locationColumn } from "@/cluster/location";
 import { CreateLink } from "@/create/link";
 import { useOnCreated } from "@/create/store";
 import { statusLabel, useT } from "@/i18n";
-import { Copy, Glyph, Hint } from "@/layout/controls";
+import { instancePath, run } from "@/instance/api";
+import { Blocked } from "@/layout/blocked";
+import { ConfirmDialog, Copy, Glyph, Hint } from "@/layout/controls";
 import { type Column, DataTable, Ring, SearchField } from "@/layout/data-table";
 import {
 	ContainersIcon,
-	InfoIcon,
+	DeleteIcon,
 	InstancesIcon,
 	MachineIcon,
 	RestartIcon,
@@ -197,6 +199,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [pending, setPending] = useState<Record<string, InstanceAction>>({});
 	const [failures, setFailures] = useState<string[]>([]);
+	const [removing, setRemoving] = useState<Instance[]>();
 	const instances = loaded?.filter((item) => !type || item.type === type);
 	const usage = history.at(-1)?.usage ?? {};
 	const usageOf = (instance: Instance) => usage[instanceKey(instance)];
@@ -246,6 +249,30 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 				setPending(({ [key]: _, ...rest }) => rest);
 			}),
 		);
+		refresh();
+	};
+	const destroy = async (targets: Instance[]) => {
+		setFailures([]);
+		// One at a time: Incus may refuse one, and the others still go.
+		for (const instance of targets) {
+			const key = instanceKey(instance);
+			try {
+				await run(instancePath(instance), { method: "DELETE" });
+				setSelected((current) => {
+					const next = new Set(current);
+					next.delete(key);
+					return next;
+				});
+			} catch (cause) {
+				setFailures((current) => [
+					...current,
+					t("{name}: {value}", {
+						name: instance.name,
+						value: cause instanceof Error ? cause.message : String(cause),
+					}),
+				]);
+			}
+		}
 		refresh();
 	};
 	const eligible = (action: InstanceAction) =>
@@ -436,10 +463,23 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 									onClick={() => void act(eligible(action), action)}
 								/>
 							))}
-							<span className="ml-1 flex items-center gap-1.5 text-[13px] max-md:hidden text-muted-foreground">
-								<InfoIcon className="size-4 shrink-0" />
-								{t("Delete instances one by one.")}
-							</span>
+							{chosen.some(isRunning) ? (
+								<Blocked
+									reason={t("Stop the running instances first.")}
+									className="row inline-flex h-9 items-center gap-2 px-3 pointer-coarse:h-11"
+								>
+									<DeleteIcon className="size-4" />
+									{t("Delete")}
+								</Blocked>
+							) : (
+								<SelectionAction
+									label="Delete"
+									icon={DeleteIcon}
+									danger
+									disabled={chosen.some((row) => pending[instanceKey(row)])}
+									onClick={() => setRemoving(chosen)}
+								/>
+							)}
 						</SelectionBar>
 					)}
 					{/* A phone keeps the filter in place: its bar sits at the bottom. */}
@@ -474,6 +514,39 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						/>
 					</div>
 				</div>
+				{removing && (
+					<ConfirmDialog
+						title={
+							removing.length === 1
+								? t("Delete {name}?", { name: removing[0]?.name ?? "" })
+								: t("Delete {length} instances?", { length: removing.length })
+						}
+						onClose={() => setRemoving(undefined)}
+						onConfirm={() => destroy(removing)}
+					>
+						{removing.length > 1 && (
+							<ul className="max-h-40 overflow-y-auto break-all">
+								{removing.map((instance) => (
+									<li key={instanceKey(instance)}>
+										{instance.name}
+										{showProject && (
+											<span className="ml-2 text-muted-foreground">
+												{instance.project}
+											</span>
+										)}
+									</li>
+								))}
+							</ul>
+						)}
+						<p className="text-muted-foreground">
+							{removing.length === 1
+								? t("Its disk and snapshots go with it. This cannot be undone.")
+								: t(
+										"Their disks and snapshots go with them. This cannot be undone.",
+									)}
+						</p>
+					</ConfirmDialog>
+				)}
 				{(instances || !error) && (
 					<DataTable
 						reveal

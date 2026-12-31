@@ -1636,7 +1636,11 @@ export const fr: Record<MessageKey, string> = {
 		"La sauvegarde est supprimée. Cette action est irréversible.",
 	Personal: "Personnels",
 	"Filter by type": "Filtrer par type",
-	"Delete instances one by one.": "Les instances se suppriment une par une.",
+	"Stop the running instances first.":
+		"Arrêtez d’abord les instances en marche.",
+	"Delete {length} instances?": "Supprimer {length} instances ?",
+	"Their disks and snapshots go with them. This cannot be undone.":
+		"Leurs disques et leurs instantanés seront aussi supprimés. Cette action est irréversible.",
 	"Choose a file": "Choisir un fichier",
 	"Drop a file or browse": "Déposez un fichier ou parcourez",
 	Confirm: "Confirmer",

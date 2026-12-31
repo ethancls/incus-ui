@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useEffect, useState } from "react";
-import { statusLabel, translate, useT } from "@/i18n";
-import { ConfirmDialog, Info } from "@/layout/controls";
-import { LoadError, Status } from "@/monitoring/panels";
+import { useT } from "@/i18n";
+import { ConfirmDialog } from "@/layout/controls";
+import { LoadError } from "@/monitoring/panels";
 import type { Retention } from "./history-api.ts";
 import { createJob, message } from "./job.ts";
+import { Keeping } from "./keeping.tsx";
 import { Kept } from "./kept.tsx";
 import {
 	disableLogs,
@@ -66,26 +67,16 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 			)}
 			{status && (
 				<>
-					<dl className="grid grid-cols-[6rem_1fr] gap-y-3">
-						<dt className="flex items-center gap-1 text-muted-foreground">
-							{t("Logs")}
-							<Info about="logs">
-								{t(
-									"Runs Loki and a small collector on this server to keep Incus logs, operations and who did what. Logs from inside instances are not included.",
-								)}
-							</Info>
-						</dt>
-						<dd aria-live="polite" className="flex items-center gap-2">
-							<Status status={status.state ?? ""} busy={!!working}>
-								{working
-									? translate(working)
-									: !status.enabled
-										? t("Off")
-										: status.state === "Running"
-											? t("On")
-											: statusLabel(status.state ?? "")}
-							</Status>
-						</dd>
+					<Keeping
+						label="Logs"
+						about="logs"
+						info={t(
+							"Runs Loki and a small collector on this server to keep Incus logs, operations and who did what. Logs from inside instances are not included.",
+						)}
+						state={status.state}
+						enabled={status.enabled}
+						working={working}
+					>
 						{status.enabled && !working && (
 							<>
 								<dt className="text-muted-foreground">{t("Container")}</dt>
@@ -123,7 +114,7 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 								<Kept value={retention} onChange={setRetention} />
 							</>
 						)}
-					</dl>
+					</Keeping>
 					{status.outdated && !busy && (
 						<p role="alert" className="text-destructive">
 							{t("Loki needs an update: Incus or this interface has changed.")}

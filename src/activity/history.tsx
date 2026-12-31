@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useEffect, useState } from "react";
-import { statusLabel, translate, useT } from "@/i18n";
-import { ConfirmDialog, Drawer, Info } from "@/layout/controls";
+import { useT } from "@/i18n";
+import { ConfirmDialog, Drawer } from "@/layout/controls";
 import { ActivityIcon } from "@/layout/icons";
 import { BusyLabel } from "@/layout/spinner";
-import { Empty, LoadError, Status } from "@/monitoring/panels";
+import { Empty, LoadError } from "@/monitoring/panels";
 import {
 	disableHistory,
 	enableHistory,
@@ -21,6 +21,7 @@ import {
 	startHistory,
 } from "./history-api.ts";
 import { createJob, message } from "./job.ts";
+import { Keeping } from "./keeping.tsx";
 import { Kept } from "./kept.tsx";
 import { KeptLogs } from "./logs.tsx";
 import { disableLogs } from "./logs-api.ts";
@@ -100,26 +101,17 @@ export function History() {
 			)}
 			{status && (
 				<>
-					<dl className="grid grid-cols-[6rem_1fr] gap-y-3">
-						<dt className="flex items-center gap-1 text-muted-foreground">
-							{t("History")}
-							<Info about="history" page="metrics/">
-								{t(
-									"Runs Prometheus in a container on this server to keep processor, memory and network usage.",
-								)}
-							</Info>
-						</dt>
-						<dd aria-live="polite" className="flex items-center gap-2">
-							<Status status={status.state ?? ""} busy={!!working}>
-								{working
-									? translate(working)
-									: !status.enabled
-										? t("Off")
-										: status.state === "Running"
-											? t("On")
-											: statusLabel(status.state ?? "")}
-							</Status>
-						</dd>
+					<Keeping
+						label="History"
+						about="history"
+						page="metrics/"
+						info={t(
+							"Runs Prometheus in a container on this server to keep processor, memory and network usage.",
+						)}
+						state={status.state}
+						enabled={status.enabled}
+						working={working}
+					>
 						{status.enabled && !working && (
 							<>
 								<dt className="text-muted-foreground">{t("Container")}</dt>
@@ -162,7 +154,7 @@ export function History() {
 								<Kept value={retention} onChange={setRetention} />
 							</>
 						)}
-					</dl>
+					</Keeping>
 					{status.outdated && !working && (
 						<p role="alert" className="text-destructive">
 							{t(

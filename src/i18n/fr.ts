@@ -1681,4 +1681,7 @@ export const fr: Record<MessageKey, string> = {
 	Traffic: "Trafic",
 	"The cluster could not be read.": "Le cluster n’a pas pu être lu.",
 	"The server could not be read.": "Le serveur n’a pas pu être lu.",
+	Latest: "Dernière",
+	Desktop: "Bureau",
+	Variant: "Variante",
 };

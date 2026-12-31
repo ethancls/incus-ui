@@ -48,14 +48,20 @@ const logos: Record<string, [logo: string, color?: string]> = {
 };
 
 /** The logo of a distribution, or Tux for one that has no logo in Simple Icons. */
-export function OsLogo({ os }: { os: string | undefined }) {
+export function OsLogo({
+	os,
+	className = "size-5",
+}: {
+	os: string | undefined;
+	className?: string;
+}) {
 	const key = (os ?? "").toLowerCase().replace(/[^a-z]/g, "");
 	const [logo, color] = logos[key] ??
 		logos[key.replace(/linux$/, "")] ?? [linux];
 	return (
 		<span
 			aria-hidden
-			className="size-5 shrink-0"
+			className={`shrink-0 ${className}`}
 			style={{
 				mask: `url("${logo}") center / contain no-repeat`,
 				// Mixed with the text colour, so dark brands stay visible in dark mode.

@@ -14,7 +14,7 @@ export { ArchiveMinimalisticIcon as StorageHomeIcon } from "@solar-icons/react/b
 export { ArrowRightUpIcon as OpenIcon } from "@solar-icons/react/bold-duotone/arrow-right-up";
 export { BellIcon } from "@solar-icons/react/bold-duotone/bell";
 export { Book2Icon as DocsIcon } from "@solar-icons/react/bold-duotone/book-2";
-export { BoxIcon as InstancesIcon } from "@solar-icons/react/bold-duotone/box";
+export { BoxMinimalisticIcon as InstancesIcon } from "@solar-icons/react/bold-duotone/box-minimalistic";
 export { CalendarMinimalisticIcon as PeriodIcon } from "@solar-icons/react/bold-duotone/calendar-minimalistic";
 export { CameraIcon as SnapshotsIcon } from "@solar-icons/react/bold-duotone/camera";
 export { ChartIcon } from "@solar-icons/react/bold-duotone/chart";
@@ -56,7 +56,7 @@ export { InfoCircleIcon as InfoIcon } from "@solar-icons/react/bold-duotone/info
 export { KeyMinimalisticIcon as AccessIcon } from "@solar-icons/react/bold-duotone/key-minimalistic";
 export { LaptopIcon as MachineIcon } from "@solar-icons/react/bold-duotone/laptop";
 export { LaptopMinimalisticIcon as SystemIcon } from "@solar-icons/react/bold-duotone/laptop-minimalistic";
-export { LayersIcon as ImagesIcon } from "@solar-icons/react/bold-duotone/layers";
+export { LayersMinimalisticIcon as ImagesIcon } from "@solar-icons/react/bold-duotone/layers-minimalistic";
 export { LinkMinimalisticIcon as SymlinkIcon } from "@solar-icons/react/bold-duotone/link-minimalistic";
 export { ListIcon as AddressSetsIcon } from "@solar-icons/react/bold-duotone/list";
 export { LogoutIcon as SignOutIcon } from "@solar-icons/react/bold-duotone/logout";
@@ -73,7 +73,7 @@ export { PieChartIcon as RingChartIcon } from "@solar-icons/react/bold-duotone/p
 export { PlayIcon as StartIcon } from "@solar-icons/react/bold-duotone/play";
 export { PlugIcon } from "@solar-icons/react/bold-duotone/plug";
 export { PlugCircleIcon as IntegrationsIcon } from "@solar-icons/react/bold-duotone/plug-circle";
-export { PulseIcon as ActivityIcon } from "@solar-icons/react/bold-duotone/pulse";
+export { Pulse2Icon as ActivityIcon } from "@solar-icons/react/bold-duotone/pulse-2";
 export { RefreshIcon } from "@solar-icons/react/bold-duotone/refresh";
 export { RestartIcon } from "@solar-icons/react/bold-duotone/restart";
 export { ServerMinimalisticIcon as ServerIcon } from "@solar-icons/react/bold-duotone/server-minimalistic";
@@ -98,7 +98,7 @@ export { UsbIcon } from "@solar-icons/react/bold-duotone/usb";
 export { UserIdIcon as ProfilesIcon } from "@solar-icons/react/bold-duotone/user-id";
 export { UserRoundedIcon as UserIcon } from "@solar-icons/react/bold-duotone/user-rounded";
 export { VinylIcon as DiscIcon } from "@solar-icons/react/bold-duotone/vinyl";
-export { Widget5Icon as OverviewIcon } from "@solar-icons/react/bold-duotone/widget-5";
+export { Widget6Icon as OverviewIcon } from "@solar-icons/react/bold-duotone/widget-6";
 export {
 	IconBrandGithubFilled as GithubIcon,
 	IconChevronDown as ArrowDownIcon,

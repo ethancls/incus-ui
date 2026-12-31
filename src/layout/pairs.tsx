@@ -36,7 +36,7 @@ export const Row = ({
 	<div className="flex min-h-10 items-center justify-between gap-4 rounded-lg px-1.5 py-2 sm:px-3">
 		<dt className="shrink-0 text-muted-foreground">{label}</dt>
 		{/* A link or a copy button reaches into the padding, so every row has one height. */}
-		<dd className="min-w-0 text-right break-all tabular-nums [&_:is(.copy,.item-link)]:-my-2">
+		<dd className="min-w-0 text-right wrap-anywhere tabular-nums [&_:is(.copy,.item-link)]:-my-2">
 			{children}
 		</dd>
 	</div>

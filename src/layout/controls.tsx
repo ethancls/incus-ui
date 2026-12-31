@@ -283,7 +283,7 @@ export function Select({
 					</BaseSelect.Value>
 				</span>
 				<span className="ml-auto flex shrink-0 items-center gap-2 text-muted-foreground">
-					{aside && <span className="tabular-nums">{aside}</span>}
+					{aside && <span className="text-[13px] tabular-nums">{aside}</span>}
 					<ArrowDownIcon className="size-4" />
 				</span>
 			</BaseSelect.Trigger>

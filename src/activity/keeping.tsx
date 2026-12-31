@@ -16,7 +16,7 @@ export function KeepingRow({
 }) {
 	const t = useT();
 	return (
-		<div className="grid min-h-9 grid-cols-[7rem_minmax(0,1fr)] items-center gap-3 pointer-coarse:min-h-11">
+		<div className="grid min-h-9 grid-cols-[6rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[7rem_minmax(0,1fr)] pointer-coarse:min-h-11">
 			<dt className="text-muted-foreground">{t(label)}</dt>
 			<dd className="min-w-0">{children}</dd>
 		</div>

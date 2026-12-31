@@ -71,7 +71,7 @@ export function History() {
 			{loadError && (
 				<LoadError message={loadError} stale={!!status} onRetry={read} />
 			)}
-			<div className="grid items-start gap-4 @4xl:grid-cols-2">
+			<div className="grid gap-4 @4xl:grid-cols-2">
 				{status ? (
 					<Keeping
 						label="History"

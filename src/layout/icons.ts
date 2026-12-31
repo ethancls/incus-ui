@@ -14,6 +14,7 @@ export { ArrowRightUpIcon as OpenIcon } from "@solar-icons/react/bold-duotone/ar
 export { BellIcon } from "@solar-icons/react/bold-duotone/bell";
 export { Book2Icon as DocsIcon } from "@solar-icons/react/bold-duotone/book-2";
 export { BoxIcon as InstancesIcon } from "@solar-icons/react/bold-duotone/box";
+export { CalendarMinimalisticIcon as PeriodIcon } from "@solar-icons/react/bold-duotone/calendar-minimalistic";
 export { CameraIcon as SnapshotsIcon } from "@solar-icons/react/bold-duotone/camera";
 export { ChartIcon } from "@solar-icons/react/bold-duotone/chart";
 export { CheckIcon as CheckMarkIcon } from "@solar-icons/react/bold-duotone/check";

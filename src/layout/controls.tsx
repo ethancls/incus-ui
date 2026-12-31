@@ -217,6 +217,8 @@ export interface SelectOption {
 	label: string;
 	detail?: string;
 	disabled?: boolean;
+	/** Shown on the closed control in place of the label. */
+	short?: string;
 }
 
 /** Works alone with `value`, or in a form with `name` and `defaultValue`. */
@@ -224,6 +226,7 @@ export function Select({
 	label,
 	options,
 	placeholder,
+	icon: Leading,
 	onChange,
 	className = "",
 	...props
@@ -232,6 +235,8 @@ export function Select({
 	label: string;
 	options: readonly SelectOption[];
 	placeholder?: string;
+	/** Leads the closed control. */
+	icon?: Icon;
 	name?: string;
 	value?: string;
 	defaultValue?: string;
@@ -245,6 +250,7 @@ export function Select({
 		...option,
 		label: t(option.label),
 		detail: option.detail ? t(option.detail) : undefined,
+		short: option.short ? t(option.short) : undefined,
 	}));
 	return (
 		<BaseSelect.Root
@@ -257,12 +263,19 @@ export function Select({
 				aria-label={t(label)}
 				className={`control group w-full justify-between hover:bg-(--hover) data-disabled:opacity-50 ${className}`}
 			>
+				{Leading && (
+					<Leading className="size-4 shrink-0 text-muted-foreground" />
+				)}
 				<span className="truncate">
 					<BaseSelect.Value>
-						{(chosen) =>
-							items.find((item) => item.value === chosen)?.label ??
-							(placeholder ? t(placeholder) : t("Select"))
-						}
+						{(chosen) => {
+							const item = items.find(({ value }) => value === chosen);
+							return (
+								item?.short ??
+								item?.label ??
+								(placeholder ? t(placeholder) : t("Select"))
+							);
+						}}
 					</BaseSelect.Value>
 				</span>
 				<Glyph

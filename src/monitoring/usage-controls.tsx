@@ -4,7 +4,7 @@
 import { useLongRanges } from "@/activity/past";
 import { useT } from "@/i18n";
 import { Hint, Segmented, Select } from "@/layout/controls";
-import { ChartIcon, ClockChartIcon } from "@/layout/icons";
+import { ChartIcon, ClockChartIcon, PeriodIcon } from "@/layout/icons";
 import { usePreference } from "@/layout/preferences";
 import { longRanges, timeRanges } from "./usage-bars.tsx";
 
@@ -78,10 +78,12 @@ export function UsageControls({
 		<div className={`flex items-center gap-2 ${className}`}>
 			<Select
 				label="Time range"
+				icon={PeriodIcon}
 				value={range.label}
 				options={[...timeRanges, ...long].map(({ label, title }) => ({
 					value: label,
 					label: title,
+					short: label,
 				}))}
 				onChange={(next) => {
 					setRange(next as typeof range.label);

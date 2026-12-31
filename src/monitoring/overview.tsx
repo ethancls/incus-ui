@@ -144,6 +144,8 @@ export function Overview() {
 	const [active, setActive] = useState<number>();
 	const [room, setRoom] = useState(0);
 	const wide = room >= (clock ? CLOCKS_PX : WIDE_PX);
+	// The range sits beside the page title, except on a phone.
+	const titled = room >= 600;
 	const measured = useCallback((element: HTMLElement | null) => {
 		if (!element) return;
 		const observer = new ResizeObserver(([entry]) => {
@@ -190,7 +192,7 @@ export function Overview() {
 	const controls = (
 		<UsageControls
 			page="overview"
-			className={wide ? "" : "mb-3 justify-between"}
+			className={titled ? "" : "mb-3 justify-between"}
 			onChange={() => setActive(undefined)}
 		/>
 	);
@@ -432,7 +434,7 @@ export function Overview() {
 	return (
 		<>
 			<PageHeader title={t("Overview")}>
-				{wide && controls}
+				{titled && controls}
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
 			<div ref={measured} className="space-y-10 sm:p-2">
@@ -472,7 +474,7 @@ export function Overview() {
 						<div className="grid grid-cols-3 gap-x-4">{summaries}</div>
 						{instancesSection}
 						<section aria-label={t("Usage")}>
-							{controls}
+							{!titled && controls}
 							<Segmented
 								label={t("Metric")}
 								value={selected}

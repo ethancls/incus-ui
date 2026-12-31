@@ -49,6 +49,10 @@ export interface ProjectSelectorProps {
 	allowAllProjects?: boolean;
 	/** Replaces the default loading indicator; must carry its own accessible name. */
 	spinner?: ReactNode;
+	/** Leads the closed control, in place of the globe shown for all projects. */
+	icon?: ReactNode;
+	/** Replaces the chevron of the closed control. */
+	indicator?: ReactNode;
 }
 
 export function ProjectSelector({
@@ -63,6 +67,8 @@ export function ProjectSelector({
 	locale,
 	allowAllProjects = true,
 	spinner,
+	icon,
+	indicator,
 }: ProjectSelectorProps) {
 	const messages = resolveProjectMessages(suppliedMessages);
 	const descriptionId = useId();
@@ -186,6 +192,8 @@ export function ProjectSelector({
 									className="incus-project-selector-icon"
 									aria-hidden="true"
 								/>
+							) : icon ? (
+								icon
 							) : selected === undefined ? (
 								<IconWorld
 									className="incus-project-selector-icon"
@@ -199,7 +207,12 @@ export function ProjectSelector({
 								variant="ghost"
 								className="incus-project-selector-trigger"
 								render={
-									<ComboboxTrigger aria-label={messages.showSuggestions} />
+									<ComboboxTrigger
+										aria-label={messages.showSuggestions}
+										data-custom={indicator ? "" : undefined}
+									>
+										{indicator}
+									</ComboboxTrigger>
 								}
 							/>
 						</InputGroupAddon>
@@ -208,7 +221,9 @@ export function ProjectSelector({
 						<span
 							aria-hidden="true"
 							className="incus-project-selector-label"
-							data-leading-icon={warning || selected === undefined || undefined}
+							data-leading-icon={
+								warning || !!icon || selected === undefined || undefined
+							}
 						>
 							<OverflowText
 								text={selected ?? messages.allProjects}
@@ -218,7 +233,10 @@ export function ProjectSelector({
 					)}
 				</div>
 				{warning && (
-					<span id={descriptionId} className="incus-project-selector-accessible">
+					<span
+						id={descriptionId}
+						className="incus-project-selector-accessible"
+					>
 						{selectedProject.problem && selected !== undefined
 							? projectSelectionMessage(selectedProject, messages).replaceAll(
 									"{project}",

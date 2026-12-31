@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { json, list, run } from "@/instance/api";
 import { request } from "@/monitoring/api";
+import { put, readTagged } from "@/resources/editing/api";
 
 export interface Member {
 	server_name: string;
@@ -51,8 +52,8 @@ export const readMembers = (signal?: AbortSignal) =>
 export const readGroups = (signal?: AbortSignal) =>
 	list<Group>("/1.0/cluster/groups?recursion=1", signal);
 
-export const readMember = async (name: string, signal?: AbortSignal) =>
-	(await request<Member>(memberPath(name), { signal })).metadata;
+export const readMember = (name: string, signal?: AbortSignal) =>
+	readTagged<Member>(memberPath(name), signal);
 
 export const readGroup = async (name: string, signal?: AbortSignal) =>
 	(await request<Group>(groupPath(name), { signal })).metadata;
@@ -101,11 +102,9 @@ export type MemberChange = Pick<
 	"config" | "description" | "failure_domain" | "groups" | "roles"
 >;
 
-export const putMember = (name: string, change: MemberChange) =>
-	run(memberPath(name), json("PUT", change));
-
-export const patchMember = (name: string, change: Partial<MemberChange>) =>
-	run(memberPath(name), json("PATCH", change));
+/** Always the whole definition: a PATCH keeps removed options and refuses to leave out the groups. */
+export const putMember = (name: string, change: MemberChange, etag: string) =>
+	put(memberPath(name), change, etag);
 
 export const renameMember = (name: string, next: string) =>
 	run(memberPath(name), json("POST", { server_name: next }));
@@ -170,15 +169,11 @@ export const revokeInvitation = (id: string) =>
 export const createGroup = (group: Omit<Group, "used_by">) =>
 	run("/1.0/cluster/groups", json("POST", group));
 
+/** Always the whole definition: a PATCH keeps removed options. */
 export const putGroup = (
 	name: string,
 	group: Omit<Group, "name" | "used_by">,
 ) => run(groupPath(name), json("PUT", group));
-
-export const patchGroup = (
-	name: string,
-	change: Partial<Omit<Group, "name" | "used_by">>,
-) => run(groupPath(name), json("PATCH", change));
 
 export const renameGroup = (name: string, next: string) =>
 	run(groupPath(name), json("POST", { name: next }));

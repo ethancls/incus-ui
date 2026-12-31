@@ -20,13 +20,11 @@ import {
 	type Group,
 	type MemberChange,
 	type MemberUsage,
-	patchMember,
 	putMember,
 	readMember,
 	removeMember,
 	renameMember,
 } from "./api.ts";
-import { sameConfig, sameStrings } from "./config.ts";
 import { Labelled } from "./form.tsx";
 
 /** Incus sets the other roles itself and refuses a change to them. */
@@ -56,7 +54,8 @@ export function EditMember({
 	return (
 		<MemberForm
 			key={member.server_name}
-			source={loaded.data}
+			source={loaded.data.data}
+			etag={loaded.data.etag}
 			groups={groups}
 			onClose={onClose}
 			onDone={onDone}
@@ -66,11 +65,13 @@ export function EditMember({
 
 function MemberForm({
 	source,
+	etag,
 	groups,
 	onClose,
 	onDone,
 }: {
 	source: MemberUsage;
+	etag: string;
 	groups: Group[];
 	onClose(): void;
 	onDone(): void;
@@ -128,24 +129,9 @@ function MemberForm({
 					groups: groupsNext,
 					config: configNext,
 				};
-				if (nextName !== source.server_name) {
-					await putMember(source.server_name, full);
+				await putMember(source.server_name, full, etag);
+				if (nextName !== source.server_name)
 					await renameMember(source.server_name, nextName);
-				} else {
-					const change: Partial<MemberChange> = {};
-					if (description !== (source.description ?? ""))
-						change.description = description;
-					if (failure_domain !== (source.failure_domain ?? ""))
-						change.failure_domain = failure_domain;
-					if (!sameStrings(rolesNext, source.roles ?? []))
-						change.roles = rolesNext;
-					if (!sameStrings(groupsNext, source.groups ?? []))
-						change.groups = groupsNext;
-					if (!sameConfig(configNext, source.config ?? {}))
-						change.config = configNext;
-					if (Object.keys(change).length)
-						await patchMember(source.server_name, change);
-				}
 				onDone();
 			}}
 		>

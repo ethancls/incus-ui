@@ -18,12 +18,10 @@ import {
 	deleteGroup,
 	type Group,
 	type Member,
-	patchGroup,
 	putGroup,
 	readGroup,
 	renameGroup,
 } from "./api.ts";
-import { sameConfig, sameStrings } from "./config.ts";
 
 const columns = (onOpen: (target: GroupTarget) => void): Column<Group>[] => [
 	{
@@ -201,26 +199,26 @@ function GroupForm({
 				};
 				if (!next.name) throw new Error(t("Name is required."));
 				if (source) {
-					if (next.name !== source.name) {
-						await putGroup(source.name, {
-							description: next.description,
-							members: next.members,
-							config: next.config,
-						});
+					// Incus ignores such a removal without a word.
+					const last = members.find(
+						({ server_name, groups }) =>
+							source.members?.includes(server_name) &&
+							!next.members.includes(server_name) &&
+							groups?.length === 1,
+					);
+					if (last)
+						throw new Error(
+							t("{name} needs at least one group.", {
+								name: last.server_name,
+							}),
+						);
+					await putGroup(source.name, {
+						description: next.description,
+						members: next.members,
+						config: next.config,
+					});
+					if (next.name !== source.name)
 						await renameGroup(source.name, next.name);
-					} else {
-						const change: Partial<
-							Pick<Group, "description" | "members" | "config">
-						> = {};
-						if (next.description !== source.description)
-							change.description = next.description;
-						if (!sameStrings(next.members, source.members ?? []))
-							change.members = next.members;
-						if (!sameConfig(next.config, source.config ?? {}))
-							change.config = next.config;
-						if (Object.keys(change).length)
-							await patchGroup(source.name, change);
-					}
 				} else await createGroup(next);
 				onDone();
 			}}

@@ -446,7 +446,7 @@ export const en = [
 	"Every variable goes back to its default.",
 	"Everything inside is deleted too.",
 	"Expected audience value. When set, opaque access tokens are rejected because their audience cannot be verified.",
-	"Expected key=value, got “{line}”.",
+	"{name} needs at least one group.",
 	"Expired",
 	"Expires",
 	"Expires {expires}",

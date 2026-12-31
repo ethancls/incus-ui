@@ -517,8 +517,7 @@ export const fr: Record<MessageKey, string> = {
 		"Tout son contenu est également supprimé.",
 	"Expected audience value. When set, opaque access tokens are rejected because their audience cannot be verified.":
 		"Valeur d'audience attendue. Si elle est définie, les jetons d'accès opaques sont refusés car leur audience ne peut pas être vérifiée.",
-	"Expected key=value, got “{line}”.":
-		"Format attendu key=value, reçu « {line} ».",
+	"{name} needs at least one group.": "{name} doit garder au moins un groupe.",
 	Expired: "Expiré",
 	Expires: "Expire le",
 	"Expires {expires}": "Expire le {expires}",

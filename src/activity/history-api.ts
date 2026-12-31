@@ -340,22 +340,13 @@ export async function readHistoryStatus(
 	return { enabled: false, blocked };
 }
 
-export class MetricsForbidden extends Error {
-	constructor() {
-		super(
-			translate(
-				"Incus only answers /1.0/metrics for certificates of type metrics.",
-			),
-		);
-	}
-}
-
 export async function readMetrics(): Promise<string> {
 	const response = await fetch("/1.0/metrics", {
 		credentials: "include",
 		cache: "no-store",
 	});
-	if (response.status === 403) throw new MetricsForbidden();
+	if (response.status === 403)
+		throw new Error(translate("This session cannot read the metrics."));
 	if (!response.ok) {
 		const body = await response.json().catch(() => undefined);
 		throw new Error(

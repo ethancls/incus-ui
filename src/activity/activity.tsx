@@ -526,7 +526,7 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 										? t("No warnings")
 										: tab === "operations"
 											? t("No recent operations")
-											: t("Waiting for events")}
+											: t("No activity yet")}
 							</Empty>
 						) : (
 							<Timeline
@@ -557,14 +557,11 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 									) : kept === false ? (
 										<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
 											<p>
-												{t(
-													"Incus keeps no history: this page has listened since {time}.",
-													{
-														time: since
-															? formatDateTime(since, { timeStyle: "short" })
-															: "…",
-													},
-												)}
+												{t("Nothing is kept: activity since {time}.", {
+													time: since
+														? formatDateTime(since, { timeStyle: "short" })
+														: "…",
+												})}
 											</p>
 											{enable}
 										</div>

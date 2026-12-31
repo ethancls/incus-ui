@@ -6,8 +6,8 @@ import type { MessageKey } from "./en";
 /** French catalog, keyed by the English source message. */
 export const fr: Record<MessageKey, string> = {
 	Show: "Afficher",
-	"Incus keeps no history: this page has listened since {time}.":
-		"Incus ne garde pas d’historique : cette page écoute depuis {time}.",
+	"Nothing is kept: activity since {time}.":
+		"Rien n’est gardé : activité depuis {time}.",
 	"Nothing older is kept.": "Rien de plus ancien n’est conservé.",
 	"The activity could not be read.": "L’activité n’a pas pu être lue.",
 	Event: "Événement",
@@ -39,8 +39,8 @@ export const fr: Record<MessageKey, string> = {
 	"Loki did not start.": "Loki n’a pas démarré.",
 	"Operations history for the web interface":
 		"Historique des opérations pour l’interface web",
-	"Runs Loki and a small collector on this server to keep Incus logs, operations and who did what. Logs from inside instances are not included.":
-		"Lance Loki et un petit collecteur sur ce serveur pour garder les journaux et les opérations d’Incus, et qui a fait quoi. Les journaux internes des instances n’y sont pas.",
+	"Keeps what happens on Incus and who did it.":
+		"Garde ce qui se passe sur Incus et qui l’a fait.",
 	Reconnecting: "Reconnexion",
 	"4 GiB": "4 Gio",
 	"2 GiB": "2 Gio",
@@ -51,15 +51,12 @@ export const fr: Record<MessageKey, string> = {
 	"Tunnel to my computer, {name}": "Tunnel vers mon ordinateur, {name}",
 	"{size} used": "{size} utilisés",
 	"{size} free": "{size} libres",
-	"Loki needs an update: Incus or this interface has changed.":
-		"Loki doit être mis à jour : Incus ou cette interface a changé.",
 	"Keep logs": "Garder les journaux",
 	"Stop keeping logs?": "Ne plus garder les journaux ?",
 	"The kept logs are deleted.": "Les journaux gardés sont supprimés.",
-	"Enable history first; logs are read through it.":
-		"Activez d’abord l’historique : les journaux sont lus à travers lui.",
-	"The collected usage and logs are deleted.":
-		"L’usage et les journaux collectés sont supprimés.",
+	"Enable history first.": "Activez d’abord l’historique.",
+	"The kept history and logs are deleted.":
+		"L’historique et les journaux gardés sont supprimés.",
 	"Older measurements are deleted.":
 		"Les mesures plus anciennes sont supprimées.",
 	"Older logs are deleted.": "Les journaux plus anciens sont supprimés.",
@@ -611,10 +608,8 @@ export const fr: Record<MessageKey, string> = {
 	"Incus did not return a token.": "Incus n'a pas renvoyé de jeton.",
 	"Incus did not start a session.": "Incus n'a pas démarré de session.",
 	"Incus does not listen on the network": "Incus n'écoute pas sur le réseau",
-	"One reading of /1.0/metrics when you press, not a live view. Prometheus takes the same one every 15 seconds.":
-		"Un relevé de /1.0/metrics à l’instant du clic, pas une vue en direct. Prometheus fait le même toutes les 15 secondes.",
-	"Incus only answers /1.0/metrics for certificates of type metrics.":
-		"Incus ne répond à /1.0/metrics que pour les certificats de type metrics.",
+	"This session cannot read the metrics.":
+		"Cette session ne peut pas lire les métriques.",
 	"Incus returned an unexpected response.":
 		"Incus a renvoyé une réponse inattendue.",
 	"Incus stopped responding": "Incus ne répond plus",
@@ -843,8 +838,7 @@ export const fr: Record<MessageKey, string> = {
 	Progress: "Progression",
 	Project: "Projet",
 	"project features": "fonctionnalités du projet",
-	"Prometheus needs an update: Incus or this interface has changed.":
-		"Prometheus doit être mis à jour : Incus ou cette interface a changé.",
+	"An update is needed.": "Une mise à jour est nécessaire.",
 	"Project list incomplete": "Liste des projets incomplète",
 	"Project usage": "Utilisation par projet",
 	Projects: "Projets",
@@ -942,8 +936,8 @@ export const fr: Record<MessageKey, string> = {
 	Running: "En cours",
 	"Runs its own kernel inside an emulated computer. Heavier, and boots like a real machine.":
 		"Exécute son propre noyau dans un ordinateur émulé. Plus lourd, et démarre comme une vraie machine.",
-	"Runs Prometheus in a container on this server to keep processor, memory and network usage.":
-		"Lance Prometheus dans un conteneur sur ce serveur pour conserver l'utilisation du processeur, de la mémoire et du réseau.",
+	"Keeps processor, memory and network usage over time.":
+		"Garde l’usage du processeur, de la mémoire et du réseau dans le temps.",
 	"S3 URL": "URL S3",
 	Same: "Identique",
 	"Same pool": "Même pool",
@@ -1121,8 +1115,6 @@ export const fr: Record<MessageKey, string> = {
 	"This server is not part of a cluster":
 		"Ce serveur ne fait pas partie d'un cluster",
 	"This session": "Cette session",
-	"This session's certificate is not a metrics certificate. Create one under Access to read the metrics.":
-		"Le certificat de cette session n'est pas un certificat de métriques. Créez-en un dans Accès pour lire les métriques.",
 	Threads: "Threads",
 	"threads {value}": "threads {value}",
 	TiB: "Tio",
@@ -1188,7 +1180,7 @@ export const fr: Record<MessageKey, string> = {
 	Volume: "Volume",
 	"Volume only": "Volume uniquement",
 	Volumes: "Volumes",
-	"Waiting for events": "En attente d'événements",
+	"No activity yet": "Aucune activité pour l’instant",
 	Warning: "Avertissement",
 	warnings: "avertissements",
 	Warnings: "Avertissements",

@@ -6,7 +6,7 @@ import { formatDateTime, useT } from "@/i18n";
 import { Drawer } from "@/layout/controls";
 import { tones } from "@/layout/json";
 import { BusyLabel } from "@/layout/spinner";
-import { MetricsForbidden, readMetrics } from "./history-api.ts";
+import { readMetrics } from "./history-api.ts";
 import { message } from "./job.ts";
 
 const sample = /^([a-zA-Z_:][\w:]*)(?:(\{)(.*)(\}))?(\s+)(\S.*)$/;
@@ -67,7 +67,7 @@ export function CurrentMetrics() {
 	const [read, setRead] = useState<{ text: string; at: number }>();
 	const [open, setOpen] = useState(false);
 	const [busy, setBusy] = useState(false);
-	const [failure, setFailure] = useState<{ text: string; alert: boolean }>();
+	const [failure, setFailure] = useState<string>();
 	const load = async () => {
 		setBusy(true);
 		setFailure(undefined);
@@ -75,34 +75,17 @@ export function CurrentMetrics() {
 			setRead({ text: await readMetrics(), at: Date.now() });
 			setOpen(true);
 		} catch (cause) {
-			setFailure(
-				cause instanceof MetricsForbidden
-					? {
-							text: t(
-								"This session's certificate is not a metrics certificate. Create one under Access to read the metrics.",
-							),
-							alert: false,
-						}
-					: { text: message(cause), alert: true },
-			);
+			setFailure(message(cause));
 		}
 		setBusy(false);
 	};
 	return (
-		<section className="card flex flex-wrap items-center gap-x-6 gap-y-3 p-4">
-			<div className="min-w-0 flex-[1_1_20rem]">
+		<section className="card flex items-center gap-4 p-4">
+			<div className="min-w-0 flex-1">
 				<h2 className="leading-5 font-medium">{t("Metrics")}</h2>
-				<p className="mt-1 text-muted-foreground">
-					{t(
-						"One reading of /1.0/metrics when you press, not a live view. Prometheus takes the same one every 15 seconds.",
-					)}
-				</p>
 				{failure && (
-					<p
-						role={failure.alert ? "alert" : undefined}
-						className={`mt-2 break-words ${failure.alert ? "text-destructive" : ""}`}
-					>
-						{failure.text}
+					<p role="alert" className="mt-1 break-words text-destructive">
+						{failure}
 					</p>
 				)}
 			</div>

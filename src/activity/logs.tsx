@@ -70,9 +70,7 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 					label="Logs"
 					logo={loki}
 					about="logs"
-					info={t(
-						"Runs Loki and a small collector on this server to keep Incus logs, operations and who did what. Logs from inside instances are not included.",
-					)}
+					info={t("Keeps what happens on Incus and who did it.")}
 					state={status.state}
 					enabled={status.enabled}
 					working={working}
@@ -158,12 +156,12 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 				>
 					{status.outdated && !busy && (
 						<p role="alert" className="text-destructive">
-							{t("Loki needs an update: Incus or this interface has changed.")}
+							{t("An update is needed.")}
 						</p>
 					)}
 					{!status.enabled && !ready && !working && (
 						<p className="text-muted-foreground">
-							{t("Enable history first; logs are read through it.")}
+							{t("Enable history first.")}
 						</p>
 					)}
 				</Keeping>

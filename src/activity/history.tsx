@@ -78,9 +78,7 @@ export function History() {
 						logo={prometheus}
 						about="history"
 						page="metrics/"
-						info={t(
-							"Runs Prometheus in a container on this server to keep processor, memory and network usage.",
-						)}
+						info={t("Keeps processor, memory and network usage over time.")}
 						state={status.state}
 						enabled={status.enabled}
 						working={working}
@@ -181,9 +179,7 @@ export function History() {
 					>
 						{status.outdated && !working && (
 							<p role="alert" className="text-destructive">
-								{t(
-									"Prometheus needs an update: Incus or this interface has changed.",
-								)}
+								{t("An update is needed.")}
 							</p>
 						)}
 						{status.blocked && (
@@ -206,7 +202,7 @@ export function History() {
 					onConfirm={() => void history.act("Removing", removeAll)}
 				>
 					<p className="text-sm text-muted-foreground">
-						{t("The collected usage and logs are deleted.")}
+						{t("The kept history and logs are deleted.")}
 					</p>
 				</ConfirmDialog>
 			)}

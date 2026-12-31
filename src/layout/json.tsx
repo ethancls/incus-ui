@@ -3,6 +3,16 @@
 
 import { type ComponentProps, type ReactNode, useState } from "react";
 
+/** The colour of each kind of word, for any text a program wrote. */
+export const tones = {
+	key: "text-(--series-2-text)",
+	string: "text-(--positive-text)",
+	number: "text-(--warning)",
+	literal: "text-(--series-3-text)",
+	bracket: "text-(--primary-text)",
+	mark: "text-muted-foreground",
+};
+
 const tokens =
 	/("(?:\\.|[^"\\\n])*")(?=(\s*:)?)|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b|([{}[\]])|([,:])/g;
 
@@ -14,19 +24,19 @@ export function JsonText({ text }: { text: string }) {
 		const [word, string, colon, number, literal, bracket] = match;
 		if (match.index > end) parts.push(text.slice(end, match.index));
 		end = match.index + word.length;
-		const [kind, tone] = string
+		const kind = string
 			? colon
-				? ["key", "text-(--series-2-text)"]
-				: ["string", "text-(--positive-text)"]
+				? "key"
+				: "string"
 			: number
-				? ["number", "text-(--warning)"]
+				? "number"
 				: literal
-					? ["literal", "text-(--series-3-text)"]
+					? "literal"
 					: bracket
-						? ["bracket", "text-(--primary-text)"]
-						: ["mark", "text-muted-foreground"];
+						? "bracket"
+						: "mark";
 		parts.push(
-			<span key={match.index} data-json={kind} className={tone}>
+			<span key={match.index} data-json={kind} className={tones[kind]}>
 				{word}
 			</span>,
 		);

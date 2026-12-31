@@ -228,6 +228,7 @@ export function Select({
 	options,
 	placeholder,
 	icon: Leading,
+	aside,
 	onChange,
 	className = "",
 	...props
@@ -238,6 +239,8 @@ export function Select({
 	placeholder?: string;
 	/** Leads the closed control. */
 	icon?: Icon;
+	/** A fact about the choice, at the end of the closed control. */
+	aside?: string;
 	name?: string;
 	value?: string;
 	defaultValue?: string;
@@ -279,7 +282,10 @@ export function Select({
 						}}
 					</BaseSelect.Value>
 				</span>
-				<ArrowDownIcon className="ml-auto size-4 shrink-0 text-muted-foreground" />
+				<span className="ml-auto flex shrink-0 items-center gap-2 text-muted-foreground">
+					{aside && <span className="tabular-nums">{aside}</span>}
+					<ArrowDownIcon className="size-4" />
+				</span>
 			</BaseSelect.Trigger>
 			<BaseSelect.Portal>
 				<BaseSelect.Positioner

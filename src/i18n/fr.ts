@@ -618,8 +618,8 @@ export const fr: Record<MessageKey, string> = {
 	"Incus did not return a token.": "Incus n'a pas renvoyé de jeton.",
 	"Incus did not start a session.": "Incus n'a pas démarré de session.",
 	"Incus does not listen on the network": "Incus n'écoute pas sur le réseau",
-	"Incus exposes Prometheus metrics at /1.0/metrics for certificates of type metrics.":
-		"Incus expose les métriques Prometheus sur /1.0/metrics pour les certificats de type metrics.",
+	"One reading of /1.0/metrics when you press, not a live view. Prometheus takes the same one every 15 seconds.":
+		"Un relevé de /1.0/metrics à l’instant du clic, pas une vue en direct. Prometheus fait le même toutes les 15 secondes.",
 	"Incus only answers /1.0/metrics for certificates of type metrics.":
 		"Incus ne répond à /1.0/metrics que pour les certificats de type metrics.",
 	"Incus returned an unexpected response.":
@@ -660,7 +660,7 @@ export const fr: Record<MessageKey, string> = {
 	"Last 24 hours": "24 dernières heures",
 	"Last 5 minutes": "5 dernières minutes",
 	"Last hour": "Dernière heure",
-	"Last sample": "Dernier échantillon",
+	"Last sample": "Dernier relevé",
 	"Last seen": "Dernière activité",
 	"Last started": "Dernier démarrage",
 	Leases: "Baux",
@@ -865,8 +865,9 @@ export const fr: Record<MessageKey, string> = {
 	"Push to server": "Importer vers le serveur",
 	"Pushed to": "Importée vers",
 	"Random name": "Nom aléatoire",
-	"Read metrics": "Lire les métriques",
-	Reading: "Lecture",
+	"See current metrics": "Voir les métriques actuelles",
+	"Current metrics": "Métriques actuelles",
+	"Read at {time}": "Relevé à {time}",
 	Ready: "Prêt",
 	Rebuild: "Reconstruire",
 	"Rebuild {name}": "Reconstruire {name}",

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
 import { Select } from "@/layout/controls";
 import { formatBytes } from "@/monitoring/format";
+import { KeepingRow } from "./keeping.tsx";
 import {
 	type Placement,
 	type Places,
@@ -59,62 +60,51 @@ export function PlacementRows({
 	return (
 		<>
 			{!!places?.members.length && (
-				<>
-					<dt className="self-center text-muted-foreground">{t("Member")}</dt>
-					<dd>
-						<Select
-							label="Member"
-							options={places.members.map(({ name, online }) => ({
-								value: name,
-								label: name,
-								detail: room(
-									places.pools.find((item) => item.name === pool)?.free[name],
-								),
-								disabled: !online,
-							}))}
-							value={member}
-							disabled={disabled}
-							onChange={(next) => {
-								if (next === member) return;
-								const kept = places.pools.some(
-									({ name, free }) => name === pool && next in free,
-								);
-								onChange({
-									memory,
-									...(kept ? { member: next, pool } : roomiest(places, next)),
-								});
-							}}
-							className="max-w-48"
-						/>
-					</dd>
-				</>
+				<KeepingRow label="Member">
+					<Select
+						label="Member"
+						options={places.members.map(({ name, online }) => ({
+							value: name,
+							label: name,
+							detail: room(
+								places.pools.find((item) => item.name === pool)?.free[name],
+							),
+							disabled: !online,
+						}))}
+						value={member}
+						disabled={disabled}
+						onChange={(next) => {
+							if (next === member) return;
+							const kept = places.pools.some(
+								({ name, free }) => name === pool && next in free,
+							);
+							onChange({
+								memory,
+								...(kept ? { member: next, pool } : roomiest(places, next)),
+							});
+						}}
+					/>
+				</KeepingRow>
 			)}
 			{here.length > 0 && (
-				<>
-					<dt className="self-center text-muted-foreground">{t("Storage")}</dt>
-					<dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
-						<Select
-							label="Storage"
-							options={here.map(({ name, free }) => ({
-								value: name,
-								label: name,
-								detail: room(free[member]),
-							}))}
-							value={pool}
-							disabled={disabled}
-							onChange={(next) => {
-								if (next !== pool) onChange({ ...value, pool: next });
-							}}
-							className="max-w-48"
-						/>
-						{free && (
-							<span className="text-muted-foreground tabular-nums">{free}</span>
-						)}
-					</dd>
-				</>
+				<KeepingRow label="Storage">
+					<Select
+						label="Storage"
+						options={here.map(({ name, free }) => ({
+							value: name,
+							label: name,
+							detail: room(free[member]),
+						}))}
+						value={pool}
+						aside={free}
+						disabled={disabled}
+						onChange={(next) => {
+							if (next !== pool) onChange({ ...value, pool: next });
+						}}
+					/>
+				</KeepingRow>
 			)}
-			<dt className="self-center text-muted-foreground">{t("Memory")}</dt>
-			<dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
+			<KeepingRow label="Memory">
 				<Select
 					label="Memory"
 					options={
@@ -123,18 +113,17 @@ export function PlacementRows({
 							: [{ value: memory, label: memory || "No limit" }, ...limits]
 					}
 					value={memory}
+					aside={
+						used === undefined
+							? undefined
+							: t("{size} used", { size: formatBytes(used) })
+					}
 					disabled={disabled}
 					onChange={(next) => {
 						if (next !== memory) onChange({ ...value, memory: next });
 					}}
-					className="max-w-48"
 				/>
-				{used !== undefined && (
-					<span className="text-muted-foreground tabular-nums">
-						{t("{size} used", { size: formatBytes(used) })}
-					</span>
-				)}
-			</dd>
+			</KeepingRow>
 		</>
 	);
 }

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { ConfirmDialog, Select } from "@/layout/controls";
 import type { Retention } from "./history-api.ts";
+import { KeepingRow } from "./keeping.tsx";
 
 /** From the shortest to the longest. */
 const retentions: readonly { value: Retention; label: string }[] = [
@@ -30,32 +31,28 @@ export function Kept({
 	const t = useT();
 	const [shorter, setShorter] = useState<Retention>();
 	return (
-		<>
-			<dt className="self-center text-muted-foreground">{t("Kept")}</dt>
-			<dd>
-				<Select
-					label="Kept"
-					options={retentions}
-					value={value}
-					disabled={disabled}
-					onChange={(chosen) => {
-						const next = chosen as Retention;
-						if (loss && days(next) < days(value)) setShorter(next);
-						else if (next !== value) onChange(next);
-					}}
-					className="max-w-36"
-				/>
-				{shorter && (
-					<ConfirmDialog
-						title={t("Keep less history?")}
-						submit={t("Keep less")}
-						onClose={() => setShorter(undefined)}
-						onConfirm={() => onChange(shorter)}
-					>
-						<p className="text-sm text-muted-foreground">{loss}</p>
-					</ConfirmDialog>
-				)}
-			</dd>
-		</>
+		<KeepingRow label="Kept">
+			<Select
+				label="Kept"
+				options={retentions}
+				value={value}
+				disabled={disabled}
+				onChange={(chosen) => {
+					const next = chosen as Retention;
+					if (loss && days(next) < days(value)) setShorter(next);
+					else if (next !== value) onChange(next);
+				}}
+			/>
+			{shorter && (
+				<ConfirmDialog
+					title={t("Keep less history?")}
+					submit={t("Keep less")}
+					onClose={() => setShorter(undefined)}
+					onConfirm={() => onChange(shorter)}
+				>
+					<p className="text-sm text-muted-foreground">{loss}</p>
+				</ConfirmDialog>
+			)}
+		</KeepingRow>
 	);
 }

@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Skeleton } from "@hyecompany/vem-ui";
 import { useCallback, useEffect, useState } from "react";
+import loki from "@/assets/loki.svg";
 import { useT } from "@/i18n";
 import { ConfirmDialog } from "@/layout/controls";
 import { LoadError } from "@/monitoring/panels";
 import type { Retention } from "./history-api.ts";
 import { createJob, message } from "./job.ts";
-import { Keeping } from "./keeping.tsx";
+import { Keeping, KeepingRow } from "./keeping.tsx";
 import { Kept } from "./kept.tsx";
 import {
 	disableLogs,
@@ -56,72 +58,27 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 	}, [read, working]);
 	const busy = !!working || !ready;
 	return (
-		<section className="space-y-4 border-t pt-4">
-			{loadError && (
-				<LoadError message={loadError} stale={!!status} onRetry={read} />
+		<>
+			{loadError && !status && (
+				<LoadError message={loadError} stale={false} onRetry={read} />
 			)}
-			{failure && (
-				<p role="alert" className="text-destructive break-words">
-					{failure}
-				</p>
+			{!status && !loadError && (
+				<Skeleton className="h-80 w-full rounded-2xl" />
 			)}
 			{status && (
-				<>
-					<Keeping
-						label="Logs"
-						about="logs"
-						info={t(
-							"Runs Loki and a small collector on this server to keep Incus logs, operations and who did what. Logs from inside instances are not included.",
-						)}
-						state={status.state}
-						enabled={status.enabled}
-						working={working}
-					>
-						{status.enabled && !working && (
-							<>
-								<dt className="text-muted-foreground">{t("Container")}</dt>
-								<dd>
-									<EntityLink path={`/1.0/instances/${LOGS_NAME}`} />
-								</dd>
-								<PlacementRows
-									places={places}
-									value={status.placement ?? wanted}
-									used={status.memory}
-									disabled={busy}
-									onChange={(next) => {
-										const now = status.placement;
-										if (now)
-											void logs.act("Applying", () => placeLogs(now, next));
-									}}
-								/>
-								<Kept
-									value={status.retention}
-									loss={t("Older logs are deleted.")}
-									disabled={busy}
-									onChange={(retention) =>
-										void logs.act("Applying", () => setUpLogs(retention))
-									}
-								/>
-							</>
-						)}
-						{!status.enabled && !working && ready && (
-							<>
-								<PlacementRows
-									places={places}
-									value={wanted}
-									onChange={setChosen}
-								/>
-								<Kept value={retention} onChange={setRetention} />
-							</>
-						)}
-					</Keeping>
-					{status.outdated && !busy && (
-						<p role="alert" className="text-destructive">
-							{t("Loki needs an update: Incus or this interface has changed.")}
-						</p>
+				<Keeping
+					label="Logs"
+					logo={loki}
+					about="logs"
+					info={t(
+						"Runs Loki and a small collector on this server to keep Incus logs, operations and who did what. Logs from inside instances are not included.",
 					)}
-					<div className="flex gap-2">
-						{!status.enabled ? (
+					state={status.state}
+					enabled={status.enabled}
+					working={working}
+					failure={failure ?? loadError}
+					actions={
+						!status.enabled ? (
 							<button
 								type="button"
 								className="primary"
@@ -157,14 +114,59 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 									{t("Turn off")}
 								</button>
 							</>
-						)}
-					</div>
+						)
+					}
+					rows={
+						working ? undefined : status.enabled ? (
+							<>
+								<KeepingRow label="Container">
+									<EntityLink path={`/1.0/instances/${LOGS_NAME}`} />
+								</KeepingRow>
+								<PlacementRows
+									places={places}
+									value={status.placement ?? wanted}
+									used={status.memory}
+									disabled={busy}
+									onChange={(next) => {
+										const now = status.placement;
+										if (now)
+											void logs.act("Applying", () => placeLogs(now, next));
+									}}
+								/>
+								<Kept
+									value={status.retention}
+									loss={t("Older logs are deleted.")}
+									disabled={busy}
+									onChange={(retention) =>
+										void logs.act("Applying", () => setUpLogs(retention))
+									}
+								/>
+							</>
+						) : (
+							ready && (
+								<>
+									<PlacementRows
+										places={places}
+										value={wanted}
+										onChange={setChosen}
+									/>
+									<Kept value={retention} onChange={setRetention} />
+								</>
+							)
+						)
+					}
+				>
+					{status.outdated && !busy && (
+						<p role="alert" className="text-destructive">
+							{t("Loki needs an update: Incus or this interface has changed.")}
+						</p>
+					)}
 					{!status.enabled && !ready && !working && (
 						<p className="text-muted-foreground">
 							{t("Enable history first; logs are read through it.")}
 						</p>
 					)}
-				</>
+				</Keeping>
 			)}
 			{confirming && (
 				<ConfirmDialog
@@ -178,6 +180,6 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 					</p>
 				</ConfirmDialog>
 			)}
-		</section>
+		</>
 	);
 }

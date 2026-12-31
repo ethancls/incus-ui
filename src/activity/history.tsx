@@ -1,30 +1,29 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Skeleton } from "@hyecompany/vem-ui";
 import { useCallback, useEffect, useState } from "react";
+import prometheus from "@/assets/prometheus.svg";
 import { useT } from "@/i18n";
-import { ConfirmDialog, Drawer } from "@/layout/controls";
-import { ActivityIcon } from "@/layout/icons";
-import { BusyLabel } from "@/layout/spinner";
-import { Empty, LoadError } from "@/monitoring/panels";
+import { ConfirmDialog } from "@/layout/controls";
+import { LoadError } from "@/monitoring/panels";
 import {
 	disableHistory,
 	enableHistory,
 	HISTORY_NAME,
 	type HistoryStatus,
-	MetricsForbidden,
 	placeHistory,
 	type Retention,
 	readHistoryStatus,
-	readMetrics,
 	repairHistory,
 	startHistory,
 } from "./history-api.ts";
 import { createJob, message } from "./job.ts";
-import { Keeping } from "./keeping.tsx";
+import { Keeping, KeepingRow } from "./keeping.tsx";
 import { Kept } from "./kept.tsx";
 import { KeptLogs } from "./logs.tsx";
 import { disableLogs } from "./logs-api.ts";
+import { CurrentMetrics } from "./metrics.tsx";
 import { EntityLink, formatTime } from "./parts.tsx";
 import { PlacementRows, usePlaces } from "./placement.tsx";
 import { DEFAULT_MEMORY, type Placement, roomiest } from "./placement-api.ts";
@@ -50,28 +49,6 @@ export function History() {
 		memory: DEFAULT_MEMORY,
 	};
 	const [confirming, setConfirming] = useState(false);
-	const [metrics, setMetrics] = useState<string>();
-	const [metricsOpen, setMetricsOpen] = useState(false);
-	const [metricsBusy, setMetricsBusy] = useState(false);
-	const [metricsError, setMetricsError] = useState<string>();
-	const [metricsForbidden, setMetricsForbidden] = useState(false);
-	const loadMetrics = () => {
-		setMetricsBusy(true);
-		setMetricsError(undefined);
-		setMetricsForbidden(false);
-		readMetrics().then(
-			(text) => {
-				setMetrics(text);
-				setMetricsOpen(true);
-				setMetricsBusy(false);
-			},
-			(cause) => {
-				if (cause instanceof MetricsForbidden) setMetricsForbidden(true);
-				else setMetricsError(message(cause));
-				setMetricsBusy(false);
-			},
-		);
-	};
 	const read = useCallback(
 		() =>
 			readHistoryStatus().then(
@@ -90,19 +67,15 @@ export function History() {
 		return () => clearInterval(timer);
 	}, [read, working]);
 	return (
-		<div className="max-w-sm space-y-6 py-2 text-sm">
+		<div className="@container space-y-4 text-sm">
 			{loadError && (
 				<LoadError message={loadError} stale={!!status} onRetry={read} />
 			)}
-			{failure && (
-				<p role="alert" className="text-destructive break-words">
-					{failure}
-				</p>
-			)}
-			{status && (
-				<>
+			<div className="grid items-start gap-4 @4xl:grid-cols-2">
+				{status ? (
 					<Keeping
 						label="History"
+						logo={prometheus}
 						about="history"
 						page="metrics/"
 						info={t(
@@ -111,154 +84,120 @@ export function History() {
 						state={status.state}
 						enabled={status.enabled}
 						working={working}
-					>
-						{status.enabled && !working && (
-							<>
-								<dt className="text-muted-foreground">{t("Container")}</dt>
-								<dd>
-									<EntityLink path={`/1.0/instances/${HISTORY_NAME}`} />
-								</dd>
-								<dt className="text-muted-foreground">{t("Last sample")}</dt>
-								<dd className="tabular-nums">
-									{status.sampled ? formatTime(status.sampled) : t("None")}
-								</dd>
-								<PlacementRows
-									places={places}
-									value={status.placement ?? wanted}
-									used={status.memory}
-									disabled={!!working}
-									onChange={(next) => {
-										const now = status.placement;
-										if (now)
-											void history.act("Applying", () =>
-												placeHistory(now, next),
-											);
-									}}
-								/>
-								<Kept
-									value={status.retention}
-									loss={t("Older measurements are deleted.")}
-									onChange={(retention) =>
-										void history.act("Applying", () => repairHistory(retention))
-									}
-								/>
-							</>
-						)}
-						{!status.enabled && !working && !status.blocked && (
-							<>
-								<PlacementRows
-									places={places}
-									value={wanted}
-									onChange={setChosen}
-								/>
-								<Kept value={retention} onChange={setRetention} />
-							</>
-						)}
-					</Keeping>
-					{status.outdated && !working && (
-						<p role="alert" className="text-destructive">
-							{t(
-								"Prometheus needs an update: Incus or this interface has changed.",
-							)}
-						</p>
-					)}
-					<div className="flex gap-2">
-						{!status.enabled ? (
-							<button
-								type="button"
-								className="primary"
-								disabled={!!working || !!status.blocked}
-								onClick={() =>
-									void history.act("Preparing", (step) =>
-										enableHistory(step, wanted, retention),
-									)
-								}
-							>
-								{t("Enable history")}
-							</button>
-						) : (
-							<>
-								{status.outdated && (
-									<button
-										type="button"
-										className="primary"
-										disabled={!!working}
-										onClick={() =>
-											void history.act("Repairing", () => repairHistory())
-										}
-									>
-										{t("Repair")}
-									</button>
-								)}
-								{status.state === "Stopped" && !status.outdated && (
-									<button
-										type="button"
-										className="primary"
-										disabled={!!working}
-										onClick={() => void history.act("Starting", startHistory)}
-									>
-										{t("Start")}
-									</button>
-								)}
+						failure={failure}
+						actions={
+							!status.enabled ? (
 								<button
 									type="button"
-									className="control text-destructive!"
-									disabled={!!working}
-									onClick={() => setConfirming(true)}
+									className="primary"
+									disabled={!!working || !!status.blocked}
+									onClick={() =>
+										void history.act("Preparing", (step) =>
+											enableHistory(step, wanted, retention),
+										)
+									}
 								>
-									{t("Turn off")}
+									{t("Enable history")}
 								</button>
-							</>
+							) : (
+								<>
+									{status.outdated && (
+										<button
+											type="button"
+											className="primary"
+											disabled={!!working}
+											onClick={() =>
+												void history.act("Repairing", () => repairHistory())
+											}
+										>
+											{t("Repair")}
+										</button>
+									)}
+									{status.state === "Stopped" && !status.outdated && (
+										<button
+											type="button"
+											className="primary"
+											disabled={!!working}
+											onClick={() => void history.act("Starting", startHistory)}
+										>
+											{t("Start")}
+										</button>
+									)}
+									<button
+										type="button"
+										className="control text-destructive!"
+										disabled={!!working}
+										onClick={() => setConfirming(true)}
+									>
+										{t("Turn off")}
+									</button>
+								</>
+							)
+						}
+						rows={
+							working || status.blocked ? undefined : status.enabled ? (
+								<>
+									<KeepingRow label="Container">
+										<EntityLink path={`/1.0/instances/${HISTORY_NAME}`} />
+									</KeepingRow>
+									<PlacementRows
+										places={places}
+										value={status.placement ?? wanted}
+										used={status.memory}
+										onChange={(next) => {
+											const now = status.placement;
+											if (now)
+												void history.act("Applying", () =>
+													placeHistory(now, next),
+												);
+										}}
+									/>
+									<Kept
+										value={status.retention}
+										loss={t("Older measurements are deleted.")}
+										onChange={(retention) =>
+											void history.act("Applying", () =>
+												repairHistory(retention),
+											)
+										}
+									/>
+									<KeepingRow label="Last sample">
+										<span className="tabular-nums">
+											{status.sampled ? formatTime(status.sampled) : t("None")}
+										</span>
+									</KeepingRow>
+								</>
+							) : (
+								<>
+									<PlacementRows
+										places={places}
+										value={wanted}
+										onChange={setChosen}
+									/>
+									<Kept value={retention} onChange={setRetention} />
+								</>
+							)
+						}
+					>
+						{status.outdated && !working && (
+							<p role="alert" className="text-destructive">
+								{t(
+									"Prometheus needs an update: Incus or this interface has changed.",
+								)}
+							</p>
 						)}
-					</div>
-					{status.blocked && (
-						<p className="text-muted-foreground">{status.blocked}</p>
-					)}
-				</>
-			)}
-			{!status && !loadError && (
-				<Empty icon={ActivityIcon}>{t("Reading")}</Empty>
-			)}
-			{status && <KeptLogs ready={status.enabled && !working} />}
-			<section className="space-y-2 border-t pt-4">
-				<h3 className="text-[13px] text-muted-foreground">{t("Metrics")}</h3>
-				<p className="text-muted-foreground">
-					{t(
-						"Incus exposes Prometheus metrics at /1.0/metrics for certificates of type metrics.",
-					)}
-				</p>
-				{metricsForbidden && (
-					<p className="text-muted-foreground">
-						{t(
-							"This session's certificate is not a metrics certificate. Create one under Access to read the metrics.",
+						{status.blocked && (
+							<p className="text-muted-foreground">{status.blocked}</p>
 						)}
-					</p>
+					</Keeping>
+				) : (
+					!loadError && <Skeleton className="h-80 w-full rounded-2xl" />
 				)}
-				{metricsError && (
-					<p role="alert" className="break-words text-destructive">
-						{metricsError}
-					</p>
+				{(status || !loadError) && (
+					<KeptLogs ready={!!status?.enabled && !working} />
 				)}
-				<button
-					type="button"
-					className="control tinted"
-					disabled={metricsBusy}
-					aria-busy={metricsBusy}
-					onClick={loadMetrics}
-				>
-					<BusyLabel busy={metricsBusy}>{t("Read metrics")}</BusyLabel>
-				</button>
-			</section>
-			<Drawer
-				title={t("Metrics")}
-				side="bottom"
-				open={metricsOpen}
-				onClose={() => setMetricsOpen(false)}
-			>
-				<pre className="log max-h-[60vh] overflow-auto text-xs">
-					{metrics ?? ""}
-				</pre>
-			</Drawer>
+			</div>
+			<CurrentMetrics />
 			{confirming && (
 				<ConfirmDialog
 					title={t("Turn off history?")}

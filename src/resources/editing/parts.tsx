@@ -227,7 +227,7 @@ function KeyInput({
 				autoComplete="off"
 				className={
 					flat
-						? "input h-auto min-h-9 min-w-0 flex-1 border-transparent bg-transparent px-1.5 py-1 font-mono aria-invalid:border-destructive pointer-coarse:min-h-11 pointer-coarse:text-[13px]"
+						? "input h-auto min-h-9 min-w-0 flex-1 border-transparent bg-transparent px-1.5 py-1 font-mono aria-invalid:border-destructive pointer-coarse:min-h-11"
 						: "input font-mono aria-invalid:border-destructive"
 				}
 				onFocus={() => {

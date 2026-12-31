@@ -500,7 +500,7 @@ export function SearchField({
 					else event.currentTarget.blur();
 				}}
 				placeholder={placeholder ?? t("Search")}
-				className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+				className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground pointer-coarse:text-base"
 			/>
 			{!value && <SearchKey />}
 		</label>

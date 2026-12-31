@@ -7,9 +7,9 @@ import { CreateLink } from "@/create/link";
 import { type CreateKind, useOnCreated } from "@/create/store";
 import { useT } from "@/i18n";
 import { Blocked } from "@/layout/blocked";
-import { ConfirmDialog, Drawer, Glyph } from "@/layout/controls";
+import { ActionMenu, ConfirmDialog, Drawer, Glyph } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
-import { SearchIcon } from "@/layout/icons";
+import { DeleteIcon, SearchIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { SelectionAction, SelectionBar } from "@/layout/selection-bar";
 import { BusyLabel } from "@/layout/spinner";
@@ -254,7 +254,25 @@ export function ResourcePage<T>({
 					trail={[{ title, to: pathname }]}
 				>
 					<RefreshButton onRefresh={refresh} />
-					{remover}
+					<div className="max-sm:hidden">{remover}</div>
+					{/* On a phone the name needs the room. */}
+					{opened && (
+						<div className="sm:hidden">
+							<ActionMenu
+								label={t("More actions")}
+								entries={[
+									{
+										label: "Delete",
+										icon: DeleteIcon,
+										danger: !kept,
+										disabled: !!kept || deleting,
+										reason: kept,
+										onSelect: () => setConfirming([opened]),
+									},
+								]}
+							/>
+						</div>
+					)}
 				</PageHeader>
 				<div className="space-y-4 pb-6 text-sm">
 					{error && (

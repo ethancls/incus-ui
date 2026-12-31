@@ -416,6 +416,8 @@ export interface MenuEntry {
 	/** A router link, for an entry that opens a page. */
 	link?: ReactElement;
 	disabled?: boolean;
+	/** Why the entry is disabled, under its name. */
+	reason?: string;
 	danger?: boolean;
 	/** Draws a line above the entry. */
 	separated?: boolean;
@@ -476,7 +478,14 @@ export function ActionMenu({
 									className="floating-item"
 								>
 									{entry.icon && <entry.icon className="size-4 shrink-0" />}
-									{t(entry.label)}
+									{entry.reason ? (
+										<span className="min-w-0">
+											{t(entry.label)}
+											<span className="floating-reason">{entry.reason}</span>
+										</span>
+									) : (
+										t(entry.label)
+									)}
 								</BaseMenu.Item>
 							</div>
 						))}

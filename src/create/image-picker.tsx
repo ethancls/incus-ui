@@ -95,7 +95,7 @@ export function ImagePicker({
 	return (
 		<fieldset className="min-w-0 overflow-hidden rounded-xl border focus-within:border-ring">
 			<legend className="sr-only">{t("Image")}</legend>
-			<label className="flex h-10 cursor-text items-center gap-2 border-b px-3">
+			<label className="flex h-10 cursor-text items-center gap-2 border-b px-3 pointer-coarse:h-11">
 				<SearchIcon className="size-4 shrink-0 text-muted-foreground" />
 				<input
 					ref={input}
@@ -107,7 +107,7 @@ export function ImagePicker({
 					onChange={(event) => setSearch(event.target.value)}
 					// Enter would submit the whole form.
 					onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
-					className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+					className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground pointer-coarse:text-base"
 				/>
 				{!search && <SearchKey />}
 			</label>

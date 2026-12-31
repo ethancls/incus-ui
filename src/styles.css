@@ -793,7 +793,7 @@
     @apply rotate-90;
     }
   .remove-button {
-    @apply grid h-9 w-9 shrink-0 cursor-pointer place-items-center text-lg text-(--faint-text) outline-none transition-colors duration-150 hover:text-destructive focus-visible:text-destructive pointer-coarse:h-11 pointer-coarse:w-11;
+    @apply grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-md text-lg text-(--faint-text) outline-none transition-colors duration-150 hover:text-destructive focus-visible:text-destructive focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11 pointer-coarse:w-11;
     }
   .add-button {
     @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md text-sm text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11;
@@ -887,6 +887,12 @@
     }
   .floating-item[data-disabled] {
     @apply cursor-default opacity-40;
+    }
+  .floating-item[data-disabled]:has(.floating-reason) {
+    @apply h-auto max-w-64 py-2 whitespace-normal text-muted-foreground opacity-100;
+    }
+  .floating-reason {
+    @apply block text-[13px] leading-5;
     }
   .checkbox {
     @apply relative grid size-4 shrink-0 cursor-pointer place-items-center rounded-[4px] border bg-card outline-none transition-[background-color,border-color,scale] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-90;
@@ -1090,7 +1096,12 @@
     background-color: color-mix(in srgb, currentColor 12%, transparent);
     }
   .tab {
-    @apply relative inline-flex h-8 shrink-0 cursor-pointer items-center rounded-md px-3 text-[13px] leading-5 whitespace-nowrap text-muted-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset pointer-coarse:h-11;
+    @apply relative inline-flex h-8 shrink-0 cursor-pointer items-center rounded-md px-3 text-[13px] leading-5 whitespace-nowrap text-muted-foreground outline-none transition-colors duration-150 pointer-coarse:h-11;
+    }
+  /* An outline, since the shadow of the open tab would replace a ring. */
+  .tab:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ring) 60%, transparent);
+    outline-offset: -2px;
     }
   .tab:is(:hover, .active) {
     color: var(--foreground);

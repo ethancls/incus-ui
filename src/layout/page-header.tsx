@@ -85,7 +85,7 @@ export function PageHeader({
 				)}
 				<h1
 					title={t(title)}
-					className="page-title min-w-0 line-clamp-2 sm:line-clamp-1"
+					className="page-title min-w-0 line-clamp-2 wrap-anywhere sm:line-clamp-1"
 				>
 					{t(title)}
 				</h1>

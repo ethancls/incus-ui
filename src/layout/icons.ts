@@ -42,7 +42,6 @@ export { EraserIcon as RebuildIcon } from "@solar-icons/react/bold-duotone/erase
 export { EyeIcon } from "@solar-icons/react/bold-duotone/eye";
 export { EyeClosedIcon as HideIcon } from "@solar-icons/react/bold-duotone/eye-closed";
 export { FileIcon } from "@solar-icons/react/bold-duotone/file";
-export { FlashDriveIcon as StorageHomeIcon } from "@solar-icons/react/bold-duotone/flash-drive";
 export { FolderIcon } from "@solar-icons/react/bold-duotone/folder";
 export { FoldersIcon as ProjectIcon } from "@solar-icons/react/bold-duotone/folders";
 export { ForbiddenCircleIcon as ForceStopIcon } from "@solar-icons/react/bold-duotone/forbidden-circle";
@@ -72,7 +71,9 @@ export { Pulse2Icon as ActivityIcon } from "@solar-icons/react/bold-duotone/puls
 export { RefreshIcon } from "@solar-icons/react/bold-duotone/refresh";
 export { RestartIcon } from "@solar-icons/react/bold-duotone/restart";
 export { RouteIcon as AllocationsIcon } from "@solar-icons/react/bold-duotone/route";
+export { Safe2Icon as StorageHomeIcon } from "@solar-icons/react/bold-duotone/safe-2";
 export { Server2Icon as ServerIcon } from "@solar-icons/react/bold-duotone/server-2";
+export { SettingsIcon } from "@solar-icons/react/bold-duotone/settings";
 export { ShieldKeyholeIcon as SignInIcon } from "@solar-icons/react/bold-duotone/shield-keyhole";
 export { ShieldMinimalisticIcon as AclIcon } from "@solar-icons/react/bold-duotone/shield-minimalistic";
 export { SidebarMinimalisticIcon as SidebarIcon } from "@solar-icons/react/bold-duotone/sidebar-minimalistic";

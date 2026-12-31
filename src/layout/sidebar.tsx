@@ -48,7 +48,7 @@ import {
 	ProfilesIcon,
 	ProjectIcon,
 	ServerIcon,
-	SignInIcon,
+	SettingsIcon,
 	StorageHomeIcon,
 	StorageIcon,
 	VolumesIcon,
@@ -153,7 +153,7 @@ const groups: { label?: string; items: NavigationItem[] }[] = [
 					{
 						title: "Settings",
 						route: "/access/settings",
-						icon: SignInIcon,
+						icon: SettingsIcon,
 					},
 				],
 			},

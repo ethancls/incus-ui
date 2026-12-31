@@ -116,7 +116,10 @@ export function VolumeFiles({ base }: { base: string }) {
 			{removal.problems}
 			<div className="list-toolbar flex min-h-9 flex-wrap items-center justify-between gap-2">
 				{removal.bar}
-				<PathTrail path={path} onOpen={setPath} />
+				<PathTrail
+					path={path}
+					onOpen={(target) => (target === path ? refresh() : setPath(target))}
+				/>
 				{!creating && (
 					<button
 						type="button"

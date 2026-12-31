@@ -18,10 +18,19 @@ export function PathTrail({
 	const trail = root
 		? "text-foreground font-medium"
 		: "text-muted-foreground hover:text-foreground";
+	const shown =
+		parts.length > 4
+			? [
+					{ part: parts[0], index: 0 },
+					{ hidden: true },
+					{ part: parts.at(-2), index: parts.length - 2 },
+					{ part: parts.at(-1), index: parts.length - 1 },
+				]
+			: parts.map((part, index) => ({ part, index }));
 	return (
 		<nav
 			aria-label={t("Path")}
-			className="gives-way flex min-w-0 max-w-full flex-wrap items-center text-sm"
+			className="gives-way flex min-w-0 max-w-full flex-wrap items-center text-sm sm:flex-1"
 		>
 			<button
 				type="button"
@@ -31,12 +40,24 @@ export function PathTrail({
 			>
 				/
 			</button>
-			{parts.map((part, index) => {
+			{shown.map((entry, position) => {
+				if ("hidden" in entry)
+					return (
+						<Fragment key="hidden">
+							<span aria-hidden="true" className="text-(--faint)">
+								/
+							</span>
+							<span title={path} className="px-1 text-(--faint)">
+								…
+							</span>
+						</Fragment>
+					);
+				const { part, index } = entry;
 				const last = index === parts.length - 1;
 				const target = `/${parts.slice(0, index + 1).join("/")}`;
 				return (
 					<Fragment key={target}>
-						{index > 0 && (
+						{(position > 0 || index > 0) && (
 							<span aria-hidden="true" className="text-(--faint)">
 								/
 							</span>

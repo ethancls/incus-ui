@@ -658,7 +658,10 @@ export function InstanceFiles() {
 			{removal.problems}
 			<div className="list-toolbar flex flex-wrap items-center justify-between gap-3">
 				{removal.bar}
-				<PathTrail path={path} onOpen={open} />
+				<PathTrail
+					path={path}
+					onOpen={(target) => (target === path ? node.refresh() : open(target))}
+				/>
 				<div className="flex flex-wrap items-center gap-2">
 					{names && (
 						<div className="gives-way contents">

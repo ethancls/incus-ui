@@ -208,9 +208,12 @@ export function UsageBars({
 			: (bars[measured]?.time ?? 0) - measured * range.width;
 	return (
 		<div className="usage" style={{ "--series": color } as React.CSSProperties}>
-			<span aria-hidden="true" className="usage-scale">
-				{formatScale(top)}
-			</span>
+			{/* Without a single reading, the top of the scale would be an invented figure. */}
+			{measured >= 0 && (
+				<span aria-hidden="true" className="usage-scale">
+					{formatScale(top)}
+				</span>
+			)}
 			<div
 				role="img"
 				aria-label={label}

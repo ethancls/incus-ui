@@ -373,7 +373,7 @@ export function DeviceList({
 				const twice = rows.some(
 					(other) => other.id !== device.id && other.name === device.name,
 				);
-				const label = device.name || "new device";
+				const label = device.name || t("new device");
 				const kind = kindOf(device.options);
 				return (
 					<div key={device.id} className="space-y-3 border-b pb-4">

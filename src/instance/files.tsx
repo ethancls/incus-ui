@@ -158,9 +158,13 @@ function permissionBits(mode?: string) {
 }
 
 const words = (bits: number) =>
-	[bits & 4 && "read", bits & 2 && "write", bits & 1 && "execute"]
+	[
+		bits & 4 && translate("read"),
+		bits & 2 && translate("write"),
+		bits & 1 && translate("execute"),
+	]
 		.filter(Boolean)
-		.join(", ") || "no access";
+		.join(", ") || translate("no access");
 
 function permissionWords(mode?: string) {
 	const parsed = permissionBits(mode);

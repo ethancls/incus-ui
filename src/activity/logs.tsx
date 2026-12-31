@@ -71,7 +71,7 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 							{t("Logs")}
 							<Info about="logs">
 								{t(
-									"Runs Loki in a container on this server to keep Incus logs and who did what. Logs from inside instances are not included.",
+									"Runs Loki and a small collector on this server to keep Incus logs, operations and who did what. Logs from inside instances are not included.",
 								)}
 							</Info>
 						</dt>

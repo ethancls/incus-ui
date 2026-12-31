@@ -466,7 +466,7 @@ export function ConfigEditor({
 							other.id !== row.id && other.key.trim() === row.key.trim(),
 					);
 					const label = t("Value of {value}", {
-						value: row.key || "new key",
+						value: row.key || t("new key"),
 					});
 					return (
 						<div
@@ -511,7 +511,9 @@ export function ConfigEditor({
 								</div>
 								<div className="col-start-2 row-start-1 lg:col-start-3 lg:row-start-1">
 									<RemoveButton
-										label={t("Remove {value}", { value: row.key || "key" })}
+										label={t("Remove {value}", {
+											value: row.key || t("new key"),
+										})}
 										onClick={() =>
 											change(rows.filter((item) => item.id !== row.id))
 										}
@@ -576,7 +578,7 @@ export function ConfigEditor({
 							</div>
 							<textarea
 								aria-label={t("Value of {value}", {
-									value: row.key || "new key",
+									value: row.key || t("new key"),
 								})}
 								placeholder={t("Value")}
 								spellCheck={false}
@@ -592,7 +594,7 @@ export function ConfigEditor({
 							)}
 						</div>
 						<RemoveButton
-							label={t("Remove {value}", { value: row.key || "key" })}
+							label={t("Remove {value}", { value: row.key || t("new key") })}
 							onClick={() => change(rows.filter((item) => item.id !== row.id))}
 						/>
 					</div>

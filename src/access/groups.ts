@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { translate } from "@/i18n";
+
 export type Role = "admin" | "member" | "viewer";
 
 /** Gives one group of the provider a role, on one project or on the whole server. */
@@ -158,7 +160,9 @@ export function writeScriptlet(access: GroupAccess): string {
 		!isPlainText(claim) ||
 		rules.some((rule) => ruleProblem(rule, standard) !== undefined)
 	)
-		throw new Error("These groups cannot be written to a scriptlet.");
+		throw new Error(
+			translate("These groups cannot be written to a scriptlet."),
+		);
 	const everywhere = (role: Role, group: string) =>
 		list([
 			...(standard ? [group] : []),

@@ -12,7 +12,7 @@ const labels: Record<BulkAction, string> = {
 	stop: "Stop",
 	restart: "Restart",
 	freeze: "Freeze",
-	unfreeze: "Unfreeze",
+	unfreeze: "Resume",
 };
 
 const actions: {
@@ -25,6 +25,9 @@ const actions: {
 	{ action: "freeze", icon: FreezeIcon },
 	{ action: "unfreeze", icon: StartIcon },
 ];
+
+const capitalize = (text: string) =>
+	text.charAt(0).toUpperCase() + text.slice(1);
 
 export function ProjectActions({
 	project,
@@ -51,9 +54,9 @@ export function ProjectActions({
 					</button>
 				}
 				entries={actions.map(({ action, icon }) => ({
-					label: t("{value} all", {
-						value: t(labels[action]).toLowerCase(),
-					}),
+					label: capitalize(
+						t("{value} all", { value: t(labels[action]).toLowerCase() }),
+					),
 					icon,
 					onSelect: () => setConfirm(action),
 				}))}
@@ -61,7 +64,7 @@ export function ProjectActions({
 			{confirm && (
 				<ConfirmDialog
 					title={t("{value} all instances in {project}?", {
-						value: t(labels[confirm]).toLowerCase(),
+						value: t(labels[confirm]),
 						project: project,
 					})}
 					submit={labels[confirm]}

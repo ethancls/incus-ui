@@ -60,7 +60,7 @@ export function Rename({
 		>
 			<div className="flex items-end gap-2">
 				<label className="block min-w-0 flex-1">
-					<Label>Name</Label>
+					<Label>{t("Name")}</Label>
 					<input
 						className="input"
 						spellCheck={false}

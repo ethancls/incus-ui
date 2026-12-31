@@ -62,6 +62,12 @@ export interface ServerInfo {
 	os: string;
 }
 
+/** The request may have gone through: only its answer is missing. */
+class Unreachable extends Error {}
+
+const unreachable = () =>
+	new Unreachable(translate("The server could not be reached."));
+
 export async function request<T>(
 	path: string,
 	init: RequestInit = {},
@@ -76,15 +82,61 @@ export async function request<T>(
 	} catch (cause) {
 		if (cause instanceof DOMException && cause.name === "AbortError")
 			throw cause;
-		throw new Error(translate("The server could not be reached."));
+		throw unreachable();
 	}
 	const body = await response.json().catch(() => undefined);
+	init.signal?.throwIfAborted();
+	if (response.ok && !body) throw unreachable();
 	if (!response.ok || !body || body.type === "error")
 		throw new Error(
 			body?.error ||
 				translate("Incus answered {status}.", { status: response.status }),
 		);
 	return body;
+}
+
+export interface Operation {
+	status_code: number;
+	description?: string;
+	err?: string;
+	metadata?: Record<string, unknown> | null;
+}
+
+const RECONNECT_MS = 1000;
+const RECONNECT_LIMIT = 30;
+
+/**
+ * Follows an operation to its end and throws the refusal of Incus.
+ * Incus forgets a finished operation after five seconds, so a request always waits for it.
+ */
+export async function follow(
+	operation: string,
+	onProgress?: (current: Operation) => void,
+): Promise<Operation> {
+	const [url, query] = operation.split("?");
+	const wait = `${url}/wait?timeout=${onProgress ? 1 : 30}${query ? `&${query}` : ""}`;
+	let lost = 0;
+	for (;;) {
+		let current: Operation;
+		try {
+			current = (await request<Operation>(wait)).metadata;
+			lost = 0;
+		} catch (cause) {
+			if (!(cause instanceof Unreachable) || ++lost > RECONNECT_LIMIT)
+				throw cause;
+			await new Promise((done) => setTimeout(done, RECONNECT_MS));
+			continue;
+		}
+		if (current.status_code < 200) {
+			onProgress?.(current);
+			continue;
+		}
+		if (current.status_code !== 200)
+			throw new Error(
+				current.err || translate("The operation did not finish."),
+			);
+		return current;
+	}
 }
 
 export async function readInstances(
@@ -158,41 +210,5 @@ export async function changeInstancesState(
 			body: JSON.stringify({ state: { action, timeout: 30 } }),
 		},
 	);
-	if (!operation) return;
-	const [url, query] = operation.split("?");
-	for (;;) {
-		const { metadata } = await request<{ status_code: number; err?: string }>(
-			`${url}/wait?timeout=30${query ? `&${query}` : ""}`,
-		);
-		if (metadata.status_code < 200) continue;
-		if (metadata.status_code !== 200)
-			throw new Error(
-				metadata.err ||
-					translate("The {action} request did not finish.", { action: action }),
-			);
-		return;
-	}
-}
-
-export async function changeInstanceState(
-	{ name, project }: Pick<Instance, "name" | "project">,
-	action: InstanceAction,
-): Promise<void> {
-	const { operation } = await request<unknown>(
-		`/1.0/instances/${encodeURIComponent(name)}/state?project=${encodeURIComponent(project)}`,
-		{
-			method: "PUT",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ action, timeout: 30 }),
-		},
-	);
-	if (!operation) return;
-	const { metadata } = await request<{ status_code: number; err?: string }>(
-		`${operation}/wait?timeout=60`,
-	);
-	if (metadata.status_code !== 200)
-		throw new Error(
-			metadata.err ||
-				translate("The {action} request did not finish.", { action: action }),
-		);
+	if (operation) await follow(operation);
 }

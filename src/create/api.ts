@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { translate } from "@/i18n";
-import { request } from "../monitoring/api.ts";
+import { follow, request } from "../monitoring/api.ts";
 
 export interface Progress {
 	label: string;
@@ -12,18 +12,6 @@ export interface Progress {
 }
 
 export type Report = (progress: Progress) => void;
-
-interface Operation {
-	status: string;
-	status_code: number;
-	description: string;
-	err?: string;
-	metadata?: Record<string, unknown> | null;
-}
-
-const POLL_MS = 500;
-
-const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 export function path(
 	parts: string[],
@@ -44,30 +32,21 @@ export async function list<T>(url: string, signal?: AbortSignal): Promise<T[]> {
 }
 
 /** Waits for a background operation and reports what Incus says about it. */
-async function follow(
-	url: string,
+async function finish(
+	operation: string,
 	report: Report,
 ): Promise<Record<string, unknown>> {
-	for (;;) {
-		const { metadata } = await request<Operation>(url);
-		if (metadata.status_code >= 400)
-			throw new Error(
-				metadata.err ||
-					translate("{description} failed.", {
-						description: metadata.description,
-					}),
-			);
-		if (metadata.status_code === 200) return metadata.metadata ?? {};
-		const detail = Object.entries(metadata.metadata ?? {}).find(
+	const { metadata } = await follow(operation, (current) => {
+		const detail = Object.entries(current.metadata ?? {}).find(
 			([key, value]) => key.endsWith("progress") && typeof value === "string",
 		)?.[1] as string | undefined;
 		const percent = detail?.match(/(\d+)%/)?.[1];
 		report({
-			label: detail ?? metadata.description,
+			label: detail ?? current.description ?? "",
 			percent: percent === undefined ? undefined : Number(percent),
 		});
-		await sleep(POLL_MS);
-	}
+	});
+	return metadata ?? {};
 }
 
 /** Posts and, when Incus answers with an operation, follows it to the end. */
@@ -82,7 +61,7 @@ export async function create<T = Record<string, unknown>>(
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(body),
 	});
-	return operation ? ((await follow(operation, report)) as T) : metadata;
+	return operation ? ((await finish(operation, report)) as T) : metadata;
 }
 
 /** Sends a file with upload progress, then follows the operation Incus starts. */
@@ -131,7 +110,7 @@ export async function upload(
 		report({ label: translate("Uploading"), percent: 0 });
 		xhr.send(body);
 	});
-	return follow(operation, report);
+	return finish(operation, report);
 }
 
 /** One request per URL, shared by every form asking for the same list. */

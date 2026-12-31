@@ -128,7 +128,6 @@ export const fr: Record<MessageKey, string> = {
 		"« {next} » existe déjà dans ce dossier.",
 	"{address} {hwaddr} {hostname}": "{address} {hwaddr} {hostname}",
 	"{count} selected": "Sélection : {count}",
-	"{description} failed.": "Échec de {description}.",
 	"{first} in, {second} out": "{first} entrant, {second} sortant",
 	"{IMAGE_SERVER} answered {status}.": "{IMAGE_SERVER} a répondu {status}.",
 	"{instances} on this member.": "{instances} sur ce membre.",
@@ -1067,8 +1066,6 @@ export const fr: Record<MessageKey, string> = {
 	"Left arrow": "Flèche gauche",
 	"Right arrow": "Flèche droite",
 	Thawing: "Dégel",
-	"The {action} request did not finish.":
-		"La requête {action} ne s'est pas terminée.",
 	"The application could not update yet.":
 		"L'application n'a pas pu se mettre à jour pour le moment.",
 	"The buffered console output is erased.":

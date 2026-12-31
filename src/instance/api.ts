@@ -2,7 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { formatDateTime, translate } from "@/i18n";
-import { type Instance, type InstanceState, request } from "@/monitoring/api";
+import {
+	follow,
+	type Instance,
+	type InstanceState,
+	request,
+} from "@/monitoring/api";
+
+export type { Operation } from "@/monitoring/api";
 
 export interface InstanceDetail extends Instance {
 	architecture: string;
@@ -38,26 +45,10 @@ export const json = (method: string, body: unknown): RequestInit => ({
 	body: JSON.stringify(body),
 });
 
-export interface Operation {
-	status_code: number;
-	err?: string;
-	metadata?: Record<string, unknown> | null;
-}
-
 /** Sends a request and follows its operation to the end, so Incus's refusal is thrown. */
 export async function run(path: string, init: RequestInit): Promise<void> {
 	const { operation } = await request<unknown>(path, init);
-	if (!operation) return;
-	const [url, query] = operation.split("?");
-	for (;;) {
-		const { metadata } = await request<Operation>(
-			`${url}/wait?timeout=30${query ? `&${query}` : ""}`,
-		);
-		if (metadata.status_code < 200) continue;
-		if (metadata.status_code !== 200)
-			throw new Error(metadata.err || "The operation did not finish.");
-		return;
-	}
+	if (operation) await follow(operation);
 }
 
 export const list = async <T>(path: string, signal?: AbortSignal) =>

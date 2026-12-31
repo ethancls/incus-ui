@@ -8,7 +8,7 @@ import { locationColumn } from "@/cluster/location";
 import { CreateLink } from "@/create/link";
 import { useOnCreated } from "@/create/store";
 import { statusLabel, useT } from "@/i18n";
-import { instancePath, run } from "@/instance/api";
+import { changeState, instancePath, run } from "@/instance/api";
 import { Blocked } from "@/layout/blocked";
 import { ConfirmDialog, Copy, Glyph, Hint } from "@/layout/controls";
 import { type Column, DataTable, Ring, SearchField } from "@/layout/data-table";
@@ -27,7 +27,6 @@ import { usePreference } from "@/layout/preferences";
 import { SelectionAction, SelectionBar } from "@/layout/selection-bar";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import {
-	changeInstanceState,
 	type Instance,
 	type InstanceAction,
 	isInternalInstance,
@@ -237,7 +236,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 				const key = instanceKey(instance);
 				setPending((current) => ({ ...current, [key]: action }));
 				try {
-					await changeInstanceState(instance, action);
+					await changeState(instance, action);
 				} catch (cause) {
 					setFailures((current) => [
 						...current,

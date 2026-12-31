@@ -4,7 +4,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
-import { type InstanceDetail, readInstance } from "@/instance/api";
+import { changeState, type InstanceDetail, readInstance } from "@/instance/api";
 import { LogsView, type LogView } from "@/instance/logs";
 import { ManageDialog, type ManageKind } from "@/instance/manage";
 import { TerminalView } from "@/instance/terminal";
@@ -19,11 +19,7 @@ import {
 	StopIcon,
 	TerminalIcon,
 } from "@/layout/icons";
-import {
-	changeInstanceState,
-	type Instance,
-	type InstanceAction,
-} from "./api.ts";
+import type { Instance, InstanceAction } from "./api.ts";
 import { instanceKey, isFrozen, isRunning, useMonitor } from "./monitor.ts";
 
 export const progress: Record<InstanceAction, string> = {
@@ -60,7 +56,7 @@ export function useInstanceActions(refresh: () => void) {
 		setFailures([]);
 		setPending((current) => ({ ...current, [key]: action }));
 		try {
-			await changeInstanceState(instance, action);
+			await changeState(instance, action);
 		} catch (cause) {
 			setFailures((current) => [
 				...current,

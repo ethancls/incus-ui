@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ResourceScope } from "../../shared/data/src/index.ts";
+import { run } from "../instance/api.ts";
 import { request } from "../monitoring/api.ts";
 
 export interface Image {
@@ -181,15 +182,7 @@ export const readBuckets = (scope: ResourceScope, signal: AbortSignal) =>
 const inProject = (path: string, project: string) =>
 	`${path}?project=${encodeURIComponent(project)}`;
 
-async function remove(path: string): Promise<void> {
-	const { operation } = await request<unknown>(path, { method: "DELETE" });
-	if (!operation) return;
-	const { metadata } = await request<{ status_code: number; err?: string }>(
-		`${operation}/wait?timeout=60`,
-	);
-	if (metadata.status_code !== 200)
-		throw new Error(metadata.err || "The deletion did not finish.");
-}
+const remove = (path: string) => run(path, { method: "DELETE" });
 
 export const deleteImage = ({ fingerprint, project }: Image) =>
 	remove(inProject(`/1.0/images/${encodeURIComponent(fingerprint)}`, project));

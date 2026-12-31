@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { translate } from "@/i18n";
-import { request } from "@/monitoring/api";
+import { follow, request } from "@/monitoring/api";
 import { createCertificate, pem } from "./certificate.ts";
 import {
 	changePlacement,
@@ -392,19 +392,7 @@ export async function run(
 	});
 	if (!operation) return {};
 	const [url, query = PROJECT] = operation.split("?");
-	for (;;) {
-		const { metadata } = await request<{
-			status_code: number;
-			err?: string;
-			metadata?: Record<string, unknown> | null;
-		}>(`${url}/wait?timeout=30&${query}`);
-		if (metadata.status_code < 200) continue;
-		if (metadata.status_code !== 200)
-			throw new Error(
-				metadata.err || translate("The operation did not finish."),
-			);
-		return metadata.metadata ?? {};
-	}
+	return (await follow(`${url}?${query}`)).metadata ?? {};
 }
 
 export async function pushFile(

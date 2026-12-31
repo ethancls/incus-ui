@@ -84,8 +84,8 @@ export { SignpostIcon as ZonesIcon } from "@solar-icons/react/bold-duotone/signp
 export { SquareTopDownIcon as NewWindowIcon } from "@solar-icons/react/bold-duotone/square-top-down";
 export { SsdSquareIcon as VolumesIcon } from "@solar-icons/react/bold-duotone/ssd-square";
 export { StopIcon } from "@solar-icons/react/bold-duotone/stop";
-export { StructureIcon as ClusterIcon } from "@solar-icons/react/bold-duotone/structure";
 export { Sun2Icon as SunIcon } from "@solar-icons/react/bold-duotone/sun-2";
+export { ThreeSquaresIcon as ClusterIcon } from "@solar-icons/react/bold-duotone/three-squares";
 export { TransferHorizontalIcon as MoveIcon } from "@solar-icons/react/bold-duotone/transfer-horizontal";
 export { TransmissionIcon } from "@solar-icons/react/bold-duotone/transmission";
 export {

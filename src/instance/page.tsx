@@ -79,7 +79,7 @@ export function InstancePage({ project, name }: InstanceId) {
 						target="_blank"
 						rel="noopener"
 						aria-label={t("Open in a new window")}
-						className="control px-2!"
+						className="control"
 					>
 						<NewWindowIcon className="size-4 text-primary" />
 						<span className="max-sm:hidden">{t("New window")}</span>

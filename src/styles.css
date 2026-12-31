@@ -1130,7 +1130,7 @@
     @apply text-[13px] leading-5 pointer-coarse:text-base;
     }
   :is(a, button).control.primary {
-    border-color: var(--primary-fill);
+    border-color: transparent;
     background-color: var(--primary-fill);
     color: var(--primary-foreground);
     }
@@ -1858,5 +1858,36 @@
     }
   .input[aria-invalid="true"], .field-input[aria-invalid="true"] {
     border-color: var(--destructive);
+    }
+}
+
+/*
+ * Optical sizes. A solid shape reads bigger than an outlined one of the same height, and the
+ * empty margin inside an icon reads as padding, so equal numbers do not look equal.
+ */
+@layer components {
+  .primary, .control, .tabs, .segmented-switch {
+    border-radius: 0.75rem;
+    }
+  .tab, .tabs::before, .segmented-item, .segmented-switch::before {
+    border-radius: 0.625rem;
+    }
+  .control {
+    border-color: var(--input);
+    }
+  /* The color stops where the inside of a field stops; the box keeps its height. */
+  .primary {
+    border: 1px solid transparent;
+    background-clip: padding-box;
+    }
+  :is(.primary, .control):where(:not(.search-box)):where(:has(> svg.size-4:first-child)) {
+    padding-inline: 0.625rem 0.75rem;
+    }
+  /* The label carries the difference, so an icon whose label is hidden stays centered. */
+  :is(.primary, .control):where(:not(.search-box)):where(:has(> svg.size-4:first-child + span)) {
+    padding-inline: 0.625rem;
+    }
+  :where(.primary, .control:not(.search-box)) > svg.size-4:first-child ~ span {
+    margin-inline-end: 0.125rem;
     }
 }

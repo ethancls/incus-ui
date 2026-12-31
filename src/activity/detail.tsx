@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type ReactNode, useEffect, useState } from "react";
-import { formatDateTime, statusLabel, useT } from "@/i18n";
+import { formatDateTime, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Failure } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
-import { Copy } from "@/layout/controls";
+import { Copy, Glyph } from "@/layout/controls";
 import { BusyLabel } from "@/layout/spinner";
 import {
 	acknowledgeWarning,
@@ -20,7 +20,7 @@ import {
 import { type Entry, targets } from "./entries.ts";
 import { EntityLink, formatDuration } from "./parts.tsx";
 import { actor, Sentence } from "./sentence.tsx";
-import { StateLabel } from "./state.tsx";
+import { Node, tone, useStateText } from "./state.tsx";
 
 type Of<Kind> = Extract<Entry, { kind: Kind }>;
 
@@ -91,11 +91,44 @@ function Rows({ rows }: { rows: [label: string, value: ReactNode][] }) {
 	);
 }
 
+/** What happened in order, as a small line of its own. */
+function Steps({
+	steps,
+}: {
+	steps: { key: string; tone?: string; time?: number; content: ReactNode }[];
+}) {
+	return (
+		<ol className="timeline-steps">
+			{steps.map(({ key, tone, time, content }) => (
+				<li key={key}>
+					<span
+						className="timeline-point"
+						data-tone={tone}
+						aria-hidden="true"
+					/>
+					<span className="min-w-0 flex-1 break-words">{content}</span>
+					{time !== undefined && (
+						<time
+							dateTime={new Date(time).toISOString()}
+							className="timeline-time"
+						>
+							{formatDateTime(time, { timeStyle: "medium" })}
+						</time>
+					)}
+				</li>
+			))}
+		</ol>
+	);
+}
+
 function Technical({ children, raw }: { children?: ReactNode; raw: unknown }) {
 	const t = useT();
 	return (
 		<details className="timeline-technical">
-			<summary>{t("Technical details")}</summary>
+			<summary>
+				{t("Technical details")}
+				<Glyph name="next" />
+			</summary>
 			<div className="mt-2 space-y-3">
 				{children}
 				<pre className="log max-h-80">{JSON.stringify(raw, null, 2)}</pre>
@@ -203,6 +236,7 @@ function OperationBody({
 	onChanged(): void;
 }) {
 	const t = useT();
+	const stateText = useStateText();
 	const running = entry.state === "running";
 	const [fresh, setFresh] = useState<Operation>();
 	const [failure, setFailure] = useState<string>();
@@ -235,12 +269,49 @@ function OperationBody({
 					{operation.err}
 				</p>
 			)}
-			{running && <Progress operation={operation} />}
+			<Steps
+				steps={[
+					{
+						key: "start",
+						time: Date.parse(operation.created_at),
+						content: t("Started"),
+					},
+					...[...entry.events]
+						.sort((a, b) => a.time - b.time)
+						.map((event) => ({
+							key: `event:${event.id}`,
+							time: event.time,
+							content: (
+								<span className="timeline-sentence">
+									<Sentence
+										entry={{
+											kind: "change",
+											key: `change:${event.id}`,
+											time: event.time,
+											state: "done",
+											event,
+										}}
+										names={names}
+									/>
+								</span>
+							),
+						})),
+					{
+						key: "end",
+						tone: tone(entry),
+						time: running ? undefined : end,
+						content: (
+							<>
+								{stateText(entry)}
+								{running && <Progress operation={operation} />}
+							</>
+						),
+					},
+				]}
+			/>
 			<Rows
 				rows={[
 					...who(t, entry.requestor, names, true),
-					[t("Started"), when(operation.created_at)],
-					[t("Ended"), running ? undefined : when(operation.updated_at)],
 					[
 						t("Duration"),
 						formatDuration(end - Date.parse(operation.created_at)),
@@ -329,14 +400,11 @@ function WarningBody({
 			{error && <Failure>{error}</Failure>}
 			{failure && <Failure>{failure}</Failure>}
 			{warning.last_message && (
-				<p className="break-words whitespace-pre-wrap">
-					{warning.last_message}
-				</p>
+				<p className="timeline-message">{warning.last_message}</p>
 			)}
 			<Rows
 				rows={[
 					[t("Severity"), t(warning.severity)],
-					[t("Status"), statusLabel(warning.status)],
 					[t("Entity"), links(warning.entity_url ? [warning.entity_url] : [])],
 					[t("First seen"), when(warning.first_seen_at)],
 					[t("Last seen"), when(warning.last_seen_at)],
@@ -365,13 +433,24 @@ export function EntryDetail({
 	onDelete(): void;
 }) {
 	const t = useT();
+	const stateText = useStateText();
 	return (
-		<div className="space-y-4 text-sm">
-			<div className="space-y-1.5">
-				<p className="text-[15px] leading-6 font-medium break-words">
-					<Sentence entry={entry} names={names} />
-				</p>
-				<StateLabel entry={entry} />
+		<div className="space-y-6 text-sm">
+			<div className="flex items-start gap-4">
+				<Node entry={entry} large />
+				<div className="min-w-0 flex-1">
+					<h3 className="timeline-sentence text-base leading-6">
+						<Sentence entry={entry} names={names} />
+					</h3>
+					<p className="timeline-meta mt-1">
+						<span className="timeline-state" data-tone={tone(entry)}>
+							{stateText(entry)}
+						</span>
+						<time dateTime={new Date(entry.time).toISOString()}>
+							{when(entry.time)}
+						</time>
+					</p>
+				</div>
 			</div>
 			{entry.kind === "operation" && (
 				<OperationBody
@@ -394,7 +473,6 @@ export function EntryDetail({
 					<Rows
 						rows={[
 							...who(t, entry.event.requestor, names),
-							[t("When"), when(entry.time)],
 							[
 								t("Object"),
 								entry.event.source ? links([entry.event.source]) : undefined,
@@ -411,7 +489,6 @@ export function EntryDetail({
 				<>
 					<Rows
 						rows={[
-							[t("When"), when(entry.time)],
 							[t("Level"), entry.event.level],
 							[t("Context"), entry.event.source || undefined],
 						]}

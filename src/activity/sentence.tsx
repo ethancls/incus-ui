@@ -154,7 +154,7 @@ function Target({ path }: { path: string }) {
 	const label = nameOf(path);
 	if (kind !== "instances")
 		return rest.length ? (
-			<span>{label}</span>
+			<strong>{label}</strong>
 		) : (
 			<EntityLink
 				path={path}
@@ -181,7 +181,7 @@ function Who({ name, deduced }: { name?: string; deduced: boolean }) {
 	const t = useT();
 	return (
 		<>
-			<strong className="font-medium">{name}</strong>
+			<strong>{name}</strong>
 			{deduced && (
 				<span className="text-muted-foreground"> ({t("deduced")})</span>
 			)}
@@ -225,12 +225,12 @@ export function Sentence({
 			)
 		);
 	}
-	if (entry.kind === "log") return <>{entry.event.message}</>;
+	if (entry.kind === "log") return <strong>{entry.event.message}</strong>;
 	if (entry.kind === "warning") {
 		const { type, entity_url } = entry.warning;
 		return (
 			<>
-				{type}
+				<strong>{type}</strong>
 				{entity_url && (
 					<>
 						{" · "}
@@ -249,7 +249,7 @@ export function Sentence({
 	const who = actor(requestor, names);
 	return (
 		<>
-			{statusLabel(operation.description ?? t("Operation"))}{" "}
+			<strong>{statusLabel(operation.description ?? t("Operation"))}</strong>{" "}
 			{targets(operation).map((path) => (
 				<Fragment key={path}>
 					<Target path={path} />{" "}

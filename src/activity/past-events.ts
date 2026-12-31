@@ -18,16 +18,17 @@ interface Past<T> {
 	ended: boolean;
 }
 
-/** Whether Incus logs are stored; undefined until known. */
-export function useLogsKept() {
+/** Whether Incus logs are stored; undefined until known, asked again each round. */
+export function useLogsKept(round: number) {
 	const [kept, setKept] = useState<boolean>();
+	// biome-ignore lint/correctness/useExhaustiveDependencies: Each round asks again.
 	useEffect(() => {
 		const abort = new AbortController();
 		logsEnabled(abort.signal).then(setKept, () => {
 			if (!abort.signal.aborted) setKept(false);
 		});
 		return () => abort.abort();
-	}, []);
+	}, [round]);
 	return kept;
 }
 

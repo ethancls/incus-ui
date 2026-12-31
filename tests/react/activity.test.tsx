@@ -3,7 +3,11 @@
 
 import { expect, test } from "vitest";
 import type { Operation } from "../../src/activity/api.ts";
-import { buildEntries, byDay } from "../../src/activity/entries.ts";
+import {
+	buildEntries,
+	byDay,
+	stackRoutine,
+} from "../../src/activity/entries.ts";
 import { parseAction } from "../../src/activity/sentence.tsx";
 import type { LiveEvent } from "../../src/activity/stream.ts";
 
@@ -84,4 +88,31 @@ test("groups by local day and reads actions", () => {
 	});
 	expect(parseAction("instance-exec")?.verb).toBe("exec");
 	expect(parseAction("something-new")).toBeUndefined();
+});
+
+test("stacks only what Incus does for itself without trouble", () => {
+	const routine = (id: string, minute: number, change = {}): Operation => ({
+		...operation,
+		id,
+		resources: null,
+		created_at: new Date(start + minute * 60_000).toISOString(),
+		...change,
+	});
+	const stacks = stackRoutine(
+		buildEntries({
+			operations: [
+				routine("a", 5),
+				routine("b", 4),
+				routine("c", 3, { status_code: 400 }),
+				routine("d", 2),
+				operation,
+			],
+		}),
+	);
+	expect(stacks.map((stack) => stack.map(({ key }) => key))).toEqual([
+		["operation:a", "operation:b"],
+		["operation:c"],
+		["operation:d"],
+		["operation:op"],
+	]);
 });

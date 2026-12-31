@@ -1,17 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Skeleton } from "@hyecompany/vem-ui";
-import { Link } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { formatDateTime, useT } from "@/i18n";
 import { ConfirmDialog, Drawer } from "@/layout/controls";
-import { SearchField } from "@/layout/data-table";
-import { ActivityIcon, FreezeIcon, InfoIcon, StartIcon } from "@/layout/icons";
+import { ActivityIcon, ErrorIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { SelectionAction, SelectionBar } from "@/layout/selection-bar";
 import { BusyLabel } from "@/layout/spinner";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
+import { longRanges, timeRanges } from "@/monitoring/usage-bars";
 import { useResource } from "@/resources/use-resource";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import {
@@ -23,6 +22,7 @@ import {
 } from "./api.ts";
 import { EntryDetail, useNow } from "./detail.tsx";
 import { buildEntries, type Entry, targets } from "./entries.ts";
+import { History } from "./history.tsx";
 import {
 	useLogsKept,
 	usePastEvents,
@@ -36,24 +36,90 @@ import {
 	useActivity,
 	useLogs,
 } from "./stream.ts";
-import { Timeline } from "./timeline.tsx";
+import { Timeline, TimelineSkeleton } from "./timeline.tsx";
+import { type Filter, Toolbar } from "./toolbar.tsx";
 
-export const activityTabs = ["operations", "events", "warnings"] as const;
+export const activityTabs = [
+	"operations",
+	"events",
+	"warnings",
+	"logs",
+] as const;
 export type ActivityTab = (typeof activityTabs)[number];
 
-const views: { tab?: ActivityTab; label: string }[] = [
-	{ label: "All" },
-	{ tab: "operations", label: "Operations" },
-	{ tab: "events", label: "Events" },
-	{ tab: "warnings", label: "Warnings" },
+const views: { value: ActivityTab | "all"; label: string }[] = [
+	{ value: "all", label: "All activity" },
+	{ value: "operations", label: "Operations" },
+	{ value: "events", label: "Events" },
+	{ value: "warnings", label: "Warnings" },
+	{ value: "logs", label: "Server logs" },
 ];
 
-const toggle =
-	"row inline-flex h-9 items-center gap-2 px-3 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11";
+const ANY = "any";
+
+const operationStates = [
+	{ value: ANY, label: "Any state" },
+	{ value: "running", label: "Running" },
+	{ value: "failed", label: "Failed" },
+	{ value: "done", label: "Succeeded" },
+	{ value: "cancelled", label: "Cancelled" },
+];
+
+/** What each kind of entry can be sorted out by; events have no state. */
+const states: Record<
+	ActivityTab | "all",
+	{ label: string; options: { value: string; label: string }[] } | undefined
+> = {
+	all: { label: "State", options: operationStates },
+	operations: { label: "State", options: operationStates },
+	events: undefined,
+	warnings: {
+		label: "State",
+		options: [
+			{ value: ANY, label: "Any state" },
+			{ value: "new", label: "New" },
+			{ value: "acknowledged", label: "Acknowledged" },
+			{ value: "resolved", label: "Resolved" },
+		],
+	},
+	logs: {
+		label: "Level",
+		options: [
+			{ value: ANY, label: "Without debug" },
+			{ value: "debug", label: "With debug" },
+			{ value: "failed", label: "Errors only" },
+		],
+	},
+};
+
+function inState(entry: Entry, state: string) {
+	if (entry.kind === "log")
+		return state === "failed"
+			? entry.state === "failed"
+			: state === "debug" || entry.event.level !== "debug";
+	if (state === ANY) return true;
+	if (entry.kind === "warning") return entry.warning.status === state;
+	return entry.kind === "operation" && entry.state === state;
+}
+
+const periods = [
+	{ value: ANY, label: "Any time" },
+	...[...timeRanges.slice(1), ...longRanges].map(({ label, title }) => ({
+		value: label as string,
+		label: title as string,
+		short: label as string,
+	})),
+];
+const lengths = new Map<string, number>(
+	[...timeRanges, ...longRanges].map(({ label, width, count }) => [
+		label,
+		width * count,
+	]),
+);
 
 const PAGE = 100;
 
-const wide = () => window.matchMedia?.("(min-width: 1024px)");
+const wide = () => window.matchMedia?.("(min-width: 1152px)");
 
 /** Whether there is room for the details beside the timeline. */
 const useWide = () =>
@@ -115,16 +181,18 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 		refresh,
 		watch,
 	} = useActivity();
-	const kept = useLogsKept();
+	const navigate = useNavigate();
+	const [historyOpen, setHistoryOpen] = useState(false);
+	const [round, setRound] = useState(0);
+	const kept = useLogsKept(round);
 	const warnings = useResource(
 		useCallback((_: unknown, signal: AbortSignal) => readWarnings(signal), []),
 	);
 	const { scope } = useProjectScope();
-	const [serverLogs, setServerLogs] = useState(false);
-	const [debug, setDebug] = useState(false);
-	const logs = useLogs(tab === "events" && serverLogs);
+	const logs = useLogs(tab === "logs");
 	const [search, setSearch] = useState("");
-	const [failedOnly, setFailedOnly] = useState(false);
+	const [state, setState] = useState(ANY);
+	const [period, setPeriod] = useState(ANY);
 	const [paused, setPaused] = useState<Entry[]>();
 	const [limit, setLimit] = useState(PAGE);
 	const [selected, setSelected] = useState<Entry>();
@@ -153,7 +221,7 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 	);
 	const pastLogs = usePastEvents(
 		"logging",
-		!!kept && tab === "events" && serverLogs,
+		!!kept && tab === "logs",
 		logs.opened?.time,
 		undefined,
 	);
@@ -162,7 +230,17 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 		opened?.time,
 	);
 	const pasts = [pastChanges, pastLogs, pastOps];
-	const pastMore = pasts.some((past) => past.more);
+	const length = lengths.get(period);
+	const from = length ? Date.now() - length : 0;
+	const reached = [
+		pastChanges.items?.at(-1)?.time,
+		pastLogs.items?.at(-1)?.time,
+		Date.parse(pastOps.items?.at(-1)?.updated_at ?? ""),
+	];
+	// Nothing older is read once the chosen period is covered.
+	const pastMore = pasts.some(
+		(past, index) => past.more && (reached[index] || Date.now()) > from,
+	);
 	const pastBusy = pasts.some((past) => past.busy);
 
 	// What Incus still holds and what the collector copied may name one operation.
@@ -181,44 +259,90 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 		warnings: warnings.data,
 	}).filter(
 		(entry) =>
-			(scope.allProjects ||
-				!entry.project ||
-				entry.project === scope.project) &&
-			(debug || entry.kind !== "log" || entry.event.level !== "debug"),
+			scope.allProjects || !entry.project || entry.project === scope.project,
 	);
-	const inView = (paused ?? live).filter(({ kind }) =>
+	const viewed = ({ kind }: Entry) =>
 		tab === "operations"
 			? kind === "operation"
 			: tab === "events"
-				? kind === "change" || kind === "log"
+				? kind === "change"
 				: tab === "warnings"
 					? kind === "warning"
-					: true,
-	);
-	const failedCount = inView.filter(({ state }) => state === "failed").length;
+					: tab === "logs"
+						? kind === "log"
+						: kind !== "log";
+	const inView = (paused ?? live).filter(viewed);
+	const held = new Set(paused?.map(({ key }) => key));
+	const waiting = paused
+		? live.filter((entry) => viewed(entry) && !held.has(entry.key)).length
+		: 0;
 	const term = search.trim().toLowerCase();
 	const matching = inView.filter(
 		(entry) =>
-			(!failedOnly || entry.state === "failed") &&
+			entry.time >= from &&
+			inState(entry, state) &&
 			(!term || searchText(entry, names).includes(term)),
 	);
 	const shown = matching.slice(0, limit);
 	// The chosen entry is followed by its key, and kept as last seen if it leaves.
-	const current =
-		selected && (live.find(({ key }) => key === selected.key) ?? selected);
-	const first = shown[0];
-	useEffect(() => {
-		if (beside && !selected && first) setSelected(first);
-	}, [beside, selected, first]);
+	// Until one is chosen, the details follow the newest.
+	const current = selected
+		? (live.find(({ key }) => key === selected.key) ?? selected)
+		: beside
+			? shown[0]
+			: undefined;
 
 	const loading =
 		tab === "warnings"
 			? !warnings.data && !warnings.error
-			: tab !== "events" && !operations;
-	const counts: Partial<Record<ActivityTab, number>> = {
-		operations: operations?.filter(isRunning).length,
-		warnings: warnings.data?.filter(({ status }) => status === "new").length,
+			: ((!tab || tab === "operations") && !operations) ||
+				kept === undefined ||
+				(pastBusy && !pasts.some(({ items }) => items));
+	const unread =
+		warnings.data?.filter(({ status }) => status === "new").length ?? 0;
+	const running = operations?.filter(isRunning).length ?? 0;
+	const failure = tab === "warnings" ? warnings.error : tab !== "logs" && error;
+	const show = (next: string) => {
+		setLimit(PAGE);
+		setPaused(undefined);
+		setState(ANY);
+		setSelected(undefined);
+		setChosen(new Set());
+		void navigate({
+			to: "/activity",
+			search: next === "all" ? {} : { tab: next as ActivityTab },
+			replace: true,
+		});
 	};
+	const sorted = states[tab ?? "all"];
+	const filters: Filter[] = [
+		{
+			label: "Show",
+			value: tab ?? "all",
+			neutral: "all",
+			options: views.map((view) => ({
+				...view,
+				detail:
+					view.value === "warnings" && unread
+						? String(unread)
+						: view.value === "operations" && running
+							? String(running)
+							: undefined,
+			})),
+			onChange: show,
+		},
+		...(sorted
+			? [{ ...sorted, value: state, neutral: ANY, onChange: setState }]
+			: []),
+		{
+			label: "Period",
+			value: period,
+			neutral: ANY,
+			options: periods,
+			onChange: setPeriod,
+		},
+	];
+	const filtered = !!term || state !== ANY || period !== ANY;
 	const reload = () => {
 		void refresh();
 		warnings.refresh();
@@ -251,7 +375,7 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 			? [entry.warning]
 			: [],
 	);
-	const unread = ticked.filter(({ status }) => status === "new");
+	const fresh = ticked.filter(({ status }) => status === "new");
 	const detail = current && (
 		<EntryDetail
 			entry={current}
@@ -262,48 +386,49 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 			}}
 		/>
 	);
-	const PauseIcon = paused ? StartIcon : FreezeIcon;
-
+	const loadOlder = () => {
+		setLimit(limit + PAGE);
+		if (matching.length < limit + PAGE)
+			for (const past of pasts) if (past.more) past.load();
+	};
+	const older = (matching.length > shown.length || pastMore) && (
+		<button
+			type="button"
+			className="control pointer-coarse:h-11"
+			disabled={pastBusy}
+			aria-busy={pastBusy}
+			onClick={loadOlder}
+		>
+			<BusyLabel busy={pastBusy}>{t("Show older")}</BusyLabel>
+		</button>
+	);
+	const enable = kept === false && tab !== "warnings" && (
+		<button
+			type="button"
+			className="control pointer-coarse:h-11"
+			onClick={() => setHistoryOpen(true)}
+		>
+			{t("Enable history")}
+		</button>
+	);
 	return (
 		<>
 			<PageHeader title={t("Activity")}>
 				<RefreshButton onRefresh={reload} />
 			</PageHeader>
-			<div className="space-y-4">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<nav aria-label={t("Activity")} className="tabs">
-						{views.map((view) => (
-							<Link
-								key={view.label}
-								to="/activity"
-								search={view.tab ? { tab: view.tab } : {}}
-								replace
-								onClick={() => {
-									setLimit(PAGE);
-									setPaused(undefined);
-									setFailedOnly(false);
-									setSelected(undefined);
-									setChosen(new Set());
-								}}
-								aria-current={tab === view.tab ? "page" : undefined}
-								className={`tab ${tab === view.tab ? "active" : ""}`}
-								activeProps={{}}
-							>
-								{t(view.label)}
-								{view.tab && !!counts[view.tab] && (
-									<span className="ml-1.5 text-muted-foreground tabular-nums">
-										{counts[view.tab]}
-									</span>
-								)}
-							</Link>
-						))}
-					</nav>
-					<SearchField
-						label={t("Search activity")}
-						value={search}
-						onChange={setSearch}
-					/>
-				</div>
+			<div className="space-y-6">
+				<Toolbar
+					search={search}
+					onSearch={setSearch}
+					filters={filters}
+					live={{
+						connected: tab === "logs" ? logs.connected : connected || !since,
+						paused: !!paused,
+						waiting,
+						onToggle: () => setPaused(paused ? undefined : live),
+					}}
+					onHistory={() => setHistoryOpen(true)}
+				/>
 				{error && (
 					<LoadError message={error} stale={!!operations} onRetry={refresh} />
 				)}
@@ -332,96 +457,6 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 						))}
 					</div>
 				)}
-				<div className="flex flex-wrap items-center gap-1">
-					<button
-						type="button"
-						aria-pressed={failedOnly}
-						onClick={() => setFailedOnly(!failedOnly)}
-						className={toggle}
-					>
-						{t("Failures only")}
-						{failedCount > 0 && (
-							<span className="text-destructive tabular-nums">
-								{failedCount}
-							</span>
-						)}
-					</button>
-					<button
-						type="button"
-						aria-pressed={!!paused}
-						onClick={() => setPaused(paused ? undefined : live)}
-						className={toggle}
-					>
-						<PauseIcon className="size-4 text-primary" />
-						{paused ? t("Resume") : t("Pause")}
-					</button>
-					<Link
-						to="/settings"
-						search={{ tab: "history" }}
-						className="ml-auto inline-flex h-9 shrink-0 items-center rounded-sm px-1 text-[13px] text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:h-11"
-					>
-						{t("Enable history")}
-					</Link>
-					{tab === "events" && (
-						<button
-							type="button"
-							aria-pressed={serverLogs}
-							onClick={() => setServerLogs(!serverLogs)}
-							className={toggle}
-						>
-							{t("Server logs")}
-						</button>
-					)}
-					{tab === "events" && serverLogs && (
-						<button
-							type="button"
-							aria-pressed={debug}
-							onClick={() => setDebug(!debug)}
-							className={toggle}
-						>
-							{t("Debug")}
-						</button>
-					)}
-				</div>
-				{tab !== "warnings" && kept ? (
-					!connected &&
-					since && (
-						<p className="text-[13px] leading-5 text-muted-foreground">
-							{t("Reconnecting")}
-						</p>
-					)
-				) : (
-					<p className="flex items-start gap-2 text-[13px] leading-5 text-muted-foreground empty:hidden">
-						{(tab === "warnings" || kept === false) && (
-							<>
-								<InfoIcon className="mt-0.5 size-4 shrink-0" />
-								<span>
-									{tab === "warnings"
-										? t("Incus keeps warnings until someone deletes them.")
-										: t(
-												"Incus keeps no activity log: this shows what this browser has received since {time}, plus the operations and warnings Incus still holds.",
-												{
-													time: since
-														? formatDateTime(since, {
-																dateStyle: "medium",
-																timeStyle: "short",
-															})
-														: "…",
-												},
-											)}
-									{!connected && since && !kept && (
-										<strong className="font-medium text-foreground">
-											{" "}
-											{t(
-												"Reconnecting; what happens meanwhile is not recorded.",
-											)}
-										</strong>
-									)}
-								</span>
-							</>
-						)}
-					</p>
-				)}
 				{ticked.length > 0 && (
 					<SelectionBar
 						count={ticked.length}
@@ -429,8 +464,8 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 					>
 						<SelectionAction
 							label="Acknowledge"
-							disabled={!unread.length}
-							onClick={() => void apply(unread, acknowledgeWarning)}
+							disabled={!fresh.length}
+							onClick={() => void apply(fresh, acknowledgeWarning)}
 						/>
 						<SelectionAction
 							label="Delete"
@@ -439,23 +474,56 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 						/>
 					</SelectionBar>
 				)}
-				<div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(17rem,24rem)] lg:items-start lg:gap-6">
+				<div
+					className={
+						current
+							? "min-[1152px]:grid min-[1152px]:grid-cols-[minmax(0,1fr)_clamp(21rem,34%,34rem)] min-[1152px]:items-start min-[1152px]:gap-6"
+							: undefined
+					}
+				>
 					<div className="min-w-0">
-						{loading && !shown.length ? (
-							<output
-								aria-label={t("Loading")}
-								className="block space-y-6 py-3"
+						{!shown.length && failure ? (
+							<Empty
+								icon={ErrorIcon}
+								action={
+									<button
+										type="button"
+										className="control pointer-coarse:h-11"
+										onClick={reload}
+									>
+										{t("Try again")}
+									</button>
+								}
 							>
-								{["w-3/5", "w-4/5", "w-1/2", "w-2/3"].map((width) => (
-									<span key={width} className="flex items-center gap-3">
-										<Skeleton className="size-5 shrink-0 rounded-full" />
-										<Skeleton className={`h-4 ${width}`} />
-									</span>
-								))}
-							</output>
+								{t("The activity could not be read.")}
+							</Empty>
+						) : loading && !shown.length ? (
+							<TimelineSkeleton />
 						) : !shown.length ? (
-							<Empty icon={ActivityIcon}>
-								{term || failedOnly
+							<Empty
+								icon={ActivityIcon}
+								action={
+									filtered ? (
+										<div className="flex flex-wrap justify-center gap-2">
+											<button
+												type="button"
+												className="control pointer-coarse:h-11"
+												onClick={() => {
+													setSearch("");
+													setState(ANY);
+													setPeriod(ANY);
+												}}
+											>
+												{t("Clear filters")}
+											</button>
+											{older}
+										</div>
+									) : (
+										older || enable
+									)
+								}
+							>
+								{filtered
 									? t("Nothing matches")
 									: tab === "warnings"
 										? t("No warnings")
@@ -467,7 +535,7 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 							<Timeline
 								entries={shown}
 								names={names}
-								selected={current?.key}
+								selected={beside || drawer ? current?.key : undefined}
 								onSelect={(entry) => {
 									setSelected(entry);
 									setDrawer(true);
@@ -483,34 +551,41 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 								}}
 								onChanged={reload}
 								onError={(failure) => setFailures(failure ? [failure] : [])}
+								end={
+									older ||
+									(tab === "warnings" ? (
+										<p>
+											{t("Incus keeps warnings until someone deletes them.")}
+										</p>
+									) : kept === false ? (
+										<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+											<p>
+												{t(
+													"Incus keeps no history: this page has listened since {time}.",
+													{
+														time: since
+															? formatDateTime(since, { timeStyle: "short" })
+															: "…",
+													},
+												)}
+											</p>
+											{enable}
+										</div>
+									) : (
+										kept &&
+										!pastBusy &&
+										period === ANY && <p>{t("Nothing older is kept.")}</p>
+									))
+								}
 							/>
 						)}
-						{(matching.length > shown.length || pastMore) && (
-							<button
-								type="button"
-								className="control mt-3 pointer-coarse:h-11"
-								disabled={pastBusy}
-								aria-busy={pastBusy}
-								onClick={() => {
-									setLimit(limit + PAGE);
-									if (matching.length < limit + PAGE)
-										for (const past of pasts) if (past.more) past.load();
-								}}
-							>
-								<BusyLabel busy={pastBusy}>{t("Show older")}</BusyLabel>
-							</button>
-						)}
 					</div>
-					{beside && (
+					{beside && detail && (
 						<aside
 							aria-label={t("Details")}
-							className="card sticky top-0 max-h-[calc(100svh-var(--announcement-h,0px)-6rem)] overflow-y-auto p-4"
+							className="timeline-detail sticky top-0 h-[calc(100svh-var(--announcement-h,0px)-11rem)] overflow-y-auto border-l pr-1 pl-6"
 						>
-							{detail || (
-								<p className="text-sm text-muted-foreground">
-									{t("Choose an entry to see its details.")}
-								</p>
-							)}
+							{detail}
 						</aside>
 					)}
 				</div>
@@ -520,7 +595,17 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 				open={!beside && drawer && !!current}
 				onClose={() => setDrawer(false)}
 			>
-				{detail}
+				<div className="timeline-detail">{detail}</div>
+			</Drawer>
+			<Drawer
+				title={t("History and logs")}
+				open={historyOpen}
+				onClose={() => {
+					setHistoryOpen(false);
+					setRound(round + 1);
+				}}
+			>
+				<History />
 			</Drawer>
 			{doomed && (
 				<ConfirmDialog

@@ -154,3 +154,22 @@ export function byDay(entries: Entry[]): { day: number; entries: Entry[] }[] {
 	}
 	return days;
 }
+
+/** A task Incus ran for itself: it went well, names no object and nobody. */
+const isRoutine = (entry: Entry) =>
+	entry.kind === "operation" &&
+	entry.state === "done" &&
+	!entry.events.length &&
+	!entry.requestor &&
+	!targets(entry.operation).length;
+
+/** Routine tasks in a row share one place; everything else keeps its own. */
+export function stackRoutine(entries: Entry[]): Entry[][] {
+	const stacks: Entry[][] = [];
+	for (const entry of entries) {
+		const last = stacks.at(-1);
+		if (last?.[0] && isRoutine(entry) && isRoutine(last[0])) last.push(entry);
+		else stacks.push([entry]);
+	}
+	return stacks;
+}

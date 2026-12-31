@@ -91,9 +91,11 @@ export function TerminalView({
 			icon={TerminalIcon}
 			action={<StartButton instance={instance} onStart={onStart} />}
 		>
-			{t("The instance is {status}", {
-				status: statusLabel(status).toLowerCase(),
-			})}
+			{status === "Stopped"
+				? t("The instance is stopped")
+				: t("The instance is {status}", {
+						status: statusLabel(status).toLowerCase(),
+					})}
 		</Empty>
 	);
 }

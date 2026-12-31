@@ -965,6 +965,7 @@ export const en = [
 	"The description changed since this form was opened. Reload to see it.",
 	"The instance is",
 	"The instance is {status}",
+	"The instance is stopped",
 	"The member takes the new name across the cluster.",
 	"The next incremental backup copies everything.",
 	"The operation did not finish.",

@@ -3,7 +3,7 @@
 
 import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef, useState } from "react";
-import { statusLabel, useT } from "@/i18n";
+import { useT } from "@/i18n";
 import { ConfirmDialog } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
 import { useTheme } from "@/layout/theme";
@@ -75,9 +75,7 @@ export function Session({
 						)}
 						{phase.state === "closed" &&
 							(stopped && !phase.error
-								? t("The instance is {status}", {
-										status: statusLabel(status).toLowerCase(),
-									})
+								? t("The instance is stopped")
 								: phase.detail)}
 					</output>
 					{phase.state === "closed" ? (

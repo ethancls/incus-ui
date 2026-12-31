@@ -164,9 +164,13 @@ export function Tween({
 	return format(value === undefined ? undefined : (shown ?? value));
 }
 
+/** Heights of the bars that stand in for the first measures. */
+const waitingHeights = [34, 52, 41, 63, 48, 72, 56, 38, 60, 45];
+
 export function UsageBars({
 	label,
 	bars,
+	pending = false,
 	range,
 	color,
 	minimumTop,
@@ -178,6 +182,8 @@ export function UsageBars({
 }: {
 	label: string;
 	bars: (Bar | undefined)[];
+	/** Measures are on their way: an empty chart shows its placeholder. */
+	pending?: boolean;
 	range: TimeRange;
 	color: string;
 	/** Keeps idle noise from filling the chart. */
@@ -195,6 +201,7 @@ export function UsageBars({
 	const inspected = active === undefined ? undefined : bars[active];
 	const center = (((active ?? 0) + 0.5) / bars.length) * 100;
 	const measured = bars.findIndex((bar) => bar);
+	const waiting = pending && measured < 0;
 	const first =
 		measured < 0
 			? undefined
@@ -207,7 +214,9 @@ export function UsageBars({
 			<div
 				role="img"
 				aria-label={label}
+				aria-busy={waiting}
 				className="usage-bars"
+				data-waiting={waiting ? "" : undefined}
 				data-inspecting={inspected ? "" : undefined}
 				onPointerLeave={(event) => {
 					// A tap keeps its reading until another place is tapped.
@@ -226,6 +235,15 @@ export function UsageBars({
 							data-active={inspected && active === index ? "" : undefined}
 							onPointerEnter={() => onActive(bar ? index : undefined)}
 						>
+							{waiting && (
+								<span
+									style={
+										{
+											"--offset": `${100 - (waitingHeights[index % waitingHeights.length] ?? 50)}%`,
+										} as React.CSSProperties
+									}
+								/>
+							)}
 							{bar?.values.map((value, part) => {
 								stacked += value;
 								return (

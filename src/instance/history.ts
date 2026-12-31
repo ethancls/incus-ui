@@ -174,7 +174,6 @@ export function useHistory(instance: InstanceDetail) {
 	];
 	return {
 		latest: points.at(-1),
-		measured: points.length,
 		recent,
 		minutes: averageMinutes(minutes, recent),
 	};

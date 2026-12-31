@@ -209,7 +209,7 @@ export function Overview() {
 			</span>
 			<span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
 				<span className="text-xl leading-9 font-medium tracking-tight whitespace-nowrap sm:text-[28px]">
-					{latest ? (
+					{value !== undefined ? (
 						<Tween value={value} format={format} />
 					) : (
 						<Skeleton className="inline-block h-6 w-20" />
@@ -229,6 +229,7 @@ export function Overview() {
 				<UsageBars
 					label={t("{title} history", { title: t(title) })}
 					bars={chart.bars}
+					pending
 					color={chart.color}
 					minimumTop={chart.minimumTop}
 					binary={chart.binary}
@@ -337,7 +338,7 @@ export function Overview() {
 										label={t("Processor")}
 										color="var(--primary)"
 										value={isRunning(instance) ? usage?.cpuLoad : 0}
-										warming={history.length < 2}
+										warming
 									/>
 								</span>
 							</Hint>

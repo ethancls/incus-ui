@@ -728,6 +728,14 @@
     @apply z-0;
     background: color-mix(in oklab, var(--series) 40%, var(--background));
     }
+  /* Until the first measure the chart keeps its shape, in gray. */
+  .usage-bars[data-waiting] .usage-slot span {
+    @apply animate-pulse motion-reduce:animate-none;
+    background: var(--track);
+    }
+  .usage-clock[data-waiting] .usage-clock-slot {
+    @apply animate-pulse motion-reduce:animate-none;
+    }
   .usage-bars[data-inspecting] .usage-slot:not([data-active]) {
     @apply opacity-35;
     }

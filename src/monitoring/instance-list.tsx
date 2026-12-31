@@ -379,7 +379,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 					label={t("Processor")}
 					color="var(--primary)"
 					value={isRunning(instance) ? usageOf(instance)?.cpuLoad : 0}
-					warming={history.length < 2}
+					warming
 				/>
 			),
 		},

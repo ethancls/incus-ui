@@ -141,6 +141,7 @@ function Clock({
 		minimumTop,
 		binary,
 	} = metric;
+	const waiting = pending && !bars.some(Boolean);
 	const { width, count } = range;
 	const span = width * count;
 	const known = bars.findIndex((bar) => bar);
@@ -173,6 +174,8 @@ function Clock({
 					viewBox="0 0 400 400"
 					role="img"
 					aria-label={t("{title} history", { title: t(title) })}
+					aria-busy={waiting}
+					data-waiting={waiting ? "" : undefined}
 					className="usage-clock size-full"
 					onPointerMove={inspect}
 					onPointerDown={inspect}

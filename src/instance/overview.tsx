@@ -110,6 +110,7 @@ function Figure({ metric, value, note, warming }: Reading) {
 function Bars({
 	metric,
 	bars,
+	warming,
 	range,
 	active,
 	onActive,
@@ -123,6 +124,7 @@ function Bars({
 		<UsageBars
 			label={t("{title} history", { title: t(metric.title) })}
 			bars={bars}
+			pending={warming}
 			range={range}
 			color={metric.color}
 			minimumTop={metric.minimumTop}
@@ -401,7 +403,7 @@ export function InstanceOverview() {
 	const { range: chosen, clock } = useUsageView("instance");
 	const past = useInstancePast(chosen, instance);
 	const range = past?.range ?? chosen;
-	const { latest, measured, recent, minutes } = useHistory(instance);
+	const { latest, recent, minutes } = useHistory(instance);
 	const config = instance.expanded_config ?? instance.config;
 	const disk = rootDisk(instance);
 	const notes = {
@@ -440,7 +442,6 @@ export function InstanceOverview() {
 				value === undefined &&
 				(!latest ||
 					(instance.status === "Running" &&
-						measured < 2 &&
 						(metric.key === "cpu" || metric.key === "network"))),
 		};
 	});

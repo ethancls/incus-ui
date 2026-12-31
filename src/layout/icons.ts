@@ -10,7 +10,6 @@ export { AddFolderIcon as NewFolderIcon } from "@solar-icons/react/bold-duotone/
 export { AltArrowDownIcon as SortDownIcon } from "@solar-icons/react/bold-duotone/alt-arrow-down";
 export { AltArrowRightIcon as ExpandIcon } from "@solar-icons/react/bold-duotone/alt-arrow-right";
 export { AltArrowUpIcon as SortUpIcon } from "@solar-icons/react/bold-duotone/alt-arrow-up";
-export { ArchiveMinimalisticIcon as StorageHomeIcon } from "@solar-icons/react/bold-duotone/archive-minimalistic";
 export { ArrowRightUpIcon as OpenIcon } from "@solar-icons/react/bold-duotone/arrow-right-up";
 export { BellIcon } from "@solar-icons/react/bold-duotone/bell";
 export { Book2Icon as DocsIcon } from "@solar-icons/react/bold-duotone/book-2";
@@ -43,8 +42,9 @@ export { EraserIcon as RebuildIcon } from "@solar-icons/react/bold-duotone/erase
 export { EyeIcon } from "@solar-icons/react/bold-duotone/eye";
 export { EyeClosedIcon as HideIcon } from "@solar-icons/react/bold-duotone/eye-closed";
 export { FileIcon } from "@solar-icons/react/bold-duotone/file";
+export { FlashDriveIcon as StorageHomeIcon } from "@solar-icons/react/bold-duotone/flash-drive";
 export { FolderIcon } from "@solar-icons/react/bold-duotone/folder";
-export { Folder2Icon as ProjectIcon } from "@solar-icons/react/bold-duotone/folder-2";
+export { FoldersIcon as ProjectIcon } from "@solar-icons/react/bold-duotone/folders";
 export { ForbiddenCircleIcon as ForceStopIcon } from "@solar-icons/react/bold-duotone/forbidden-circle";
 export { GlobalIcon as NetworksIcon } from "@solar-icons/react/bold-duotone/global";
 export { HistoryIcon as RestoreIcon } from "@solar-icons/react/bold-duotone/history";
@@ -58,12 +58,10 @@ export { LaptopIcon as MachineIcon } from "@solar-icons/react/bold-duotone/lapto
 export { LaptopMinimalisticIcon as SystemIcon } from "@solar-icons/react/bold-duotone/laptop-minimalistic";
 export { LayersMinimalisticIcon as ImagesIcon } from "@solar-icons/react/bold-duotone/layers-minimalistic";
 export { LinkMinimalisticIcon as SymlinkIcon } from "@solar-icons/react/bold-duotone/link-minimalistic";
-export { ListIcon as AddressSetsIcon } from "@solar-icons/react/bold-duotone/list";
 export { LogoutIcon as SignOutIcon } from "@solar-icons/react/bold-duotone/logout";
 export { Logout2Icon as EvacuateIcon } from "@solar-icons/react/bold-duotone/logout-2";
 export { MagicWand3Icon as GuidedIcon } from "@solar-icons/react/bold-duotone/magic-wand-3";
 export { MagnifierIcon as SearchIcon } from "@solar-icons/react/bold-duotone/magnifier";
-export { MapPointIcon as AllocationsIcon } from "@solar-icons/react/bold-duotone/map-point";
 export { MenuDotsIcon as MoreIcon } from "@solar-icons/react/bold-duotone/menu-dots";
 export { MinusIcon } from "@solar-icons/react/bold-duotone/minus";
 export { MoonIcon } from "@solar-icons/react/bold-duotone/moon";
@@ -76,15 +74,17 @@ export { PlugCircleIcon as IntegrationsIcon } from "@solar-icons/react/bold-duot
 export { Pulse2Icon as ActivityIcon } from "@solar-icons/react/bold-duotone/pulse-2";
 export { RefreshIcon } from "@solar-icons/react/bold-duotone/refresh";
 export { RestartIcon } from "@solar-icons/react/bold-duotone/restart";
-export { ServerMinimalisticIcon as ServerIcon } from "@solar-icons/react/bold-duotone/server-minimalistic";
-export { ShieldIcon as AclIcon } from "@solar-icons/react/bold-duotone/shield";
+export { RouteIcon as AllocationsIcon } from "@solar-icons/react/bold-duotone/route";
+export { Server2Icon as ServerIcon } from "@solar-icons/react/bold-duotone/server-2";
 export { ShieldKeyholeIcon as SignInIcon } from "@solar-icons/react/bold-duotone/shield-keyhole";
+export { ShieldMinimalisticIcon as AclIcon } from "@solar-icons/react/bold-duotone/shield-minimalistic";
 export { SidebarMinimalisticIcon as SidebarIcon } from "@solar-icons/react/bold-duotone/sidebar-minimalistic";
 export { SignpostIcon as ZonesIcon } from "@solar-icons/react/bold-duotone/signpost";
 export { SquareTopDownIcon as NewWindowIcon } from "@solar-icons/react/bold-duotone/square-top-down";
 export { SsdSquareIcon as VolumesIcon } from "@solar-icons/react/bold-duotone/ssd-square";
 export { StopIcon } from "@solar-icons/react/bold-duotone/stop";
 export { Sun2Icon as SunIcon } from "@solar-icons/react/bold-duotone/sun-2";
+export { TagIcon as AddressSetsIcon } from "@solar-icons/react/bold-duotone/tag";
 export { ThreeSquaresIcon as ClusterIcon } from "@solar-icons/react/bold-duotone/three-squares";
 export { TransferHorizontalIcon as MoveIcon } from "@solar-icons/react/bold-duotone/transfer-horizontal";
 export { TransmissionIcon } from "@solar-icons/react/bold-duotone/transmission";
@@ -98,7 +98,7 @@ export { UsbIcon } from "@solar-icons/react/bold-duotone/usb";
 export { UserIdIcon as ProfilesIcon } from "@solar-icons/react/bold-duotone/user-id";
 export { UserRoundedIcon as UserIcon } from "@solar-icons/react/bold-duotone/user-rounded";
 export { VinylIcon as DiscIcon } from "@solar-icons/react/bold-duotone/vinyl";
-export { Widget6Icon as OverviewIcon } from "@solar-icons/react/bold-duotone/widget-6";
+export { Widget5Icon as OverviewIcon } from "@solar-icons/react/bold-duotone/widget-5";
 export {
 	IconBrandGithubFilled as GithubIcon,
 	IconChevronDown as ArrowDownIcon,

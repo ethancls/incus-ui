@@ -295,13 +295,14 @@ export function DataTable<T>({
 				aria-label={t(label)}
 				aria-busy={loading}
 				data-reveal={reveal ? "" : undefined}
+				data-picking={count > 0 ? "" : undefined}
 				className="data-table"
 			>
 				{!isEmpty && (
 					<thead>
 						<tr>
 							{selected && onSelect && (
-								<th scope="col" className={`w-8 ${isEmpty ? "invisible" : ""}`}>
+								<th scope="col" data-pick="">
 									<Checkbox
 										hideLabel
 										label={t("Select all")}
@@ -358,11 +359,7 @@ export function DataTable<T>({
 					{loading &&
 						["w-28", "w-36", "w-24", "w-32", "w-20"].map((width) => (
 							<tr key={width}>
-								{selected && onSelect && (
-									<td>
-										<Skeleton className="size-4 rounded" />
-									</td>
-								)}
+								{selected && onSelect && <td data-pick="" />}
 								{columns.map(({ key, align, priority }, index) => (
 									<td key={key} data-align={align} data-priority={priority}>
 										<Skeleton
@@ -385,7 +382,7 @@ export function DataTable<T>({
 								}
 							>
 								{selected && onSelect && (
-									<td>
+									<td data-pick="">
 										<Checkbox
 											hideLabel
 											label={t("Select {name}", { name: rowLabel(row) })}

@@ -1951,3 +1951,33 @@
     display: none;
     }
 }
+
+/*
+ * The boxes that pick rows wait in the margin of the page, so names line up with what is above.
+ * Pointing at a row widens it over its box; once a row is picked, every box stays in sight.
+ */
+@layer components {
+  .data-table [data-pick] {
+    @apply w-6 min-w-6 p-0 text-center align-middle;
+    }
+  .data-table [data-pick] + * {
+    @apply pl-3;
+    }
+  .data-table [data-pick] label {
+    @apply align-middle;
+    }
+  .view-body .data-box:has(> .data-table [data-pick]) {
+    @apply -ml-6;
+    }
+  .data-table tbody tr:has(> [data-pick]) {
+    clip-path: inset(0 0 0 2px round 0.5rem);
+    }
+  @media (hover: hover) {
+    .data-table:not([data-picking]) tbody tr:has(> [data-pick]):not(:hover, :focus-within) {
+      clip-path: inset(0 0 0 1.5rem round 0.5rem);
+      }
+    .data-table:not([data-picking]) thead tr:not(:hover, :focus-within) > [data-pick] > * {
+      opacity: 0;
+      }
+    }
+}

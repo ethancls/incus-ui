@@ -53,7 +53,7 @@ export function Json({ value }: { value: unknown }) {
 			{lines.map((line, index) => {
 				const hang = `${line.search(/\S|$/) + 2}ch`;
 				// A long item of a list would otherwise leave its first line empty.
-				const long = /^\s*"[^"]{30}/.test(line);
+				const long = /^\s*"(?:\\.|[^"\\]){30}/.test(line);
 				return (
 					<span
 						// biome-ignore lint/suspicious/noArrayIndexKey: a line has no other name.

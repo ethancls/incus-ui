@@ -24,7 +24,8 @@ export function createJob() {
 		for (const listener of listeners) listener();
 	};
 	return {
-		use: () => useSyncExternalStore(subscribe, () => progress),
+		// Named as a hook, or the compiler keeps its first answer and skips the call.
+		useProgress: () => useSyncExternalStore(subscribe, () => progress),
 		async act(
 			label: string,
 			action: (step: (label: string) => void) => Promise<void>,

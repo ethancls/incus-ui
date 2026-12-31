@@ -40,7 +40,7 @@ export function History() {
 	const t = useT();
 	const [status, setStatus] = useState<HistoryStatus>();
 	const [loadError, setLoadError] = useState<string>();
-	const { working, failure } = history.use();
+	const { working, failure } = history.useProgress();
 	const places = usePlaces(!!working);
 	const [chosen, setChosen] = useState<Placement>();
 	const [retention, setRetention] = useState<Retention>("7d");

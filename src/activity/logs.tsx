@@ -32,7 +32,7 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 	const [status, setStatus] = useState<LogsStatus>();
 	const [loadError, setLoadError] = useState<string>();
 	const [confirming, setConfirming] = useState(false);
-	const { working, failure } = logs.use();
+	const { working, failure } = logs.useProgress();
 	const places = usePlaces(!!working);
 	const [chosen, setChosen] = useState<Placement>();
 	const [retention, setRetention] = useState<Retention>("7d");

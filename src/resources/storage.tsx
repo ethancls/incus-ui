@@ -3,14 +3,16 @@
 
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { kinds as createKinds } from "@/create/kinds";
 import { CreateLink } from "@/create/link";
-import { type CreateKind, useOnCreated } from "@/create/store";
+import { type CreateKind, kindSlug, useOnCreated } from "@/create/store";
 import { translate, useT } from "@/i18n";
-import { Glyph } from "@/layout/controls";
+import { ActionMenu, Glyph } from "@/layout/controls";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import {
 	BucketsIcon,
 	DiscIcon,
+	NewIcon,
 	SearchIcon,
 	StorageIcon,
 	VolumesIcon,
@@ -214,7 +216,6 @@ export function StoragePage() {
 				.toLowerCase()
 				.includes(term),
 	);
-	const creates: CreateKind = kind ?? "volume";
 	return (
 		<>
 			<PageHeader title="Storage">
@@ -248,7 +249,43 @@ export function StoragePage() {
 						))}
 					</fieldset>
 					<div className="flex w-full items-center gap-2 sm:w-auto">
-						<CreateLink kind={creates} />
+						{kind ? (
+							<CreateLink kind={kind} />
+						) : (
+							<ActionMenu
+								label={t("Create")}
+								trigger={
+									<button type="button" className="primary pointer-coarse:h-11">
+										<NewIcon className="size-4 shrink-0" />
+										<span className="max-sm:hidden">{t("Create")}</span>
+										<Glyph name="down" className="size-3.5" />
+									</button>
+								}
+								entries={order.map((option) => {
+									const {
+										kind: target,
+										create,
+										icon,
+									} = createKinds.find(
+										(item) => item.kind === (option as CreateKind),
+									) ?? {
+										kind: option,
+										create: option,
+										icon: kinds[option].icon,
+									};
+									return {
+										label: create,
+										icon,
+										link: (
+											<Link
+												to="/new/$kind"
+												params={{ kind: kindSlug[target as CreateKind] }}
+											/>
+										),
+									};
+								})}
+							/>
+						)}
 						<SearchField
 							label={t("Search {noun}", { noun: t("Storage").toLowerCase() })}
 							value={search}

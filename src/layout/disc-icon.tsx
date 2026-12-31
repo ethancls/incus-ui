@@ -24,11 +24,11 @@ export const DiscIcon = forwardRef<SVGSVGElement, Omit<IconProps, "ref">>(
 					fill="currentColor"
 				/>
 				<path
-					d="M2.94 7.77A10 10 0 0 1 15.42 2.6L14.39 5.42A7 7 0 0 0 5.66 9.04Z"
+					d="M3.34 7A10 10 0 0 1 13.74 2.15L13.42 3.92A8.2 8.2 0 0 0 4.9 7.9Z"
 					fill="currentColor"
 				/>
 				<path
-					d="M21.06 16.23A10 10 0 0 1 8.58 21.4L9.61 18.58A7 7 0 0 0 18.34 14.96Z"
+					d="M20.66 17A10 10 0 0 1 10.26 21.85L10.58 20.08A8.2 8.2 0 0 0 19.1 16.1Z"
 					fill="currentColor"
 				/>
 			</IconBase>

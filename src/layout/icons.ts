@@ -48,10 +48,7 @@ export { FoldersIcon as ProjectIcon } from "@solar-icons/react/bold-duotone/fold
 export { ForbiddenCircleIcon as ForceStopIcon } from "@solar-icons/react/bold-duotone/forbidden-circle";
 export { GlobalIcon as NetworksIcon } from "@solar-icons/react/bold-duotone/global";
 export { HistoryIcon as RestoreIcon } from "@solar-icons/react/bold-duotone/history";
-export {
-	InboxIcon as BucketsIcon,
-	InboxIcon as EmptyIcon,
-} from "@solar-icons/react/bold-duotone/inbox";
+export { InboxIcon as EmptyIcon } from "@solar-icons/react/bold-duotone/inbox";
 export { InfoCircleIcon as InfoIcon } from "@solar-icons/react/bold-duotone/info-circle";
 export { KeyMinimalisticIcon as AccessIcon } from "@solar-icons/react/bold-duotone/key-minimalistic";
 export { LaptopIcon as MachineIcon } from "@solar-icons/react/bold-duotone/laptop";
@@ -103,3 +100,4 @@ export {
 	IconBrandGithubFilled as GithubIcon,
 	IconChevronDown as ArrowDownIcon,
 } from "@tabler/icons-react";
+export { BucketIcon, BucketIcon as BucketsIcon } from "./bucket-icon";

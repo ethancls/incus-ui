@@ -1854,6 +1854,8 @@
 /* One look for every field; the project selector takes the same tokens from the shared kit. */
 @layer components {
   .select-trigger, .search-box, .input, .field-input {
+    /* Side by side they line up on their boxes, whatever baseline the browser finds inside. */
+    vertical-align: top;
     border-color: var(--input);
     border-radius: 0.75rem;
     background-color: transparent;
@@ -1879,6 +1881,10 @@
     }
   .tab, .tabs::before, .segmented-item, .segmented-switch::before {
     border-radius: 0.625rem;
+    }
+  /* With its track a row of tabs is as high as the fields beside it. */
+  .tab, .segmented-item {
+    @apply pointer-coarse:h-10;
     }
   /* An icon alone sits in a square, as wide as a finger on a phone. */
   .control:where(:not(.search-box)) {

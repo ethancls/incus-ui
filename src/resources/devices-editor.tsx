@@ -388,7 +388,7 @@ export function DeviceList({
 								placeholder={t("Name")}
 								required
 								spellCheck={false}
-								className="input min-w-0 flex-1"
+								className="input field-name min-w-0 flex-1"
 								value={device.name}
 								onChange={(e) => edit({ name: e.target.value })}
 							/>

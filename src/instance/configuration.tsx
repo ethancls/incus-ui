@@ -382,7 +382,7 @@ function Form({
 		const numeric = key === "limits.cpu" || key === "limits.memory";
 		const hint = limitHint(key);
 		return (
-			<div key={key} className="min-w-0">
+			<div key={key} className="field min-w-0">
 				<div className="mb-1 flex h-5 items-center gap-1 text-[13px] text-muted-foreground">
 					{label}
 					<KeyInfo
@@ -450,7 +450,7 @@ function Form({
 			<UnsavedGuard dirty={dirty} onSave={saveForGuard} />
 			<form
 				ref={form}
-				className="space-y-8"
+				className="form-page space-y-8"
 				onSubmit={(event) => {
 					event.preventDefault();
 					void save();
@@ -464,10 +464,10 @@ function Form({
 					/>
 				</Field>
 
-				<fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+				<fieldset className="grid gap-3 sm:grid-cols-2">
 					<legend className="mb-2 text-sm font-medium">{t("Limits")}</legend>
 					{fields.filter((item) => item.section === "Limits").map(field)}
-					<div className="min-w-0">
+					<div className="field min-w-0">
 						<div className="mb-1 flex h-5 items-center text-[13px] text-muted-foreground">
 							{t("Root disk (GiB)")}
 						</div>
@@ -492,12 +492,12 @@ function Form({
 					</div>
 				</fieldset>
 
-				<fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+				<fieldset className="grid gap-3 sm:grid-cols-2">
 					<legend className="mb-2 text-sm font-medium">{t("Options")}</legend>
 					{fields.filter((item) => item.section === "Options").map(field)}
 				</fieldset>
 
-				<fieldset className="space-y-2">
+				<fieldset className="field space-y-2">
 					<legend className="mb-2 text-sm font-medium">{t("Profiles")}</legend>
 					{draft.profiles.map((name) => (
 						<div

@@ -110,7 +110,7 @@ export function Field({
 }) {
 	const t = useT();
 	return (
-		<div className="min-w-0">
+		<div className="field min-w-0">
 			{/* biome-ignore lint/a11y/noLabelWithoutControl: The control is the child. */}
 			<label className="block">
 				<span className="mb-1 block text-[13px] text-muted-foreground">

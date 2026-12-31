@@ -13,6 +13,7 @@ import {
 	Input,
 	NameInput,
 	NumberInput,
+	Row,
 	useProject,
 } from "./form.tsx";
 import { createOnMembers } from "./members.ts";
@@ -34,7 +35,7 @@ function Address({
 	const t = useT();
 	const custom = value !== "auto" && value !== "none";
 	return (
-		<div className="space-y-2">
+		<div className="min-w-0 space-y-2">
 			<Choose
 				label={label}
 				value={custom ? "custom" : value}
@@ -149,7 +150,7 @@ export function NetworkForm() {
 				options={[...types]}
 			/>
 			{bridged && (
-				<>
+				<Row>
 					<Address
 						label="IPv4"
 						example="10.10.0.1/24"
@@ -162,7 +163,7 @@ export function NetworkForm() {
 						value={ipv6}
 						onChange={setIpv6}
 					/>
-				</>
+				</Row>
 			)}
 			{attached && (
 				<Choose

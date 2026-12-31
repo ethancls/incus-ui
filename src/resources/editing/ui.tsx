@@ -84,7 +84,7 @@ export function InlineForm({
 		<>
 			<form
 				aria-label={t(title)}
-				className="w-full basis-full space-y-3 rounded-xl border p-4"
+				className="form-page w-full basis-full space-y-3 rounded-xl border p-4"
 				ref={(node) => {
 					if (!node) return;
 					form.current = node;
@@ -183,7 +183,7 @@ export function Choice({
 }) {
 	const t = useT();
 	return (
-		<div className="min-w-0">
+		<div className="field min-w-0">
 			<Label>{t(label)}</Label>
 			<Select
 				{...props}

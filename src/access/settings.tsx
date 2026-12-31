@@ -303,7 +303,7 @@ function SettingsForm({
 		setDraft(Object.fromEntries(allKeys.map((key) => [key, saved[key] ?? ""])));
 	return (
 		<>
-			<form ref={form} className="space-y-8 pb-4" onSubmit={submit}>
+			<form ref={form} className="form-page space-y-8 pb-4" onSubmit={submit}>
 				<section className="space-y-4">
 					<div className="flex items-center gap-3">
 						<h2 className="text-sm font-medium">{t("OpenID Connect")}</h2>

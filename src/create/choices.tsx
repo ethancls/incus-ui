@@ -18,16 +18,18 @@ export function Choices<T extends string>({
 }) {
 	const t = useT();
 	return (
-		<Segmented<T>
-			label={t(label)}
-			value={value}
-			onChange={onChange}
-			choices={options.map((option) => ({
-				value: option.key,
-				label: t(option.label),
-				disabled: option.disabled,
-			}))}
-			className="mt-0!"
-		/>
+		<div className="field min-w-0">
+			<Segmented<T>
+				label={t(label)}
+				value={value}
+				onChange={onChange}
+				choices={options.map((option) => ({
+					value: option.key,
+					label: t(option.label),
+					disabled: option.disabled,
+				}))}
+				className="mt-0!"
+			/>
+		</div>
 	);
 }

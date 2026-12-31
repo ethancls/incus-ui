@@ -16,7 +16,7 @@ export function Field({
 }) {
 	const t = useT();
 	return (
-		<div className="min-w-0">
+		<div className="field min-w-0">
 			<span className="mb-1 flex min-h-5 items-center gap-1.5 text-[13px] text-muted-foreground">
 				{t(label)}
 				{info}

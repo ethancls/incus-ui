@@ -89,14 +89,14 @@ function Form<T extends object>({
 	return (
 		<form
 			ref={form}
-			className="space-y-6"
+			className="form-page space-y-6"
 			onSubmit={(event) => {
 				event.preventDefault();
 				void save();
 			}}
 		>
 			{props.description !== false && (
-				<label className="block">
+				<label className="field block">
 					<Label>{t("Description")}</Label>
 					<input
 						className="input"

@@ -321,7 +321,7 @@ export function AddressSetsPage() {
 							onSaved={refresh}
 						>
 							{(draft, change) => (
-								<label className="block">
+								<label className="field block">
 									<Label>{t("Addresses")}</Label>
 									<textarea
 										spellCheck={false}
@@ -440,7 +440,7 @@ function Records({ zone }: { zone: Zone }) {
 			id={(record) => record.name}
 			create={{
 				fields: (
-					<label className="block">
+					<label className="field block">
 						<Label>{t("Name")}</Label>
 						<input name="name" required spellCheck={false} className="input" />
 					</label>

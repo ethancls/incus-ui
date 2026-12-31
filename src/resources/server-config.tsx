@@ -81,7 +81,11 @@ export function ServerConfig({
 	};
 	return (
 		<>
-			<form ref={form} className="space-y-4 text-sm" onSubmit={submit}>
+			<form
+				ref={form}
+				className="form-page space-y-4 text-sm"
+				onSubmit={submit}
+			>
 				<ConfigEditor
 					label={t("Configuration")}
 					value={draft}

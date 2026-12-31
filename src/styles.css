@@ -130,6 +130,10 @@
     --line-lg: 1.75rem;
     --type-xl: 1.75rem;
     --line-xl: 2.25rem;
+    --form-measure: 32rem;
+    --form-short: 10rem;
+    --form-name: 20rem;
+    --form-wide: 48rem;
     /* Each chart keeps its own colour series. */
     --chart-lead: var(--primary);
     --chart-quiet: color-mix(in oklab, var(--foreground) 58%, var(--background));
@@ -2113,4 +2117,68 @@
     --terminal-bright-cyan: #7adfe8;
     --terminal-bright-white: #ffffff;
     }
+}
+
+/*
+ * Page forms keep a reading measure: a simple column, narrower numbers and names, wider
+ * text areas and paired fields side by side once there is room. Drawers and dialogs are
+ * already narrow, so the rules only apply inside a page.
+ */
+@layer components {
+  .view-body .form-page {
+    max-width: var(--form-measure);
+    }
+  .view-body .form-page:has(textarea, .config-editor),
+  .view-body .form-page.form-aside {
+    max-width: var(--form-wide);
+    }
+  .view-body .field {
+    max-width: var(--form-measure);
+    }
+  .view-body .field:has(.name-input),
+  .view-body .field:has(input[name="name"]),
+  .view-body .field-name {
+    max-width: var(--form-name);
+    }
+  .view-body .field:has(:is(input[inputmode="numeric"], input[inputmode="decimal"], input[type="number"])) {
+    max-width: var(--form-short);
+    }
+  .view-body .field:has(textarea) {
+    max-width: var(--form-wide);
+    }
+  .view-body .field-label {
+    max-width: var(--form-measure);
+    }
+  .view-body .config-editor {
+    max-width: var(--form-wide);
+    }
+  .form-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    max-width: var(--form-measure);
+    }
+  @media (min-width: 40rem) {
+    .form-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+  }
+  .view-body .form-row > .field {
+    max-width: none;
+    }
+  .view-body .form-row > .field:is(:has(.name-input), :has(input[name="name"]), :has(:is(input[inputmode="numeric"], input[inputmode="decimal"], input[type="number"])), :has(textarea)) {
+    max-width: none;
+    }
+  .config-pair {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    gap: 0.25rem;
+    }
+  @media (min-width: 64rem) {
+    .config-pair {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+      gap: 0.5rem;
+      }
+  }
 }

@@ -449,7 +449,7 @@ export function ConfigEditor({
 	};
 	if (variant === "cards")
 		return (
-			<fieldset className="min-w-0 space-y-3">
+			<fieldset className="config-editor min-w-0 space-y-3">
 				<legend className="sr-only">{t(label)}</legend>
 				{filterable && (
 					<div className="sticky top-[calc(var(--announcement-h,0px)+var(--header-height,3.25rem))] z-10 bg-background py-2 md:top-0">
@@ -563,7 +563,7 @@ export function ConfigEditor({
 			</fieldset>
 		);
 	return (
-		<fieldset className="space-y-2">
+		<fieldset className="config-editor space-y-2">
 			<legend className="mb-2 text-sm font-medium">{t(label)}</legend>
 			{rows.map((row) => {
 				const edit = (next: Partial<Pair>) =>
@@ -581,7 +581,7 @@ export function ConfigEditor({
 						key={row.id}
 						className="enter group/pair flex items-start gap-2 max-sm:not-first-of-type:pt-2"
 					>
-						<div className="grid min-w-0 flex-1 gap-1 lg:grid-cols-2 lg:gap-2">
+						<div className="config-pair">
 							<div className="flex min-w-0 items-center gap-1">
 								<KeyInput
 									value={row.key}
@@ -617,7 +617,7 @@ export function ConfigEditor({
 								onChange={(event) => edit({ value: event.target.value })}
 							/>
 							{twice && row.key && (
-								<p role="alert" className="text-destructive sm:col-span-2">
+								<p role="alert" className="text-destructive lg:col-span-2">
 									{t("This key is set twice")}
 								</p>
 							)}
@@ -688,7 +688,7 @@ export function RowsEditor<T extends object>({
 					);
 				return (
 					<div key={id} className="flex items-start gap-2 border-b pb-3">
-						<div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
+						<div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
 							{specs.map((spec) => {
 								const specLabel = t(spec.label);
 								const name = t("{noun} {value} {label}", {
@@ -710,7 +710,9 @@ export function RowsEditor<T extends object>({
 								const text = Array.isArray(current)
 									? current.join(",")
 									: String(current ?? "");
-								const wide = `min-w-0 ${spec.wide ? "col-span-2" : ""}`;
+								const wide = spec.wide
+									? "field min-w-0 sm:col-span-2"
+									: "field min-w-0";
 								if (spec.options)
 									return (
 										<div key={spec.key} className={wide}>

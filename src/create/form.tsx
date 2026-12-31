@@ -59,7 +59,7 @@ export function Field({
 	const t = useT();
 	const id = useId();
 	return (
-		<div className="min-w-0">
+		<div className="field min-w-0">
 			<Label id={`${id}-label`} htmlFor={id} info={info}>
 				{t(label)}
 			</Label>
@@ -80,7 +80,7 @@ export function Choose({
 }) {
 	const t = useT();
 	return (
-		<div className="min-w-0">
+		<div className="field min-w-0">
 			<Label info={info}>{t(label)}</Label>
 			<Select
 				{...props}
@@ -198,7 +198,7 @@ export function FileDrop({
 			onDragLeave={() => setOver(false)}
 			onDrop={drop}
 			data-over={over ? "" : undefined}
-			className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-center transition-colors duration-150 hover:border-primary hover:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring/60 data-over:border-primary data-over:bg-primary/5"
+			className="field flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-center transition-colors duration-150 hover:border-primary hover:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring/60 data-over:border-primary data-over:bg-primary/5"
 		>
 			<UploadIcon className="size-4 text-primary" />
 			<span className="max-w-full break-all">{file?.name ?? label}</span>
@@ -222,7 +222,7 @@ export function FileDrop({
 }
 
 export const Row = ({ children }: { children: ReactNode }) => (
-	<div className="grid grid-cols-2 gap-3">{children}</div>
+	<div className="form-row">{children}</div>
 );
 
 export function Advanced({
@@ -380,6 +380,7 @@ export function Form({
 
 	return (
 		<form
+			className={`form-page${aside ? " form-aside" : ""}`}
 			onSubmit={send}
 			// The message is shown in the page instead of a browser bubble.
 			onInvalid={(event) => {

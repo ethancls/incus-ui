@@ -52,14 +52,14 @@ export function Rename({
 	}, [renamed, done]);
 	return (
 		<form
-			className="space-y-3"
+			className="form-page space-y-3"
 			onSubmit={(event) => {
 				event.preventDefault();
 				void save();
 			}}
 		>
 			<div className="flex items-end gap-2">
-				<label className="block min-w-0 flex-1">
+				<label className="field field-name block min-w-0 flex-1">
 					<Label>{t("Name")}</Label>
 					<input
 						className="input"

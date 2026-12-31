@@ -48,6 +48,7 @@ const keyColumns: Column<Key>[] = [
 	{
 		key: "description",
 		label: "Description",
+		priority: 2,
 		clip: true,
 		card: "line",
 		value: (k) => k.description || undefined,

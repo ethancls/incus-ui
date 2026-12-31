@@ -400,7 +400,7 @@ export function DataTable<T>({
 									>
 										{column.clip ? (
 											<span
-												className="block max-w-64 truncate"
+												className="data-clip"
 												title={String(column.value?.(row) ?? "")}
 											>
 												{render(column, row)}
@@ -450,7 +450,7 @@ export function Ring({
 		<span
 			role="img"
 			aria-label={`${t(label)} ${percent}`}
-			className="inline-flex items-center gap-2 tabular-nums"
+			className="flex w-fit items-center gap-2 tabular-nums"
 		>
 			<span
 				className="ring-gauge"

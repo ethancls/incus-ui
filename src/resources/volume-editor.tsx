@@ -320,11 +320,13 @@ export function VolumeEditor({
 			</Groups>
 			{custom && (
 				<div className="flex flex-wrap items-end gap-2">
-					<Rename
-						url={url}
-						name={name}
-						done={(next) => moved({ name: next, pool, project })}
-					/>
+					<div className="max-sm:w-full">
+						<Rename
+							url={url}
+							name={name}
+							done={(next) => moved({ name: next, pool, project })}
+						/>
+					</div>
 					<button
 						type="button"
 						className="control"

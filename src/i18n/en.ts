@@ -1448,6 +1448,8 @@ export const en = [
 	"Static",
 	"Dynamic",
 	"Traffic",
+	"The cluster could not be read.",
+	"The server could not be read.",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

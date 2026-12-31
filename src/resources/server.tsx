@@ -8,7 +8,7 @@ import { useT } from "@/i18n";
 import { PageHeader } from "@/layout/page-header";
 import { type HostResources, readResources, request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
-import { LoadError, RefreshButton } from "@/monitoring/panels";
+import { LoadError, RefreshButton, Unreadable } from "@/monitoring/panels";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
 import type { ServerDetails } from "./api.ts";
 import { readTagged } from "./editing/api.ts";
@@ -113,25 +113,29 @@ export function ServerPage({ tab }: { tab?: ServerTab }) {
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
+				{error && !data && current !== "history" && (
+					<Unreadable onRetry={refresh}>
+						{t("The server could not be read.")}
+					</Unreadable>
+				)}
 				{current === "summary" && (data || loading) && (
 					<dl className="card grid gap-x-6 gap-y-0 px-4 text-sm lg:grid-cols-3 lg:gap-y-5 lg:py-5">
-						{facts.map(([label, value]) => (
-							<div
-								key={label}
-								className="min-w-0 border-b py-3 last:border-b-0 lg:border-b-0 lg:py-0"
-							>
-								<dt className="text-[13px] text-muted-foreground">
-									{t(label)}
-								</dt>
-								<dd className="mt-1 break-words">
-									{loading ? (
-										<Skeleton className="h-3.5 w-24" />
-									) : (
-										value || t("None")
-									)}
-								</dd>
-							</div>
-						))}
+						{/* A restricted certificate cannot read everything: what is unknown is left out. */}
+						{facts
+							.filter(([, value]) => loading || value)
+							.map(([label, value]) => (
+								<div
+									key={label}
+									className="min-w-0 border-b py-3 last:border-b-0 lg:border-b-0 lg:py-0"
+								>
+									<dt className="text-[13px] text-muted-foreground">
+										{t(label)}
+									</dt>
+									<dd className="mt-1 break-words">
+										{loading ? <Skeleton className="h-3.5 w-24" /> : value}
+									</dd>
+								</div>
+							))}
 					</dl>
 				)}
 				{current === "configuration" &&

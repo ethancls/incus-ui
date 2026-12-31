@@ -41,7 +41,9 @@ export function Blocked({
 					</button>
 				}
 			/>
-			<TooltipContent side="bottom">{reason}</TooltipContent>
+			<TooltipContent side="bottom" data-tapped={tapped || undefined}>
+				{reason}
+			</TooltipContent>
 		</Tooltip>
 	);
 }

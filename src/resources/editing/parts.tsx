@@ -473,7 +473,7 @@ export function ConfigEditor({
 							key={row.id}
 							className="enter rounded-xl border bg-card p-3 sm:p-4"
 						>
-							<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 gap-y-2 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_auto] lg:items-start lg:gap-x-4">
+							<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 gap-y-2 lg:grid-cols-[minmax(20rem,2fr)_minmax(0,3fr)_auto] lg:items-start lg:gap-x-4">
 								<div className="flex min-w-0 items-center gap-0.5 lg:col-start-1 lg:row-start-1">
 									<KeyInput
 										value={row.key}

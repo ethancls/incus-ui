@@ -123,6 +123,29 @@ export function Empty({
 	);
 }
 
+/** Stands where a page would be when its first read failed; the announcement says why. */
+export function Unreadable({
+	onRetry,
+	children,
+}: {
+	onRetry(): void;
+	children: ReactNode;
+}) {
+	const t = useT();
+	return (
+		<Empty
+			icon={ErrorIcon}
+			action={
+				<button type="button" className="control" onClick={onRetry}>
+					{t("Try again")}
+				</button>
+			}
+		>
+			{children}
+		</Empty>
+	);
+}
+
 export function LoadError({
 	message,
 	stale,

@@ -694,7 +694,7 @@ export function AccessPage() {
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
-				<div className="flex flex-wrap items-center justify-between gap-3 px-3">
+				<div className="flex flex-wrap items-center justify-between gap-3">
 					<Identity server={data?.server} loading={!data && !error} />
 					<div className="flex flex-wrap items-center gap-2">
 						<button

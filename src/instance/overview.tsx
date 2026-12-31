@@ -94,14 +94,17 @@ function Figure({ metric, value, note, warming }: Reading) {
 			<span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
 				<span className="text-xl leading-8 font-medium tracking-tight whitespace-nowrap">
 					{warming ? (
-						<span className="inline-flex h-8 items-center">
+						<span className="inline-flex h-8 items-center align-top">
 							<Skeleton className="h-5 w-16" />
 						</span>
 					) : (
 						<Tween value={value} format={metric.format} />
 					)}
 				</span>
-				<span className="text-[13px] text-muted-foreground">{note}</span>
+				{/* On a phone the note has its own line, so its arrival moves nothing. */}
+				<span className="text-[13px] text-muted-foreground max-sm:min-h-5 max-sm:w-full">
+					{note}
+				</span>
 			</span>
 		</>
 	);

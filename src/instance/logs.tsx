@@ -144,10 +144,10 @@ function ConsoleLog({ instance }: { instance: LogTarget }) {
 			<div className="flex justify-end">
 				<button
 					type="button"
-					className="control"
+					className="control text-destructive!"
 					onClick={() => setClearing(true)}
 				>
-					<DeleteIcon className="size-4 text-primary" />
+					<DeleteIcon className="size-4" />
 					{t("Clear")}
 				</button>
 			</div>

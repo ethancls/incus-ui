@@ -17,7 +17,12 @@ import {
 } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { formatBytes } from "@/monitoring/format";
-import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
+import {
+	LoadError,
+	RefreshButton,
+	Status,
+	Unreadable,
+} from "@/monitoring/panels";
 import { AddMember } from "./add-member.tsx";
 import {
 	type ClusterConfiguration,
@@ -66,6 +71,9 @@ export function ClusterPage() {
 					stale={false}
 					onRetry={clustering.refresh}
 				/>
+				<Unreadable onRetry={clustering.refresh}>
+					{t("The cluster could not be read.")}
+				</Unreadable>
 			</>
 		);
 	if (!clustering.data)
@@ -236,7 +244,7 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 				{config && (
 					<section>
 						<h2 className="mb-1 text-sm font-medium">{t("Configuration")}</h2>
-						<dl className="grid gap-x-6 gap-y-3 px-3 text-sm sm:grid-cols-3">
+						<dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
 							<div className="min-w-0">
 								<dt className="text-[13px] text-muted-foreground">
 									{t("Server")}

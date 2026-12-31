@@ -39,7 +39,7 @@ export function Label({
 	...props
 }: ComponentProps<"label"> & { info?: ReactNode }) {
 	return (
-		<div className="mb-1 flex h-5 items-center gap-1.5 text-[13px] text-muted-foreground">
+		<div className="field-label">
 			{/* biome-ignore lint/a11y/noLabelWithoutControl: htmlFor comes with the props. */}
 			<label {...props}>{children}</label>
 			{info}

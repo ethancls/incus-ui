@@ -703,32 +703,34 @@ export function AllocationsPage() {
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
-				<DataTable
-					label={t("Allocations")}
-					loading={!data}
-					rows={data ?? []}
-					columns={allocationColumns}
-					rowKey={(item) =>
-						[
-							item.network,
-							item.project,
-							item.addresses,
-							item.hwaddr,
-							item.used_by,
-						].join("/")
-					}
-					rowLabel={(item) => item.addresses}
-					empty={
-						<Empty>
-							<span className="block font-medium text-foreground">
-								{t("No allocations yet")}
-							</span>
-							<span className="mt-1 block text-[13px]">
-								{t("Allocations reserve addresses on a network.")}
-							</span>
-						</Empty>
-					}
-				/>
+				{(data || !error) && (
+					<DataTable
+						label={t("Allocations")}
+						loading={!data}
+						rows={data ?? []}
+						columns={allocationColumns}
+						rowKey={(item) =>
+							[
+								item.network,
+								item.project,
+								item.addresses,
+								item.hwaddr,
+								item.used_by,
+							].join("/")
+						}
+						rowLabel={(item) => item.addresses}
+						empty={
+							<Empty>
+								<span className="block font-medium text-foreground">
+									{t("No allocations yet")}
+								</span>
+								<span className="mt-1 block text-[13px]">
+									{t("Allocations reserve addresses on a network.")}
+								</span>
+							</Empty>
+						}
+					/>
+				)}
 			</div>
 		</>
 	);

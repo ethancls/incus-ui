@@ -260,6 +260,17 @@
     @apply h-9 w-full min-w-0 rounded-md border bg-card px-3 text-sm outline-none transition-colors duration-150 placeholder:text-(--faint-text) focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50 pointer-coarse:h-11 pointer-coarse:text-base;
     border-color: var(--border-control);
     }
+  .field-label {
+    @apply mb-1 flex h-5 items-center gap-1.5 text-[13px] text-muted-foreground pointer-coarse:h-6;
+    }
+  /* Under a finger the target grows upwards, away from the field under the label. */
+  @media (pointer: coarse) {
+    .field-label .info-button {
+      align-self: flex-end;
+      margin-bottom: -0.25rem;
+      padding-top: 0.75rem;
+      }
+    }
   .name-input .field-input {
     @apply pr-11 pointer-coarse:pr-12;
     }
@@ -410,6 +421,13 @@
   .app-sidebar [data-slot="sidebar-menu-sub-button"] svg {
     @apply size-[18px];
     }
+  /* Leaves the longest name of the submenus its room. */
+  .app-sidebar [data-slot="sidebar-menu-sub"] {
+    padding-left: 1.5rem;
+    }
+  .app-sidebar [data-slot="sidebar-menu-sub-button"] {
+    @apply gap-2 px-2;
+    }
   .app-sidebar :is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active] svg {
     color: var(--primary-text);
     }
@@ -449,6 +467,20 @@
     }
   .data-table [data-align="right"] {
     @apply text-right;
+    }
+  /* Free text takes more of a wide list. */
+  .data-clip {
+    @apply block max-w-64 truncate;
+    }
+  @container table (width >= 70rem) {
+    .data-clip {
+      max-width: 24rem;
+      }
+    }
+  @container table (width >= 96rem) {
+    .data-clip {
+      max-width: 40rem;
+      }
     }
   .data-table th {
     @apply h-9 text-[13px] leading-5 text-muted-foreground;
@@ -629,7 +661,7 @@
     @apply flex flex-1 items-center gap-2 last:flex-none;
     }
   .auth-screen .auth-step-button {
-    @apply grid size-7 shrink-0 cursor-pointer place-items-center rounded-full outline-none transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-95 pointer-coarse:size-9;
+    @apply grid size-7 shrink-0 cursor-pointer place-items-center rounded-full outline-none transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-95 pointer-coarse:size-11;
     }
   .auth-screen .auth-step-dot {
     @apply grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-medium tabular-nums transition-colors duration-200;
@@ -1620,7 +1652,7 @@
     --badge: var(--destructive);
     }
   :is(.timeline-node, .timeline-state, .timeline-point)[data-tone="running"] {
-    --tone: var(--series-2-text);
+    --tone: var(--series-2-status);
     --badge: var(--series-2);
     }
   :is(.timeline-node, .timeline-state, .timeline-point)[data-tone="warning"] {
@@ -1663,6 +1695,13 @@
     }
   .timeline-sentence :is(a, .item-link), .timeline-link {
     @apply relative z-10 inline-flex min-h-0 items-center gap-1 rounded-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60 pointer-coarse:min-h-0;
+    }
+  @media (pointer: coarse) {
+    .timeline-sentence :is(a, .item-link)::after, .timeline-link::after {
+      content: "";
+      position: absolute;
+      inset: -0.75rem 0;
+      }
     }
   .timeline-sentence a:hover {
     color: var(--primary-text);
@@ -1813,8 +1852,16 @@
     height: 2.25rem;
     }
 @media (pointer: coarse) {
-    .row.h-8 {
+    .row.h-8, .row.h-9, .search-trigger {
         height: 2.75rem;
+        }
+    .app-sidebar .sidebar-search :is(.new-entry, .icon-button) {
+        width: 2.75rem;
+        height: 2.75rem;
+        }
+    [data-collapsible="icon"] .app-sidebar .sidebar-home {
+        margin: -0.375rem;
+        padding: 0.375rem;
         }
     .info-button,
     .info-close {
@@ -1865,7 +1912,7 @@
     display: flex;
     }
 @media (hover: none) {
-    [data-slot="tooltip-content"] {
+    [data-slot="tooltip-content"]:not([data-tapped]) {
         display: none !important;
         }
     }
@@ -1890,6 +1937,13 @@
     }
   .metric-tab[aria-pressed="true"] {
     background-color: var(--sidebar-accent);
+    }
+  /* On its gray the orange text of the dark theme and the skeleton both fade. */
+  .dark .metric-tab[aria-pressed="true"] {
+    --primary-text: color-mix(in srgb, var(--primary) 85%, white);
+    }
+  .metric-tab[aria-pressed="true"] [data-slot="skeleton"] {
+    background-color: color-mix(in srgb, var(--foreground) 14%, transparent);
     }
 }
 

@@ -80,7 +80,7 @@ const columns: Column<Image>[] = [
 		value: system,
 		cell: (image) =>
 			system(image) ? (
-				<span className="inline-flex items-center gap-2 whitespace-nowrap">
+				<span className="flex items-center gap-2 whitespace-nowrap">
 					<OsLogo os={image.properties?.os} />
 					{system(image)}
 				</span>

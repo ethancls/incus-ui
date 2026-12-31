@@ -212,10 +212,17 @@ export function Overview() {
 					{value !== undefined ? (
 						<Tween value={value} format={format} />
 					) : (
-						<Skeleton className="inline-block h-6 w-20" />
+						<span className="inline-flex h-9 items-center align-top">
+							{!error && <Skeleton className="h-6 w-20" />}
+						</span>
 					)}
 				</span>
-				<span className="text-[13px] text-muted-foreground">{notes[key]}</span>
+				{/* In a tab the note has its own line, so its arrival moves nothing. */}
+				<span
+					className={`text-[13px] text-muted-foreground ${wide ? "" : "min-h-5 w-full"}`}
+				>
+					{notes[key]}
+				</span>
 			</span>
 		</div>
 	);
@@ -229,7 +236,7 @@ export function Overview() {
 				<UsageBars
 					label={t("{title} history", { title: t(title) })}
 					bars={chart.bars}
-					pending
+					pending={!error}
 					color={chart.color}
 					minimumTop={chart.minimumTop}
 					binary={chart.binary}
@@ -252,7 +259,11 @@ export function Overview() {
 		<UsageClocks
 			series={charts
 				.filter(({ key }) => wide || key === selected)
-				.map((chart) => ({ ...chart, note: notes[chart.key] }))}
+				.map((chart) => ({
+					...chart,
+					note: notes[chart.key],
+					pending: !error,
+				}))}
 			range={range}
 			active={active}
 			onActive={setActive}

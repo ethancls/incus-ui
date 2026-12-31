@@ -607,7 +607,7 @@ export function InstanceFiles() {
 	const parts = path.split("/").filter(Boolean);
 	const pathColor = (depth: number) => {
 		const percent = Math.round(100 - (depth / Math.max(1, parts.length)) * 60);
-		return `color-mix(in srgb, var(--primary) ${percent}%, var(--background))`;
+		return `color-mix(in srgb, var(--primary-text) ${percent}%, var(--muted-foreground))`;
 	};
 	const download = (target: string, name: string) => (
 		<Hint text={t("Download")}>

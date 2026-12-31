@@ -14,26 +14,14 @@ const PROMPT_COMMAND =
 const SH_PS1 =
 	'$(printf "\\033[38;5;208m%s@%s\\033[0m:\\033[34m%s\\033[0m%s " "$(id -un 2>/dev/null || echo "$USER")" "$(hostname -s 2>/dev/null || uname -n)" "$PWD" "$( [ "$(id -u)" = 0 ] && printf "#" || printf "$")")';
 
-const quote = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
-
-/**
- * su drops PROMPT_COMMAND unless it can whitelist it, and shadow su has no such option.
- * Starting an interactive bash after the login shell reads the profile sets the prompt after
- * it, which also replaces the NixOS prompt that opens with a blank line.
- */
-const BOOTSTRAP = `export PROMPT_COMMAND=${quote(PROMPT_COMMAND)}; exec bash -i`;
-
 /**
  * A login shell, like "incus shell". NixOS keeps su outside the PATH Incus gives a virtual
- * machine. Trying su first covers images without it and a root account it refuses.
+ * machine. su only keeps PROMPT_COMMAND where it can whitelist it: shadow su (NixOS) cannot,
+ * and with a command it drops the controlling terminal, so the login shell is run directly
+ * there to keep the prompt, job control and no blank line before the NixOS prompt.
  */
 const LOGIN = `PATH="$PATH:/run/wrappers/bin:/run/current-system/sw/bin"
-if su -l -c true </dev/null >/dev/null 2>&1; then
-	if command -v bash >/dev/null 2>&1; then
-		exec su -l -c ${quote(BOOTSTRAP)}
-	fi
-	exec su -l
-fi
+su -l -w PROMPT_COMMAND -c true </dev/null >/dev/null 2>&1 && exec su -l -w PROMPT_COMMAND
 if command -v bash >/dev/null 2>&1; then
 	exec bash -l
 fi

@@ -1600,8 +1600,9 @@ export const fr: Record<MessageKey, string> = {
 	"The instance's unsaved state is lost.":
 		"L’état non enregistré de l’instance est perdu.",
 	"Keyboard shortcuts": "Raccourcis clavier",
-	"Disable single-key shortcuts": "Désactiver les raccourcis à une touche",
-	"Enable single-key shortcuts": "Activer les raccourcis à une touche",
+	Shortcuts: "Raccourcis",
+	"Single-key shortcuts": "Raccourcis à une touche",
+	"Close or go back": "Fermer ou revenir en arrière",
 	"Server total: {value}": "Total du serveur : {value}",
 	"Automatic: {value}": "Automatique : {value}",
 	"Lifetime: {value}": "Durée de vie : {value}",

@@ -19,6 +19,7 @@ import { Route as UiImagesRouteImport } from './routes/_ui/images'
 import { Route as UiProfilesRouteImport } from './routes/_ui/profiles'
 import { Route as UiProjectsRouteImport } from './routes/_ui/projects'
 import { Route as UiSettingsRouteImport } from './routes/_ui/settings'
+import { Route as UiShortcutsRouteImport } from './routes/_ui/shortcuts'
 import { Route as UiStoragePoolsRouteImport } from './routes/_ui/storage-pools'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
 import { Route as UiAccessIndexRouteImport } from './routes/_ui/access/index'
@@ -100,6 +101,11 @@ const UiProjectsRoute = UiProjectsRouteImport.update({
 const UiSettingsRoute = UiSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => UiRouteRoute,
+} as any)
+const UiShortcutsRoute = UiShortcutsRouteImport.update({
+  id: '/shortcuts',
+  path: '/shortcuts',
   getParentRoute: () => UiRouteRoute,
 } as any)
 const UiStoragePoolsRoute = UiStoragePoolsRouteImport.update({
@@ -291,6 +297,7 @@ export interface FileRoutesByFullPath {
   '/profiles': typeof UiProfilesRoute
   '/projects': typeof UiProjectsRoute
   '/settings': typeof UiSettingsRoute
+  '/shortcuts': typeof UiShortcutsRoute
   '/storage-pools': typeof UiStoragePoolsRoute
   '/auth/': typeof AuthIndexRoute
   '/access/settings': typeof UiAccessSettingsRoute
@@ -333,6 +340,7 @@ export interface FileRoutesByTo {
   '/profiles': typeof UiProfilesRoute
   '/projects': typeof UiProjectsRoute
   '/settings': typeof UiSettingsRoute
+  '/shortcuts': typeof UiShortcutsRoute
   '/storage-pools': typeof UiStoragePoolsRoute
   '/': typeof UiIndexRoute
   '/auth': typeof AuthIndexRoute
@@ -378,6 +386,7 @@ export interface FileRoutesById {
   '/_ui/profiles': typeof UiProfilesRoute
   '/_ui/projects': typeof UiProjectsRoute
   '/_ui/settings': typeof UiSettingsRoute
+  '/_ui/shortcuts': typeof UiShortcutsRoute
   '/_ui/storage-pools': typeof UiStoragePoolsRoute
   '/_ui/': typeof UiIndexRoute
   '/auth/': typeof AuthIndexRoute
@@ -425,6 +434,7 @@ export interface FileRouteTypes {
     | '/profiles'
     | '/projects'
     | '/settings'
+    | '/shortcuts'
     | '/storage-pools'
     | '/auth/'
     | '/access/settings'
@@ -467,6 +477,7 @@ export interface FileRouteTypes {
     | '/profiles'
     | '/projects'
     | '/settings'
+    | '/shortcuts'
     | '/storage-pools'
     | '/'
     | '/auth'
@@ -511,6 +522,7 @@ export interface FileRouteTypes {
     | '/_ui/profiles'
     | '/_ui/projects'
     | '/_ui/settings'
+    | '/_ui/shortcuts'
     | '/_ui/storage-pools'
     | '/_ui/'
     | '/auth/'
@@ -624,6 +636,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof UiSettingsRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
+    '/_ui/shortcuts': {
+      id: '/_ui/shortcuts'
+      path: '/shortcuts'
+      fullPath: '/shortcuts'
+      preLoaderRoute: typeof UiShortcutsRouteImport
       parentRoute: typeof UiRouteRoute
     }
     '/_ui/storage-pools': {
@@ -901,6 +920,7 @@ interface UiRouteRouteChildren {
   UiProfilesRoute: typeof UiProfilesRoute
   UiProjectsRoute: typeof UiProjectsRoute
   UiSettingsRoute: typeof UiSettingsRoute
+  UiShortcutsRoute: typeof UiShortcutsRoute
   UiStoragePoolsRoute: typeof UiStoragePoolsRoute
   UiIndexRoute: typeof UiIndexRoute
   UiAccessSettingsRoute: typeof UiAccessSettingsRoute
@@ -931,6 +951,7 @@ const UiRouteRouteChildren: UiRouteRouteChildren = {
   UiProfilesRoute: UiProfilesRoute,
   UiProjectsRoute: UiProjectsRoute,
   UiSettingsRoute: UiSettingsRoute,
+  UiShortcutsRoute: UiShortcutsRoute,
   UiStoragePoolsRoute: UiStoragePoolsRoute,
   UiIndexRoute: UiIndexRoute,
   UiAccessSettingsRoute: UiAccessSettingsRoute,

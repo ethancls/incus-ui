@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Menu } from "@base-ui/react/menu";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAccount } from "@/auth/session";
 import { useSignOutEntry } from "@/auth/sign-out";
 import { useT } from "@/i18n";
 import { Avatar } from "./avatar";
 import { Glyph } from "./controls";
-import { CheckMarkIcon, DocsIcon, GithubIcon, SignOutIcon } from "./icons";
-import { usePreference } from "./preferences";
+import { DocsIcon, GithubIcon, KeyboardIcon, SignOutIcon } from "./icons";
 
 const links = [
 	{
@@ -37,28 +37,6 @@ export function AccountMenu({
 	const account = useAccount();
 	const [open, setOpen] = useState(false);
 	const signOut = useSignOutEntry(() => setOpen(true));
-	const [shortcuts, setShortcuts] = usePreference<"on" | "off">(
-		"shortcuts",
-		"on",
-		["on", "off"],
-	);
-	const enabled = shortcuts !== "off";
-	const mac =
-		typeof navigator !== "undefined" &&
-		/Mac|iPhone|iPad/.test(navigator.platform);
-	const mod = mac ? "⌘" : "Ctrl";
-	const keys = [
-		...(enabled
-			? [
-					{ label: "New", key: "N" },
-					{ label: "Refresh", key: "R" },
-					{ label: "Search this page", key: "/" },
-				]
-			: []),
-		{ label: "Toggle navigation", key: `${mod} B` },
-		{ label: "Search everywhere", key: `${mod} K` },
-		{ label: "Save", key: `${mod} S` },
-	];
 	// Only single sign-on names a person; a certificate is named by its fingerprint.
 	const person = account?.method === "oidc" ? account.name : undefined;
 	const name =
@@ -98,32 +76,12 @@ export function AccountMenu({
 							</Menu.Item>
 						))}
 						<Menu.Separator className="mx-2 my-1 h-px bg-border" />
-						<p className="px-2.5 pt-1.5 pb-1 text-xs text-muted-foreground">
-							{t("Keyboard shortcuts")}
-						</p>
-						{keys.map(({ label, key }) => (
-							<div
-								key={label}
-								className="flex items-center justify-between gap-4 px-2.5 py-1 text-xs text-muted-foreground"
-							>
-								<span>{t(label)}</span>
-								<kbd className="rounded border px-1 font-sans text-[11px]">
-									{key}
-								</kbd>
-							</div>
-						))}
 						<Menu.Item
 							className="floating-item"
-							onClick={() => setShortcuts(enabled ? "off" : "on")}
+							render={<Link to="/shortcuts" />}
 						>
-							<span className="flex size-4 shrink-0 items-center justify-center">
-								{enabled && <CheckMarkIcon className="size-4" />}
-							</span>
-							{t(
-								enabled
-									? "Disable single-key shortcuts"
-									: "Enable single-key shortcuts",
-							)}
+							<KeyboardIcon className="size-[18px] shrink-0" />
+							{t("Keyboard shortcuts")}
 						</Menu.Item>
 						{signOut && (
 							<>

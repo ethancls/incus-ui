@@ -50,6 +50,7 @@ export { HistoryIcon as RestoreIcon } from "@solar-icons/react/bold-duotone/hist
 export { InboxIcon as EmptyIcon } from "@solar-icons/react/bold-duotone/inbox";
 export { InfoCircleIcon as InfoIcon } from "@solar-icons/react/bold-duotone/info-circle";
 export { KeyMinimalisticIcon as AccessIcon } from "@solar-icons/react/bold-duotone/key-minimalistic";
+export { KeyboardIcon } from "@solar-icons/react/bold-duotone/keyboard";
 export { LaptopIcon as MachineIcon } from "@solar-icons/react/bold-duotone/laptop";
 export { LaptopMinimalisticIcon as SystemIcon } from "@solar-icons/react/bold-duotone/laptop-minimalistic";
 export { LayersMinimalisticIcon as ImagesIcon } from "@solar-icons/react/bold-duotone/layers-minimalistic";

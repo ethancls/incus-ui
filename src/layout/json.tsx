@@ -52,11 +52,13 @@ export function Json({ value }: { value: unknown }) {
 		<pre className="max-h-[70svh] overflow-auto rounded-xl border p-3 font-mono text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
 			{lines.map((line, index) => {
 				const hang = `${line.search(/\S|$/) + 2}ch`;
+				// A long item of a list would otherwise leave its first line empty.
+				const long = /^\s*"[^"]{30}/.test(line);
 				return (
 					<span
 						// biome-ignore lint/suspicious/noArrayIndexKey: a line has no other name.
 						key={index}
-						className="block"
+						className={`block ${long ? "break-all" : ""}`}
 						style={{ paddingLeft: hang, textIndent: `-${hang}` }}
 					>
 						<JsonText text={line} />

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Skeleton } from "@hyecompany/vem-ui";
 import { type FormEvent, useEffect, useState } from "react";
 import { formatDate, formatDateTime, translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
@@ -18,12 +17,7 @@ import {
 	Segmented,
 } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
-import {
-	AclIcon,
-	CertificateIcon,
-	DeleteIcon,
-	UploadIcon,
-} from "@/layout/icons";
+import { CertificateIcon, DeleteIcon, UploadIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
@@ -37,7 +31,6 @@ import {
 	type JoinToken,
 	readAccess,
 	readCertificate,
-	type ServerState,
 	updateCertificate,
 } from "./api";
 import { certificateExpiry } from "./certificate";
@@ -47,82 +40,10 @@ import { useLoaded } from "./use-loaded";
 
 const short = (fingerprint: string) => fingerprint.slice(0, 12);
 
-const isFingerprint = (value: string) => /^[0-9a-f]{40,}$/i.test(value);
-
 const typeLabel = (type: string) =>
 	type
 		? translate(type.charAt(0).toUpperCase() + type.slice(1))
 		: translate("None");
-
-function methodLine(method: string | undefined) {
-	switch (method) {
-		case "tls":
-			return translate("Signed in with a TLS certificate");
-		case "oidc":
-			return translate("Signed in with OpenID Connect");
-		case "unix":
-			return translate("Signed in from the local socket");
-		case "metrics":
-			return translate("Signed in with a metrics certificate");
-		case undefined:
-		case "":
-			return translate("Signed in");
-		default:
-			return translate("Signed in with {method}", { method: method });
-	}
-}
-
-function methodName(method: string) {
-	switch (method) {
-		case "tls":
-			return "TLS";
-		case "oidc":
-			return translate("OpenID Connect");
-		case "unix":
-			return translate("Unix socket");
-		default:
-			return method;
-	}
-}
-
-function Identity({
-	server,
-	loading,
-}: {
-	server?: ServerState;
-	loading: boolean;
-}) {
-	const t = useT();
-	if (loading) return <Skeleton className="h-4 w-64" />;
-	if (!server) return null;
-	const user = server.auth_user_name ?? "";
-	const methods = server.auth_methods ?? [];
-	return (
-		<div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-			<span className="flex min-w-0 items-center gap-2">
-				<AclIcon className="size-4 shrink-0 text-muted-foreground" />
-				<span className="truncate">{methodLine(server.auth_user_method)}</span>
-			</span>
-			{user && (
-				<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-					{t("User")}
-					{isFingerprint(user) ? (
-						<Copy mono value={user}>
-							{short(user)}
-						</Copy>
-					) : (
-						<span className="break-all">{user}</span>
-					)}
-				</span>
-			)}
-			{methods.length > 0 && (
-				<span className="text-muted-foreground">
-					{t("Accepted:")} {methods.map(methodName).join(", ")}
-				</span>
-			)}
-		</div>
-	);
-}
 
 function Expiry({ certificate }: { certificate: Certificate }) {
 	const t = useT();
@@ -694,25 +615,22 @@ export function AccessPage() {
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<Identity server={data?.server} loading={!data && !error} />
-					<div className="flex flex-wrap items-center gap-2">
-						<button
-							type="button"
-							className="control tinted"
-							onClick={() => setTokenOpen(true)}
-						>
-							{t("Invite a client")}
-						</button>
-						<button
-							type="button"
-							className="primary"
-							onClick={() => setAdding(true)}
-						>
-							<CertificateIcon className="size-4 shrink-0" />
-							{t("Add certificate")}
-						</button>
-					</div>
+				<div className="flex flex-wrap items-center gap-2 sm:justify-end">
+					<button
+						type="button"
+						className="control tinted"
+						onClick={() => setTokenOpen(true)}
+					>
+						{t("Invite a client")}
+					</button>
+					<button
+						type="button"
+						className="primary"
+						onClick={() => setAdding(true)}
+					>
+						<CertificateIcon className="size-4 shrink-0" />
+						{t("Add certificate")}
+					</button>
 				</div>
 				{(data || !error) && (
 					<DataTable

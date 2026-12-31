@@ -71,7 +71,6 @@ export { Pulse2Icon as ActivityIcon } from "@solar-icons/react/bold-duotone/puls
 export { RefreshIcon } from "@solar-icons/react/bold-duotone/refresh";
 export { RestartIcon } from "@solar-icons/react/bold-duotone/restart";
 export { RouteIcon as AllocationsIcon } from "@solar-icons/react/bold-duotone/route";
-export { Safe2Icon as StorageHomeIcon } from "@solar-icons/react/bold-duotone/safe-2";
 export { Server2Icon as ServerIcon } from "@solar-icons/react/bold-duotone/server-2";
 export { SettingsIcon } from "@solar-icons/react/bold-duotone/settings";
 export { ShieldKeyholeIcon as SignInIcon } from "@solar-icons/react/bold-duotone/shield-keyhole";
@@ -102,3 +101,4 @@ export {
 } from "@tabler/icons-react";
 export { BucketIcon, BucketIcon as BucketsIcon } from "./bucket-icon";
 export { DiscIcon } from "./disc-icon";
+export { VaultIcon, VaultIcon as StorageHomeIcon } from "./vault-icon";

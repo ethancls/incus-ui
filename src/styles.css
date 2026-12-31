@@ -1957,10 +1957,10 @@
  * Pointing at a row widens it over its box; once a row is picked, every box stays in sight.
  */
 @layer components {
-  .data-table [data-pick] {
+  .data-table tr > [data-pick]:first-child {
     @apply w-6 min-w-6 p-0 text-center align-middle;
     }
-  .data-table [data-pick] + * {
+  .data-table tr > [data-pick] + * {
     @apply pl-3;
     }
   .data-table [data-pick] label {

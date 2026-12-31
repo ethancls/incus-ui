@@ -184,6 +184,8 @@ export const fr: Record<MessageKey, string> = {
 	Access: "Accès",
 	"Access key": "Clé d'accès",
 	"Access keys": "Clés d'accès",
+	ISO: "ISO",
+	"Nothing here yet": "Rien ici pour l'instant",
 	Endpoint: "Point d'accès",
 	"S3 connection": "Connexion S3",
 	"Size limit": "Taille maximale",
@@ -1044,7 +1046,6 @@ export const fr: Record<MessageKey, string> = {
 	"Down arrow": "Flèche bas",
 	"Left arrow": "Flèche gauche",
 	"Right arrow": "Flèche droite",
-	Metric: "Métrique",
 	Thawing: "Dégel",
 	"The {action} request did not finish.":
 		"La requête {action} ne s'est pas terminée.",

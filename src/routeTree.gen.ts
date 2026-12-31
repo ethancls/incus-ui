@@ -34,6 +34,7 @@ import { Route as UiNetworksIntegrationsRouteImport } from './routes/_ui/network
 import { Route as UiNetworksZonesRouteImport } from './routes/_ui/networks/zones'
 import { Route as UiNewIndexRouteImport } from './routes/_ui/new/index'
 import { Route as UiNewKindRouteImport } from './routes/_ui/new/$kind'
+import { Route as UiStorageIndexRouteImport } from './routes/_ui/storage.index'
 import { Route as UiStorageBucketsRouteImport } from './routes/_ui/storage.buckets'
 import { Route as UiStorageIsosRouteImport } from './routes/_ui/storage.isos'
 import { Route as UiStorageVolumesRouteImport } from './routes/_ui/storage.volumes'
@@ -177,6 +178,11 @@ const UiNewKindRoute = UiNewKindRouteImport.update({
   path: '/new/$kind',
   getParentRoute: () => UiRouteRoute,
 } as any)
+const UiStorageIndexRoute = UiStorageIndexRouteImport.update({
+  id: '/storage/',
+  path: '/storage/',
+  getParentRoute: () => UiRouteRoute,
+} as any)
 const UiStorageBucketsRoute = UiStorageBucketsRouteImport.update({
   id: '/storage/buckets',
   path: '/storage/buckets',
@@ -303,6 +309,7 @@ export interface FileRoutesByFullPath {
   '/instances/': typeof UiInstancesIndexRoute
   '/networks/': typeof UiNetworksIndexRoute
   '/new/': typeof UiNewIndexRoute
+  '/storage/': typeof UiStorageIndexRoute
   '/auth/tls/': typeof AuthTlsIndexRoute
   '/instances/$project/$name': typeof UiInstancesProjectNameRouteWithChildren
   '/session/console/$project/$name': typeof SessionConsoleProjectNameRoute
@@ -345,6 +352,7 @@ export interface FileRoutesByTo {
   '/instances': typeof UiInstancesIndexRoute
   '/networks': typeof UiNetworksIndexRoute
   '/new': typeof UiNewIndexRoute
+  '/storage': typeof UiStorageIndexRoute
   '/auth/tls': typeof AuthTlsIndexRoute
   '/session/console/$project/$name': typeof SessionConsoleProjectNameRoute
   '/session/terminal/$project/$name': typeof SessionTerminalProjectNameRoute
@@ -389,6 +397,7 @@ export interface FileRoutesById {
   '/_ui/instances/': typeof UiInstancesIndexRoute
   '/_ui/networks/': typeof UiNetworksIndexRoute
   '/_ui/new/': typeof UiNewIndexRoute
+  '/_ui/storage/': typeof UiStorageIndexRoute
   '/auth/tls/': typeof AuthTlsIndexRoute
   '/_ui/instances/$project/$name': typeof UiInstancesProjectNameRouteWithChildren
   '/session/console/$project/$name': typeof SessionConsoleProjectNameRoute
@@ -434,6 +443,7 @@ export interface FileRouteTypes {
     | '/instances/'
     | '/networks/'
     | '/new/'
+    | '/storage/'
     | '/auth/tls/'
     | '/instances/$project/$name'
     | '/session/console/$project/$name'
@@ -476,6 +486,7 @@ export interface FileRouteTypes {
     | '/instances'
     | '/networks'
     | '/new'
+    | '/storage'
     | '/auth/tls'
     | '/session/console/$project/$name'
     | '/session/terminal/$project/$name'
@@ -519,6 +530,7 @@ export interface FileRouteTypes {
     | '/_ui/instances/'
     | '/_ui/networks/'
     | '/_ui/new/'
+    | '/_ui/storage/'
     | '/auth/tls/'
     | '/_ui/instances/$project/$name'
     | '/session/console/$project/$name'
@@ -719,6 +731,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiNewKindRouteImport
       parentRoute: typeof UiRouteRoute
     }
+    '/_ui/storage/': {
+      id: '/_ui/storage/'
+      path: '/storage'
+      fullPath: '/storage/'
+      preLoaderRoute: typeof UiStorageIndexRouteImport
+      parentRoute: typeof UiRouteRoute
+    }
     '/_ui/storage/buckets': {
       id: '/_ui/storage/buckets'
       path: '/storage/buckets'
@@ -900,6 +919,7 @@ interface UiRouteRouteChildren {
   UiInstancesIndexRoute: typeof UiInstancesIndexRoute
   UiNetworksIndexRoute: typeof UiNetworksIndexRoute
   UiNewIndexRoute: typeof UiNewIndexRoute
+  UiStorageIndexRoute: typeof UiStorageIndexRoute
   UiInstancesProjectNameRoute: typeof UiInstancesProjectNameRouteWithChildren
 }
 
@@ -929,6 +949,7 @@ const UiRouteRouteChildren: UiRouteRouteChildren = {
   UiInstancesIndexRoute: UiInstancesIndexRoute,
   UiNetworksIndexRoute: UiNetworksIndexRoute,
   UiNewIndexRoute: UiNewIndexRoute,
+  UiStorageIndexRoute: UiStorageIndexRoute,
   UiInstancesProjectNameRoute: UiInstancesProjectNameRouteWithChildren,
 }
 

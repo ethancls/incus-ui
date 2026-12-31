@@ -1653,6 +1653,22 @@
         }
     }
 
+@layer components {
+  /* The text of the first figure stays on the edge of the page. */
+  .metric-tabs {
+    @apply -mx-2.5 grid gap-1;
+    }
+  .metric-tab {
+    @apply min-w-0 cursor-pointer rounded-xl px-2.5 py-2 text-left align-top outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60;
+    }
+  .metric-tab:hover {
+    background-color: var(--hover);
+    }
+  .metric-tab[aria-pressed="true"] {
+    background-color: var(--sidebar-accent);
+    }
+}
+
 /* One look for every field; the project selector takes the same tokens from the shared kit. */
 @layer components {
   .select-trigger, .search-box, .input, .field-input {

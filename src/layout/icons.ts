@@ -10,6 +10,7 @@ export { AddFolderIcon as NewFolderIcon } from "@solar-icons/react/bold-duotone/
 export { AltArrowDownIcon as SortDownIcon } from "@solar-icons/react/bold-duotone/alt-arrow-down";
 export { AltArrowRightIcon as ExpandIcon } from "@solar-icons/react/bold-duotone/alt-arrow-right";
 export { AltArrowUpIcon as SortUpIcon } from "@solar-icons/react/bold-duotone/alt-arrow-up";
+export { ArchiveMinimalisticIcon as StorageHomeIcon } from "@solar-icons/react/bold-duotone/archive-minimalistic";
 export { ArrowRightUpIcon as OpenIcon } from "@solar-icons/react/bold-duotone/arrow-right-up";
 export { BellIcon } from "@solar-icons/react/bold-duotone/bell";
 export { Book2Icon as DocsIcon } from "@solar-icons/react/bold-duotone/book-2";

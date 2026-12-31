@@ -4,6 +4,8 @@
 /** English source catalog: every translatable message, keyed by its English text. */
 export const en = [
 	"Access keys",
+	"ISO",
+	"Nothing here yet",
 	"Endpoint",
 	"S3 connection",
 	"Size limit",
@@ -943,7 +945,6 @@ export const en = [
 	"Down arrow",
 	"Left arrow",
 	"Right arrow",
-	"Metric",
 	"Thawing",
 	"The {action} request did not finish.",
 	"The application could not update yet.",

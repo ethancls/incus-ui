@@ -40,6 +40,7 @@ export type IconName =
 	| "project"
 	| "server"
 	| "storage"
+	| "storageHome"
 	| "volumes"
 	| "zones";
 
@@ -159,8 +160,9 @@ export const PAGES: SearchEntry[] = [
 		"network",
 		"ovn",
 	),
+	page("Storage", "/storage", "storageHome", "storage", "stockage"),
 	page(
-		"Storage",
+		"Pools",
 		"/storage-pools",
 		"storage",
 		"pools",

@@ -325,6 +325,35 @@ export interface SegmentedChoice<T extends string> {
 	icon?: Icon;
 }
 
+/** Figures that also choose what the chart under them shows. */
+export function MetricTabs<T extends string>({
+	value,
+	choices,
+	onChange,
+	className = "",
+}: {
+	value: T;
+	choices: readonly { value: T; content: ReactNode }[];
+	onChange(value: T): void;
+	className?: string;
+}) {
+	return (
+		<div className={`metric-tabs ${className}`}>
+			{choices.map((choice) => (
+				<button
+					key={choice.value}
+					type="button"
+					aria-pressed={choice.value === value}
+					onClick={() => onChange(choice.value)}
+					className="metric-tab"
+				>
+					{choice.content}
+				</button>
+			))}
+		</div>
+	);
+}
+
 /** A small set of mutually exclusive choices, drawn as one track. */
 export function Segmented<T extends string>({
 	label,

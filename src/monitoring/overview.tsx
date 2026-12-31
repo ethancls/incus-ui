@@ -6,7 +6,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useState } from "react";
 import { useProjectPast } from "@/activity/past";
 import { statusLabel, useT } from "@/i18n";
-import { Glyph, Hint, Segmented } from "@/layout/controls";
+import { Glyph, Hint, MetricTabs } from "@/layout/controls";
 import { Ring } from "@/layout/data-table";
 import {
 	ChartIcon,
@@ -196,7 +196,13 @@ export function Overview() {
 			onChange={() => setActive(undefined)}
 		/>
 	);
-	const summaries = charts.map(({ key, title, format, value, text }) => (
+	const summary = ({
+		key,
+		title,
+		format,
+		value,
+		text,
+	}: (typeof charts)[number]) => (
 		<div key={key} className="min-w-0">
 			<span className="block text-[13px]" style={{ color: text }}>
 				{t(title)}
@@ -212,7 +218,7 @@ export function Overview() {
 				<span className="text-[13px] text-muted-foreground">{notes[key]}</span>
 			</span>
 		</div>
-	));
+	);
 	const graphs = charts
 		.filter(({ key }) => !clock && (wide || key === selected))
 		.map(({ key, title, format, ...chart }) => (
@@ -364,7 +370,7 @@ export function Overview() {
 		<Section
 			key="storage"
 			title={t("Storage")}
-			to="/storage-pools"
+			to="/storage"
 			note={
 				<ViewButton
 					label={storageRings ? t("Show as bars") : t("Show as a ring")}
@@ -458,7 +464,7 @@ export function Overview() {
 									aria-label={t("Usage")}
 									className="grid grid-cols-3 gap-x-10 gap-y-6"
 								>
-									{summaries}
+									{charts.map(summary)}
 									{graphs}
 								</section>
 							)}
@@ -469,27 +475,27 @@ export function Overview() {
 						</div>
 					</>
 				) : (
-					// A phone reads the figures and the instances before any chart.
+					// Where one chart fits, the figures choose which.
 					<>
-						<div className="grid grid-cols-3 gap-x-4">{summaries}</div>
-						{instancesSection}
 						<section aria-label={t("Usage")}>
-							{!titled && controls}
-							<Segmented
-								label={t("Metric")}
+							<MetricTabs
 								value={selected}
 								onChange={(key) => {
 									setSelected(key);
 									setActive(undefined);
 								}}
-								choices={metrics.map(({ key, title }) => ({
-									value: key,
-									label: t(title),
+								className="grid-cols-3"
+								choices={charts.map((chart) => ({
+									value: chart.key,
+									content: summary(chart),
 								}))}
-								className="mt-0! mb-3"
 							/>
-							{clocks || graphs}
+							<div className="mt-4">
+								{!titled && controls}
+								{clocks || graphs}
+							</div>
 						</section>
+						{instancesSection}
 						{storageSection}
 					</>
 				)}

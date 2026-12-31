@@ -23,6 +23,7 @@ const pages: [path: string, request: CreateRequest][] = [
 	["/storage/volumes", { kind: "volume" }],
 	["/storage/buckets", { kind: "bucket" }],
 	["/storage/isos", { kind: "iso" }],
+	["/storage", { kind: "volume" }],
 	["/projects", { kind: "project" }],
 ];
 

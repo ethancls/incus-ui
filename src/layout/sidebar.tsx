@@ -49,6 +49,7 @@ import {
 	ProjectIcon,
 	ServerIcon,
 	SignInIcon,
+	StorageHomeIcon,
 	StorageIcon,
 	VolumesIcon,
 	ZonesIcon,
@@ -124,8 +125,8 @@ const groups: { label?: string; items: NavigationItem[] }[] = [
 			},
 			{
 				title: "Storage",
-				route: "/storage-pools",
-				icon: StorageIcon,
+				route: "/storage",
+				icon: StorageHomeIcon,
 				subItems: [
 					{ title: "Pools", route: "/storage-pools", icon: StorageIcon },
 					{ title: "Volumes", route: "/storage/volumes", icon: VolumesIcon },

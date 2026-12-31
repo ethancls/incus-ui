@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { readCertificateNames } from "@/activity/api";
 import { useInstancePast } from "@/activity/past";
 import { useT } from "@/i18n";
-import { Copy, Glyph, Segmented } from "@/layout/controls";
+import { Copy, Glyph, MetricTabs } from "@/layout/controls";
 import {
 	CertificateIcon,
 	CpuIcon,
@@ -152,7 +152,6 @@ function Usage({
 	range: TimeRange;
 	clock: boolean;
 }) {
-	const t = useT();
 	const [active, setActive] = useState<number>();
 	const [selected, setSelected] = useState<string>(metrics[0].key);
 	const shared = { range, active, onActive: setActive };
@@ -171,33 +170,25 @@ function Usage({
 	const chosen = readings.filter(({ metric }) => metric.key === selected);
 	return (
 		<>
-			{/* Four charts are too small to read on a phone, so one is chosen. */}
-			<div className="space-y-6 sm:hidden">
-				<div className="grid grid-cols-2 gap-x-4 gap-y-3">
-					{readings.map((reading) => (
-						<div
-							key={reading.metric.key}
-							className="min-w-0"
-							style={{ color: reading.metric.text }}
-						>
-							<Figure {...reading} />
-						</div>
-					))}
-				</div>
+			{/* Four charts are too small to read on a phone, so a figure chooses one. */}
+			<div className="space-y-4 sm:hidden">
+				<MetricTabs
+					value={selected}
+					onChange={(key) => {
+						setSelected(key);
+						setActive(undefined);
+					}}
+					className="grid-cols-2"
+					choices={readings.map((reading) => ({
+						value: reading.metric.key as string,
+						content: (
+							<span className="block" style={{ color: reading.metric.text }}>
+								<Figure {...reading} />
+							</span>
+						),
+					}))}
+				/>
 				<div>
-					<Segmented
-						label={t("Metric")}
-						value={selected}
-						onChange={(key) => {
-							setSelected(key);
-							setActive(undefined);
-						}}
-						choices={metrics.map(({ key, title }) => ({
-							value: key,
-							label: t(title),
-						}))}
-						className="mt-0! mb-3"
-					/>
 					{clock
 						? clocks(chosen)
 						: chosen.map((reading) => (

@@ -37,6 +37,7 @@ import {
 	ProjectIcon,
 	SearchIcon,
 	ServerIcon,
+	StorageHomeIcon,
 	StorageIcon,
 	VolumesIcon,
 	ZonesIcon,
@@ -74,6 +75,7 @@ const icons: Record<IconName, typeof SearchIcon> = {
 	project: ProjectIcon,
 	server: ServerIcon,
 	storage: StorageIcon,
+	storageHome: StorageHomeIcon,
 	volumes: VolumesIcon,
 	zones: ZonesIcon,
 };

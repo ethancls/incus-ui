@@ -64,7 +64,7 @@ export function PathTrail({
 						)}
 						<button
 							type="button"
-							className={`row inline-flex h-9 min-w-0 max-w-full items-center break-all px-2 pointer-coarse:h-11 ${
+							className={`row inline-flex min-h-9 min-w-0 max-w-full items-center break-all px-2 pointer-coarse:min-h-11 ${
 								last
 									? "text-foreground font-medium"
 									: "text-muted-foreground hover:text-foreground"

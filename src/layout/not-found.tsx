@@ -4,6 +4,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useT } from "@/i18n";
 import { PageHeader } from "./page-header";
+import { shortcutLabel } from "./shortcut";
 
 const planned = new Set<string>();
 
@@ -35,9 +36,9 @@ export function NotFound() {
 					</Link>
 					<p className="mt-4 flex items-center justify-center gap-2 text-[13px] text-muted-foreground pointer-coarse:hidden">
 						<kbd className="rounded-[4px] border px-1.5 font-sans text-xs leading-4">
-							/
+							{shortcutLabel("mod+k")}
 						</kbd>
-						{t("Search")}
+						{t("Search everywhere")}
 					</p>
 				</div>
 			</div>

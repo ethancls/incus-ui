@@ -53,7 +53,7 @@ import {
 	type SearchGroup,
 } from "./search-api";
 import "./search.css";
-import { useShortcut } from "./shortcut";
+import { ShortcutHint, shortcutLabel, useShortcut } from "./shortcut";
 
 const icons: Record<IconName, typeof SearchIcon> = {
 	access: AccessIcon,
@@ -79,11 +79,6 @@ const icons: Record<IconName, typeof SearchIcon> = {
 	volumes: VolumesIcon,
 	zones: ZonesIcon,
 };
-
-const shortcutLabel = () =>
-	typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
-		? "⌘K"
-		: "Ctrl K";
 
 function SearchPanel({
 	scopeAll,
@@ -312,7 +307,7 @@ export function SidebarSearch({ children }: { children?: ReactNode }) {
 				<span className="search-trigger-label">{t("Search")}</span>
 			)}
 			{!collapsed && (
-				<kbd className="search-trigger-key">{shortcutLabel()}</kbd>
+				<kbd className="search-trigger-key">{shortcutLabel("mod+k")}</kbd>
 			)}
 		</button>
 	);
@@ -332,7 +327,10 @@ export function SidebarSearch({ children }: { children?: ReactNode }) {
 		<>
 			<div className="sidebar-search">
 				{collapsed ? (
-					<Hint text={t("Search")} side="right">
+					<Hint
+						text={<ShortcutHint label={t("Search")} shortcut="mod+k" />}
+						side="right"
+					>
 						{trigger}
 					</Hint>
 				) : (

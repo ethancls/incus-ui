@@ -8,6 +8,15 @@ import { getPreference, usePreference } from "./preferences";
 
 const mac = () => /Mac|iPhone|iPad/.test(navigator.platform);
 
+/** A shortcut written as people read it: Command on a Mac, Control elsewhere. */
+export function shortcutLabel(shortcut: string): string {
+	const key = shortcut
+		.replace("mod+", "")
+		.replace(/\w$/, (letter) => letter.toUpperCase());
+	if (!shortcut.startsWith("mod+")) return key;
+	return mac() ? `⌘${key}` : `Ctrl ${key}`;
+}
+
 /** A key such as "r", or "mod+b" for Command on a Mac and Control elsewhere. */
 export function useShortcut(shortcut: string, action: () => void) {
 	const latest = useRef(action);
@@ -62,6 +71,27 @@ export function SearchKey() {
 	return <kbd className="search-key">/</kbd>;
 }
 
+/** A tooltip label with the key that runs it, when that key still works. */
+export function ShortcutHint({
+	label,
+	shortcut,
+}: {
+	label: string;
+	shortcut: string;
+}) {
+	const [preference] = usePreference<"on" | "off">("shortcuts", "on", [
+		"on",
+		"off",
+	]);
+	if (!shortcut.startsWith("mod+") && preference === "off") return <>{label}</>;
+	return (
+		<>
+			{label}
+			<kbd className="font-sans opacity-60">{shortcutLabel(shortcut)}</kbd>
+		</>
+	);
+}
+
 /** An icon button that shows its name and shortcut on hover. */
 export function ShortcutButton({
 	label,
@@ -87,25 +117,21 @@ export function ShortcutButton({
 				{...props}
 			/>
 			<TooltipContent side="bottom">
-				{text}
-				<kbd className="font-sans opacity-60">
-					{shortcut
-						.replace("mod+", mac() ? "⌘" : "Ctrl ")
-						.replace(/\w$/, (key) => key.toUpperCase())}
-				</kbd>
+				<ShortcutHint label={text} shortcut={shortcut} />
 			</TooltipContent>
 		</Tooltip>
 	);
 }
 
-/** Saves a form with Command or Control and S, as its Save button would. */
+/** Saves with Command or Control and S, as a Save button would: submits the
+ * form, or runs the action of a button that saves without one. */
 export function useSaveShortcut(
-	form: { current: HTMLFormElement | null },
-	dirty: boolean,
+	target: { current: HTMLFormElement | null } | (() => void),
+	enabled: boolean,
 ) {
-	const latest = useRef({ form, dirty });
+	const latest = useRef({ target, enabled });
 	useEffect(() => {
-		latest.current = { form, dirty };
+		latest.current = { target, enabled };
 	});
 	useEffect(() => {
 		const listen = (event: KeyboardEvent) => {
@@ -115,11 +141,16 @@ export function useSaveShortcut(
 				event.altKey ||
 				event.shiftKey ||
 				!(event.metaKey || event.ctrlKey) ||
-				!latest.current.dirty
+				!latest.current.enabled ||
+				document.querySelector(
+					'[aria-modal="true"], [role="dialog"][aria-modal]',
+				)
 			)
 				return;
 			event.preventDefault();
-			latest.current.form.current?.requestSubmit();
+			const save = latest.current.target;
+			if (typeof save === "function") save();
+			else save.current?.requestSubmit();
 		};
 		window.addEventListener("keydown", listen);
 		return () => window.removeEventListener("keydown", listen);

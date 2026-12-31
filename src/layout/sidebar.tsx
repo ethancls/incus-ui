@@ -25,6 +25,7 @@ import { useClustered } from "@/cluster/api";
 import { useNewCreate } from "@/create/button";
 import { useT } from "@/i18n";
 import { Hint } from "@/layout/controls";
+import { ShortcutHint } from "@/layout/shortcut";
 import { useMonitor } from "@/monitoring/monitor";
 import { AccountMenu } from "./account-menu";
 import {
@@ -257,7 +258,7 @@ function NewEntry() {
 	});
 	return (
 		<Hint
-			text={t("New")}
+			text={<ShortcutHint label={t("New")} shortcut="n" />}
 			side={state === "collapsed" && !isMobile ? "right" : "bottom"}
 		>
 			<Link

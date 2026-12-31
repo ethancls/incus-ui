@@ -48,9 +48,14 @@ export function AccountMenu({
 		/Mac|iPhone|iPad/.test(navigator.platform);
 	const mod = mac ? "⌘" : "Ctrl";
 	const keys = [
-		{ label: "New", key: "N" },
-		{ label: "Refresh", key: "R" },
-		{ label: "Search this page", key: "/" },
+		...(enabled
+			? [
+					{ label: "New", key: "N" },
+					{ label: "Refresh", key: "R" },
+					{ label: "Search this page", key: "/" },
+				]
+			: []),
+		{ label: "Toggle navigation", key: `${mod} B` },
 		{ label: "Search everywhere", key: `${mod} K` },
 		{ label: "Save", key: `${mod} S` },
 	];

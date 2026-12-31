@@ -15,6 +15,7 @@ import { DrawerForm, Failure, IconAction, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { AddButton, ConfirmDialog, Glyph } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
+import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { request } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
@@ -136,6 +137,24 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 	const [removing, setRemoving] = useState<string>();
 	const [failure, setFailure] = useState<string>();
 	const error = failure ?? metadata.error ?? templates.error;
+	const dirty = draft !== undefined && draft !== metadata.data;
+	const save = async () => {
+		if (!dirty) return;
+		setFailure(undefined);
+		setSaving(true);
+		try {
+			const next = JSON.parse(draft);
+			const previous = JSON.parse(metadata.data ?? "{}");
+			const method = removesKey(previous, next) ? "PUT" : "PATCH";
+			await run(url, json(method, next));
+			setDraft(undefined);
+			metadata.refresh();
+		} catch (cause) {
+			setFailure(message(cause));
+		}
+		setSaving(false);
+	};
+	useSaveShortcut(save, dirty && !saving);
 	return (
 		<div className="space-y-4 text-sm">
 			{error && <Failure>{error}</Failure>}
@@ -150,30 +169,17 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 						onChange={(event) => setDraft(event.target.value)}
 						className="input max-h-80 overflow-y-auto font-mono"
 					/>
-					{draft !== undefined && draft !== metadata.data && (
+					{dirty && (
 						<div className="flex gap-2">
 							<button
 								type="button"
 								disabled={saving}
 								aria-busy={saving}
 								className="control primary disabled:opacity-50"
-								onClick={async () => {
-									setFailure(undefined);
-									setSaving(true);
-									try {
-										const next = JSON.parse(draft);
-										const previous = JSON.parse(metadata.data ?? "{}");
-										const method = removesKey(previous, next) ? "PUT" : "PATCH";
-										await run(url, json(method, next));
-										setDraft(undefined);
-										metadata.refresh();
-									} catch (cause) {
-										setFailure(message(cause));
-									}
-									setSaving(false);
-								}}
+								onClick={() => void save()}
 							>
 								<BusyLabel busy={saving}>{t("Save")}</BusyLabel>
+								<SaveKey />
 							</button>
 							<button
 								type="button"

@@ -16,6 +16,7 @@ import {
 	Select,
 } from "@/layout/controls";
 import { AdvancedIcon } from "@/layout/icons";
+import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Status } from "@/monitoring/panels";
@@ -757,6 +758,10 @@ export function SignInSetup({
 			setError(message(cause));
 		}
 	};
+	useSaveShortcut(
+		() => void enable(),
+		on && step === "review" && ready && !busy && (dirty || !active),
+	);
 	const open = (next: Step) => {
 		setStep(next);
 		frame.current?.scrollIntoView({ block: "nearest" });
@@ -958,6 +963,7 @@ export function SignInSetup({
 							onClick={() => void enable()}
 						>
 							<BusyLabel busy={busy}>{on ? t("Save") : t("Enable")}</BusyLabel>
+							{on && <SaveKey />}
 						</button>
 					)
 				)}

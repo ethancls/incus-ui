@@ -25,6 +25,7 @@ import {
 import { useT } from "@/i18n";
 import { BusyLabel } from "@/layout/spinner";
 import {
+	ArrowDownIcon,
 	CheckIcon,
 	CheckMarkIcon,
 	CopyIcon,
@@ -261,7 +262,7 @@ export function Select({
 		>
 			<BaseSelect.Trigger
 				aria-label={t(label)}
-				className={`control group w-full justify-between hover:bg-(--hover) data-disabled:opacity-50 ${className}`}
+				className={`select-trigger group w-full ${className}`}
 			>
 				{Leading && (
 					<Leading className="size-4 shrink-0 text-muted-foreground" />
@@ -278,10 +279,7 @@ export function Select({
 						}}
 					</BaseSelect.Value>
 				</span>
-				<Glyph
-					name="down"
-					className="text-muted-foreground transition-transform duration-150 group-data-popup-open:-rotate-90"
-				/>
+				<ArrowDownIcon className="ml-auto size-4 shrink-0 text-muted-foreground" />
 			</BaseSelect.Trigger>
 			<BaseSelect.Portal>
 				<BaseSelect.Positioner

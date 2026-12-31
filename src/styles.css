@@ -267,6 +267,13 @@
     @apply inline-flex h-9 items-center gap-2 rounded-md border bg-card px-3 text-sm whitespace-nowrap outline-none transition-[background-color,border-color,transform] duration-150 pointer-coarse:h-11;
     border-color: var(--border-control);
     }
+  /* Every field, a select or a text box, has the look of the project selector. */
+  .select-trigger {
+    @apply inline-flex h-9 items-center gap-2 border pr-2 pl-3 text-sm whitespace-nowrap outline-none transition-[background-color,border-color] duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 data-disabled:opacity-50 pointer-coarse:h-11;
+    }
+  .select-trigger:has(> svg:first-child) {
+    @apply pl-2;
+    }
   .icon-button {
     @apply inline-grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-[background-color,color,transform] duration-150;
     }
@@ -1645,3 +1652,21 @@
         display: none;
         }
     }
+
+/* One look for every field; the project selector takes the same tokens from the shared kit. */
+@layer components {
+  .select-trigger, .search-field, .input, .field-input {
+    border-color: var(--input);
+    border-radius: 0.75rem;
+    background-color: transparent;
+    }
+  .dark :is(.select-trigger, .search-field, .input, .field-input) {
+    background-color: color-mix(in oklab, var(--input) 30%, transparent);
+    }
+  .select-trigger:hover:not([data-disabled]), .dark .select-trigger:hover:not([data-disabled]) {
+    background-color: var(--hover);
+    }
+  .input[aria-invalid="true"], .field-input[aria-invalid="true"] {
+    border-color: var(--destructive);
+    }
+}

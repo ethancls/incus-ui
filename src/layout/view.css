@@ -126,25 +126,3 @@
 	position: absolute;
 	inset: -0.375rem;
 }
-
-/* The same field as every other control: border, corners, icon and arrow. */
-.incus-app-project-selector:not([data-warning]) [data-slot="input-group"] {
-	border-color: var(--border-control);
-	background: var(--card);
-}
-.incus-app-project-selector:not([data-warning], [data-open])
-	[data-slot="input-group"]:hover {
-	background: var(--hover);
-}
-.incus-app-project-selector [data-slot="input-group"] {
-	border-radius: var(--radius-md);
-}
-.incus-app-project-selector [data-align="inline-start"] {
-	padding-inline-start: 0.75rem;
-}
-.incus-app-project-selector .incus-project-selector-label {
-	inset-inline-start: 2.3125rem;
-}
-.incus-app-project-selector .incus-project-selector-trigger[data-custom] > svg {
-	display: none;
-}

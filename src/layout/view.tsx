@@ -11,7 +11,6 @@ import {
 	type ProjectSelectorMessages,
 } from "../../shared/components/src/index.ts";
 import { useProjectScope } from "../../shared/state/src/index.ts";
-import { Glyph } from "./controls";
 import { ProjectIcon, SidebarIcon } from "./icons";
 import { ShortcutButton } from "./shortcut";
 import { Spinner } from "./spinner";
@@ -94,8 +93,6 @@ export function View({
 							messages={messages}
 							locale={locale}
 							spinner={<Spinner size="sm" />}
-							icon={<ProjectIcon className="size-4 shrink-0" />}
-							indicator={<Glyph name="down" className="text-sm" />}
 							className="incus-app-project-selector"
 							popupClassName="incus-app-project-selector-popup"
 						/>

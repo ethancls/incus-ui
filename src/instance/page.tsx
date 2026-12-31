@@ -203,7 +203,10 @@ export function InstancePage({ project, name }: InstanceId) {
 				{data ? (
 					<InstanceContext value={{ instance: data, refresh }}>
 						<RefreshSignal value={turn}>
-							<div key={key + pathname} className="enter">
+							<div
+								key={key + pathname}
+								className={inTerminal ? "enter -mt-5!" : "enter"}
+							>
 								<Outlet />
 							</div>
 						</RefreshSignal>

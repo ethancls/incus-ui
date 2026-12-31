@@ -114,3 +114,44 @@ test("a destructive drawer never offers to save from the leave prompt", async ()
 	expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 	expect(screen.getByRole("button", { name: "Discard" })).toBeTruthy();
 });
+
+function openRebuild(config: Record<string, string>) {
+	return render(
+		<ManageDialog
+			kind="rebuild"
+			instance={{ ...(instance as object), config } as never}
+			onClose={vi.fn()}
+			onChanged={vi.fn()}
+			onMoved={vi.fn()}
+			onDeleted={vi.fn()}
+		/>,
+	);
+}
+
+test("a rebuild waits for an image when the original one is unknown", async () => {
+	openRebuild({ "volatile.base_image": "gone" });
+	expect(
+		(await screen.findByRole("combobox", { name: "Image" })).textContent,
+	).toContain("Choose an image");
+	await act(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 0));
+	});
+	expect(screen.getByRole("combobox", { name: "Image" }).textContent).toContain(
+		"Choose an image",
+	);
+	expect(
+		screen.getByRole<HTMLButtonElement>("button", { name: "Rebuild" }).disabled,
+	).toBe(true);
+});
+
+test("a rebuild starts from the image the instance came from", async () => {
+	openRebuild({ "volatile.base_image": "aaa111" });
+	await vi.waitFor(() =>
+		expect(
+			screen.getByRole("combobox", { name: "Image" }).textContent,
+		).toContain("alpine"),
+	);
+	expect(
+		screen.getByRole<HTMLButtonElement>("button", { name: "Rebuild" }).disabled,
+	).toBe(false);
+});

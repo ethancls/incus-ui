@@ -268,6 +268,7 @@ export const en = [
 	"Choose a file.",
 	"Choose a parent interface.",
 	"Choose an image.",
+	"Choose an image",
 	"Choose an ISO.",
 	"Choose an uplink network.",
 	"Choose another destination.",

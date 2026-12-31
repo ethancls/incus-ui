@@ -316,6 +316,7 @@ export const fr: Record<MessageKey, string> = {
 	"Choose a file.": "Choisissez un fichier.",
 	"Choose a parent interface.": "Choisissez une interface parente.",
 	"Choose an image.": "Choisissez une image.",
+	"Choose an image": "Choisir une image",
 	"Choose an ISO.": "Choisissez une image ISO.",
 	"Choose an uplink network.": "Choisissez un réseau de liaison montante.",
 	"Choose another destination.": "Choisissez une autre destination.",

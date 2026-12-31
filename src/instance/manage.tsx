@@ -23,6 +23,8 @@ import { useLoad } from "./use-load.ts";
 
 export type ManageKind = "rename" | "copy" | "move" | "rebuild" | "delete";
 
+const emptyDisk = "none";
+
 type Named = { name: string };
 type Image = {
 	fingerprint: string;
@@ -34,11 +36,13 @@ type Image = {
 function SelectField({
 	label,
 	options,
+	placeholder,
 	value,
 	onChange,
 }: {
 	label: string;
 	options: SelectOption[];
+	placeholder?: string;
 	value: string;
 	onChange(value: string): void;
 }) {
@@ -50,7 +54,9 @@ function SelectField({
 			<Select
 				key={options.length}
 				label={label}
-				placeholder={options.find((option) => !option.value)?.label}
+				placeholder={
+					placeholder ?? options.find((option) => !option.value)?.label
+				}
 				value={value}
 				onChange={onChange}
 				options={options}
@@ -125,14 +131,14 @@ export function ManageDialog({
 				image.properties?.description ||
 				image.fingerprint.slice(0, 12),
 		})),
-		{ value: "", label: t("Empty disk") },
+		{ value: emptyDisk, label: t("Empty disk") },
 	];
-	const firstImage = choices.data?.images[0]?.fingerprint ?? "";
-	const selectedImage =
-		fingerprint !== undefined &&
-		imageOptions.some((option) => option.value === fingerprint)
-			? fingerprint
-			: firstImage;
+	// Only the image the instance came from is a safe guess; any other is a choice.
+	const ownImage =
+		choices.data?.images.find(
+			(image) => image.fingerprint === instance.config["volatile.base_image"],
+		)?.fingerprint ?? "";
+	const selectedImage = fingerprint ?? ownImage;
 	const failure = choices.error && (
 		<p role="alert" className="text-destructive">
 			{choices.error}
@@ -290,19 +296,17 @@ export function ManageDialog({
 				title={t("Rebuild {name}", { name: name })}
 				submit={t("Rebuild")}
 				danger
-				dirty={
-					!!choices.data &&
-					(selectedImage !== firstImage || selectedImage !== "")
-				}
-				changed={!!choices.data && selectedImage !== firstImage}
+				submitDisabled={!selectedImage}
+				changed={selectedImage !== ownImage}
 				onClose={onClose}
 				onSubmit={async () => {
 					await run(
 						instancePath(instance, "/rebuild"),
 						json("POST", {
-							source: selectedImage
-								? { type: "image", fingerprint: selectedImage }
-								: { type: "none" },
+							source:
+								selectedImage === emptyDisk
+									? { type: "none" }
+									: { type: "image", fingerprint: selectedImage },
 						}),
 					);
 					onChanged();
@@ -311,6 +315,7 @@ export function ManageDialog({
 				<SelectField
 					label={t("Image")}
 					options={imageOptions}
+					placeholder={t("Choose an image")}
 					value={selectedImage}
 					onChange={setFingerprint}
 				/>

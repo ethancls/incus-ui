@@ -323,6 +323,7 @@ export interface SegmentedChoice<T extends string> {
 	/** Shown in place of the label when the sidebar is collapsed. */
 	short?: string;
 	icon?: Icon;
+	disabled?: boolean;
 }
 
 /** Figures that also choose what the chart under them shows. */
@@ -385,26 +386,29 @@ export function Segmented<T extends string>({
 			}
 			data-none={active < 0 ? "" : undefined}
 		>
-			{choices.map(({ value: option, label: name, short, icon: Icon }) => (
-				<Radio.Root
-					key={option}
-					value={option}
-					aria-label={name}
-					className="segmented-item"
-				>
-					{Icon && <Icon className="size-4" />}
-					{short ? (
-						<>
-							<span className="segmented-label">{name}</span>
-							<span className="segmented-short" aria-hidden="true">
-								{short}
-							</span>
-						</>
-					) : (
-						!Icon && name
-					)}
-				</Radio.Root>
-			))}
+			{choices.map(
+				({ value: option, label: name, short, icon: Icon, disabled }) => (
+					<Radio.Root
+						key={option}
+						value={option}
+						disabled={disabled}
+						aria-label={name}
+						className="segmented-item"
+					>
+						{Icon && <Icon className="size-4" />}
+						{short ? (
+							<>
+								<span className="segmented-label">{name}</span>
+								<span className="segmented-short" aria-hidden="true">
+									{short}
+								</span>
+							</>
+						) : (
+							!Icon && name
+						)}
+					</Radio.Root>
+				),
+			)}
 		</RadioGroup>
 	);
 }

@@ -1012,6 +1012,9 @@
   .segmented-item:is(:hover, [data-checked]) {
     color: var(--foreground);
     }
+  .segmented-item[data-disabled] {
+    @apply cursor-default opacity-40;
+    }
   .segmented-item:focus-visible {
     @apply ring-2 ring-ring/60;
     }

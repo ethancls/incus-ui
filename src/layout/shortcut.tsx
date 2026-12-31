@@ -59,11 +59,7 @@ export function SearchKey() {
 		"off",
 	]);
 	if (shortcuts === "off") return null;
-	return (
-		<kbd aria-hidden="true" className="search-key">
-			/
-		</kbd>
-	);
+	return <kbd className="search-key">/</kbd>;
 }
 
 /** An icon button that shows its name and shortcut on hover. */

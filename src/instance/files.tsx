@@ -688,11 +688,6 @@ export function InstanceFiles() {
 					))}
 				</nav>
 				<div className="flex flex-wrap items-center gap-2">
-					<SearchField
-						label={t("Search files")}
-						value={search}
-						onChange={setSearch}
-					/>
 					{names && (
 						<div className="gives-way contents">
 							<button
@@ -713,6 +708,11 @@ export function InstanceFiles() {
 							</button>
 						</div>
 					)}
+					<SearchField
+						label={t("Search files")}
+						value={search}
+						onChange={setSearch}
+					/>
 				</div>
 			</div>
 			{!!names?.length && dropArea}

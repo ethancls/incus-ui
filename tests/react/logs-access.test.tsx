@@ -32,7 +32,19 @@ const former = {
 const formerLoki = "http_path_prefix: /former-secret";
 
 /** An Incus whose logs were set up when their address was the secret. */
-function serve({ broken }: { broken?: "port" | "loki" } = {}) {
+function serve({
+	broken,
+	deaf = () => false,
+}: {
+	broken?: "port" | "loki";
+	/** Members that stay silent, by how many times the logger was set. */
+	deaf?: (member: string, set: number) => boolean;
+} = {}) {
+	const members = ["one", "two"];
+	let set = 0;
+	/** Members without a logger for a moment, which makes them listen again. */
+	let removed = false;
+	const heard = new Set<string>();
 	const config: Record<string, string> = { ...former };
 	const files: Record<string, string> = {
 		"incus-ui-logs/loki/loki.yaml": formerLoki,
@@ -67,17 +79,27 @@ function serve({ broken }: { broken?: "port" | "loki" } = {}) {
 					environment: {
 						certificate: "incus",
 						server_name: "one",
-						server_clustered: false,
-						addresses: ["10.0.0.1:8443"],
+						server_clustered: true,
 					},
 					config: { ...config },
 				});
-			order.push("logger");
+			if (body().config[logger("target.type")]) {
+				expect(removed).toBe(true);
+				set++;
+				order.push("logger");
+			} else removed = true;
 			for (const [key, value] of Object.entries<string>(body().config))
 				if (value) config[key] = value;
 				else delete config[key];
 			return ok();
 		}
+		if (pathname === "/1.0/cluster/members")
+			return ok([
+				...members.map((server_name) => ({ server_name, status: "Online" })),
+				{ server_name: "three", status: "Offline" },
+			]);
+		if (pathname === "/1.0/cluster/members/one")
+			return ok({ url: "https://10.0.0.1:8443" });
 		if (pathname === "/1.0/projects") return ok([{ name: "default" }]);
 		if (pathname === "/1.0/certificates") {
 			if (method === "POST")
@@ -85,7 +107,10 @@ function serve({ broken }: { broken?: "port" | "loki" } = {}) {
 			return ok(certificates);
 		}
 		if (pathname.startsWith("/1.0/certificates/")) {
-			order.push(`remove ${pathname.split("/").at(-1)}`);
+			if (method === "DELETE")
+				order.push(`remove ${pathname.split("/").at(-1)}`);
+			else
+				for (const member of members) if (!deaf(member, set)) heard.add(member);
 			return ok();
 		}
 		if (pathname === "/1.0/instances")
@@ -124,7 +149,7 @@ function serve({ broken }: { broken?: "port" | "loki" } = {}) {
 		}
 		return ok({
 			...instances[name],
-			location: "none",
+			location: "one",
 			expanded_devices: { root },
 		});
 	});
@@ -140,7 +165,15 @@ function serve({ broken }: { broken?: "port" | "loki" } = {}) {
 			return new Response(
 				broken === "loki" && running.loki !== formerLoki
 					? ""
-					: '{"status":"success"}',
+					: JSON.stringify({
+							status: "success",
+							data: {
+								result: [...heard].map((instance) => ({
+									stream: { instance },
+									values: [],
+								})),
+							},
+						}),
 			);
 		const answer = await real(input, init);
 		return input.includes("/exec?")
@@ -227,6 +260,27 @@ test.each([
 			"https://10.0.0.1:3100/former-secret",
 		);
 	expect(await readLogsStatus()).toMatchObject({ exposed: true });
+});
+
+test("a member that stopped listening is woken up", async () => {
+	const { config, order } = serve({
+		deaf: (member, set) => member === "two" && set < 2,
+	});
+	await setUpLogs();
+	expect(order.filter((step) => step === "logger")).toHaveLength(2);
+	expect(logsExposed(config)).toBe(false);
+	expect(await readLogsStatus()).toMatchObject({ outdated: false });
+});
+
+test("a member that stays silent is named, and the setup is not done", async () => {
+	const { config } = serve({ deaf: (member) => member === "two" });
+	await expect(setUpLogs()).rejects.toThrow("No logs arrive from two.");
+	// The address is no longer a secret all the same.
+	expect(logsExposed(config)).toBe(false);
+	expect(await readLogsStatus()).toMatchObject({
+		exposed: false,
+		outdated: true,
+	});
 });
 
 test("the page asks to renew, and one click does it", async () => {

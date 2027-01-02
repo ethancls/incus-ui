@@ -38,6 +38,7 @@ export const en = [
 	"Copied",
 	"Loki did not start.",
 	"Access to the logs did not start.",
+	"No logs arrive from {names}.",
 	"The previous access stays in place.",
 	"Access to the logs must be renewed.",
 	"Renew",

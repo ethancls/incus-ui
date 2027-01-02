@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { readMembers } from "@/cluster/api";
 import { translate } from "@/i18n";
 import { Refused, request } from "@/monitoring/api";
 import type { Operation } from "./api.ts";
@@ -453,7 +454,8 @@ export async function readLogsStatus(
 		exposed: logsExposed(server.config),
 		outdated:
 			!ops ||
-			!server.config?.[`${LOGGER}.target.username`] ||
+			!server.config?.[`${LOGGER}.target.type`] ||
+			!server.config[`${LOGGER}.target.username`] ||
 			container.config[SETUP_KEY] !==
 				(await setupOf(host, retention, projects)),
 	};
@@ -466,6 +468,20 @@ const setLogger = (values: Record<string, string>) =>
 			Object.entries(values).map(([key, value]) => [`${LOGGER}.${key}`, value]),
 		),
 	});
+
+const pause = (milliseconds: number) =>
+	new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+/**
+ * Replaces the logger in two changes. A member whose only logger is replaced at
+ * once may stop handing it events until its next change: it still counts on the
+ * listener it is closing. Without a logger for a moment, it opens a new one.
+ */
+async function replaceLogger(values: Record<string, string>) {
+	await setLogger({ "target.type": "" });
+	await pause(2000);
+	await setLogger(values);
+}
 
 /** Settings of the logger, all emptied to remove it. */
 const noLogger = {
@@ -623,7 +639,7 @@ async function waitFor(
 			);
 		}
 		if (!code && answer.includes(expected)) return;
-		await new Promise((resolve) => setTimeout(resolve, 2000));
+		await pause(2000);
 	}
 	throw new Error(problem);
 }
@@ -634,8 +650,7 @@ async function waitFor(
  * Loki stop answering anyone else. Logs whose address was their secret work at
  * every step, and get their former settings back when one fails.
  *
- * Members read a changed logger only once, while they may still be busy with
- * their old one, so the password stays the same whenever it can.
+ * It ends once every member has sent something, or names those that did not.
  */
 export async function setUpLogs(kept?: Retention): Promise<void> {
 	const [server, container, projects] = await Promise.all([
@@ -664,6 +679,7 @@ export async function setUpLogs(kept?: Retention): Promise<void> {
 	const beside = await isBeside(placement);
 	const undo: (() => Promise<unknown>)[] = [];
 	let fingerprint: string;
+	let logger: Record<string, string>;
 
 	try {
 		let certificate = setting("target.ca_cert");
@@ -700,23 +716,24 @@ export async function setUpLogs(kept?: Retention): Promise<void> {
 			translate("Access to the logs did not start."),
 		);
 		await pushFile(history, LOGS_ADDRESS, address, HISTORY_OWNER);
+		logger = {
+			"target.type": "loki",
+			"target.address": address,
+			"target.username": USERNAME,
+			"target.password": password,
+			"target.ca_cert": certificate,
+			types: "lifecycle,logging",
+		};
 		if (!known) {
 			if (former)
 				undo.push(() =>
-					setLogger(
+					replaceLogger(
 						Object.fromEntries(
 							Object.keys(noLogger).map((key) => [key, setting(key)]),
 						),
 					),
 				);
-			await setLogger({
-				"target.type": "loki",
-				"target.address": address,
-				"target.username": USERNAME,
-				"target.password": password,
-				"target.ca_cert": certificate,
-				types: "lifecycle,logging",
-			});
+			await replaceLogger(logger);
 		}
 
 		const answers = () =>
@@ -761,12 +778,57 @@ export async function setUpLogs(kept?: Retention): Promise<void> {
 		);
 	}
 	await run(`${INSTANCE}?${PROJECT}`, "PATCH", {
-		config: {
-			[SETUP_KEY]: await setupOf(host, retention, projects),
-			[RETENTION_KEY]: retention,
-		},
+		config: { [RETENTION_KEY]: retention },
 	});
 	await removeOpsCertificates(fingerprint);
+	if ((await findSilent(server, fingerprint)).length) {
+		await replaceLogger(logger);
+		const silent = await findSilent(server, fingerprint);
+		if (silent.length)
+			throw new Error(
+				translate("No logs arrive from {names}.", { names: silent.join(", ") }),
+			);
+	}
+	await run(`${INSTANCE}?${PROJECT}`, "PATCH", {
+		config: { [SETUP_KEY]: await setupOf(host, retention, projects) },
+	});
+}
+
+/**
+ * The members whose events do not reach Loki. Each one tells when a certificate
+ * changes, so writing the one of the collector again makes them all speak.
+ */
+async function findSilent(
+	{ environment }: Server,
+	fingerprint: string,
+): Promise<string[]> {
+	const members = environment.server_clustered
+		? (await readMembers())
+				.filter(({ status }) => status === "Online")
+				.map(({ server_name }) => server_name)
+		: [environment.server_name];
+	let silent = members;
+	for (let attempt = 0; attempt < 15 && silent.length; attempt++) {
+		// Again now and then, for a member that was still changing.
+		if (attempt % 5 === 0)
+			await run(`/1.0/certificates/${fingerprint}`, "PATCH", {
+				name: OPS_NAME,
+			});
+		await pause(2000);
+		const { data } = await queryLoki(
+			`{app="incus", type="lifecycle"} |= "certificate-updated" |= "${fingerprint}"`,
+			// The clock of this browser may be late.
+			Date.now() + 3_600_000,
+			new AbortController().signal,
+		);
+		const heard = new Set(data.result.map(({ stream }) => stream.instance));
+		silent = environment.server_clustered
+			? members.filter((name) => !heard.has(name))
+			: heard.size
+				? []
+				: members;
+	}
+	return silent;
 }
 
 /** The certificate Loki answers with, made once. */

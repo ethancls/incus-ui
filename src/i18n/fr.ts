@@ -34,6 +34,7 @@ export const fr: Record<MessageKey, string> = {
 	"Server port": "Port sur le serveur",
 	Copied: "Copié",
 	"Loki did not start.": "Loki n’a pas démarré.",
+	"No logs arrive from {names}.": "Aucun journal n’arrive de {names}.",
 	"Access to the logs did not start.": "L’accès aux journaux n’a pas démarré.",
 	"The previous access stays in place.": "L’accès précédent reste en place.",
 	"Access to the logs must be renewed.":

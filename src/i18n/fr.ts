@@ -1283,8 +1283,6 @@ export const fr: Record<MessageKey, string> = {
 	"Add by hand": "À ajouter à la main",
 	"The standard name of this project could be taken for another group. Give it a group of your own below.":
 		"Le nom standard de ce projet pourrait être pris pour un autre groupe. Donnez-lui un groupe à vous ci-dessous.",
-	"Can change": "Peut modifier",
-	"Can read": "Peut lire",
 	"Not found": "Introuvable",
 	"Remove group": "Retirer le groupe",
 	"Standard names start with incus-. Use another name.":
@@ -1295,22 +1293,10 @@ export const fr: Record<MessageKey, string> = {
 		"Aucun projet ne s'appelle {project}.",
 	"Add another group": "Ajouter un autre groupe",
 	"Add a group": "Ajouter un groupe",
-	"Members of {names} and {count} more could take control of the host.":
-		"Les membres de {names} et de {count} autres pourraient prendre le contrôle de l'hôte.",
-	"Members of {names} could take control of the host.":
-		"Les membres de {names} pourraient prendre le contrôle de l'hôte.",
 	"Unrestricted projects": "Projets sans restrictions",
-	"A project without restrictions lets its members attach host disks or create privileged containers.":
-		"Un projet sans restrictions laisse ses membres attacher des disques de l'hôte ou créer des conteneurs privilégiés.",
-	"Set restricted to true on the project, or give the member role only to people you trust with the server.":
-		"Mettez restricted à true sur le projet, ou ne donnez le rôle de membre qu'aux personnes à qui vous confieriez le serveur.",
 	"Group names": "Noms des groupes",
 	"Does everything, server settings included.":
 		"Fait tout, y compris les réglages du serveur.",
-	"Works inside one project. Cannot change the project itself, its limits or the server.":
-		"Travaille dans un projet. Ne peut modifier ni le projet lui-même, ni ses limites, ni le serveur.",
-	"Reads only, without activity, consoles, files or values that may hold secrets.":
-		"Lit seulement, sans l'activité, les consoles, les fichiers ni les valeurs qui peuvent contenir des secrets.",
 	"Anyone in none of these groups gets no access.":
 		"Une personne dans aucun de ces groupes n'a aucun accès.",
 	"Standard names": "Noms standards",
@@ -1321,7 +1307,6 @@ export const fr: Record<MessageKey, string> = {
 		"Les nouveaux projets suivent les mêmes noms. Renommer un projet change les noms attendus.",
 	"Groups claim": "Claim des groupes",
 	"It must be in the access token.": "Il doit être dans le jeton d'accès.",
-	"Check a person": "Tester une personne",
 	"Groups of this person, separated by commas":
 		"Groupes de cette personne, séparés par des virgules",
 	"Groups, separated by commas": "Groupes, séparés par des virgules",
@@ -1341,8 +1326,6 @@ export const fr: Record<MessageKey, string> = {
 	"These settings replace it.": "Ces réglages le remplacent.",
 	View: "Voir",
 	"Replace it": "Le remplacer",
-	"You are signed in through the provider. Keep one of your own groups as administrator.":
-		"Vous êtes connecté via le fournisseur. Gardez un de vos groupes comme administrateur.",
 	"The provider is not complete.": "Le fournisseur n'est pas complet.",
 	"The groups are not complete.": "Les groupes ne sont pas complets.",
 	Complete: "Compléter",
@@ -1659,4 +1642,41 @@ export const fr: Record<MessageKey, string> = {
 	"Revoke {value}?": "Révoquer {value} ?",
 	"Revoke {length} items?": "Révoquer {length} éléments ?",
 	Reopen: "Relancer",
+	"Creates, changes, starts, stops and backs up what is in a project.":
+		"Crée, modifie, démarre, arrête et sauvegarde ce que contient un projet.",
+	"Uses the instances of a project: terminal, console and files.":
+		"Se sert des instances d’un projet : terminal, console et fichiers.",
+	"Reads everything, what may hold secrets included.":
+		"Lit tout, y compris ce qui peut contenir des secrets.",
+	"Not the project itself, its limits or the server.":
+		"Ne touche ni au projet lui-même, ni à ses limites, ni au serveur.",
+	"Does not change, start or stop them.":
+		"Ne les modifie pas, ne les démarre pas et ne les arrête pas.",
+	"No change, terminal, files or activity.":
+		"Ni modification, ni terminal, ni fichiers, ni activité.",
+	"Whole server": "Tout le serveur",
+	"<project>": "<projet>",
+	"What a person gets": "Ce qu’une personne obtient",
+	"The roles now follow those of Incus":
+		"Les rôles suivent désormais ceux d’Incus",
+	"Once you save, viewers also see what may hold secrets, such as cloud-init and environment variables.":
+		"Une fois enregistré, les lecteurs verront aussi ce qui peut contenir des secrets, comme cloud-init et les variables d’environnement.",
+	"The standard group of {names} changes meaning: give it a group of your own.":
+		"Le groupe standard de {names} change de sens : donnez-lui un groupe à vous.",
+	"You would lose access": "Vous perdriez l’accès",
+	"You are signed in through the provider. Keep one of your groups as administrator.":
+		"Vous êtes connecté par le fournisseur. Gardez un de vos groupes comme administrateur.",
+	"Check that you stay an administrator":
+		"Vérifiez que vous restez administrateur",
+	"You are signed in through the provider, and Incus does not say which groups you are in. Administrators: {groups}.":
+		"Vous êtes connecté par le fournisseur, et Incus ne dit pas dans quels groupes vous êtes. Administrateurs : {groups}.",
+	"I am in one of them": "Je suis dans l’un d’eux",
+	"Operators of {names} and {count} more could take control of the host.":
+		"Les opérateurs de {names} et de {count} autres pourraient prendre le contrôle de l’hôte.",
+	"Operators of {names} could take control of the host.":
+		"Les opérateurs de {names} pourraient prendre le contrôle de l’hôte.",
+	"A project without restrictions lets its operators attach host disks or create privileged containers.":
+		"Un projet sans restrictions laisse ses opérateurs attacher des disques de l’hôte ou créer des conteneurs privilégiés.",
+	"Set restricted to true on the project, or give the operator role only to people you trust with the server.":
+		"Mettez restricted à true sur le projet, ou ne donnez le rôle opérateur qu’aux personnes à qui vous confieriez le serveur.",
 };

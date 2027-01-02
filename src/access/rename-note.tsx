@@ -3,7 +3,11 @@
 
 import { useT } from "@/i18n";
 import { readServerSettings } from "./api";
-import { memberGroup, projectViewerGroup } from "./groups.ts";
+import {
+	operatorGroup,
+	projectUserGroup,
+	projectViewerGroup,
+} from "./groups.ts";
 import { activeGroups } from "./sign-in.ts";
 import { useLoaded } from "./use-loaded";
 
@@ -15,7 +19,11 @@ export function RenameNote({ project }: { project: string }) {
 	if (!access) return null;
 	const groups = new Set([
 		...(access.standard
-			? [memberGroup(project), projectViewerGroup(project)]
+			? [
+					operatorGroup(project),
+					projectUserGroup(project),
+					projectViewerGroup(project),
+				]
 			: []),
 		...access.rules
 			.filter((rule) => rule.project === project)

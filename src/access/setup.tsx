@@ -10,6 +10,7 @@ import {
 	Checkbox,
 	ConfirmDialog,
 	Copy,
+	Glyph,
 	Info,
 	RemoveButton,
 	Segmented,
@@ -24,15 +25,21 @@ import { changeServerConfig, type Project, type ServerState } from "./api";
 import {
 	accessOf,
 	adminGroup,
+	adminGroups,
 	type GroupAccess,
 	type GroupRule,
-	memberGroup,
+	keepsAdmins,
+	operatorGroup,
+	prefix,
+	projectUserGroup,
 	projectViewerGroup,
 	type Role,
 	readScriptlet,
 	ruleProblem,
+	takenByUsers,
 	viewerGroup,
 } from "./groups.ts";
+import { roleDoes, roleDoesNot, roleNames, roles } from "./roles.ts";
 import {
 	activeGroups,
 	cleanIssuer,
@@ -58,14 +65,11 @@ const steps: { key: Step; label: string }[] = [
 	{ key: "review", label: "Review" },
 ];
 
-const roles: { value: Role; label: string }[] = [
-	{ value: "admin", label: "Administrator" },
-	{ value: "member", label: "Member" },
-	{ value: "viewer", label: "Viewer" },
-];
+const roleLabel = (role: Role) => translate(roleNames[role]);
 
-const roleLabel = (role: Role) =>
-	translate(roles.find(({ value }) => value === role)?.label ?? role);
+const roleOptions = roles.map((value) => ({ value, label: roleNames[value] }));
+
+const needsProject = (role: Role) => role === "operator" || role === "user";
 
 /** Cannot be the name of a project. */
 const everyProject = "*";
@@ -76,6 +80,19 @@ interface Row extends GroupRule {
 
 let nextRow = 0;
 const row = (rule: GroupRule): Row => ({ ...rule, id: nextRow++ });
+
+/** One line for each role, to fill or to leave empty. */
+const emptyRows = (projects: Project[]) =>
+	roles.map((role) =>
+		row({
+			group: "",
+			role,
+			project:
+				needsProject(role) && projects.length === 1
+					? projects[0].name
+					: undefined,
+		}),
+	);
 
 interface Draft extends Provider {
 	claim: string;
@@ -313,17 +330,46 @@ function ProviderStep({
 	);
 }
 
+/** The four roles with what each one allows, and the group that gives it. */
+function RoleList({ groupOf }: { groupOf?(role: Role): ReactNode }) {
+	const t = useT();
+	return (
+		<dl className="striped -mx-3 text-sm">
+			{roles.map((role) => {
+				const not = roleDoesNot[role];
+				return (
+					<div
+						key={role}
+						className="grid gap-x-4 gap-y-1 rounded-lg px-3 py-2.5 sm:grid-cols-[8rem_minmax(0,1fr)]"
+					>
+						<dt className="font-medium">{t(roleNames[role])}</dt>
+						<dd className="min-w-0 space-y-1">
+							<p>
+								{t(roleDoes[role])}
+								{not && (
+									<span className="text-muted-foreground"> {t(not)}</span>
+								)}
+							</p>
+							{groupOf?.(role)}
+						</dd>
+					</div>
+				);
+			})}
+		</dl>
+	);
+}
+
 function StandardGroups({ projects }: { projects: Project[] }) {
 	const t = useT();
-	const cell = (label: string, group: string | undefined) => (
-		<div className="flex min-w-0 items-baseline gap-2 sm:block">
-			<span className="w-24 shrink-0 text-[13px] text-muted-foreground sm:hidden">
-				{t(label)}
-			</span>
-			{group ? (
-				<Copy mono value={group} />
+	const [chosen, setChosen] = useState<string>();
+	const project =
+		projects.find(({ name }) => name === chosen)?.name ?? projects[0]?.name;
+	const group = (name: string | undefined, where: string) => (
+		<div className="flex min-w-0 flex-wrap items-center gap-x-2">
+			{name ? (
+				<Copy mono value={name} />
 			) : (
-				<span className="flex items-center gap-1.5 text-muted-foreground">
+				<span className="flex min-h-7 items-center gap-1.5 text-muted-foreground">
 					{t("Add by hand")}
 					<Info about="Add by hand" page="authorization/">
 						{t(
@@ -332,34 +378,41 @@ function StandardGroups({ projects }: { projects: Project[] }) {
 					</Info>
 				</span>
 			)}
+			<span className="text-[13px] text-muted-foreground">{where}</span>
 		</div>
 	);
-	const line =
-		"grid gap-x-4 gap-y-1 rounded-lg px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)] sm:items-center";
+	const groupOf = (role: Role) => {
+		if (role === "admin") return group(adminGroup, t("Whole server"));
+		const nameOf = {
+			operator: operatorGroup,
+			user: projectUserGroup,
+			viewer: projectViewerGroup,
+		}[role];
+		return (
+			<>
+				{project && group(nameOf(project), project)}
+				{role === "viewer" && group(viewerGroup, t("Whole server"))}
+			</>
+		);
+	};
 	return (
-		<div className="-mx-3 text-sm">
-			<div
-				aria-hidden="true"
-				className={`${line} text-[13px] text-muted-foreground max-sm:hidden`}
-			>
-				<span>{t("Project")}</span>
-				<span>{t("Can change")}</span>
-				<span>{t("Can read")}</span>
-			</div>
-			<div className="striped">
-				<div className={line}>
-					<span>{t("All projects")}</span>
-					{cell("Can change", adminGroup)}
-					{cell("Can read", viewerGroup)}
+		<div className="space-y-3">
+			{projects.length > 1 && (
+				<div className="sm:max-w-80">
+					<Field label={t("Project")}>
+						<Select
+							label="Project"
+							value={project}
+							options={projects.map(({ name }) => ({
+								value: name,
+								label: name,
+							}))}
+							onChange={setChosen}
+						/>
+					</Field>
 				</div>
-				{projects.map(({ name }) => (
-					<div key={name} className={line}>
-						<span className="truncate">{name}</span>
-						{cell("Can change", memberGroup(name))}
-						{cell("Can read", projectViewerGroup(name))}
-					</div>
-				))}
-			</div>
+			)}
+			<RoleList groupOf={groupOf} />
 		</div>
 	);
 }
@@ -386,7 +439,7 @@ function OwnGroups({
 				const known =
 					!item.project || projects.some(({ name }) => name === item.project);
 				const options = [
-					...(item.role === "member"
+					...(needsProject(item.role)
 						? []
 						: [{ value: everyProject, label: t("All projects") }]),
 					...projects.map(({ name }) => ({ value: name, label: name })),
@@ -418,7 +471,7 @@ function OwnGroups({
 							<Select
 								label="Role"
 								value={item.role}
-								options={roles}
+								options={roleOptions}
 								onChange={(role) =>
 									update(item.id, {
 										role: role as Role,
@@ -431,7 +484,7 @@ function OwnGroups({
 								placeholder="Project"
 								disabled={item.role === "admin"}
 								value={
-									item.project ?? (item.role === "member" ? "" : everyProject)
+									item.project ?? (needsProject(item.role) ? "" : everyProject)
 								}
 								options={options}
 								onChange={(project) =>
@@ -473,11 +526,11 @@ function OwnGroups({
 					change({
 						rows: [
 							...draft.rows,
-							row(
-								draft.standard
-									? { group: "", role: "member" }
-									: { group: "", role: draft.rows.length ? "member" : "admin" },
-							),
+							row({
+								group: "",
+								role:
+									draft.standard || draft.rows.length ? "operator" : "admin",
+							}),
 						],
 					})
 				}
@@ -488,7 +541,7 @@ function OwnGroups({
 	);
 }
 
-/** Projects whose members could reach the host, since nothing restricts their devices. */
+/** Projects whose operators could reach the host, since nothing restricts their devices. */
 function OpenProjects({
 	access,
 	projects,
@@ -501,9 +554,9 @@ function OpenProjects({
 		.filter(
 			({ name, config }) =>
 				config?.restricted !== "true" &&
-				((access.standard && memberGroup(name)) ||
+				((access.standard && operatorGroup(name)) ||
 					access.rules.some(
-						({ role, project }) => role === "member" && project === name,
+						({ role, project }) => role === "operator" && project === name,
 					)),
 		)
 		.map(({ name }) => name);
@@ -514,10 +567,12 @@ function OpenProjects({
 			<span>
 				{open.length > 3
 					? t(
-							"Members of {names} and {count} more could take control of the host.",
+							"Operators of {names} and {count} more could take control of the host.",
 							{ names, count: open.length - 3 },
 						)
-					: t("Members of {names} could take control of the host.", { names })}
+					: t("Operators of {names} could take control of the host.", {
+							names,
+						})}
 			</span>
 			<Info
 				about="Unrestricted projects"
@@ -525,12 +580,12 @@ function OpenProjects({
 			>
 				<p>
 					{t(
-						"A project without restrictions lets its members attach host disks or create privileged containers.",
+						"A project without restrictions lets its operators attach host disks or create privileged containers.",
 					)}
 				</p>
 				<p>
 					{t(
-						"Set restricted to true on the project, or give the member role only to people you trust with the server.",
+						"Set restricted to true on the project, or give the operator role only to people you trust with the server.",
 					)}
 				</p>
 			</Info>
@@ -553,26 +608,6 @@ function GroupsStep({
 			<div>
 				<span className="flex min-h-5 items-center gap-1.5 text-[13px] text-muted-foreground">
 					{t("Group names")}
-					<Info
-						about="Group names"
-						page="authorization/#scriptlet-authorization"
-					>
-						<strong>{t("Administrator")}</strong>
-						<p>{t("Does everything, server settings included.")}</p>
-						<strong>{t("Member")}</strong>
-						<p>
-							{t(
-								"Works inside one project. Cannot change the project itself, its limits or the server.",
-							)}
-						</p>
-						<strong>{t("Viewer")}</strong>
-						<p>
-							{t(
-								"Reads only, without activity, consoles, files or values that may hold secrets.",
-							)}
-						</p>
-						<p>{t("Anyone in none of these groups gets no access.")}</p>
-					</Info>
 				</span>
 				<Segmented
 					label={t("Group names")}
@@ -587,13 +622,13 @@ function GroupsStep({
 							standard: next === "standard",
 							rows:
 								next === "own" && !draft.rows.length
-									? [row({ group: "", role: "admin" })]
+									? emptyRows(projects)
 									: draft.rows,
 						})
 					}
 				/>
 			</div>
-			{draft.standard && (
+			{draft.standard ? (
 				<div className="space-y-3">
 					<p className="text-sm">
 						{t("Create the groups you need at your provider.")}{" "}
@@ -605,8 +640,13 @@ function GroupsStep({
 					</p>
 					<StandardGroups projects={projects} />
 				</div>
+			) : (
+				<RoleList />
 			)}
 			<OwnGroups draft={draft} projects={projects} change={change} />
+			<p className="text-[13px] text-muted-foreground">
+				{t("Anyone in none of these groups gets no access.")}
+			</p>
 			<OpenProjects access={accessFrom(draft)} projects={projects} />
 			<div className="sm:max-w-80">
 				<Field label={t("Groups claim")} info={<TokenInfo />}>
@@ -636,13 +676,27 @@ function AccessCheck({
 		.split(",")
 		.map((group) => group.trim())
 		.filter(Boolean);
-	const result = accessOf(
+	const { everywhere, projects: opened } = accessOf(
 		access,
 		groups,
 		projects.map(({ name }) => name),
 	);
+	const line = (key: string, where: string, role: Role) => (
+		<li
+			key={key}
+			className="grid gap-x-4 gap-y-0.5 rounded-lg px-3 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)]"
+		>
+			<span className="min-w-0 truncate">{where}</span>
+			<span className="min-w-0">
+				{roleLabel(role)}
+				<span className="block text-[13px] text-muted-foreground">
+					{t(roleDoes[role])}
+				</span>
+			</span>
+		</li>
+	);
 	return (
-		<Field label={t("Check a person")}>
+		<Field label={t("What a person gets")}>
 			<Input
 				aria-label={t("Groups of this person, separated by commas")}
 				placeholder={t("Groups, separated by commas")}
@@ -651,22 +705,14 @@ function AccessCheck({
 			/>
 			{groups.length > 0 && (
 				<ul aria-live="polite" className="striped -mx-3 mt-2 text-sm">
-					{result.everywhere && (
-						<li className="flex justify-between gap-4 rounded-lg px-3 py-2">
-							<span>{t("All projects")}</span>
-							<span>{roleLabel(result.everywhere)}</span>
-						</li>
-					)}
-					{result.projects.map(({ name, role }) => (
-						<li
-							key={name}
-							className="flex justify-between gap-4 rounded-lg px-3 py-2"
-						>
-							<span className="min-w-0 truncate">{name}</span>
-							<span>{roleLabel(role)}</span>
-						</li>
-					))}
-					{!result.everywhere && !result.projects.length && (
+					{everywhere &&
+						line(
+							"*",
+							everywhere === "admin" ? t("Whole server") : t("All projects"),
+							everywhere,
+						)}
+					{opened.map(({ name, role }) => line(name, name, role))}
+					{!everywhere && !opened.length && (
 						<li className="px-3 py-2">
 							<Status status="Error">{t("No access")}</Status>
 						</li>
@@ -674,6 +720,43 @@ function AccessCheck({
 				</ul>
 			)}
 		</Field>
+	);
+}
+
+/** The rules as sentences: which group gives which role, and where. */
+function RuleList({ access }: { access: GroupAccess }) {
+	const t = useT();
+	const line = (key: string, group: string, role: Role, where: string) => (
+		<li key={key} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+			<span className="ident min-w-0 break-all">{group}</span>
+			<Glyph name="next" className="text-(--faint-text)" />
+			<span>{roleLabel(role)}</span>
+			<Glyph name="next" className="text-(--faint-text)" />
+			<span className="min-w-0 break-all text-muted-foreground">{where}</span>
+		</li>
+	);
+	const project = t("<project>");
+	const server = t("Whole server");
+	return (
+		<ul className="space-y-1">
+			{access.standard && (
+				<>
+					{line("admins", adminGroup, "admin", server)}
+					{line("operators", prefix + project, "operator", project)}
+					{line("users", `${prefix}${project}-users`, "user", project)}
+					{line("viewer", `${prefix}${project}-viewers`, "viewer", project)}
+					{line("viewers", viewerGroup, "viewer", t("All projects"))}
+				</>
+			)}
+			{access.rules.map(({ group, role, project: where }) =>
+				line(
+					[group, role, where].join("/"),
+					group,
+					role,
+					where ?? (role === "admin" ? server : t("All projects")),
+				),
+			)}
+		</ul>
 	);
 }
 
@@ -711,6 +794,7 @@ export function SignInSetup({
 	const active = activeGroups(config) !== undefined;
 	const [step, setStep] = useState<Step>(active ? "review" : "provider");
 	const [replace, setReplace] = useState(false);
+	const [staying, setStaying] = useState(false);
 	const [leaving, setLeaving] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
@@ -728,16 +812,31 @@ export function SignInSetup({
 		report.current(dirty);
 	}, [dirty]);
 
-	const custom =
-		readScriptlet(config["authorization.scriptlet"]).state === "custom";
+	const scriptlet = readScriptlet(config["authorization.scriptlet"]);
+	const custom = scriptlet.state === "custom";
+	const old = active && scriptlet.state === "ours" && scriptlet.version === 1;
+	const renamed = old && access.standard ? takenByUsers(projects) : [];
+	// Incus never says which groups a person is in, so only they can tell whether they stay.
+	const throughProvider = server.auth_user_method === "oidc";
+	const lockedOut = throughProvider && !adminGroups(access).length;
+	const mayLeave =
+		throughProvider &&
+		!lockedOut &&
+		!(active && keepsAdmins(activeGroups(config), access));
 	const shared = !active && sharesScriptlet(config);
 	const missing = !isProvider(draft)
 		? "provider"
 		: !isGroupAccess(access)
 			? "groups"
 			: undefined;
+	const changes = dirty || !active || old;
 	const ready =
-		!missing && !shared && (!custom || replace) && (dirty || !active);
+		!missing &&
+		!shared &&
+		(!custom || replace) &&
+		!lockedOut &&
+		(!mayLeave || staying) &&
+		changes;
 
 	const save = async () => {
 		if (!ready) throw new Error(t("Finish the setup before saving."));
@@ -760,7 +859,7 @@ export function SignInSetup({
 	};
 	useSaveShortcut(
 		() => void enable(),
-		on && step === "review" && ready && !busy && (dirty || !active),
+		on && step === "review" && ready && !busy,
 	);
 	const open = (next: Step) => {
 		setStep(next);
@@ -827,13 +926,11 @@ export function SignInSetup({
 							})}
 						</Line>
 						<Line label={t("Groups")}>
-							{[
-								...(access.standard ? [t("Standard names")] : []),
-								...access.rules.map(
-									({ group, role, project }) =>
-										`${group}: ${roleLabel(role)}${project ? ` (${project})` : ""}`,
-								),
-							].join(", ") || t("Not set")}
+							{isGroupAccess(access) ? (
+								<RuleList access={access} />
+							) : (
+								t("Not set")
+							)}
 						</Line>
 						<Line label={t("Certificates")}>{t("Unchanged")}</Line>
 					</dl>
@@ -878,12 +975,48 @@ export function SignInSetup({
 							/>
 						)
 					)}
-					{server.auth_user_method === "oidc" && dirty && (
-						<Note>
-							{t(
-								"You are signed in through the provider. Keep one of your own groups as administrator.",
+					{old && (
+						<Announcement
+							tone="info"
+							title={t("The roles now follow those of Incus")}
+							message={[
+								t(
+									"Once you save, viewers also see what may hold secrets, such as cloud-init and environment variables.",
+								),
+								renamed.length &&
+									t(
+										"The standard group of {names} changes meaning: give it a group of your own.",
+										{ names: renamed.join(", ") },
+									),
+							]
+								.filter(Boolean)
+								.join(" ")}
+						/>
+					)}
+					{lockedOut && (
+						<Announcement
+							title={t("You would lose access")}
+							message={t(
+								"You are signed in through the provider. Keep one of your groups as administrator.",
 							)}
-						</Note>
+						/>
+					)}
+					{mayLeave && changes && (
+						<Announcement
+							tone="warning"
+							title={t("Check that you stay an administrator")}
+							message={t(
+								"You are signed in through the provider, and Incus does not say which groups you are in. Administrators: {groups}.",
+								{ groups: adminGroups(access).join(", ") },
+							)}
+							actions={
+								<Checkbox
+									label="I am in one of them"
+									checked={staying}
+									onChange={setStaying}
+								/>
+							}
+						/>
 					)}
 					{missing && (
 						<div className="flex flex-wrap items-center gap-3 text-sm">
@@ -954,7 +1087,7 @@ export function SignInSetup({
 						{t("Next")}
 					</button>
 				) : (
-					(dirty || !active) && (
+					changes && (
 						<button
 							type="button"
 							className="primary"

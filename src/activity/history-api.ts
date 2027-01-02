@@ -18,8 +18,10 @@ const INSTANCE = `/1.0/instances/${HISTORY_NAME}`;
 const DATA = "/prometheus/ui";
 /** Prometheus runs as this user in its image. */
 export const OWNER = "65534";
-/** Where the container finds the address of the kept logs, which is a secret. */
-export const LOGS_ADDRESS = "/prometheus/logs-address";
+/** Where the container finds the address of the kept logs and what opens them. */
+export const LOGS_FILES = "/prometheus/logs-";
+export const LOGS_ADDRESS = `${LOGS_FILES}address`;
+export const LOGS_ACCESS = `${LOGS_FILES}access`;
 
 export type HistoryRange = "5m" | "1h" | "24h" | "7d" | "30d";
 /** Whole projects for the overview, or every instance on its own. */
@@ -107,7 +109,7 @@ export function isOwnReading({
 	return action === "instance-file-retrieved"
 		? String(path).startsWith(`${DATA}/`)
 		: action === "instance-exec"
-			? String(command).includes(LOGS_ADDRESS)
+			? String(command).includes(LOGS_FILES)
 			: action === "instance-log-retrieved" ||
 				action === "instance-log-deleted";
 }
@@ -400,6 +402,23 @@ export async function pushFile(
 		},
 		body: content,
 	});
+}
+
+/** What a file of a container holds, or nothing when it has no such file. */
+export async function readFile(
+	instance: string,
+	path: string,
+): Promise<string | undefined> {
+	const response = await fetch(fileUrl(path, instance), {
+		credentials: "include",
+		cache: "no-store",
+	});
+	if (response.status === 404) return;
+	if (!response.ok) {
+		const body = await response.json().catch(() => undefined);
+		throw answerError(response.status, body?.error);
+	}
+	return response.text();
 }
 
 const push = (path: string, content: string) =>

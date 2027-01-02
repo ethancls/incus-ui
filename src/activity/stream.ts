@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from "react";
 import { type Operation, type Requestor, readOperations } from "./api.ts";
-import { isOwnReading, LOGS_ADDRESS } from "./history-api.ts";
+import { isOwnReading, LOGS_FILES } from "./history-api.ts";
 
 export type EventType = "lifecycle" | "logging";
 
@@ -143,7 +143,7 @@ class Feed {
 
 	#record(operation: Operation) {
 		// Reading the kept logs takes a command, which is not activity either.
-		if (String(operation.metadata?.command).includes(LOGS_ADDRESS)) return;
+		if (String(operation.metadata?.command).includes(LOGS_FILES)) return;
 		const known = this.#operations.get(operation.id);
 		if (known && !isRunning(known) && isRunning(operation)) return;
 		this.#operations.set(operation.id, {

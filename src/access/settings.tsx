@@ -4,6 +4,7 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { logsExposed } from "@/activity/logs-api";
 import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Announcement } from "@/layout/announcement";
@@ -28,7 +29,7 @@ import {
 	saveServerConfig,
 } from "./api";
 import { readScriptlet } from "./groups.ts";
-import { SignInSetup } from "./setup.tsx";
+import { logsWarning, SignInSetup } from "./setup.tsx";
 import { isOpenToAll } from "./sign-in.ts";
 import { Field, Input, TextArea } from "./ui";
 import { useLoaded } from "./use-loaded";
@@ -474,6 +475,11 @@ function SettingsForm({
 					{isOpenToAll(draft) && (
 						<p className="text-destructive">
 							{t("Everyone the provider lets in will have full access.")}
+						</p>
+					)}
+					{logsExposed(saved) && (
+						<p className="text-(--warning)">
+							{t("Renew access to the logs first")}. {t(logsWarning)}
 						</p>
 					)}
 				</ConfirmDialog>

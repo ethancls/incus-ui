@@ -34,6 +34,15 @@ export const fr: Record<MessageKey, string> = {
 	"Server port": "Port sur le serveur",
 	Copied: "Copié",
 	"Loki did not start.": "Loki n’a pas démarré.",
+	"Access to the logs did not start.": "L’accès aux journaux n’a pas démarré.",
+	"The previous access stays in place.": "L’accès précédent reste en place.",
+	"Access to the logs must be renewed.":
+		"L’accès aux journaux doit être renouvelé.",
+	Renew: "Renouveler",
+	Renewing: "Renouvellement",
+	"Renew access to the logs first": "Renouvelez d’abord l’accès aux journaux",
+	"Anyone who reads the server configuration could also read the logs.":
+		"Toute personne qui lit la configuration du serveur pourrait aussi lire les journaux.",
 	"Operations history for the web interface":
 		"Historique des opérations pour l’interface web",
 	"Keeps what happens on Incus and who did it.":

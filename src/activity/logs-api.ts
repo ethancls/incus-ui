@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { translate } from "@/i18n";
-import { request } from "@/monitoring/api";
+import { Refused, request } from "@/monitoring/api";
 import type { Operation } from "./api.ts";
 import { createCertificate, pem } from "./certificate.ts";
 import {
@@ -10,11 +10,13 @@ import {
 	HISTORY_NAME,
 	OWNER as HISTORY_OWNER,
 	isEnabled,
+	LOGS_ACCESS,
 	LOGS_ADDRESS,
 	PROJECT,
 	pushFile,
 	RETENTION_KEY,
 	type Retention,
+	readFile,
 	retentionOf,
 	run,
 	type Server,
@@ -31,7 +33,11 @@ import type { EventType, LiveEvent } from "./stream.ts";
 export const LOGS_NAME = "incus-ui-logs";
 const INSTANCE = `/1.0/instances/${LOGS_NAME}`;
 export const LOGGER = `logging.${LOGS_NAME}`;
+/** Where Loki answers, to the gateway only. */
 const PORT = 3100;
+/** Where the gateway answers, to whoever has the password. */
+const GATEWAY_PORT = 3101;
+const USERNAME = "incus";
 /** Loki runs as this user in its image. */
 const OWNER = "10001";
 const SETUP_KEY = "user.incus-ui.setup";
@@ -43,20 +49,18 @@ const OPS_IMAGE = "python:3-alpine";
 const OPS_ENTRY = "/usr/local/bin/python3 /root/collect.py";
 
 /**
- * Loki asks nobody who they are, and every member must reach it over the
- * network. Only someone who knows the prefix, sent encrypted, gets an answer.
+ * Loki knows no passwords, only certificates, and Incus sends it a password
+ * only. So it answers the gateway alone, which asks for that password.
  */
-const configuration = (
-	prefix: string,
-	retention: Retention,
-) => `auth_enabled: false
+const configuration = (retention: Retention) => `auth_enabled: false
 server:
   http_listen_port: ${PORT}
   grpc_listen_address: 127.0.0.1
-  http_path_prefix: /${prefix}
   http_tls_config:
     cert_file: /loki/server.crt
     key_file: /loki/server.key
+    client_auth_type: RequireAndVerifyClientCert
+    client_ca_file: /loki/gateway.crt
   log_level: warn
 common:
   instance_addr: 127.0.0.1
@@ -98,12 +102,18 @@ analytics:
 /**
  * Incus finishes an operation and forgets it five seconds later, and no
  * logger receives it. This walks the list twice a second, in every project
- * it may read, and copies each finished operation into Loki.
+ * it may read, and copies each finished operation into Loki. It is also the
+ * gateway that lets Incus and the history container reach Loki.
  */
-const collector = `import json
+const collector = `import hmac
+import http.server
+import json
 import os
+import socketserver
 import ssl
+import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
@@ -119,7 +129,7 @@ def read(name):
 
 
 API = read("incus-address")
-LOKI = read("loki-address")
+ACCESS = ("Basic " + read("access")).encode()
 PROJECTS = [line for line in read("projects").splitlines() if line]
 
 api_tls = ssl.create_default_context(cafile=os.path.join(DIR, "incus-ca.pem"))
@@ -129,6 +139,9 @@ api_tls.load_cert_chain(
 )
 loki_tls = ssl.create_default_context(cafile=os.path.join(DIR, "loki.crt"))
 loki_tls.check_hostname = False
+loki_tls.load_cert_chain(
+    os.path.join(DIR, "gateway.crt"), os.path.join(DIR, "gateway.key")
+)
 api = urllib.request.build_opener(
     urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=api_tls)
 )
@@ -166,17 +179,96 @@ def own(operation):
     )
 
 
-def push(stream, moment, line):
-    body = json.dumps(
-        {"streams": [{"stream": stream, "values": [[str(moment), line]]}]}
-    ).encode()
-    written = urllib.request.Request(
-        LOKI + "/loki/api/v1/push",
+def ask(path, body=None, timeout=10):
+    # Read each time, since Loki moves while this keeps running.
+    question = urllib.request.Request(
+        read("loki-address") + path,
         data=body,
         headers={"Content-Type": "application/json"},
     )
-    with loki.open(written, timeout=10) as answer:
-        answer.read()
+    with loki.open(question, timeout=timeout) as answer:
+        return answer.status, answer.read()
+
+
+def push(stream, moment, line):
+    ask(
+        "/loki/api/v1/push",
+        json.dumps(
+            {"streams": [{"stream": stream, "values": [[str(moment), line]]}]}
+        ).encode(),
+    )
+
+
+class Gateway(http.server.BaseHTTPRequestHandler):
+    server_version = "incus-ui"
+    sys_version = ""
+    timeout = 30
+    open_paths = {
+        "GET": ("/loki/api/v1/labels", "/loki/api/v1/query_range"),
+        "POST": ("/loki/api/v1/push",),
+    }
+
+    def reply(self, status, body=b""):
+        self.send_response(status)
+        if status == 401:
+            self.send_header("WWW-Authenticate", "Basic")
+        if status != 204:
+            self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def serve(self):
+        given = self.headers.get("Authorization", "").encode("utf-8", "replace")
+        if not hmac.compare_digest(given, ACCESS):
+            return self.reply(401)
+        path, _, query = self.path.partition("?")
+        if path == "/ready":
+            return self.reply(204)
+        if path not in self.open_paths[self.command]:
+            return self.reply(404)
+        body = None
+        if self.command == "POST":
+            length = self.headers.get("Content-Length", "")
+            if not length.isdecimal() or int(length) > 16 * 1024 * 1024:
+                return self.reply(413)
+            body = self.rfile.read(int(length))
+        try:
+            status, answer = ask(path + "?" + query if query else path, body, 20)
+        except urllib.error.HTTPError as problem:
+            # Incus never reads an answer, and keeps the line open until it does.
+            answer = problem.read() if self.command == "GET" else b""
+            status = problem.code
+        except Exception as problem:
+            trouble(problem)
+            # Incus sends again what met a server error.
+            status, answer = 502, b""
+        self.reply(status, answer)
+
+    do_GET = do_POST = serve
+
+    def log_message(self, *_):
+        pass
+
+
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+    def handle_error(self, *_):
+        pass
+
+
+def serve():
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.load_cert_chain(
+        os.path.join(DIR, "gateway.crt"), os.path.join(DIR, "gateway.key")
+    )
+    server = Server(("127.0.0.1", ${GATEWAY_PORT}), Gateway)
+    # Each thread greets its own visitor, so a silent one delays nobody.
+    server.socket = tls.wrap_socket(
+        server.socket, server_side=True, do_handshake_on_connect=False
+    )
+    threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
 def load():
@@ -201,6 +293,7 @@ def trouble(problem):
         told_at = now
 
 
+serve()
 while True:
     for project in PROJECTS:
         url = (
@@ -262,7 +355,18 @@ export interface LogsStatus {
 	placement?: Placement;
 	/** Incus or this interface changed since the setup. */
 	outdated?: boolean;
+	/** Whoever reads the address of the logs can read them too. */
+	exposed?: boolean;
 }
+
+const LOGGER_ADDRESS = `${LOGGER}.target.address`;
+
+/**
+ * Whether the address of the logs opens them by itself, as before they had a
+ * password. Incus hides passwords from those who may not change it, not addresses.
+ */
+export const logsExposed = (config: Record<string, string> = {}) =>
+	(URL.parse(config[LOGGER_ADDRESS] ?? "")?.pathname.length ?? 0) > 1;
 
 export const logsEnabled = (signal?: AbortSignal) =>
 	isEnabled(signal, LOGS_NAME);
@@ -316,11 +420,10 @@ async function readProjects(signal?: AbortSignal): Promise<string[]> {
 	return (metadata ?? []).map(({ name }) => name).sort();
 }
 
-/** Leaves the prefix out, which is new each time. */
 const setupOf = (host: string, retention: Retention, projects: string[]) =>
 	fingerprint({
 		host,
-		configuration: configuration("", retention),
+		configuration: configuration(retention),
 		projects,
 		collector,
 	});
@@ -347,9 +450,10 @@ export async function readLogsStatus(
 		placement: await readPlacement(LOGS_NAME, signal),
 		state: metadata.status,
 		memory: metadata.memory?.usage,
+		exposed: logsExposed(server.config),
 		outdated:
 			!ops ||
-			!server.config?.[`${LOGGER}.target.address`] ||
+			!server.config?.[`${LOGGER}.target.username`] ||
 			container.config[SETUP_KEY] !==
 				(await setupOf(host, retention, projects)),
 	};
@@ -367,16 +471,22 @@ const setLogger = (values: Record<string, string>) =>
 const noLogger = {
 	"target.type": "",
 	"target.address": "",
+	"target.username": "",
+	"target.password": "",
 	"target.ca_cert": "",
 	types: "",
 };
 
-async function removeOpsCertificate() {
+async function removeOpsCertificates(except?: string) {
 	const { metadata } = await request<
 		{ fingerprint: string; name: string; type: string }[] | null
 	>("/1.0/certificates?recursion=1");
 	for (const item of metadata ?? [])
-		if (item.name === OPS_NAME && item.type === "client")
+		if (
+			item.name === OPS_NAME &&
+			item.type === "client" &&
+			item.fingerprint !== except
+		)
 			await run(`/1.0/certificates/${item.fingerprint}`, "DELETE");
 }
 
@@ -393,39 +503,50 @@ async function removeOpsContainer() {
 	await run(`${OPS_INSTANCE}?${PROJECT}`, "DELETE");
 }
 
-async function readOpsPlacement(): Promise<Pick<Placement, "member" | "pool">> {
-	const { metadata } = await request<{
-		location: string;
-		expanded_devices?: Record<string, Record<string, string>> | null;
-	}>(`${OPS_INSTANCE}?${PROJECT}`);
-	const root = Object.values(metadata.expanded_devices ?? {}).find(
+/** Whether the collector already runs on the member and the pool of the logs. */
+async function isBeside({ member, pool }: Placement): Promise<boolean> {
+	if (!(await isEnabled(undefined, OPS_NAME))) return false;
+	const { metadata } = await request<Container>(`${OPS_INSTANCE}?${PROJECT}`);
+	return metadata.location === member && rootPool(metadata) === pool;
+}
+
+const rootPool = ({ expanded_devices }: Container) =>
+	Object.values(expanded_devices ?? {}).find(
 		({ type, path }) => type === "disk" && path === "/",
+	)?.pool;
+
+/** Opens a port of the member for one of these containers. */
+const proxy = (host: string, port: number) => ({
+	type: "proxy",
+	listen: `tcp:${host}:${port}`,
+	connect: `tcp:127.0.0.1:${port}`,
+});
+
+/** A container reads its settings when it starts. */
+async function restart(instance: string) {
+	const { metadata } = await request<{ status: string }>(
+		`${instance}/state?${PROJECT}`,
 	);
-	return { member: metadata.location, pool: root?.pool };
+	await run(`${instance}/state?${PROJECT}`, "PUT", {
+		action: metadata.status === "Running" ? "restart" : "start",
+		timeout: 30,
+	});
 }
 
 /**
- * Sets up the collector that copies operations into Loki, beside the logs
- * container so that it reaches both Incus and Loki. Incus gives a certificate
- * access to the projects only, as the one it sends logs with gives nothing else.
+ * Sets up the collector that copies operations into Loki and lets others reach
+ * it, beside the logs container. Incus gives a certificate access to the
+ * projects only, as the one it sends logs with gives nothing else. Returns the
+ * fingerprint of that certificate; earlier ones still work.
  */
 async function setUpOps(
 	server: Server,
-	logs: Container,
-	api: string,
-	address: string,
-	loki: string,
-): Promise<void> {
+	host: string,
+	placement: Placement,
+	beside: boolean,
+	files: Record<string, string>,
+): Promise<string> {
 	const projects = await readProjects();
-	const root = Object.values(logs.expanded_devices ?? {}).find(
-		({ type, path }) => type === "disk" && path === "/",
-	);
-	const placement: Placement = {
-		member: logs.location,
-		pool: root?.pool,
-		memory: "256MiB",
-	};
-	await removeOpsCertificate();
 	const client = await createCertificate(OPS_NAME);
 	await run("/1.0/certificates", "POST", {
 		type: "client",
@@ -434,10 +555,7 @@ async function setUpOps(
 		restricted: true,
 		projects,
 	});
-	const here = (await isEnabled(undefined, OPS_NAME))
-		? await readOpsPlacement()
-		: undefined;
-	if (here?.member !== placement.member || here?.pool !== placement.pool) {
+	if (!beside) {
 		await removeOpsContainer();
 		await createContainer(
 			OPS_NAME,
@@ -446,42 +564,46 @@ async function setUpOps(
 			placement,
 		);
 	}
-	const files: Record<string, string> = {
+	// A port already taken is refused here, before anything else changes.
+	await run(`${OPS_INSTANCE}?${PROJECT}`, "PATCH", {
+		config: { "oci.entrypoint": OPS_ENTRY },
+		devices: { gateway: proxy(host, GATEWAY_PORT) },
+	});
+	for (const [path, content] of Object.entries({
 		"/root/collect.py": collector,
 		"/root/projects": projects.join("\n"),
-		"/root/incus-address": api,
 		"/root/incus-ca.pem": server.environment.certificate,
 		"/root/client.crt": pem("CERTIFICATE", client.certificate),
 		"/root/client.key": client.key,
-		"/root/loki-address": address,
-		"/root/loki.crt": loki,
-	};
-	for (const [path, content] of Object.entries(files))
-		await pushFile(`${OPS_INSTANCE}`, path, content, "0");
-	await run(`${OPS_INSTANCE}?${PROJECT}`, "PATCH", {
-		config: { "oci.entrypoint": OPS_ENTRY },
-	});
-	const { metadata: state } = await request<{ status: string }>(
-		`${OPS_INSTANCE}/state?${PROJECT}`,
+		...files,
+	}))
+		await pushFile(OPS_INSTANCE, path, content, "0");
+	await restart(OPS_INSTANCE);
+	const digest = await crypto.subtle.digest(
+		"SHA-256",
+		Uint8Array.from(atob(client.certificate), (byte) => byte.charCodeAt(0)),
 	);
-	await run(`${OPS_INSTANCE}/state?${PROJECT}`, "PUT", {
-		action: state.status === "Running" ? "restart" : "start",
-		timeout: 30,
-	});
+	return hex(new Uint8Array(digest));
 }
 
-/** Waits until Loki answers again, a restart takes some seconds. */
-async function waitLoki(): Promise<void> {
+const hex = (bytes: Uint8Array) =>
+	Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+/** How the history container asks the gateway, with a password only it reads. */
+const WGET = `wget -qO- --no-check-certificate --header "Authorization: Basic $(cat ${LOGS_ACCESS} 2>/dev/null)"`;
+
+/** Waits until an address of the gateway answers, a restart takes some seconds. */
+async function waitFor(
+	address: string,
+	expected: string,
+	problem: string,
+): Promise<void> {
 	for (let attempt = 0; attempt < 25; attempt++) {
 		const { output, return: code } = (await run(
 			`/1.0/instances/${HISTORY_NAME}/exec?${PROJECT}`,
 			"POST",
 			{
-				command: [
-					"/bin/sh",
-					"-c",
-					`wget -T 4 -qO- --no-check-certificate "$(cat ${LOGS_ADDRESS})/loki/api/v1/labels"`,
-				],
+				command: ["/bin/sh", "-c", `${WGET} -T 4 "$1"`, "sh", address],
 				"record-output": true,
 				"wait-for-websocket": false,
 				interactive: false,
@@ -500,20 +622,20 @@ async function waitLoki(): Promise<void> {
 				() => {},
 			);
 		}
-		if (!code && answer.includes('"status":"success"')) return;
+		if (!code && answer.includes(expected)) return;
 		await new Promise((resolve) => setTimeout(resolve, 2000));
 	}
-	throw new Error(translate("Loki did not start."));
+	throw new Error(problem);
 }
 
-const LOGGER_ADDRESS = `${LOGGER}.target.address`;
-const LOGGER_CERT = `${LOGGER}.target.ca_cert`;
-
 /**
- * Gives Loki its settings, with a new certificate and prefix when Incus does
- * not already send to this member, then tells Incus. Members read a changed
- * logger only once, while they may still be busy with their old one, so the
- * address stays the same whenever it can.
+ * Brings the logs up to date, keeping what is stored. The gateway comes first,
+ * in front of Loki as it is, then Incus sends through it, and only then does
+ * Loki stop answering anyone else. Logs whose address was their secret work at
+ * every step, and get their former settings back when one fails.
+ *
+ * Members read a changed logger only once, while they may still be busy with
+ * their old one, so the password stays the same whenever it can.
  */
 export async function setUpLogs(kept?: Retention): Promise<void> {
 	const [server, container, projects] = await Promise.all([
@@ -521,76 +643,141 @@ export async function setUpLogs(kept?: Retention): Promise<void> {
 		readContainer(),
 		readProjects(),
 	]);
+	const config = server.config ?? {};
+	const setting = (key: string) => config[`${LOGGER}.${key}`] ?? "";
 	const retention = kept ?? retentionOf(container.config);
 	const api = await readMemberUrl(server.environment, container.location);
 	const host = new URL(api).hostname;
-	const base = `https://${host}:${PORT}/`;
-	const current = server.config?.[LOGGER_ADDRESS] ?? "";
-	const known = server.config?.[LOGGER_CERT] ?? "";
-	const keptAddress =
-		current.startsWith(base) &&
-		current.length > base.length &&
-		known !== "" &&
-		server.config?.[`${LOGGER}.target.type`] === "loki" &&
-		server.config?.[`${LOGGER}.types`] === "lifecycle,logging";
-	let prefix: string;
-	let certificate: string;
-	if (keptAddress) {
-		prefix = current.slice(base.length);
-		certificate = known;
-	} else {
-		prefix = Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) =>
-			byte.toString(16).padStart(2, "0"),
-		).join("");
-		const client = await createCertificate(LOGS_NAME, host);
-		certificate = pem("CERTIFICATE", client.certificate);
-		await pushFile(INSTANCE, "/loki/server.crt", certificate, OWNER);
-		await pushFile(INSTANCE, "/loki/server.key", client.key, OWNER);
+	const address = `https://${host}:${GATEWAY_PORT}`;
+	const loki = `https://${host}:${PORT}`;
+	const former = setting("target.address").startsWith(`${loki}/`)
+		? {
+				path: new URL(setting("target.address")).pathname,
+				configuration: await readFile(INSTANCE, "/loki/loki.yaml"),
+			}
+		: undefined;
+	const placement: Placement = {
+		member: container.location,
+		pool: rootPool(container),
+		memory: "256MiB",
+	};
+	const beside = await isBeside(placement);
+	const undo: (() => Promise<unknown>)[] = [];
+	let fingerprint: string;
+
+	try {
+		let certificate = setting("target.ca_cert");
+		let password = setting("target.password");
+		const known =
+			beside &&
+			setting("target.type") === "loki" &&
+			setting("target.address") === address &&
+			setting("target.username") === USERNAME &&
+			setting("types") === "lifecycle,logging" &&
+			password !== "" &&
+			certificate !== "";
+		const files: Record<string, string> = {
+			"/root/incus-address": api,
+			"/root/loki-address": loki + (former?.path ?? ""),
+			"/root/loki.crt": await ownCertificate(host),
+		};
+		if (!known) {
+			const gateway = await createCertificate(LOGS_NAME, host);
+			certificate = pem("CERTIFICATE", gateway.certificate);
+			password = hex(crypto.getRandomValues(new Uint8Array(32)));
+			files["/root/gateway.crt"] = certificate;
+			files["/root/gateway.key"] = gateway.key;
+		}
+		const access = btoa(`${USERNAME}:${password}`);
+		files["/root/access"] = access;
+		fingerprint = await setUpOps(server, host, placement, beside, files);
+
+		const history = `/1.0/instances/${HISTORY_NAME}`;
+		await pushFile(history, LOGS_ACCESS, access, HISTORY_OWNER);
+		await waitFor(
+			`${address}/ready`,
+			"",
+			translate("Access to the logs did not start."),
+		);
+		await pushFile(history, LOGS_ADDRESS, address, HISTORY_OWNER);
+		if (!known) {
+			if (former)
+				undo.push(() =>
+					setLogger(
+						Object.fromEntries(
+							Object.keys(noLogger).map((key) => [key, setting(key)]),
+						),
+					),
+				);
+			await setLogger({
+				"target.type": "loki",
+				"target.address": address,
+				"target.username": USERNAME,
+				"target.password": password,
+				"target.ca_cert": certificate,
+				types: "lifecycle,logging",
+			});
+		}
+
+		const answers = () =>
+			waitFor(
+				`${address}/loki/api/v1/labels`,
+				'"status":"success"',
+				translate("Loki did not start."),
+			);
+		const configure = (content: string) =>
+			pushFile(INSTANCE, "/loki/loki.yaml", content, OWNER);
+		const reach = (path = "") =>
+			pushFile(OPS_INSTANCE, "/root/loki-address", loki + path, "0");
+		const { configuration: previous, path } = former ?? {};
+		if (previous)
+			undo.push(async () => {
+				await configure(previous);
+				await reach(path);
+				await restart(INSTANCE);
+				await answers();
+			});
+		await pushFile(INSTANCE, "/loki/gateway.crt", certificate, OWNER);
+		await configure(configuration(retention));
+		await run(`${INSTANCE}?${PROJECT}`, "PATCH", {
+			config: {
+				"oci.entrypoint": "/usr/bin/loki -config.file=/loki/loki.yaml",
+			},
+			devices: { loki: proxy(host, PORT) },
+		});
+		await restart(INSTANCE);
+		await reach();
+		await answers();
+	} catch (cause) {
+		if (!former) throw cause;
+		try {
+			for (const step of undo.reverse()) await step();
+		} catch {
+			throw cause;
+		}
+		if (cause instanceof Refused) throw cause;
+		throw new Error(
+			`${cause instanceof Error ? cause.message.replace(/\.?$/, ".") : cause} ${translate("The previous access stays in place.")}`,
+		);
 	}
-	await pushFile(
-		INSTANCE,
-		"/loki/loki.yaml",
-		configuration(prefix, retention),
-		OWNER,
-	);
-	const address = `${base}${prefix}`;
-	await pushFile(
-		`/1.0/instances/${HISTORY_NAME}`,
-		LOGS_ADDRESS,
-		address,
-		HISTORY_OWNER,
-	);
 	await run(`${INSTANCE}?${PROJECT}`, "PATCH", {
 		config: {
-			"oci.entrypoint": "/usr/bin/loki -config.file=/loki/loki.yaml",
 			[SETUP_KEY]: await setupOf(host, retention, projects),
 			[RETENTION_KEY]: retention,
 		},
-		devices: {
-			loki: {
-				type: "proxy",
-				listen: `tcp:${host}:${PORT}`,
-				connect: `tcp:127.0.0.1:${PORT}`,
-			},
-		},
 	});
-	const { metadata: state } = await request<{ status: string }>(
-		`${INSTANCE}/state?${PROJECT}`,
-	);
-	await run(`${INSTANCE}/state?${PROJECT}`, "PUT", {
-		action: state.status === "Running" ? "restart" : "start",
-		timeout: 30,
-	});
-	if (!keptAddress) {
-		await waitLoki();
-		await setLogger({
-			"target.type": "loki",
-			"target.address": address,
-			"target.ca_cert": certificate,
-			types: "lifecycle,logging",
-		});
-	}
-	await setUpOps(server, container, api, address, certificate);
+	await removeOpsCertificates(fingerprint);
+}
+
+/** The certificate Loki answers with, made once. */
+async function ownCertificate(host: string): Promise<string> {
+	const known = await readFile(INSTANCE, "/loki/server.crt");
+	if (known) return known;
+	const own = await createCertificate(LOGS_NAME, host);
+	const certificate = pem("CERTIFICATE", own.certificate);
+	await pushFile(INSTANCE, "/loki/server.key", own.key, OWNER);
+	await pushFile(INSTANCE, "/loki/server.crt", certificate, OWNER);
+	return certificate;
 }
 
 export async function enableLogs(
@@ -623,7 +810,7 @@ export async function disableLogs(): Promise<void> {
 	const { config } = await readServer();
 	if (config?.[`${LOGGER}.target.type`]) await setLogger(noLogger);
 	await removeOpsContainer();
-	await removeOpsCertificate();
+	await removeOpsCertificates();
 	if (!(await logsEnabled())) return;
 	const { metadata } = await request<{ status: string }>(
 		`${INSTANCE}/state?${PROJECT}`,
@@ -707,7 +894,7 @@ export const LOGS_PAGE = 200;
 
 /**
  * Reads Loki through the history container, which is the only one with a
- * shell and wget. The address stays inside it, never in the browser.
+ * shell and wget. The password stays inside it, never in the browser.
  */
 async function queryLoki(
 	query: string,
@@ -730,7 +917,7 @@ async function queryLoki(
 			command: [
 				"/bin/sh",
 				"-c",
-				`wget -T 20 -qO- --no-check-certificate "$(cat ${LOGS_ADDRESS})/loki/api/v1/query_range?$1"`,
+				`${WGET} -T 20 "$(cat ${LOGS_ADDRESS})/loki/api/v1/query_range?$1"`,
 				"sh",
 				String(parameters),
 			],
@@ -758,7 +945,7 @@ async function queryLoki(
 	);
 	if (code || !answer)
 		throw new Error(
-			// The address in it is a secret.
+			// Before the logs had a password, the address in it was the secret.
 			problem.replace(/https?:\S+/g, "Loki").trim() ||
 				translate("The kept logs did not answer."),
 		);

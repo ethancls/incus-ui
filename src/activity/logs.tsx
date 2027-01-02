@@ -95,17 +95,28 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 							</button>
 						) : (
 							<>
-								{(status.outdated || status.state === "Stopped") && (
+								{status.exposed ? (
 									<button
 										type="button"
 										className="primary"
 										disabled={busy}
-										onClick={() =>
-											void logs.act("Repairing", () => setUpLogs())
-										}
+										onClick={() => void logs.act("Renewing", () => setUpLogs())}
 									>
-										{status.outdated ? t("Repair") : t("Start")}
+										{t("Renew")}
 									</button>
+								) : (
+									(status.outdated || status.state === "Stopped") && (
+										<button
+											type="button"
+											className="primary"
+											disabled={busy}
+											onClick={() =>
+												void logs.act("Repairing", () => setUpLogs())
+											}
+										>
+											{status.outdated ? t("Repair") : t("Start")}
+										</button>
+									)
 								)}
 								<button
 									type="button"
@@ -158,9 +169,11 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 						)
 					}
 				>
-					{status.outdated && !busy && (
+					{(status.exposed || status.outdated) && !busy && (
 						<p role="alert" className="text-destructive">
-							{t("An update is needed.")}
+							{status.exposed
+								? t("Access to the logs must be renewed.")
+								: t("An update is needed.")}
 						</p>
 					)}
 					{!status.enabled && !ready && !working && (

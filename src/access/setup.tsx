@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { logsExposed } from "@/activity/logs-api";
 import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Announcement } from "@/layout/announcement";
@@ -56,6 +58,10 @@ import {
 	usesOidc,
 } from "./sign-in.ts";
 import { Field, Input } from "./ui";
+
+/** Said before the configuration goes to readers while it still opens the logs. */
+export const logsWarning =
+	"Anyone who reads the server configuration could also read the logs.";
 
 type Step = "provider" | "groups" | "review";
 
@@ -830,6 +836,11 @@ export function SignInSetup({
 			? "groups"
 			: undefined;
 	const changes = dirty || !active || old;
+	// Those who view everything also read the configuration, this address included.
+	const leaks =
+		logsExposed(config) &&
+		(access.standard ||
+			access.rules.some(({ role, project }) => role === "viewer" && !project));
 	const ready =
 		!missing &&
 		!shared &&
@@ -993,6 +1004,22 @@ export function SignInSetup({
 								.join(" ")}
 						/>
 					)}
+					{leaks && (
+						<Announcement
+							tone="warning"
+							title={t("Renew access to the logs first")}
+							message={t(logsWarning)}
+							actions={
+								<Link
+									to="/settings"
+									search={{ tab: "history" }}
+									className="control tinted"
+								>
+									{t("History and logs")}
+								</Link>
+							}
+						/>
+					)}
 					{lockedOut && (
 						<Announcement
 							title={t("You would lose access")}
@@ -1101,7 +1128,11 @@ export function SignInSetup({
 					)
 				)}
 			</div>
-			<UnsavedGuard dirty={dirty && !busy} onSave={ready ? save : undefined} />
+			<UnsavedGuard
+				dirty={dirty && !busy}
+				description={leaks ? t(logsWarning) : undefined}
+				onSave={ready ? save : undefined}
+			/>
 			{leaving && (
 				<ConfirmDialog
 					title={t("Turn off single sign-on?")}

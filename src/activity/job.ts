@@ -29,6 +29,7 @@ export function createJob(words: TaskWords) {
 				title: translate(words.title),
 				done: translate(words.done),
 				failed: translate(words.failed),
+				icon: words.icon,
 				retry: () => void act(label, action),
 			},
 			(report) => {

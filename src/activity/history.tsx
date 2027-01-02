@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import prometheus from "@/assets/prometheus.svg";
 import { useT } from "@/i18n";
 import { ConfirmDialog } from "@/layout/controls";
+import { ClockChartIcon } from "@/layout/icons";
 import { LoadError } from "@/monitoring/panels";
 import {
 	disableHistory,
@@ -29,6 +30,7 @@ import { PlacementRows, usePlaces } from "./placement.tsx";
 import { DEFAULT_MEMORY, type Placement, roomiest } from "./placement-api.ts";
 
 const history = createJob({
+	icon: ClockChartIcon,
 	title: "Updating the history",
 	done: "History updated",
 	failed: "Could not change the history",

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import loki from "@/assets/loki.svg";
 import { useT } from "@/i18n";
 import { ConfirmDialog } from "@/layout/controls";
+import { LogsIcon } from "@/layout/icons";
 import { LoadError } from "@/monitoring/panels";
 import type { Retention } from "./history-api.ts";
 import { createJob, message } from "./job.ts";
@@ -25,6 +26,7 @@ import { PlacementRows, usePlaces } from "./placement.tsx";
 import { DEFAULT_MEMORY, type Placement, roomiest } from "./placement-api.ts";
 
 const logs = createJob({
+	icon: LogsIcon,
 	title: "Updating the logs",
 	done: "Logs updated",
 	failed: "Could not change the logs",

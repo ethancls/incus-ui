@@ -13,6 +13,7 @@ import {
 	Info,
 	Select,
 } from "@/layout/controls";
+import { EvacuateIcon, RestoreIcon } from "@/layout/icons";
 import { handOver } from "@/layout/task";
 import { useKeys } from "@/resources/editing/keys.ts";
 import { ConfigEditor } from "@/resources/editing/parts.tsx";
@@ -277,6 +278,7 @@ export function EvacuateMember({
 				const mode = String(data.get("mode"));
 				await handOver(
 					{
+						icon: EvacuateIcon,
 						title: t("Evacuating {name}", { name }),
 						done: t("{name} evacuated", { name }),
 						failed: t("Could not evacuate {name}", { name }),
@@ -330,6 +332,7 @@ export function RestoreMember({
 				const name = member.server_name;
 				await handOver(
 					{
+						icon: RestoreIcon,
 						title: t("Restoring {name}", { name }),
 						done: t("{name} restored", { name }),
 						failed: t("Could not restore {name}", { name }),

@@ -1516,11 +1516,11 @@
     color: var(--ink);
     transition: background-color 250ms var(--ease);
     }
-  .toast-orbit {
-    @apply absolute! inset-0;
-    }
   .toast-icon {
     animation: toast-mark 320ms var(--ease);
+    }
+  .toast[data-tone="loading"] .toast-icon {
+    animation: none;
     }
   .toast-icon > svg {
     @apply block size-[18px];

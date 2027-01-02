@@ -11,8 +11,14 @@ import {
 } from "react";
 import { formatNumber, useT } from "@/i18n";
 import { Glyph } from "./controls";
-import { CheckIcon, ErrorIcon, InfoIcon, WarningIcon } from "./icons";
-import { BusyLabel, Spinner } from "./spinner";
+import {
+	ActivityIcon,
+	CheckIcon,
+	ErrorIcon,
+	InfoIcon,
+	WarningIcon,
+} from "./icons";
+import { BusyLabel } from "./spinner";
 import { type ToastAction, type ToastData, type Tone, toasts } from "./toast";
 
 /** Where toasts stack: change it here, the motion and the swipe follow. */
@@ -185,6 +191,7 @@ function Card({
 								<Action
 									key={action.label}
 									action={action}
+									running={tone === "loading"}
 									onDone={() => {
 										// Its task turns this toast into the result.
 										if (!lasting && tone !== "loading") toasts.close(item.id);
@@ -205,19 +212,14 @@ function Card({
 	);
 }
 
-/** The mark of the tone. While work goes on a light turns around it, then the final icon takes its place. */
+/** The mark of the tone. It keeps still while work goes on: the bar alone says that it does. */
 function Badge({ tone, icon }: { tone: Tone; icon?: ToastData["icon"] }) {
-	const Icon = tone === "loading" ? icon : (icon ?? icons[tone]);
+	const Icon = icon ?? (tone === "loading" ? ActivityIcon : icons[tone]);
 	return (
 		<span className="toast-badge" aria-hidden="true">
-			{tone === "loading" && (
-				<Spinner size="xl" track={false} decorative className="toast-orbit" />
-			)}
-			{Icon && (
-				<span key={tone} className="toast-icon">
-					<Icon />
-				</span>
-			)}
+			<span key={tone} className="toast-icon">
+				<Icon />
+			</span>
 		</span>
 	);
 }
@@ -275,7 +277,16 @@ function Bar({ progress, done }: { progress: Source; done: boolean }) {
 	);
 }
 
-function Action({ action, onDone }: { action: ToastAction; onDone(): void }) {
+function Action({
+	action,
+	running,
+	onDone,
+}: {
+	action: ToastAction;
+	/** On work under way the bar already says so: a pressed button only greys. */
+	running: boolean;
+	onDone(): void;
+}) {
 	const [busy, setBusy] = useState(false);
 	const { label, icon: Icon, run, to, href } = action;
 	const text = (
@@ -310,7 +321,7 @@ function Action({ action, onDone }: { action: ToastAction; onDone(): void }) {
 				onDone();
 			}}
 		>
-			<BusyLabel busy={busy}>
+			<BusyLabel busy={busy && !running}>
 				<span className="inline-flex items-center gap-1.5">{text}</span>
 			</BusyLabel>
 		</button>

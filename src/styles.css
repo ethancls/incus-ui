@@ -2306,3 +2306,147 @@
       }
   }
 }
+
+/* An open file: its tree beside it where there is room, and its content over the whole page. */
+@layer components {
+  .file-page {
+    @apply grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] 2xl:grid-cols-[18rem_minmax(0,1fr)];
+    }
+  .file-tree {
+    @apply hidden min-h-0 overflow-auto pr-1 text-sm lg:block;
+    }
+  .tree-row {
+    @apply relative flex h-8 w-full items-center gap-1.5 rounded-lg pr-2 text-left whitespace-nowrap outline-none transition-colors duration-150 pointer-coarse:h-11;
+    padding-left: calc(var(--level) * 1rem + 0.25rem);
+    /* One hairline for each folder around the line. */
+    background-image: repeating-linear-gradient(to right, transparent 0 calc(1rem - 1px), var(--border) calc(1rem - 1px) 1rem);
+    background-position: -0.25rem 0;
+    background-size: calc(var(--level) * 1rem) 100%;
+    background-repeat: no-repeat;
+    content-visibility: auto;
+    contain-intrinsic-height: 2rem;
+    }
+  button.tree-row:hover, .tree-row[aria-selected="true"] {
+    background-color: var(--hover);
+    }
+  .tree-row[aria-selected="true"] {
+    @apply font-medium;
+    }
+  .tree-row:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ring) 60%, transparent);
+    outline-offset: -2px;
+    }
+  .tree-chevron {
+    @apply grid w-4 shrink-0 place-items-center text-base leading-none text-(--faint-text) transition-transform duration-150;
+    }
+  .tree-row[aria-expanded="true"] .tree-chevron {
+    @apply rotate-90;
+    }
+  .file-view {
+    @apply flex min-h-0 min-w-0 flex-col;
+    }
+  .file-bar {
+    @apply flex min-h-9 shrink-0 items-center gap-2 pb-2 pointer-coarse:min-h-11;
+    }
+  .file-tools {
+    @apply flex shrink-0 flex-wrap items-center gap-2 pb-2;
+    }
+  .file-body {
+    @apply relative min-h-0 flex-1 overflow-hidden rounded-xl bg-(--terminal);
+    }
+  .file-foot {
+    @apply -mb-2 flex min-h-9 shrink-0 items-center gap-2 pt-1 text-[13px] leading-5 text-muted-foreground tabular-nums pointer-coarse:min-h-11;
+    }
+  .icon-button[aria-pressed="true"], .icon-button[aria-pressed="true"]:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--primary) 10%, var(--card));
+    color: var(--primary-text);
+    }
+  .file-search {
+    @apply flex flex-wrap gap-2 p-2 font-sans text-sm;
+    }
+  .file-search > div {
+    @apply flex min-w-0 flex-1 basis-80 flex-wrap items-center gap-1;
+    }
+  .file-search .input {
+    @apply w-auto flex-[1_1_8rem];
+    }
+  .hex :is(th, td) {
+    @apply pr-4 text-left font-normal whitespace-pre last:pr-0;
+    }
+  .hex th, .hex td:last-child {
+    @apply text-muted-foreground;
+    }
+}
+
+/* Markdown, in the sizes of the page. */
+@layer components {
+  .markdown {
+    @apply h-full overflow-auto px-5 py-4 text-sm leading-6 wrap-anywhere;
+    }
+  .markdown > * {
+    max-width: 44rem;
+    }
+  .markdown > * + *, .markdown li > * + :is(p, ul, ol, pre) {
+    margin-top: 0.75rem;
+    }
+  .markdown :is(h1, h2, h3, h4, h5, h6) {
+    @apply font-medium;
+    }
+  .markdown h1 {
+    font-size: var(--type-lg);
+    line-height: var(--line-lg);
+    }
+  .markdown h2 {
+    font-size: var(--type-h1);
+    line-height: var(--line-h1);
+    }
+  .markdown > * + :is(h1, h2, h3) {
+    margin-top: 1.5rem;
+    }
+  .markdown :is(ul, ol) {
+    @apply list-disc space-y-1 pl-5;
+    }
+  .markdown ol {
+    @apply list-decimal;
+    }
+  .markdown li:has(> input) {
+    @apply -ml-5 list-none;
+    }
+  .markdown li > input {
+    @apply mr-2 align-middle;
+    accent-color: var(--primary-fill);
+    }
+  .markdown strong {
+    @apply font-semibold;
+    }
+  .markdown :is(a, button) {
+    @apply text-left underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/60;
+    color: var(--series-2-text);
+    }
+  .markdown code {
+    @apply rounded bg-muted px-1 py-0.5 font-mono text-[13px];
+    }
+  .markdown pre {
+    @apply overflow-x-auto rounded-lg bg-muted p-3 leading-5;
+    }
+  .markdown pre code {
+    @apply bg-transparent p-0;
+    }
+  .markdown blockquote {
+    @apply border-l-2 pl-4 text-muted-foreground;
+    border-color: var(--border-control);
+    }
+  .markdown hr {
+    border-color: var(--border-control);
+    }
+  .markdown table {
+    @apply text-left;
+    }
+  .markdown :is(th, td) {
+    @apply border-b py-1.5 pr-4 align-top;
+    border-color: color-mix(in srgb, var(--foreground) 12%, transparent);
+    }
+  .markdown th {
+    @apply font-medium;
+    }
+}

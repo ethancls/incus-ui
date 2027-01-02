@@ -46,6 +46,11 @@ export function InstancePage({ project, name }: InstanceId) {
 		(search as { view?: string }).view === "console" ? "console" : "terminal";
 	// The other tabs add a segment after the project and the name.
 	const overview = pathname.split("/").filter(Boolean).length === 3;
+	/** What fills the page down to its bottom, instead of making it longer. */
+	const inFile =
+		pathname.endsWith("/files") &&
+		(search as { file?: string }).file !== undefined;
+	const fills = inTerminal || inFile;
 	const navigate = useNavigate();
 	const ask = useAnswer();
 	const open = (path: string, view?: string) =>
@@ -150,15 +155,18 @@ export function InstancePage({ project, name }: InstanceId) {
 			</PageHeader>
 			<div
 				className={
-					inTerminal
-						? "terminal-page flex min-h-0 flex-1 flex-col gap-5"
+					fills
+						? `fill-page flex min-h-0 flex-1 flex-col ${inFile ? "gap-3 lg:gap-5" : "gap-5"}`
 						: "space-y-5"
 				}
 			>
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
-				<div className="flex min-h-8 flex-wrap items-center justify-between gap-3 text-sm lg:hidden">
+				{/* On a phone an open file takes the page, and its back button leads here. */}
+				<div
+					className={`flex min-h-8 flex-wrap items-center justify-between gap-3 text-sm lg:hidden ${inFile ? "max-md:hidden" : ""}`}
+				>
 					{status}
 					<div className="flex flex-wrap items-center gap-2">{actions}</div>
 				</div>
@@ -172,7 +180,9 @@ export function InstancePage({ project, name }: InstanceId) {
 						onTold={setTold}
 					/>
 				)}
-				<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+				<div
+					className={`flex flex-wrap items-center gap-x-6 gap-y-3 ${inFile ? "max-md:hidden" : ""}`}
+				>
 					<nav
 						ref={tabList}
 						aria-label={t("Instance")}
@@ -224,7 +234,7 @@ export function InstancePage({ project, name }: InstanceId) {
 							<div
 								key={key + pathname}
 								className={
-									inTerminal ? "enter flex min-h-0 flex-1 flex-col" : "enter"
+									fills ? "enter flex min-h-0 flex-1 flex-col" : "enter"
 								}
 							>
 								<Outlet />

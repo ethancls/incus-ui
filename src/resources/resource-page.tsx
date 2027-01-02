@@ -196,8 +196,15 @@ export function ResourcePage<T>({
 			</button>
 		));
 	const facts = opened ? details(opened) : [];
+	// A file open in the item takes the whole page.
+	const fills = full && params.file !== undefined;
 	const item = opened ? (
-		<div key={rowKey(opened)} className="enter space-y-6">
+		<div
+			key={rowKey(opened)}
+			className={
+				fills ? "enter flex min-h-0 flex-1 flex-col" : "enter space-y-6"
+			}
+		>
 			{facts.length > 0 && (
 				<Groups>
 					<Group title={t("Details")}>
@@ -212,7 +219,7 @@ export function ResourcePage<T>({
 			<ReadOnly when={!removable}>
 				{editor?.(opened, { refresh, open })}
 			</ReadOnly>
-			<UsedBy paths={usedBy?.(opened)} />
+			{!fills && <UsedBy paths={usedBy?.(opened)} />}
 		</div>
 	) : error ? null : !data ? (
 		<Lines />
@@ -253,7 +260,13 @@ export function ResourcePage<T>({
 						</div>
 					)}
 				</PageHeader>
-				<div className="space-y-4 pb-6 text-sm">
+				<div
+					className={
+						fills
+							? "fill-page flex min-h-0 flex-1 flex-col gap-4 text-sm"
+							: "space-y-4 pb-6 text-sm"
+					}
+				>
 					{error && (
 						<LoadError message={error} stale={!!data} onRetry={refresh} />
 					)}

@@ -8,7 +8,11 @@ export {
 } from "@solar-icons/react/bold-duotone/add-circle";
 export { AddFolderIcon as NewFolderIcon } from "@solar-icons/react/bold-duotone/add-folder";
 export { AltArrowDownIcon as SortDownIcon } from "@solar-icons/react/bold-duotone/alt-arrow-down";
-export { AltArrowRightIcon as ExpandIcon } from "@solar-icons/react/bold-duotone/alt-arrow-right";
+export { AltArrowLeftIcon as PreviousIcon } from "@solar-icons/react/bold-duotone/alt-arrow-left";
+export {
+	AltArrowRightIcon as ExpandIcon,
+	AltArrowRightIcon as NextIcon,
+} from "@solar-icons/react/bold-duotone/alt-arrow-right";
 export { AltArrowUpIcon as SortUpIcon } from "@solar-icons/react/bold-duotone/alt-arrow-up";
 export { ArrowRightUpIcon as OpenIcon } from "@solar-icons/react/bold-duotone/arrow-right-up";
 export { BellIcon } from "@solar-icons/react/bold-duotone/bell";
@@ -35,6 +39,7 @@ export { DangerTriangleIcon as WarningIcon } from "@solar-icons/react/bold-duoto
 export { DatabaseIcon as StorageIcon } from "@solar-icons/react/bold-duotone/database";
 export { DiceIcon } from "@solar-icons/react/bold-duotone/dice";
 export { DiplomaIcon as CertificateIcon } from "@solar-icons/react/bold-duotone/diploma";
+export { DisketteIcon as SaveIcon } from "@solar-icons/react/bold-duotone/diskette";
 export { DocumentTextIcon as LogsIcon } from "@solar-icons/react/bold-duotone/document-text";
 export { DownloadMinimalisticIcon as DownloadIcon } from "@solar-icons/react/bold-duotone/download-minimalistic";
 export { EarthIcon as LanguageIcon } from "@solar-icons/react/bold-duotone/earth";
@@ -46,11 +51,13 @@ export {
 export { EyeClosedIcon as HideIcon } from "@solar-icons/react/bold-duotone/eye-closed";
 export { FileIcon } from "@solar-icons/react/bold-duotone/file";
 export { FolderIcon } from "@solar-icons/react/bold-duotone/folder";
+export { FolderOpenIcon } from "@solar-icons/react/bold-duotone/folder-open";
 export { FoldersIcon as ProjectIcon } from "@solar-icons/react/bold-duotone/folders";
 export {
 	ForbiddenCircleIcon as ForceStopIcon,
 	ForbiddenCircleIcon as ForbiddenIcon,
 } from "@solar-icons/react/bold-duotone/forbidden-circle";
+export { GalleryIcon as ImageIcon } from "@solar-icons/react/bold-duotone/gallery";
 export { GlobalIcon as NetworksIcon } from "@solar-icons/react/bold-duotone/global";
 export { HistoryIcon as RestoreIcon } from "@solar-icons/react/bold-duotone/history";
 export { InboxIcon as EmptyIcon } from "@solar-icons/react/bold-duotone/inbox";
@@ -61,6 +68,7 @@ export { LaptopIcon as MachineIcon } from "@solar-icons/react/bold-duotone/lapto
 export { LaptopMinimalisticIcon as SystemIcon } from "@solar-icons/react/bold-duotone/laptop-minimalistic";
 export { LayersMinimalisticIcon as ImagesIcon } from "@solar-icons/react/bold-duotone/layers-minimalistic";
 export { LinkMinimalisticIcon as SymlinkIcon } from "@solar-icons/react/bold-duotone/link-minimalistic";
+export { ListDownIcon as WrapIcon } from "@solar-icons/react/bold-duotone/list-down";
 export { LogoutIcon as SignOutIcon } from "@solar-icons/react/bold-duotone/logout";
 export { Logout2Icon as EvacuateIcon } from "@solar-icons/react/bold-duotone/logout-2";
 export { MagicWand3Icon as GuidedIcon } from "@solar-icons/react/bold-duotone/magic-wand-3";

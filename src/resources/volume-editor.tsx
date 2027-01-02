@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { TargetSelect } from "@/cluster/location";
 import { VolumeBitmaps } from "@/cluster/low-level/bitmaps";
 import { path, useList } from "@/create/api";
 import { useLead } from "@/create/common";
+import type { Place } from "@/files/source";
 import { useT } from "@/i18n";
 import { lastSegment } from "@/instance/api";
 import { rowPathFor, SnapshotList, type SnapshotRow } from "@/instance/entries";
@@ -319,10 +320,29 @@ export function VolumeEditor({
 	const iso = content === "iso";
 	const page = useRef<HTMLDivElement>(null);
 	const [transfer, setTransfer] = useState<"move" | "copy">();
+	const { path: folder, file }: Place = useSearch({ strict: false });
+	const navigate = useNavigate();
+	const openPlace = (place: Place, replace = false) =>
+		void navigate({
+			to: ".",
+			search: (({ path: _path, file: _file, ...others }: object & Place) => ({
+				...others,
+				...place,
+			})) as never,
+			replace,
+		});
+	const files = (
+		<VolumeFiles
+			base={sub("files")}
+			place={{ path: folder, file }}
+			onOpen={openPlace}
+		/>
+	);
 	const moved = (next: Destination) => {
 		refresh();
 		open(scopedKey({ ...next, type }));
 	};
+	if (file !== undefined) return files;
 	return (
 		<div ref={page} className="space-y-6">
 			<Groups>
@@ -389,6 +409,11 @@ export function VolumeEditor({
 				</div>
 			)}
 			<Tabs
+				initial={folder === undefined ? undefined : "Files"}
+				onChoose={(label) => {
+					if (label === "Files") openPlace({ path: "/" }, true);
+					else if (folder !== undefined) openPlace({}, true);
+				}}
 				tabs={[
 					{
 						label: "Configuration",
@@ -436,7 +461,7 @@ export function VolumeEditor({
 						!readOnly &&
 						content === "filesystem" && {
 							label: "Files",
-							content: <VolumeFiles base={sub("files")} />,
+							content: files,
 						},
 					!readOnly &&
 						content === "block" && {

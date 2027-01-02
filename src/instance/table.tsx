@@ -4,6 +4,7 @@
 import type { ComponentType, ReactNode } from "react";
 import { useT } from "@/i18n";
 import { type Column, DataTable } from "@/layout/data-table";
+import { useReadOnly } from "@/layout/read-only";
 import type { Removal } from "@/layout/removal";
 import { Empty } from "@/monitoring/panels";
 import { Failure } from "./ui.tsx";
@@ -34,6 +35,7 @@ export function ListTab<T>({
 	empty?: ReactNode;
 }) {
 	const t = useT();
+	const readOnly = useReadOnly();
 	return (
 		<div className="space-y-4">
 			{error && <Failure>{error}</Failure>}
@@ -47,7 +49,7 @@ export function ListTab<T>({
 						rowKey={rowKey}
 						rowLabel={rowLabel}
 						selected={removal.selected}
-						onSelect={removal.onSelect}
+						onSelect={readOnly ? undefined : removal.onSelect}
 						actions={actions}
 						reveal
 						empty={

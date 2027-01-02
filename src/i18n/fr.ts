@@ -1099,10 +1099,6 @@ export const fr: Record<MessageKey, string> = {
 	"This alias is no longer on the server":
 		"Cet alias n'est plus sur le serveur",
 	"This cannot be undone.": "Cette action est irréversible.",
-	"This file is {length}. Files larger than {EDIT_LIMIT} cannot be edited here.":
-		"Ce fichier pèse {length}. Les fichiers de plus de {EDIT_LIMIT} ne peuvent pas être modifiés ici.",
-	"This file is binary and cannot be edited here.":
-		"Ce fichier est binaire et ne peut pas être modifié ici.",
 	"This folder is empty": "Ce dossier est vide",
 	"This image is no longer on the server":
 		"Cette image n'est plus sur le serveur",
@@ -1797,4 +1793,39 @@ export const fr: Record<MessageKey, string> = {
 		"Les lecteurs voient aussi ce qui peut contenir des secrets, comme cloud-init et les variables d’environnement.",
 	"The standard group of {names} changes meaning: give it a group of your own.":
 		"Le groupe standard de {names} change de sens : donnez-lui un groupe à lui.",
+	"Back to the folder": "Revenir au dossier",
+	Modified: "Modifié",
+	"Previous file": "Fichier précédent",
+	"Next file": "Fichier suivant",
+	"Binary file": "Fichier binaire",
+	"The first {size} of this file": "Les {size} du début de ce fichier",
+	"The bytes of this file": "Les octets de ce fichier",
+	"Hexadecimal view": "Vue hexadécimale",
+	"This link leads nowhere.": "Ce lien ne mène nulle part.",
+	"Match case": "Respecter la casse",
+	"Regular expression": "Expression régulière",
+	"Previous match": "Résultat précédent",
+	"Next match": "Résultat suivant",
+	"Replace with": "Remplacer par",
+	"Search in the file": "Rechercher dans le fichier",
+	"Close the search": "Fermer la recherche",
+	"Wrap lines": "Retour à la ligne",
+	Preview: "Aperçu",
+	"Content of {name}": "Contenu de {name}",
+	"Saving {name}": "Enregistrement de {name}",
+	"{name} saved": "{name} enregistré",
+	"Could not save {name}": "Impossible d’enregistrer {name}",
+	"Mixed line ends": "Fins de ligne mélangées",
+	"Some characters do not exist in {name}.":
+		"Certains caractères n’existent pas en {name}.",
+	"Save as UTF-8?": "Enregistrer en UTF-8 ?",
+	"This file changed on the server": "Ce fichier a changé sur le serveur",
+	"Overwriting loses the other change. Reloading loses yours.":
+		"Écraser perd l’autre modification. Recharger perd la vôtre.",
+	Overwrite: "Écraser",
+	"Part of the file": "Partie du fichier",
+	End: "Fin",
+	"{from} to {to}": "{from} à {to}",
+	Beginning: "Début",
+	"Replace all": "Tout remplacer",
 };

@@ -34,7 +34,8 @@ export function useLoad<T>(
 		const abort = new AbortController();
 		let timer: ReturnType<typeof setTimeout>;
 		const load = async () => {
-			if (!document.hidden)
+			// A page opened in the background still reads what it shows once.
+			if (!document.hidden || !interval)
 				try {
 					const data = await reader.current(abort.signal);
 					if (!abort.signal.aborted) setState({ key, data });

@@ -75,14 +75,14 @@
 	}
 }
 
-/* The terminal page fills the view body, so its panel reaches the bottom. */
-.view-body:has(> .terminal-page) {
+/* A terminal or an open file fills the view body, so its panel reaches the bottom. */
+.view-body:has(> .fill-page) {
 	display: flex;
 	flex-direction: column;
 }
 
 @media (max-width: 47.99rem) {
-	.view-body:has(> .terminal-page) {
+	.view-body:has(> .fill-page) {
 		height: calc(100dvh - var(--safe-top) - var(--header-height, 3.25rem));
 		overflow-y: hidden;
 	}

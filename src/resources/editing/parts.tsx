@@ -32,23 +32,32 @@ import { Label, options } from "./ui.tsx";
 
 export function Tabs({
 	tabs,
+	initial,
+	onChoose,
 }: {
 	tabs: (false | undefined | { label: string; content: ReactNode })[];
+	/** The one the address of the page opens, when it is not the first. */
+	initial?: string;
+	onChoose?(label: string): void;
 }) {
 	const t = useT();
 	const base = useId();
 	const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 	const shown = tabs.filter((tab) => !!tab);
-	const [chosen, setChosen] = useState(shown[0]?.label);
+	const [chosen, setChosen] = useState(initial ?? shown[0]?.label);
 	const current = shown.find(({ label }) => label === chosen) ?? shown[0];
 	const active = Math.max(
 		0,
 		shown.findIndex(({ label }) => label === current?.label),
 	);
+	const choose = (label: string) => {
+		setChosen(label);
+		onChoose?.(label);
+	};
 	const pick = (index: number) => {
 		const next = shown[index];
 		if (!next) return;
-		setChosen(next.label);
+		choose(next.label);
 		refs.current[next.label]?.focus();
 	};
 	const move = (event: ReactKeyboardEvent, index: number) => {
@@ -78,7 +87,7 @@ export function Tabs({
 							aria-selected={label === current?.label}
 							aria-controls={`${base}-panel`}
 							tabIndex={label === current?.label ? 0 : -1}
-							onClick={() => setChosen(label)}
+							onClick={() => choose(label)}
 							onKeyDown={(event) => move(event, index)}
 							className={`tab ${label === current?.label ? "active" : ""}`}
 						>

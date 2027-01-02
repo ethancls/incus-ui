@@ -18,11 +18,18 @@ import {
 } from "../../src/access/groups.ts";
 import { bodyV1 } from "../../src/access/groups-v1.ts";
 import {
+	allows,
+	capabilities,
+	roles,
+	scopesOf,
+} from "../../src/access/roles.ts";
+import {
 	disableChange,
 	enableChange,
 	isOpenToAll,
 	sharesScriptlet,
 } from "../../src/access/sign-in.ts";
+import { actions } from "../../src/auth/rights.ts";
 import { incusRoles } from "./support/incus-roles.ts";
 
 const standard: GroupAccess = { claim: "groups", standard: true, rules: [] };
@@ -321,4 +328,49 @@ test("only rules that keep every administrator group are known to keep the perso
 	expect(keepsAdmins(more, own)).toBe(false);
 	expect(keepsAdmins(own, { ...own, claim: "groups" })).toBe(false);
 	expect(keepsAdmins(undefined, own)).toBe(false);
+});
+
+test("the comparison of the roles says what the scriptlet allows", () => {
+	for (const role of roles) {
+		const scopes = scopesOf(role);
+		const access: GroupAccess = {
+			claim: "groups",
+			standard: false,
+			rules: [
+				{ group: "mine", role, project: scopes.server ? undefined : "web" },
+			],
+		};
+		const lines = capabilities.flatMap((line) =>
+			line.actions.map((action) => ({
+				action,
+				shown: allows(role, line.actions),
+			})),
+		);
+		const answers = decide(
+			writeScriptlet(access),
+			lines.map(({ action }) => {
+				const [kind, entitlement] = actions[action];
+				const object =
+					kind === "server"
+						? "server:incus"
+						: kind === "project"
+							? "project:web"
+							: `${kind}:web/x`;
+				return { groups: ["mine"], project: "web", object, entitlement };
+			}),
+		);
+		expect(
+			lines.map(({ action }, index) => [role, action, answers[index]]),
+		).toEqual(lines.map(({ action, shown }) => [role, action, shown]));
+		const { everywhere } = accessOf(access, ["mine"], ["web"]);
+		expect(!!everywhere).toBe(scopes.server);
+		const onProject: GroupAccess = {
+			...access,
+			rules: [{ group: "mine", role, project: "web" }],
+		};
+		expect(accessOf(onProject, ["mine"], ["web"]).projects.length === 1).toBe(
+			scopes.project,
+		);
+	}
+	expect(scopesOf("viewer")).toEqual({ server: true, project: true });
 });

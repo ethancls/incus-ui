@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { type Action, holds } from "@/auth/rights";
 import type { MessageKey } from "@/i18n/en";
-import type { Role } from "./groups.ts";
+import { type Role, ruleProblem } from "./groups.ts";
 
 /** From the one that may do the most to the one that may do the least. */
 export const roles: Role[] = ["admin", "operator", "user", "viewer"];
@@ -14,19 +15,36 @@ export const roleNames: Record<Role, MessageKey> = {
 	viewer: "Viewer",
 };
 
-export const roleDoes: Record<Role, MessageKey> = {
-	admin: "Does everything, server settings included.",
-	operator:
-		"Creates, changes, starts, stops and backs up what is in a project.",
-	user: "Uses the instances of a project: terminal, console and files.",
-	viewer: "Reads everything, what may hold secrets included.",
-};
+/** The lines of the comparison of the roles, each with the actions it stands for. */
+export const capabilities: { label: MessageKey; actions: Action[] }[] = [
+	{ label: "See instances and resources", actions: ["instance.view"] },
+	{
+		label: "Open the terminal, console and files",
+		actions: ["instance.exec", "instance.console", "instance.files"],
+	},
+	{ label: "Start and stop", actions: ["instance.state"] },
+	{
+		label: "Create, change, delete",
+		actions: ["instance.create", "instance.edit"],
+	},
+	{
+		label: "Snapshots and backups",
+		actions: ["instance.snapshot", "instance.backup"],
+	},
+	{
+		label: "Manage the server, projects and access",
+		actions: ["server.edit", "project.create", "project.edit"],
+	},
+];
 
-export const roleDoesNot: Partial<Record<Role, MessageKey>> = {
-	operator: "Not the project itself, its limits or the server.",
-	user: "Does not change, start or stop them.",
-	viewer: "No change, terminal, files or activity.",
-};
+export const allows = (role: Role, actions: Action[]) =>
+	actions.every((action) => holds(role, action));
+
+/** Where a role can be given, as the rules of the groups accept it. */
+export const scopesOf = (role: Role) => ({
+	server: !ruleProblem({ group: "group", role }, false),
+	project: !ruleProblem({ group: "group", role, project: "project" }, false),
+});
 
 /** One line of who has access, as Incus answers it. */
 export interface AccessEntry {

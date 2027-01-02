@@ -11,6 +11,7 @@ import { restoreProjectScope } from "@/projects/selection";
  * authorization model of Incus.
  */
 export const actions = {
+	"instance.view": ["instance", "can_view", "viewer"],
 	"server.edit": ["server", "can_edit", "admin"],
 	"server.config": ["server", "can_view_sensitive", "viewer"],
 	"integration.view": ["network_integration", "can_view", "viewer"],
@@ -67,6 +68,10 @@ const rank: Record<Role, number> = {
 	operator: 3,
 	admin: 4,
 };
+
+/** Whether a role is enough for an action, on what it covers. */
+export const holds = (role: Role, action: Action) =>
+	rank[role] >= rank[actions[action][2]];
 
 /** A project without one of these keeps such objects in the default project. */
 const features: Record<string, string> = {

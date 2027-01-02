@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { Labelled } from "@/cluster/form";
 import { formatDate, formatDateTime, translate, useT } from "@/i18n";
@@ -36,6 +37,9 @@ import {
 } from "./api";
 import { certificateExpiry } from "./certificate";
 import { ReplaceCertificate } from "./certificate-replace";
+import { type GroupAccess, readScriptlet } from "./groups.ts";
+import { RoleTable } from "./role-table.tsx";
+import { activeGroups } from "./sign-in.ts";
 import { Field, Input, SkeletonLines, TextArea } from "./ui";
 import { useLoaded } from "./use-loaded";
 
@@ -601,6 +605,37 @@ function certificateColumns(
 	];
 }
 
+/** What each role allows, and the groups of the provider that give it. */
+function SignInRoles({ data }: { data: AccessData }) {
+	const t = useT();
+	const config = data.server.config ?? {};
+	const scriptlet = readScriptlet(config["authorization.scriptlet"]);
+	const nobody: GroupAccess = { claim: "", standard: false, rules: [] };
+	return (
+		<section
+			aria-labelledby="sign-in-roles"
+			className="max-w-4xl space-y-3 px-3 pt-6 pb-4"
+		>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<h2 id="sign-in-roles" className="text-sm font-medium">
+					{t("Roles")}
+				</h2>
+				<Link to="/access/settings" className="item-link text-[13px]">
+					{t("Change the groups")}
+					<Glyph name="open" />
+				</Link>
+			</div>
+			<RoleTable
+				access={
+					activeGroups(config) ??
+					(scriptlet.state === "custom" ? undefined : nobody)
+				}
+				projects={data.projects}
+			/>
+		</section>
+	);
+}
+
 export function AccessPage() {
 	const t = useT();
 	const { data, error, refresh } = useLoaded<AccessData>(readAccess);
@@ -681,6 +716,7 @@ export function AccessPage() {
 					/>
 				)}
 			</div>
+			{data && <SignInRoles data={data} />}
 			{adding && (
 				<AddCertificate
 					projects={data?.projects ?? []}

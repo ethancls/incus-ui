@@ -1241,7 +1241,6 @@ export const fr: Record<MessageKey, string> = {
 	Previous: "Précédent",
 	"Step {step} of {total}": "Étape {step} sur {total}",
 	Steps: "Étapes",
-	Review: "Vérification",
 	Administrator: "Administrateur",
 	Member: "Membre",
 	Viewer: "Lecteur",
@@ -1287,8 +1286,6 @@ export const fr: Record<MessageKey, string> = {
 	"Add a group": "Ajouter un groupe",
 	"Unrestricted projects": "Projets sans restrictions",
 	"Group names": "Noms des groupes",
-	"Does everything, server settings included.":
-		"Fait tout, y compris les réglages du serveur.",
 	"Anyone in none of these groups gets no access.":
 		"Une personne dans aucun de ces groupes n'a aucun accès.",
 	"Standard names": "Noms standards",
@@ -1299,15 +1296,9 @@ export const fr: Record<MessageKey, string> = {
 		"Les nouveaux projets suivent les mêmes noms. Renommer un projet change les noms attendus.",
 	"Groups claim": "Claim des groupes",
 	"It must be in the access token.": "Il doit être dans le jeton d'accès.",
-	"Groups of this person, separated by commas":
-		"Groupes de cette personne, séparés par des virgules",
-	"Groups, separated by commas": "Groupes, séparés par des virgules",
-	"No access": "Aucun accès",
 	"Finish the setup before saving.":
 		"Terminez la configuration avant d'enregistrer.",
-	Setup: "Configuration guidée",
 	"Must hold {claims}": "Doit contenir {claims}",
-	Unchanged: "Inchangés",
 	"Certificates use the scriptlet too":
 		"Les certificats utilisent aussi le scriptlet",
 	"Replacing it would lock them out. Give certificates and the Unix socket another route first.":
@@ -1320,9 +1311,7 @@ export const fr: Record<MessageKey, string> = {
 	"Replace it": "Le remplacer",
 	"The provider is not complete.": "Le fournisseur n'est pas complet.",
 	"The groups are not complete.": "Les groupes ne sont pas complets.",
-	Complete: "Compléter",
 	"Incus refused the settings": "Incus a refusé les réglages",
-	Back: "Retour",
 	Next: "Suivant",
 	"Turn off single sign-on?": "Désactiver l'authentification unique ?",
 	"People from the provider lose access at once, including you. Certificates keep working.":
@@ -1634,21 +1623,7 @@ export const fr: Record<MessageKey, string> = {
 	"Revoke {value}?": "Révoquer {value} ?",
 	"Revoke {length} items?": "Révoquer {length} éléments ?",
 	Reopen: "Relancer",
-	"Creates, changes, starts, stops and backs up what is in a project.":
-		"Crée, modifie, démarre, arrête et sauvegarde ce que contient un projet.",
-	"Uses the instances of a project: terminal, console and files.":
-		"Se sert des instances d’un projet : terminal, console et fichiers.",
-	"Reads everything, what may hold secrets included.":
-		"Lit tout, y compris ce qui peut contenir des secrets.",
-	"Not the project itself, its limits or the server.":
-		"Ne touche ni au projet lui-même, ni à ses limites, ni au serveur.",
-	"Does not change, start or stop them.":
-		"Ne les modifie pas, ne les démarre pas et ne les arrête pas.",
-	"No change, terminal, files or activity.":
-		"Ni modification, ni terminal, ni fichiers, ni activité.",
 	"Whole server": "Tout le serveur",
-	"<project>": "<projet>",
-	"What a person gets": "Ce qu’une personne obtient",
 	"You would lose access": "Vous perdriez l’accès",
 	"You are signed in through the provider. Keep one of your groups as administrator.":
 		"Vous êtes connecté par le fournisseur. Gardez un de vos groupes comme administrateur.",
@@ -1795,4 +1770,31 @@ export const fr: Record<MessageKey, string> = {
 	"History updated": "Historique mis à jour",
 	"Updating the logs": "Mise à jour des journaux",
 	"Logs updated": "Journaux mis à jour",
+	"See instances and resources": "Voir les instances et les ressources",
+	"Open the terminal, console and files":
+		"Ouvrir le terminal, la console et les fichiers",
+	"Start and stop": "Démarrer et arrêter",
+	"Create, change, delete": "Créer, modifier, supprimer",
+	"Snapshots and backups": "Instantanés et sauvegardes",
+	"Manage the server, projects and access":
+		"Gérer le serveur, les projets et les accès",
+	"Whole server or one project": "Tout le serveur ou un projet",
+	"One project": "Un projet",
+	Scope: "Portée",
+	"Change the groups": "Modifier les groupes",
+	"Groups and roles": "Groupes et rôles",
+	"Saved once the provider above is complete.":
+		"Enregistrés une fois le fournisseur ci-dessus complet.",
+	"Save these changes?": "Enregistrer ces changements ?",
+	"Single sign-on turns on": "La connexion unique est activée",
+	"These groups start to apply": "Ces groupes prennent effet",
+	"The hand-written scriptlet is replaced":
+		"Le scriptlet écrit à la main est remplacé",
+	"{label}: {value}": "{label} : {value}",
+	Added: "Ajouté",
+	Removed: "Retiré",
+	"Viewers also see what may hold secrets, such as cloud-init and environment variables.":
+		"Les lecteurs voient aussi ce qui peut contenir des secrets, comme cloud-init et les variables d’environnement.",
+	"The standard group of {names} changes meaning: give it a group of your own.":
+		"Le groupe standard de {names} change de sens : donnez-lui un groupe à lui.",
 };

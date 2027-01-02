@@ -39,7 +39,10 @@ export { DocumentTextIcon as LogsIcon } from "@solar-icons/react/bold-duotone/do
 export { DownloadMinimalisticIcon as DownloadIcon } from "@solar-icons/react/bold-duotone/download-minimalistic";
 export { EarthIcon as LanguageIcon } from "@solar-icons/react/bold-duotone/earth";
 export { EraserIcon as RebuildIcon } from "@solar-icons/react/bold-duotone/eraser";
-export { EyeIcon } from "@solar-icons/react/bold-duotone/eye";
+export {
+	EyeIcon,
+	EyeIcon as ViewerRoleIcon,
+} from "@solar-icons/react/bold-duotone/eye";
 export { EyeClosedIcon as HideIcon } from "@solar-icons/react/bold-duotone/eye-closed";
 export { FileIcon } from "@solar-icons/react/bold-duotone/file";
 export { FolderIcon } from "@solar-icons/react/bold-duotone/folder";
@@ -78,6 +81,7 @@ export { RouteIcon as AllocationsIcon } from "@solar-icons/react/bold-duotone/ro
 export { Safe2Icon as StorageHomeIcon } from "@solar-icons/react/bold-duotone/safe-2";
 export { Server2Icon as ServerIcon } from "@solar-icons/react/bold-duotone/server-2";
 export { SettingsIcon } from "@solar-icons/react/bold-duotone/settings";
+export { ShieldCheckIcon as AdminRoleIcon } from "@solar-icons/react/bold-duotone/shield-check";
 export { ShieldKeyholeIcon as SignInIcon } from "@solar-icons/react/bold-duotone/shield-keyhole";
 export { ShieldMinimalisticIcon as AclIcon } from "@solar-icons/react/bold-duotone/shield-minimalistic";
 export { SidebarMinimalisticIcon as SidebarIcon } from "@solar-icons/react/bold-duotone/sidebar-minimalistic";
@@ -94,11 +98,17 @@ export {
 	TrashBinMinimalisticIcon as DeleteIcon,
 	TrashBinMinimalisticIcon as TrashIcon,
 } from "@solar-icons/react/bold-duotone/trash-bin-minimalistic";
-export { Tuning2Icon as AdvancedIcon } from "@solar-icons/react/bold-duotone/tuning-2";
+export {
+	Tuning2Icon as AdvancedIcon,
+	Tuning2Icon as OperatorRoleIcon,
+} from "@solar-icons/react/bold-duotone/tuning-2";
 export { UploadMinimalisticIcon as UploadIcon } from "@solar-icons/react/bold-duotone/upload-minimalistic";
 export { UsbIcon } from "@solar-icons/react/bold-duotone/usb";
 export { UserIdIcon as ProfilesIcon } from "@solar-icons/react/bold-duotone/user-id";
-export { UserRoundedIcon as UserIcon } from "@solar-icons/react/bold-duotone/user-rounded";
+export {
+	UserRoundedIcon as UserIcon,
+	UserRoundedIcon as UserRoleIcon,
+} from "@solar-icons/react/bold-duotone/user-rounded";
 export { Widget5Icon as OverviewIcon } from "@solar-icons/react/bold-duotone/widget-5";
 export {
 	IconBrandGithubFilled as GithubIcon,

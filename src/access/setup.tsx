@@ -5,42 +5,37 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { logsExposed } from "@/activity/logs-api";
 import { translate, useT } from "@/i18n";
+import type { MessageKey } from "@/i18n/en";
 import { message } from "@/instance/api";
-import { Announcement } from "@/layout/announcement";
 import {
 	AddButton,
 	Checkbox,
 	ConfirmDialog,
 	Copy,
-	Glyph,
 	Info,
 	RemoveButton,
 	Segmented,
 	Select,
 } from "@/layout/controls";
-import { AdvancedIcon } from "@/layout/icons";
+import { AdvancedIcon, WarningIcon } from "@/layout/icons";
 import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Status } from "@/monitoring/panels";
 import { changeServerConfig, type Project, type ServerState } from "./api";
 import {
-	accessOf,
-	adminGroup,
 	adminGroups,
 	type GroupAccess,
 	type GroupRule,
 	keepsAdmins,
 	operatorGroup,
-	prefix,
-	projectUserGroup,
-	projectViewerGroup,
 	type Role,
 	readScriptlet,
 	ruleProblem,
-	viewerGroup,
+	takenByUsers,
 } from "./groups.ts";
-import { roleDoes, roleDoesNot, roleNames, roles } from "./roles.ts";
+import { RoleTable } from "./role-table.tsx";
+import { roleNames, roles } from "./roles.ts";
 import {
 	activeGroups,
 	cleanIssuer,
@@ -61,16 +56,6 @@ import { Field, Input } from "./ui";
 /** Said before the configuration goes to readers while it still opens the logs. */
 export const logsWarning =
 	"Anyone who reads the server configuration could also read the logs.";
-
-type Step = "provider" | "groups" | "review";
-
-const steps: { key: Step; label: string }[] = [
-	{ key: "provider", label: "Provider" },
-	{ key: "groups", label: "Groups" },
-	{ key: "review", label: "Review" },
-];
-
-const roleLabel = (role: Role) => translate(roleNames[role]);
 
 const roleOptions = roles.map((value) => ({ value, label: roleNames[value] }));
 
@@ -219,7 +204,10 @@ function useDiscovery(issuer: string) {
 	return found?.asked === issuer ? found : undefined;
 }
 
-function ProviderStep({
+const claimsNeeded = (claim: string) =>
+	[claim.trim(), "email", "email_verified"].filter(Boolean).join(", ");
+
+function ProviderFields({
 	draft,
 	change,
 }: {
@@ -331,95 +319,64 @@ function ProviderStep({
 					)
 				)}
 			</Field>
+			<p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+				{t("Must hold {claims}", { claims: claimsNeeded(draft.claim) })}
+				<TokenInfo />
+			</p>
 		</div>
 	);
 }
 
-/** The four roles with what each one allows, and the group that gives it. */
-function RoleList({ groupOf }: { groupOf?(role: Role): ReactNode }) {
-	const t = useT();
-	return (
-		<dl className="striped -mx-3 text-sm">
-			{roles.map((role) => {
-				const not = roleDoesNot[role];
-				return (
-					<div
-						key={role}
-						className="grid gap-x-4 gap-y-1 rounded-lg px-3 py-2.5 sm:grid-cols-[8rem_minmax(0,1fr)]"
-					>
-						<dt className="font-medium">{t(roleNames[role])}</dt>
-						<dd className="min-w-0 space-y-1">
-							<p>
-								{t(roleDoes[role])}
-								{not && (
-									<span className="text-muted-foreground"> {t(not)}</span>
-								)}
-							</p>
-							{groupOf?.(role)}
-						</dd>
-					</div>
-				);
-			})}
-		</dl>
-	);
-}
-
-function StandardGroups({ projects }: { projects: Project[] }) {
-	const t = useT();
-	const [chosen, setChosen] = useState<string>();
-	const project =
-		projects.find(({ name }) => name === chosen)?.name ?? projects[0]?.name;
-	const group = (name: string | undefined, where: string) => (
-		<div className="flex min-w-0 flex-wrap items-center gap-x-2">
-			{name ? (
-				<Copy mono value={name} />
-			) : (
-				<span className="flex min-h-7 items-center gap-1.5 text-muted-foreground">
-					{t("Add by hand")}
-					<Info about="Add by hand" page="authorization/">
-						{t(
-							"The standard name of this project could be taken for another group. Give it a group of your own below.",
-						)}
-					</Info>
-				</span>
-			)}
-			<span className="text-[13px] text-muted-foreground">{where}</span>
-		</div>
-	);
-	const groupOf = (role: Role) => {
-		if (role === "admin") return group(adminGroup, t("Whole server"));
-		const nameOf = {
-			operator: operatorGroup,
-			user: projectUserGroup,
-			viewer: projectViewerGroup,
-		}[role];
-		return (
-			<>
-				{project && group(nameOf(project), project)}
-				{role === "viewer" && group(viewerGroup, t("Whole server"))}
-			</>
+/** What saving changes, one line for each thing. */
+function listChanges({
+	before,
+	after,
+	on,
+	active,
+	replaces,
+}: {
+	before: Draft;
+	after: Draft;
+	on: boolean;
+	active: boolean;
+	replaces: boolean;
+}): string[] {
+	const lines: string[] = [];
+	const say = (label: MessageKey, value: string) =>
+		lines.push(
+			translate("{label}: {value}", { label: translate(label), value }),
 		);
-	};
-	return (
-		<div className="space-y-3">
-			{projects.length > 1 && (
-				<div className="sm:max-w-80">
-					<Field label={t("Project")}>
-						<Select
-							label="Project"
-							value={project}
-							options={projects.map(({ name }) => ({
-								value: name,
-								label: name,
-							}))}
-							onChange={setChosen}
-						/>
-					</Field>
-				</div>
-			)}
-			<RoleList groupOf={groupOf} />
-		</div>
-	);
+	if (!on) lines.push(translate("Single sign-on turns on"));
+	else if (!active) lines.push(translate("These groups start to apply"));
+	if (replaces) lines.push(translate("The hand-written scriptlet is replaced"));
+	const was = accessFrom(before);
+	const will = accessFrom(after);
+	if (cleanIssuer(before.issuer) !== cleanIssuer(after.issuer))
+		say("Issuer", cleanIssuer(after.issuer));
+	if (before.clientId.trim() !== after.clientId.trim())
+		say("Client ID", after.clientId.trim());
+	const scopes = splitScopes(after.scopes).join(", ");
+	if (splitScopes(before.scopes).join(", ") !== scopes) say("Scopes", scopes);
+	if (was.claim !== will.claim) say("Groups claim", will.claim);
+	if (!active || was.standard !== will.standard)
+		say("Standard names", translate(will.standard ? "On" : "Off"));
+	const held = (rules: GroupRule[]) =>
+		new Set(
+			rules.map(({ group, role, project }) =>
+				[
+					group,
+					translate(roleNames[role]),
+					role === "admin" ? undefined : (project ?? translate("All projects")),
+				]
+					.filter(Boolean)
+					.join(" · "),
+			),
+		);
+	const old = held(active ? was.rules : []);
+	const next = held(will.rules);
+	for (const rule of next) if (!old.has(rule)) say("Added", rule);
+	for (const rule of old) if (!next.has(rule)) say("Removed", rule);
+	return lines;
 }
 
 function OwnGroups({
@@ -598,7 +555,41 @@ function OpenProjects({
 	);
 }
 
-function GroupsStep({
+/** A line about what stops or changes the save, next to what it concerns. */
+function Concern({
+	title,
+	children,
+	actions,
+	danger = false,
+}: {
+	title: string;
+	children?: ReactNode;
+	actions?: ReactNode;
+	danger?: boolean;
+}) {
+	return (
+		<div
+			role={danger ? "alert" : undefined}
+			className="flex items-start gap-2 text-[13px]"
+		>
+			<WarningIcon
+				aria-hidden="true"
+				className={`size-4 shrink-0 ${danger ? "text-destructive" : "text-(--warning)"}`}
+			/>
+			<div className="min-w-0 space-y-2">
+				<p className="font-medium break-words">{title}</p>
+				{children && (
+					<p className="break-words text-muted-foreground">{children}</p>
+				)}
+				{actions && (
+					<div className="flex flex-wrap items-center gap-3">{actions}</div>
+				)}
+			</div>
+		</div>
+	);
+}
+
+function GroupFields({
 	draft,
 	projects,
 	change,
@@ -609,7 +600,11 @@ function GroupsStep({
 }) {
 	const t = useT();
 	return (
-		<div className="space-y-6">
+		<>
+			<RoleTable
+				access={accessFrom(draft)}
+				projects={projects.map(({ name }) => name)}
+			/>
 			<div>
 				<span className="flex min-h-5 items-center gap-1.5 text-[13px] text-muted-foreground">
 					{t("Group names")}
@@ -633,20 +628,15 @@ function GroupsStep({
 					}
 				/>
 			</div>
-			{draft.standard ? (
-				<div className="space-y-3">
-					<p className="text-sm">
-						{t("Create the groups you need at your provider.")}{" "}
-						<span className="text-muted-foreground">
-							{t(
-								"New projects follow the same names. Renaming a project changes the names it expects.",
-							)}
-						</span>
-					</p>
-					<StandardGroups projects={projects} />
-				</div>
-			) : (
-				<RoleList />
+			{draft.standard && (
+				<p className="text-sm">
+					{t("Create the groups you need at your provider.")}{" "}
+					<span className="text-muted-foreground">
+						{t(
+							"New projects follow the same names. Renaming a project changes the names it expects.",
+						)}
+					</span>
+				</p>
 			)}
 			<OwnGroups draft={draft} projects={projects} change={change} />
 			<p className="text-[13px] text-muted-foreground">
@@ -663,111 +653,13 @@ function GroupsStep({
 					<Note>{t("It must be in the access token.")}</Note>
 				</Field>
 			</div>
-		</div>
-	);
-}
-
-/** Answers what someone could do, with the rules the scriptlet applies. */
-function AccessCheck({
-	access,
-	projects,
-}: {
-	access: GroupAccess;
-	projects: Project[];
-}) {
-	const t = useT();
-	const [text, setText] = useState("");
-	const groups = text
-		.split(",")
-		.map((group) => group.trim())
-		.filter(Boolean);
-	const { everywhere, projects: opened } = accessOf(
-		access,
-		groups,
-		projects.map(({ name }) => name),
-	);
-	const line = (key: string, where: string, role: Role) => (
-		<li
-			key={key}
-			className="grid gap-x-4 gap-y-0.5 rounded-lg px-3 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)]"
-		>
-			<span className="min-w-0 truncate">{where}</span>
-			<span className="min-w-0">
-				{roleLabel(role)}
-				<span className="block text-[13px] text-muted-foreground">
-					{t(roleDoes[role])}
-				</span>
-			</span>
-		</li>
-	);
-	return (
-		<Field label={t("What a person gets")}>
-			<Input
-				aria-label={t("Groups of this person, separated by commas")}
-				placeholder={t("Groups, separated by commas")}
-				value={text}
-				onChange={(event) => setText(event.target.value)}
-			/>
-			{groups.length > 0 && (
-				<ul aria-live="polite" className="striped -mx-3 mt-2 text-sm">
-					{everywhere &&
-						line(
-							"*",
-							everywhere === "admin" ? t("Whole server") : t("All projects"),
-							everywhere,
-						)}
-					{opened.map(({ name, role }) => line(name, name, role))}
-					{!everywhere && !opened.length && (
-						<li className="px-3 py-2">
-							<Status status="Error">{t("No access")}</Status>
-						</li>
-					)}
-				</ul>
-			)}
-		</Field>
-	);
-}
-
-/** The rules as sentences: which group gives which role, and where. */
-function RuleList({ access }: { access: GroupAccess }) {
-	const t = useT();
-	const line = (key: string, group: string, role: Role, where: string) => (
-		<li key={key} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-			<span className="ident min-w-0 break-all">{group}</span>
-			<Glyph name="next" className="text-(--faint-text)" />
-			<span>{roleLabel(role)}</span>
-			<Glyph name="next" className="text-(--faint-text)" />
-			<span className="min-w-0 break-all text-muted-foreground">{where}</span>
-		</li>
-	);
-	const project = t("<project>");
-	const server = t("Whole server");
-	return (
-		<ul className="space-y-1">
-			{access.standard && (
-				<>
-					{line("admins", adminGroup, "admin", server)}
-					{line("operators", prefix + project, "operator", project)}
-					{line("users", `${prefix}${project}-users`, "user", project)}
-					{line("viewer", `${prefix}${project}-viewers`, "viewer", project)}
-					{line("viewers", viewerGroup, "viewer", t("All projects"))}
-				</>
-			)}
-			{access.rules.map(({ group, role, project: where }) =>
-				line(
-					[group, role, where].join("/"),
-					group,
-					role,
-					where ?? (role === "admin" ? server : t("All projects")),
-				),
-			)}
-		</ul>
+		</>
 	);
 }
 
 function Line({ label, children }: { label: ReactNode; children: ReactNode }) {
 	return (
-		<div className="grid gap-x-4 gap-y-0.5 rounded-lg px-3 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)]">
+		<div className="grid gap-x-4 gap-y-0.5 rounded-lg px-3 py-2 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-center">
 			<dt className="flex items-center gap-1.5 text-muted-foreground">
 				{label}
 			</dt>
@@ -797,13 +689,15 @@ export function SignInSetup({
 	const [draft, setDraft] = useState(saved);
 	const on = usesOidc(config);
 	const active = activeGroups(config) !== undefined;
-	const [step, setStep] = useState<Step>(active ? "review" : "provider");
+	const [editing, setEditing] = useState(false);
+	const [confirming, setConfirming] = useState(false);
 	const [replace, setReplace] = useState(false);
 	const [staying, setStaying] = useState(false);
 	const [leaving, setLeaving] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
-	const frame = useRef<HTMLDivElement>(null);
+	const provider = useRef<HTMLElement>(null);
+	const groups = useRef<HTMLElement>(null);
 	const change = (next: Partial<Draft>) =>
 		setDraft((current) => ({ ...current, ...next }));
 
@@ -820,6 +714,7 @@ export function SignInSetup({
 	const scriptlet = readScriptlet(config["authorization.scriptlet"]);
 	const custom = scriptlet.state === "custom";
 	const old = active && scriptlet.state === "ours" && scriptlet.version === 1;
+	const renamed = old && access.standard ? takenByUsers(projects) : [];
 	// Incus never says which groups a person is in, so only they can tell whether they stay.
 	const throughProvider = server.auth_user_method === "oidc";
 	const lockedOut = throughProvider && !adminGroups(access).length;
@@ -859,6 +754,7 @@ export function SignInSetup({
 		}
 	};
 	const enable = async () => {
+		setError(undefined);
 		try {
 			await save();
 			onReload();
@@ -866,50 +762,63 @@ export function SignInSetup({
 			setError(message(cause));
 		}
 	};
-	useSaveShortcut(
-		() => void enable(),
-		on && step === "review" && ready && !busy,
-	);
-	const open = (next: Step) => {
-		setStep(next);
-		frame.current?.scrollIntoView({ block: "nearest" });
-	};
-	const index = steps.findIndex(({ key }) => key === step);
+	useSaveShortcut(() => setConfirming(true), on && ready && !busy);
+	const summary = on && isProvider(saved) && !editing;
+	const blocked =
+		missing === "provider"
+			? { text: t("The provider is not complete."), section: provider }
+			: missing
+				? { text: t("The groups are not complete."), section: groups }
+				: shared || (custom && !replace)
+					? { text: t("A hand-written scriptlet is in place"), section: groups }
+					: lockedOut
+						? { text: t("You would lose access"), section: groups }
+						: mayLeave && !staying
+							? {
+									text: t("Check that you stay an administrator"),
+									section: groups,
+								}
+							: undefined;
 
 	return (
-		<div ref={frame} className="max-w-3xl space-y-6 px-3 pb-4">
-			<nav aria-label={t("Setup")} className="tabs">
-				{steps.map(({ key, label }, position) => (
-					<button
-						key={key}
-						type="button"
-						aria-current={key === step ? "step" : undefined}
-						className={`tab ${key === step ? "active" : ""}`}
-						onClick={() => open(key)}
-					>
-						<span className="mr-1.5 tabular-nums">{position + 1}</span>
-						{t(label)}
-					</button>
-				))}
-			</nav>
-			{step === "provider" && <ProviderStep draft={draft} change={change} />}
-			{step === "groups" && (
-				<GroupsStep draft={draft} projects={projects} change={change} />
-			)}
-			{step === "review" && (
-				<div className="space-y-6">
-					<dl className="striped -mx-3 text-sm">
-						<Line label={t("State")}>
-							<Status status={on ? "Online" : "Disabled"}>
-								{on ? t("On") : t("Off")}
-							</Status>
-						</Line>
-						<Line label={t("Issuer")}>
-							{cleanIssuer(draft.issuer) || t("Not set")}
-						</Line>
-						<Line label={t("Client ID")}>
-							{draft.clientId.trim() || t("Not set")}
-						</Line>
+		<div className="max-w-4xl space-y-8 px-3 pb-4">
+			<section
+				ref={provider}
+				aria-labelledby="sign-in-provider"
+				className="scroll-mt-20 space-y-4"
+			>
+				<div className="flex flex-wrap items-center gap-3">
+					<h2 id="sign-in-provider" className="text-sm font-medium">
+						{t("Provider")}
+					</h2>
+					<span className="mr-auto text-sm">
+						<Status status={on ? "Online" : "Disabled"}>
+							{on ? t("On") : t("Off")}
+						</Status>
+					</span>
+					{summary && (
+						<button
+							type="button"
+							className="control"
+							onClick={() => setEditing(true)}
+						>
+							{t("Edit")}
+						</button>
+					)}
+					{on && !dirty && (
+						<button
+							type="button"
+							className="control text-destructive!"
+							onClick={() => setLeaving(true)}
+						>
+							{t("Turn off")}
+						</button>
+					)}
+				</div>
+				{summary ? (
+					<dl className="-mx-3 text-sm">
+						<Line label={t("Issuer")}>{cleanIssuer(draft.issuer)}</Line>
+						<Line label={t("Client ID")}>{draft.clientId.trim()}</Line>
 						<Line
 							label={
 								<>
@@ -929,185 +838,200 @@ export function SignInSetup({
 							}
 						>
 							{t("Must hold {claims}", {
-								claims: [access.claim, "email", "email_verified"]
-									.filter(Boolean)
-									.join(", "),
+								claims: claimsNeeded(access.claim),
 							})}
 						</Line>
-						<Line label={t("Groups")}>
-							{isGroupAccess(access) ? (
-								<RuleList access={access} />
-							) : (
-								t("Not set")
-							)}
-						</Line>
-						<Line label={t("Certificates")}>{t("Unchanged")}</Line>
 					</dl>
-					<OpenProjects access={access} projects={projects} />
-					<AccessCheck access={access} projects={projects} />
-					{shared ? (
-						<Announcement
-							tone="warning"
-							title={t("Certificates use the scriptlet too")}
-							message={t(
-								"Replacing it would lock them out. Give certificates and the Unix socket another route first.",
-							)}
-							actions={
-								<button type="button" className="control" onClick={onAdvanced}>
-									<AdvancedIcon className="size-4" />
-									{t("Advanced settings")}
-								</button>
-							}
-						/>
-					) : (
-						custom && (
-							<Announcement
-								tone="warning"
-								title={t("A hand-written scriptlet is in place")}
-								message={t("These settings replace it.")}
-								actions={
-									<>
-										<button
-											type="button"
-											className="control"
-											onClick={onAdvanced}
-										>
-											{t("View")}
-										</button>
-										<Checkbox
-											label="Replace it"
-											checked={replace}
-											onChange={setReplace}
-										/>
-									</>
-								}
-							/>
-						)
-					)}
-					{leaks && (
-						<Announcement
-							tone="warning"
-							title={t("Renew access to the logs first")}
-							message={t(logsWarning)}
-							actions={
-								<Link
-									to="/settings"
-									search={{ tab: "history" }}
-									className="control tinted"
-								>
-									{t("History and logs")}
-								</Link>
-							}
-						/>
-					)}
-					{lockedOut && (
-						<Announcement
-							title={t("You would lose access")}
-							message={t(
-								"You are signed in through the provider. Keep one of your groups as administrator.",
-							)}
-						/>
-					)}
-					{mayLeave && changes && (
-						<Announcement
-							tone="warning"
-							title={t("Check that you stay an administrator")}
-							message={t(
-								"You are signed in through the provider, and Incus does not say which groups you are in. Administrators: {groups}.",
-								{ groups: adminGroups(access).join(", ") },
-							)}
-							actions={
-								<Checkbox
-									label="I am in one of them"
-									checked={staying}
-									onChange={setStaying}
-								/>
-							}
-						/>
-					)}
-					{missing && (
-						<div className="flex flex-wrap items-center gap-3 text-sm">
-							<span>
-								{missing === "provider"
-									? t("The provider is not complete.")
-									: t("The groups are not complete.")}
-							</span>
-							<button
-								type="button"
-								className="control tinted"
-								onClick={() => open(missing)}
-							>
-								{t("Complete")}
-							</button>
-						</div>
+				) : (
+					<ProviderFields draft={draft} change={change} />
+				)}
+			</section>
+			<section
+				ref={groups}
+				aria-labelledby="sign-in-groups"
+				className="scroll-mt-20 space-y-5"
+			>
+				<div className="flex flex-wrap items-baseline gap-x-3">
+					<h2 id="sign-in-groups" className="text-sm font-medium">
+						{t("Groups and roles")}
+					</h2>
+					{missing === "provider" && (
+						<span className="text-[13px] text-muted-foreground">
+							{t("Saved once the provider above is complete.")}
+						</span>
 					)}
 				</div>
-			)}
+				{shared ? (
+					<Concern
+						title={t("Certificates use the scriptlet too")}
+						actions={
+							<button type="button" className="control" onClick={onAdvanced}>
+								<AdvancedIcon className="size-4" />
+								{t("Advanced settings")}
+							</button>
+						}
+					>
+						{t(
+							"Replacing it would lock them out. Give certificates and the Unix socket another route first.",
+						)}
+					</Concern>
+				) : (
+					custom && (
+						<Concern
+							title={t("A hand-written scriptlet is in place")}
+							actions={
+								<>
+									<button
+										type="button"
+										className="control"
+										onClick={onAdvanced}
+									>
+										{t("View")}
+									</button>
+									<Checkbox
+										label="Replace it"
+										checked={replace}
+										onChange={setReplace}
+									/>
+								</>
+							}
+						>
+							{t("These settings replace it.")}
+						</Concern>
+					)
+				)}
+				{leaks && (
+					<Concern
+						title={t("Renew access to the logs first")}
+						actions={
+							<Link
+								to="/settings"
+								search={{ tab: "history" }}
+								className="control tinted"
+							>
+								{t("History and logs")}
+							</Link>
+						}
+					>
+						{t(logsWarning)}
+					</Concern>
+				)}
+				{lockedOut && (
+					<Concern danger title={t("You would lose access")}>
+						{t(
+							"You are signed in through the provider. Keep one of your groups as administrator.",
+						)}
+					</Concern>
+				)}
+				{mayLeave && changes && (
+					<Concern
+						title={t("Check that you stay an administrator")}
+						actions={
+							<Checkbox
+								label="I am in one of them"
+								checked={staying}
+								onChange={setStaying}
+							/>
+						}
+					>
+						{t(
+							"You are signed in through the provider, and Incus does not say which groups you are in. Administrators: {groups}.",
+							{ groups: adminGroups(access).join(", ") },
+						)}
+					</Concern>
+				)}
+				<GroupFields draft={draft} projects={projects} change={change} />
+			</section>
 			{error && (
-				<Announcement
+				<Concern
+					danger
 					title={t("Incus refused the settings")}
-					message={error}
 					actions={
 						<button type="button" className="control" onClick={onReload}>
 							{t("Reload")}
 						</button>
 					}
-				/>
+				>
+					{error}
+				</Concern>
 			)}
-			<div className="flex flex-wrap items-center justify-end gap-2">
-				{on && step === "review" && !dirty && (
-					<button
-						type="button"
-						className="control mr-auto text-destructive!"
-						onClick={() => setLeaving(true)}
-					>
-						{t("Turn off")}
-					</button>
-				)}
-				{dirty && (
-					<button
-						type="button"
-						className="control mr-auto"
-						onClick={() => {
-							setDraft(saved);
-							setError(undefined);
-						}}
-					>
-						{t("Discard")}
-					</button>
-				)}
-				{index > 0 && (
-					<button
-						type="button"
-						className="control"
-						onClick={() => open(steps[index - 1].key)}
-					>
-						{t("Back")}
-					</button>
-				)}
-				{step !== "review" ? (
-					<button
-						type="button"
-						className="primary"
-						onClick={() => open(steps[index + 1].key)}
-					>
-						{t("Next")}
-					</button>
-				) : (
-					changes && (
+			{changes && (
+				<div
+					data-keep-clear
+					className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background py-3 shadow-[0_2rem_0_var(--background)]"
+				>
+					{blocked && (
 						<button
 							type="button"
-							className="primary"
-							disabled={!ready || busy}
-							aria-busy={busy}
-							onClick={() => void enable()}
+							className="item-link mr-auto min-w-0 text-left text-[13px] text-muted-foreground"
+							onClick={() =>
+								blocked.section.current?.scrollIntoView({ block: "start" })
+							}
 						>
-							<BusyLabel busy={busy}>{on ? t("Save") : t("Enable")}</BusyLabel>
-							{on && <SaveKey />}
+							{blocked.text}
 						</button>
-					)
-				)}
-			</div>
+					)}
+					{dirty && (
+						<button
+							type="button"
+							className="control"
+							onClick={() => {
+								setDraft(saved);
+								setEditing(false);
+								setError(undefined);
+							}}
+						>
+							{t("Discard")}
+						</button>
+					)}
+					<button
+						type="button"
+						className="primary disabled:opacity-50"
+						disabled={!ready || busy}
+						aria-busy={busy}
+						onClick={() => setConfirming(true)}
+					>
+						<BusyLabel busy={busy}>{on ? t("Save") : t("Enable")}</BusyLabel>
+						{on && <SaveKey />}
+					</button>
+				</div>
+			)}
+			{confirming && (
+				<ConfirmDialog
+					title={t("Save these changes?")}
+					submit={on ? "Save" : "Enable"}
+					danger={false}
+					onClose={() => setConfirming(false)}
+					onConfirm={enable}
+				>
+					<ul className="list-disc space-y-1 pl-4 break-words">
+						{listChanges({
+							before: saved,
+							after: draft,
+							on,
+							active,
+							replaces: custom,
+						}).map((line) => (
+							<li key={line}>{line}</li>
+						))}
+						{old && (
+							<li>
+								{t(
+									"Viewers also see what may hold secrets, such as cloud-init and environment variables.",
+								)}
+							</li>
+						)}
+						{renamed.length > 0 && (
+							<li>
+								{t(
+									"The standard group of {names} changes meaning: give it a group of your own.",
+									{ names: renamed.join(", ") },
+								)}
+							</li>
+						)}
+					</ul>
+				</ConfirmDialog>
+			)}
 			<UnsavedGuard
 				dirty={dirty && !busy}
 				description={leaks ? t(logsWarning) : undefined}

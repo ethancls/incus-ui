@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Skeleton } from "@hyecompany/vem-ui";
-import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { logsExposed } from "@/activity/logs-api";
 import { translate, useT } from "@/i18n";
@@ -10,7 +9,6 @@ import { message } from "@/instance/api";
 import { Announcement } from "@/layout/announcement";
 import {
 	ConfirmDialog,
-	Glyph,
 	Info,
 	LeavePrompt,
 	Select,
@@ -557,16 +555,6 @@ export function SignInSettings() {
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
 			<div className="space-y-4">
-				<div>
-					<Link
-						to="/settings"
-						search={{ tab: "configuration" }}
-						className="item-link text-[13px] text-muted-foreground"
-					>
-						{t("Server configuration")}
-						<Glyph name="open" />
-					</Link>
-				</div>
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}

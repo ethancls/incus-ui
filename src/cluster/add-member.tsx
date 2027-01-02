@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Copy, Drawer, DrawerCancel } from "@/layout/controls";
+import { Secret } from "@/layout/secret";
 import { BusyLabel } from "@/layout/spinner";
 import { createJoinToken } from "./api.ts";
 import { Labelled } from "./form.tsx";
@@ -53,7 +54,11 @@ export function AddMember({ onClose }: { onClose(): void }) {
 							label={t("Run on the new server")}
 							value="sudo incus admin init"
 						/>
-						<Command label={t("Join token, shown once")} value={token} />
+						<Labelled label={t("Join token, shown once")}>
+							<div className="max-h-32 overflow-y-auto font-mono text-[13px]">
+								<Secret name={t("the token")} value={token} />
+							</div>
+						</Labelled>
 					</div>
 				) : (
 					<Labelled label={t("Server name")}>

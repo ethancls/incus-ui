@@ -415,18 +415,27 @@ function ConfigFacts({
 			<h3 className="mb-2 text-sm font-medium">{label}</h3>
 			{entries.length ? (
 				<dl className="striped -mx-1.5 text-sm sm:-mx-3">
-					{entries.map(([key, value]) => (
-						<Fact key={key} label={key}>
-							{hides(key, value) ? (
-								<Secret name={key} value={value} />
-							) : (
-								<span className="whitespace-pre-wrap">{value}</span>
-							)}
-						</Fact>
-					))}
+					{entries.map(([key, value]) =>
+						hides(key, value) || !value.includes("\n") ? (
+							<Fact key={key} label={key}>
+								{hides(key, value) ? (
+									<Secret name={key} value={value} />
+								) : (
+									value
+								)}
+							</Fact>
+						) : (
+							<div key={key} className="rounded-lg px-1.5 py-2 sm:px-3">
+								<dt className="text-muted-foreground">{key}</dt>
+								<dd className="mt-2 max-h-80 overflow-auto font-mono text-[13px] leading-5 whitespace-pre-wrap">
+									{value}
+								</dd>
+							</div>
+						),
+					)}
 				</dl>
 			) : (
-				<p className="text-muted-foreground">{t("None")}</p>
+				<p className="text-sm text-muted-foreground">{t("None")}</p>
 			)}
 		</section>
 	);

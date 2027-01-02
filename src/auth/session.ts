@@ -13,7 +13,7 @@ export type Session =
 			method: string;
 			name?: string;
 			/** Incus gave the server configuration, which it does to whoever reads the whole server. */
-			everywhere: boolean;
+			configured: boolean;
 	  }
 	| { state: "untrusted"; methods: string[]; title?: string }
 	| { state: "refused" }
@@ -69,7 +69,7 @@ export async function readSession(): Promise<Session> {
 			state: "trusted",
 			method: metadata.auth_user_method ?? "",
 			name: metadata.auth_user_name,
-			everywhere: !!metadata.config,
+			configured: !!metadata.config,
 		};
 	}
 	if (incus && response.ok && metadata?.auth === "untrusted")
@@ -280,7 +280,7 @@ async function requireSession(wanted: string): Promise<Session> {
 			throw redirect({ href: `/ui${to}`, reloadDocument: true });
 		// Known before the first page, so nothing shows that then goes away.
 		await Promise.race([
-			learnRights(session.everywhere),
+			learnRights(session.configured),
 			new Promise((done) => setTimeout(done, RIGHTS_WAIT_MS)),
 		]);
 		return session;

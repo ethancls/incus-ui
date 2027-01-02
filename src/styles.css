@@ -1193,12 +1193,12 @@
     }
   /* What someone may only look at reads as text: no box, and nothing to press. */
   .read-only :is(.input, .field-input, .select-trigger) {
-    @apply pointer-events-none px-0 text-foreground opacity-100 shadow-none;
-    border-color: transparent;
-    background-color: transparent;
+    @apply pointer-events-none px-0! text-foreground opacity-100! shadow-none;
+    border-color: transparent !important;
+    background-color: transparent !important;
     }
   .read-only .select-trigger > :last-child, .read-only button:not(.select-trigger, .checkbox, .segmented-item) {
-    display: none;
+    display: none !important;
     }
   textarea:is(.input, .field-input) {
     @apply block h-auto min-h-9 resize-none py-[7px] leading-5 pointer-coarse:min-h-11;

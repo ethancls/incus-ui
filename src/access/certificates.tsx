@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type FormEvent, useEffect, useState } from "react";
+import { Labelled } from "@/cluster/form";
 import { formatDate, formatDateTime, translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { DrawerForm } from "@/instance/ui";
@@ -18,6 +19,7 @@ import { type Column, DataTable } from "@/layout/data-table";
 import { CertificateIcon, UploadIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { useRemoval } from "@/layout/removal";
+import { Secret } from "@/layout/secret";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { Empty, LoadError, RefreshButton, Status } from "@/monitoring/panels";
@@ -277,16 +279,16 @@ function JoinTokenDrawer({
 		>
 			{join ? (
 				<div className="space-y-4 text-sm">
-					<Field label={t("Run on the client")}>
+					<Labelled label={t("Run on the client")}>
 						<div className="max-h-40 overflow-y-auto font-mono text-[13px]">
-							<Copy value={join.command} />
+							<Secret name={t("the command")} value={join.command} />
 						</div>
-					</Field>
-					<Field label={t("Invite token, shown once")}>
+					</Labelled>
+					<Labelled label={t("Invite token, shown once")}>
 						<div className="max-h-40 overflow-y-auto font-mono text-[13px]">
-							<Copy value={join.token} />
+							<Secret name={t("the token")} value={join.token} />
 						</div>
-					</Field>
+					</Labelled>
 					<div className="flex justify-end">
 						<DrawerCancel>{t("Done")}</DrawerCancel>
 					</div>

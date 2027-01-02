@@ -3,10 +3,12 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Field, Input, SkeletonLines, TextArea } from "@/access/ui";
+import { Labelled } from "@/cluster/form";
 import { path } from "@/create/api";
 import { translate, useT } from "@/i18n";
 import { formatDate, json, message, run } from "@/instance/api";
-import { Copy, Drawer, DrawerCancel } from "@/layout/controls";
+import { Drawer, DrawerCancel } from "@/layout/controls";
+import { Secret } from "@/layout/secret";
 import { BusyLabel } from "@/layout/spinner";
 import { request } from "@/monitoring/api";
 import type { Image } from "./api.ts";
@@ -251,16 +253,16 @@ export function ImageSecretDrawer({
 			) : (
 				secret && (
 					<div className="space-y-4 text-sm">
-						<Field label={t("Secret")}>
+						<Labelled label={t("Secret")}>
 							<div className="max-h-40 overflow-y-auto font-mono text-[13px]">
-								<Copy value={secret.secret} />
+								<Secret name={t("the secret")} value={secret.secret} />
 							</div>
-						</Field>
-						<Field label={t("Download URL")}>
+						</Labelled>
+						<Labelled label={t("Download URL")}>
 							<div className="max-h-40 overflow-y-auto font-mono text-[13px]">
-								<Copy value={download} />
+								<Secret name={t("the address")} value={download} />
 							</div>
-						</Field>
+						</Labelled>
 						<p className="text-muted-foreground">
 							{t(
 								"An unauthenticated client can download the image once with this secret",

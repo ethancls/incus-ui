@@ -60,6 +60,10 @@ export function serveIncus(
 					.filter(([name]) => grants(role, `project:${name}`, "can_view"))
 					.map(([name, config]) => ({ name, config })),
 			);
+		if (url.pathname.startsWith("/1.0/network-integrations/"))
+			return !openfga && grants(role, "network_integration:ovn", "can_view")
+				? answer(404, undefined, "Network_integration not found")
+				: refused();
 		const [, name, sub] =
 			url.pathname.match(/^\/1\.0\/instances\/([^/]+)(\/.*)?$/) ?? [];
 		if (name) {

@@ -94,6 +94,8 @@ interface Rights {
 	exact: boolean;
 	/** Whether this person reads the whole server, and not only some projects. */
 	everywhere: boolean;
+	/** Whether Incus gives this person its own configuration. */
+	configured: boolean;
 	/** The projects this person can see, with what they keep for themselves. */
 	projects: Record<string, Record<string, string>>;
 	/** By project, or by project and instance. */
@@ -103,6 +105,7 @@ interface Rights {
 const nothing: Rights = {
 	exact: false,
 	everywhere: false,
+	configured: false,
 	projects: {},
 	roles: {},
 };
@@ -159,7 +162,7 @@ async function opens(path: string): Promise<boolean | undefined> {
 	}
 }
 
-/** No instance can have this name: Incus allows no underscore in one. */
+/** Nothing has this name; no instance can, for Incus allows no underscore in one. */
 const NOBODY = "incus-ui_rights";
 
 const instanceUrl = (project: string, name: string, sub = "") =>
@@ -193,7 +196,7 @@ function learnRole(project: string, name?: string): Promise<void> {
 /** Beyond this many projects at once, each one is asked about when it shows up. */
 const AT_ONCE = 20;
 
-async function learn(everywhere: boolean): Promise<void> {
+async function learn(configured: boolean): Promise<void> {
 	// Warnings are for those who administer the server, and for nobody else.
 	const admin = await opens("/1.0/warnings");
 	if (admin !== false) {
@@ -224,7 +227,17 @@ async function learn(everywhere: boolean): Promise<void> {
 		for (const name of first.filter((item) => item in projects))
 			roles[name] = await askRole(name);
 	for (const name of Object.keys(roles)) asked.set(name, Promise.resolve());
-	publish({ server: "limited", exact, everywhere, projects, roles });
+	// Integrations belong to no project: only who reads the whole server opens one.
+	const everywhere =
+		configured || (await opens(`/1.0/network-integrations/${NOBODY}`)) === true;
+	publish({
+		server: "limited",
+		exact,
+		everywhere,
+		configured,
+		projects,
+		roles,
+	});
 }
 
 let learning: Promise<void> | undefined;
@@ -234,11 +247,11 @@ let learnt = 0;
  * Finds out what this person may do, before the first page shows; it only reads.
  * Incus gives the server configuration to those who read the whole server.
  */
-export function learnRights(everywhere = rights.everywhere): Promise<void> {
+export function learnRights(configured = rights.configured): Promise<void> {
 	if (!learning) {
 		if (!rights.server) publish({ server: "asking" });
 		learnt = Date.now();
-		learning = learn(everywhere);
+		learning = learn(configured);
 	}
 	return learning;
 }
@@ -270,8 +283,8 @@ function answer(
 		return rights.server === "asking" ? undefined : true;
 	const [, , least] = actions[action];
 	if (action === "server.edit") return false;
-	if (action === "server.config" || action === "integration.view")
-		return rights.everywhere;
+	if (action === "server.config") return rights.configured;
+	if (action === "integration.view") return rights.everywhere;
 	if (!rights.exact) {
 		// Only the instance itself can answer, and only for what is asked of instances.
 		if (!project || !instance || !action.startsWith("instance.")) return true;

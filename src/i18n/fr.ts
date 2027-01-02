@@ -1726,4 +1726,8 @@ export const fr: Record<MessageKey, string> = {
 	"Your role only lets you view it":
 		"Votre rôle permet seulement de le consulter",
 	"Could not copy {value}": "Impossible de copier {value}",
+	"the command": "la commande",
+	"the token": "le jeton",
+	"the secret": "le secret",
+	"the address": "l’adresse",
 };

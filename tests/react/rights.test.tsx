@@ -92,6 +92,18 @@ test("the role is named when it is certain", async () => {
 	expect(await named("viewer", { broken: true })).toBeUndefined();
 });
 
+test("a viewer of everything is known even when Incus keeps its configuration", async () => {
+	serveIncus("viewer-all");
+	await act(() => learnRights(false));
+	expect(renderHook(useRoles).result.current).toEqual({
+		server: "viewer",
+		projects: [],
+	});
+	const can = renderHook(useCan).result.current;
+	expect(can("server.config")).toBe(false);
+	expect(can("integration.view")).toBe(true);
+});
+
 test("nothing is hidden from someone whose rights are unknown", async () => {
 	await learn("viewer", { broken: true });
 	const { result } = renderHook(useCan);

@@ -1484,6 +1484,10 @@ export const en = [
 	"Your role does not open this page.",
 	"Your role only lets you view it",
 	"Could not copy {value}",
+	"the command",
+	"the token",
+	"the secret",
+	"the address",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

@@ -1648,12 +1648,6 @@ export const fr: Record<MessageKey, string> = {
 	"Whole server": "Tout le serveur",
 	"<project>": "<projet>",
 	"What a person gets": "Ce qu’une personne obtient",
-	"The roles now follow those of Incus":
-		"Les rôles suivent désormais ceux d’Incus",
-	"Once you save, viewers also see what may hold secrets, such as cloud-init and environment variables.":
-		"Une fois enregistré, les lecteurs verront aussi ce qui peut contenir des secrets, comme cloud-init et les variables d’environnement.",
-	"The standard group of {names} changes meaning: give it a group of your own.":
-		"Le groupe standard de {names} change de sens : donnez-lui un groupe à vous.",
 	"You would lose access": "Vous perdriez l’accès",
 	"You are signed in through the provider. Keep one of your groups as administrator.":
 		"Vous êtes connecté par le fournisseur. Gardez un de vos groupes comme administrateur.",

@@ -38,7 +38,6 @@ import {
 	type Role,
 	readScriptlet,
 	ruleProblem,
-	takenByUsers,
 	viewerGroup,
 } from "./groups.ts";
 import { roleDoes, roleDoesNot, roleNames, roles } from "./roles.ts";
@@ -821,7 +820,6 @@ export function SignInSetup({
 	const scriptlet = readScriptlet(config["authorization.scriptlet"]);
 	const custom = scriptlet.state === "custom";
 	const old = active && scriptlet.state === "ours" && scriptlet.version === 1;
-	const renamed = old && access.standard ? takenByUsers(projects) : [];
 	// Incus never says which groups a person is in, so only they can tell whether they stay.
 	const throughProvider = server.auth_user_method === "oidc";
 	const lockedOut = throughProvider && !adminGroups(access).length;
@@ -985,24 +983,6 @@ export function SignInSetup({
 								}
 							/>
 						)
-					)}
-					{old && (
-						<Announcement
-							tone="info"
-							title={t("The roles now follow those of Incus")}
-							message={[
-								t(
-									"Once you save, viewers also see what may hold secrets, such as cloud-init and environment variables.",
-								),
-								renamed.length &&
-									t(
-										"The standard group of {names} changes meaning: give it a group of your own.",
-										{ names: renamed.join(", ") },
-									),
-							]
-								.filter(Boolean)
-								.join(" ")}
-						/>
 					)}
 					{leaks && (
 						<Announcement

@@ -9,19 +9,32 @@ import { Empty } from "@/monitoring/panels";
 import { BinaryFile } from "./binary-file.tsx";
 import type { Folder, Folders } from "./folders.ts";
 import { FileContext, Frame } from "./frame.tsx";
+import { MediaFile, PdfFile } from "./media-file.tsx";
 import { type Opened, openFile } from "./open.ts";
 import type { FileSource, Place } from "./source.ts";
 
 // The editor weighs as much as the rest of a page, so it waits for a text.
 const TextFile = lazy(() => import("./text-file.tsx"));
 const LongFile = lazy(() => import("./long-file.tsx"));
+const ImageFile = lazy(() => import("./image-file.tsx"));
 
 function Shown({ opened }: { opened: Opened }) {
+	// What the browser turns out not to read is shown by its bytes.
+	const [unread, setUnread] = useState<Opened>();
+	const onFail = () => setUnread(opened);
+	if (unread === opened && "start" in opened)
+		return <BinaryFile opened={opened} />;
 	switch (opened.kind) {
 		case "text":
 			return <TextFile opened={opened} />;
 		case "long":
 			return <LongFile opened={opened} />;
+		case "image":
+			return <ImageFile opened={opened} onFail={onFail} />;
+		case "media":
+			return <MediaFile opened={opened} onFail={onFail} />;
+		case "pdf":
+			return <PdfFile opened={opened} />;
 		case "binary":
 			return <BinaryFile opened={opened} />;
 		default:

@@ -27,9 +27,11 @@ import { Frame, useFile } from "./frame.tsx";
 import { languageOf } from "./languages.ts";
 import type { OpenedAs } from "./open.ts";
 import { changedSince } from "./save.ts";
+import { isDrawing } from "./shapes.ts";
 import { nameOf, stat as readStat, write } from "./source.ts";
 
 const MarkdownPreview = lazy(() => import("./markdown.tsx"));
+const Drawing = lazy(() => import("./drawing.tsx"));
 
 /** The text as it goes back to the file, with the line ends it had. */
 const contentOf = ({ state }: EditorView, { mixed, newline }: TextFormat) =>
@@ -52,7 +54,9 @@ export default function TextFile({ opened }: { opened: OpenedAs<"text"> }) {
 	const [saving, setSaving] = useState(false);
 	/** What stands in the way of saving until the person decides. */
 	const [question, setQuestion] = useState<"changed" | "encoding">();
-	const [preview, setPreview] = useState<string>();
+	// A drawing is looked at first, and its text is one press away.
+	const [drawing] = useState(() => isDrawing(opened.text));
+	const [preview, setPreview] = useState(drawing ? opened.text : undefined);
 	const [wrap, toggleWrap] = useWrap();
 	const language = languageOf(file, opened.text)?.name;
 
@@ -134,7 +138,7 @@ export default function TextFile({ opened }: { opened: OpenedAs<"text"> }) {
 				readOnly && t("Read-only"),
 			]}
 			actions={[
-				...(language === "Markdown"
+				...(drawing || language === "Markdown"
 					? [
 							{
 								label: "Preview",
@@ -203,7 +207,11 @@ export default function TextFile({ opened }: { opened: OpenedAs<"text"> }) {
 						</div>
 					}
 				>
-					<MarkdownPreview text={preview} />
+					{drawing ? (
+						<Drawing name={name} text={preview} format={format} />
+					) : (
+						<MarkdownPreview text={preview} />
+					)}
 				</Suspense>
 			)}
 			<UnsavedGuard

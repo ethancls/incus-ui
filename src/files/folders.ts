@@ -97,6 +97,7 @@ export class Folders {
 		this.#abort.abort();
 		this.#abort = new AbortController();
 		this.#queue = [];
+		this.#named = !!this.state.owners.users;
 		this.#publish({
 			all: new Map([...this.state.all].filter(([, { ready }]) => ready)),
 		});
@@ -137,7 +138,8 @@ export class Folders {
 			]);
 			this.#publish({ owners: { users, groups } });
 		} catch {
-			this.#named = false;
+			// What was stopped may already be asked again.
+			if (!signal.aborted) this.#named = false;
 		}
 	}
 

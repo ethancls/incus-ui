@@ -35,6 +35,7 @@ export { CodeSquareIcon as TerminalIcon } from "@solar-icons/react/bold-duotone/
 export { ContainerIcon as ContainersIcon } from "@solar-icons/react/bold-duotone/container";
 export { CopyIcon } from "@solar-icons/react/bold-duotone/copy";
 export { CpuIcon } from "@solar-icons/react/bold-duotone/cpu";
+export { CropIcon } from "@solar-icons/react/bold-duotone/crop";
 export { DangerTriangleIcon as WarningIcon } from "@solar-icons/react/bold-duotone/danger-triangle";
 export { DatabaseIcon as StorageIcon } from "@solar-icons/react/bold-duotone/database";
 export { DiceIcon } from "@solar-icons/react/bold-duotone/dice";
@@ -50,6 +51,8 @@ export {
 } from "@solar-icons/react/bold-duotone/eye";
 export { EyeClosedIcon as HideIcon } from "@solar-icons/react/bold-duotone/eye-closed";
 export { FileIcon } from "@solar-icons/react/bold-duotone/file";
+export { FlipHorizontalIcon } from "@solar-icons/react/bold-duotone/flip-horizontal";
+export { FlipVerticalIcon } from "@solar-icons/react/bold-duotone/flip-vertical";
 export { FolderIcon } from "@solar-icons/react/bold-duotone/folder";
 export { FolderOpenIcon } from "@solar-icons/react/bold-duotone/folder-open";
 export { FoldersIcon as ProjectIcon } from "@solar-icons/react/bold-duotone/folders";
@@ -85,8 +88,11 @@ export { PlugCircleIcon as IntegrationsIcon } from "@solar-icons/react/bold-duot
 export { Pulse2Icon as ActivityIcon } from "@solar-icons/react/bold-duotone/pulse-2";
 export { RefreshIcon } from "@solar-icons/react/bold-duotone/refresh";
 export { RestartIcon } from "@solar-icons/react/bold-duotone/restart";
+export { RotateAnticlockwiseIcon as TurnLeftIcon } from "@solar-icons/react/bold-duotone/rotate-anticlockwise";
+export { RotateClockwiseIcon as TurnRightIcon } from "@solar-icons/react/bold-duotone/rotate-clockwise";
 export { RouteIcon as AllocationsIcon } from "@solar-icons/react/bold-duotone/route";
 export { Safe2Icon as StorageHomeIcon } from "@solar-icons/react/bold-duotone/safe-2";
+export { ScaleIcon as ResizeIcon } from "@solar-icons/react/bold-duotone/scale";
 export { Server2Icon as ServerIcon } from "@solar-icons/react/bold-duotone/server-2";
 export { SettingsIcon } from "@solar-icons/react/bold-duotone/settings";
 export { ShieldCheckIcon as AdminRoleIcon } from "@solar-icons/react/bold-duotone/shield-check";
@@ -110,6 +116,7 @@ export {
 	Tuning2Icon as AdvancedIcon,
 	Tuning2Icon as OperatorRoleIcon,
 } from "@solar-icons/react/bold-duotone/tuning-2";
+export { UndoLeftIcon as UndoIcon } from "@solar-icons/react/bold-duotone/undo-left";
 export { UploadMinimalisticIcon as UploadIcon } from "@solar-icons/react/bold-duotone/upload-minimalistic";
 export { UsbIcon } from "@solar-icons/react/bold-duotone/usb";
 export { UserIdIcon as ProfilesIcon } from "@solar-icons/react/bold-duotone/user-id";

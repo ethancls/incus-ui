@@ -2381,6 +2381,87 @@
   .file-search .input {
     @apply w-auto flex-[1_1_8rem];
     }
+  .stage {
+    @apply relative size-full touch-none overflow-hidden outline-none select-none;
+    cursor: grab;
+    }
+  .stage:active {
+    cursor: grabbing;
+    }
+  .stage[data-fitted] {
+    cursor: auto;
+    }
+  .stage:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ring) 60%, transparent);
+    outline-offset: -2px;
+    border-radius: inherit;
+    }
+  /* A checkerboard shows through what is transparent. */
+  .stage-picture {
+    @apply absolute top-1/2 left-1/2;
+    background: repeating-conic-gradient(var(--muted) 0 25%, var(--card) 0 50%) 0 0 / 1rem 1rem;
+    }
+  .stage-picture :is(img, canvas) {
+    @apply block size-full max-w-none;
+    }
+  .stage-picture img[hidden] {
+    display: none;
+    }
+  .stage-picture[data-pixels] :is(img, canvas) {
+    image-rendering: pixelated;
+    }
+  .stage-zoom {
+    @apply absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center rounded-xl border bg-popover p-0.5 text-popover-foreground shadow-lg;
+    }
+  .crop-shade {
+    @apply absolute;
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--background) 65%, transparent);
+    }
+  .crop-frame {
+    @apply absolute;
+    outline: 2px solid var(--primary);
+    }
+  .crop-move {
+    @apply absolute inset-0 cursor-move outline-none;
+    }
+  /* The mark is small, and what the finger takes is not. */
+  .crop-grip {
+    @apply absolute grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center outline-none pointer-coarse:size-11;
+    top: 50%;
+    left: 50%;
+    }
+  .crop-grip::after {
+    content: "";
+    @apply size-3 rounded-full border-2 bg-background;
+    border-color: var(--primary);
+    }
+  :is(.crop-move, .crop-grip):focus-visible::after {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 60%, transparent);
+    }
+  .crop-grip[data-grip^="n"] {
+    top: 0;
+    }
+  .crop-grip[data-grip^="s"] {
+    top: 100%;
+    }
+  .crop-grip[data-grip$="w"] {
+    left: 0;
+    }
+  .crop-grip[data-grip$="e"] {
+    left: 100%;
+    }
+  .crop-grip:is([data-grip="nw"], [data-grip="se"]) {
+    cursor: nwse-resize;
+    }
+  .crop-grip:is([data-grip="ne"], [data-grip="sw"]) {
+    cursor: nesw-resize;
+    }
+  .crop-grip:is([data-grip="n"], [data-grip="s"]) {
+    cursor: ns-resize;
+    }
+  .crop-grip:is([data-grip="e"], [data-grip="w"]) {
+    cursor: ew-resize;
+    }
   .hex :is(th, td) {
     @apply pr-4 text-left font-normal whitespace-pre last:pr-0;
     }

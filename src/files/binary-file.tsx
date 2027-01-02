@@ -7,8 +7,7 @@ import { DownloadIcon } from "@/layout/icons";
 import { formatBytes } from "@/monitoring/format";
 import { hexRows } from "./content.ts";
 import { Frame, useFile } from "./frame.tsx";
-import type { OpenedAs } from "./open.ts";
-import { nameOf } from "./source.ts";
+import { nameOf, type Stat } from "./source.ts";
 
 const SHOWN = 4096;
 
@@ -21,7 +20,11 @@ const watchNarrow = (listener: () => void) => {
 };
 
 /** A file nothing here can read: the start of its bytes, and a way to take it. */
-export function BinaryFile({ opened }: { opened: OpenedAs<"binary"> }) {
+export function BinaryFile({
+	opened,
+}: {
+	opened: { stat: Stat; start: Uint8Array };
+}) {
 	const t = useT();
 	const { source, file } = useFile();
 	const { stat, start } = opened;

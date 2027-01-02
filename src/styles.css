@@ -1461,6 +1461,12 @@
   body:has(.sticky.bottom-0) .toasts {
     --lift: 5rem;
     }
+  /* Nor do they hide the actions on the picked rows, under the thumb on a phone. */
+  @media (max-width: 47.99rem) {
+    body:has(.selection-bar) .toasts {
+      --lift: 7.5rem;
+      }
+    }
   .toast {
     --ink: var(--series-2-status);
     @apply pointer-events-auto absolute inset-x-0 rounded-xl border bg-popover text-sm text-popover-foreground shadow-lg outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/60;

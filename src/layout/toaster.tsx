@@ -27,7 +27,7 @@ const PLACEMENT: Record<
 	["top" | "bottom", "left" | "center" | "right"]
 > = {
 	desktop: ["bottom", "right"],
-	phone: ["top", "center"],
+	phone: ["bottom", "center"],
 };
 
 /** More than this is a wall; the older ones come back as room is made. */

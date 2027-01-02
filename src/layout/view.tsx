@@ -64,7 +64,10 @@ export function View({
 		useProjectScope();
 	return (
 		<HeaderContext.Provider value={headerTarget}>
-			<header className="view-header flex h-(--header-height) shrink-0 items-center gap-2">
+			<header
+				data-keep-clear
+				className="view-header flex h-(--header-height) shrink-0 items-center gap-2"
+			>
 				<div className="flex min-w-0 w-full items-center gap-1 pr-4 pl-1 sm:gap-2 md:px-2">
 					<ShortcutButton
 						label={t("Toggle navigation")}

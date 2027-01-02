@@ -359,7 +359,7 @@ export function UiSidebar() {
 					</SidebarGroup>
 				))}
 			</SidebarContent>
-			<SidebarFooter className="p-0">
+			<SidebarFooter data-keep-clear className="p-0">
 				<SidebarGroup>
 					<AccountMenu collapsed={collapsed} />
 					<ThemeSwitch collapsed={collapsed} />

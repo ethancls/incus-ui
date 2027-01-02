@@ -43,7 +43,10 @@ export function SessionWindow({
 	};
 	return (
 		<div className="flex h-svh flex-col bg-background text-foreground">
-			<header className="flex h-11 shrink-0 items-center gap-2 border-b px-3 text-sm">
+			<header
+				data-keep-clear
+				className="flex h-11 shrink-0 items-center gap-2 border-b px-3 text-sm"
+			>
 				<TerminalIcon className="size-4 shrink-0 text-muted-foreground" />
 				<span className="min-w-0 truncate font-medium">{name}</span>
 				<span className="text-muted-foreground">

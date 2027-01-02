@@ -61,6 +61,7 @@ export function TerminalKeys({
 	return (
 		<div
 			role="toolbar"
+			data-keep-clear
 			aria-label={t("Terminal keys")}
 			className="hidden shrink-0 gap-2 overflow-x-auto pb-[env(safe-area-inset-bottom,0px)] pointer-coarse:flex"
 			// Keeps the focus, and so the keyboard, on the terminal.

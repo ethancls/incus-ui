@@ -561,7 +561,10 @@ function Form({
 				/>
 
 				{(dirty || error) && (
-					<div className="sticky bottom-0 space-y-3 bg-background py-3">
+					<div
+						data-keep-clear
+						className="sticky bottom-0 space-y-3 bg-background py-3"
+					>
 						{error && <Failure>{error}</Failure>}
 						<div className="flex justify-end gap-2">
 							<button type="button" className="control" onClick={onReload}>

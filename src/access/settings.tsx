@@ -437,7 +437,10 @@ function SettingsForm({
 					</div>
 				)}
 				{dirty && (
-					<div className="enter sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background py-3">
+					<div
+						data-keep-clear
+						className="enter sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background py-3"
+					>
 						<button type="button" className="control" onClick={discard}>
 							{t("Discard")}
 						</button>

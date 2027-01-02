@@ -546,7 +546,10 @@ export function Dialog({
 						{children && <div className="mt-2.5 text-sm">{children}</div>}
 					</div>
 					{footer && (
-						<div className="flex shrink-0 justify-end gap-2 px-6 pb-5">
+						<div
+							data-keep-clear
+							className="flex shrink-0 justify-end gap-2 px-6 pb-5"
+						>
 							{footer}
 						</div>
 					)}
@@ -799,6 +802,8 @@ export function DrawerCancel({
 	return (
 		<button
 			type="button"
+			// Stands for the row of buttons of its drawer.
+			data-keep-clear
 			className={className}
 			disabled={disabled}
 			onClick={close}

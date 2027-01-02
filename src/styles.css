@@ -1443,6 +1443,7 @@
   .toasts {
     --lift: 1rem;
     --toward: 1;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
     @apply pointer-events-none fixed z-90 w-[min(23rem,calc(100vw-1.5rem))] outline-none;
     }
   .toasts[data-edge="bottom"] {
@@ -1466,12 +1467,6 @@
   body:has(.sticky.bottom-0) .toasts {
     --lift: 5rem;
     }
-  /* Nor do they hide the actions on the picked rows, under the thumb on a phone. */
-  @media (max-width: 47.99rem) {
-    body:has(.selection-bar) .toasts {
-      --lift: 7.5rem;
-      }
-    }
   .toast {
     --ink: var(--series-2-status);
     @apply pointer-events-auto absolute inset-x-0 rounded-xl border bg-popover text-sm text-popover-foreground shadow-lg outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/60;
@@ -1483,6 +1478,11 @@
     }
   .toasts[data-edge="top"] .toast {
     top: 0;
+    }
+  /* Short of room, as above a keyboard, a long toast scrolls under its close button. */
+  .toasts[data-measured] .toast-content {
+    @apply overflow-y-auto overscroll-contain;
+    max-height: var(--room);
     }
   .toast[data-tone="error"] {
     --ink: var(--destructive);

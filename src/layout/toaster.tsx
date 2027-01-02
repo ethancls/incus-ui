@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import {
 	type ComponentType,
 	type ReactNode,
+	useRef,
 	useState,
 	useSyncExternalStore,
 } from "react";
@@ -20,6 +21,7 @@ import {
 } from "./icons";
 import { BusyLabel } from "./spinner";
 import { type ToastAction, type ToastData, type Tone, toasts } from "./toast";
+import { useToastRoom } from "./toast-room";
 
 /** Where toasts stack: change it here, the motion and the swipe follow. */
 const PLACEMENT: Record<
@@ -58,15 +60,32 @@ type Item = Toast.Root.ToastObject<ToastData>;
 const stays = ({ type, data }: Item) => type === "loading" || !!data?.lasting;
 
 /** Where each toast stands from the edge, and which ones wait for room. */
-export function arrange(items: readonly Item[]): {
+export function arrange(
+	items: readonly Item[],
+	room = Number.POSITIVE_INFINITY,
+): {
 	offsets: Map<string, number>;
 	waiting: Set<string>;
+	/** The height the stack cannot do without: what stays, and the first of the news. */
+	need: number;
 } {
 	const live = items.filter((item) => item.transitionStatus !== "ending");
-	let room = Math.max(1, ROOM - live.filter(stays).length);
-	const waiting = new Set(
-		live.filter((item) => !stays(item) && room-- <= 0).map((item) => item.id),
-	);
+	const tall = (item: Item) => (item.height ?? 0) + GAP;
+	const kept = live.filter(stays);
+	const news = live.filter((item) => !stays(item));
+	let used = kept.reduce((sum, item) => sum + tall(item), 0);
+	const need = Math.max(0, used + (news[0] ? tall(news[0]) : 0) - GAP);
+	let places = Math.max(1, ROOM - kept.length);
+	const waiting = new Set<string>();
+	for (const [index, item] of news.entries()) {
+		used += tall(item);
+		// The first is shown however short the screen is: it scrolls.
+		if (places > 0 && (index === 0 || used - GAP <= room)) places--;
+		else {
+			places = 0;
+			waiting.add(item.id);
+		}
+	}
 	// Lasting trouble keeps its place at the edge, and the news stack past it.
 	const ordered = [...items].sort(
 		(a, b) => Number(!!b.data?.lasting) - Number(!!a.data?.lasting),
@@ -78,7 +97,7 @@ export function arrange(items: readonly Item[]): {
 		if (item.transitionStatus !== "ending" && !waiting.has(item.id))
 			offset += (item.height ?? 0) + GAP;
 	}
-	return { offsets, waiting };
+	return { offsets, waiting, need };
 }
 
 /** Holds the app and, above it, everything it has to say. */
@@ -98,10 +117,21 @@ function Stack({ label }: { label: string }) {
 	const { toasts: items } = Toast.useToastManager<ToastData>();
 	const phone = useSyncExternalStore(watchPhone, isPhone, () => false);
 	const [edge, side] = phone ? PLACEMENT.phone : PLACEMENT.desktop;
-	const { offsets, waiting } = arrange(items);
+	const stack = useRef<HTMLDivElement>(null);
+	const place = useToastRoom(stack, arrange(items).need, items.length > 0);
+	const { offsets, waiting } = arrange(items, place?.room);
 	return (
 		<Toast.Viewport
+			ref={stack}
 			className="toasts"
+			data-measured={place ? true : undefined}
+			style={
+				place &&
+				({
+					bottom: place.bottom,
+					"--room": `${place.room}px`,
+				} as React.CSSProperties)
+			}
 			data-edge={edge}
 			data-side={side}
 			aria-label={label}

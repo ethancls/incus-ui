@@ -18,7 +18,10 @@ export function SelectionBar({
 }) {
 	const t = useT();
 	return (
-		<div className="selection-bar enter flex items-center gap-2 text-sm max-md:flex-wrap">
+		<div
+			data-keep-clear
+			className="selection-bar enter flex items-center gap-2 text-sm max-md:flex-wrap"
+		>
 			<span className="mr-1 pl-3 whitespace-nowrap tabular-nums">
 				{t("{count} selected", { count })}
 			</span>

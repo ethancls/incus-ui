@@ -356,10 +356,26 @@
     color: var(--foreground);
     }
   .account-avatar {
-    @apply relative block size-6 shrink-0 overflow-hidden rounded-full;
-    background-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+    @apply relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[0.6875rem] leading-none font-medium;
+    background-color: color-mix(in oklab, var(--tone, var(--foreground)) 14%, var(--background));
+    color: color-mix(in oklab, var(--tone, var(--foreground)) 80%, var(--foreground));
     }
-  .account-avatar > * {
+  .account-avatar[data-tone="0"] {
+    --tone: var(--primary-text);
+    }
+  .account-avatar[data-tone="1"] {
+    --tone: var(--series-2-status);
+    }
+  .account-avatar[data-tone="2"] {
+    --tone: var(--series-3-text);
+    }
+  .account-avatar[data-tone="3"] {
+    --tone: var(--positive-status);
+    }
+  .account-avatar[data-tone="4"] {
+    --tone: var(--warning);
+    }
+  .account-avatar > img {
     @apply absolute inset-0 size-full object-cover;
     }
   /* The narrow rail: one 36 px column, with a hairline above each group. */

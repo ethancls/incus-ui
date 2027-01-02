@@ -46,7 +46,7 @@ export function AccountMenu({
 	return (
 		<Menu.Root modal={false} open={open} onOpenChange={setOpen}>
 			<Menu.Trigger className="account-button" title={name}>
-				<Avatar seed={account?.name || name} email={person} />
+				<Avatar name={account?.name} certificate={account?.method === "tls"} />
 				<span className={collapsed ? "sr-only" : "truncate"}>{name}</span>
 			</Menu.Trigger>
 			<Menu.Portal>

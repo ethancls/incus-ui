@@ -2,37 +2,28 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from "react";
+import { CertificateIcon, UserIcon } from "./icons";
 
-const colors = [
-	"var(--series-2)",
-	"var(--series-3)",
-	"var(--primary)",
-	"var(--link-docs)",
-	"var(--link-github)",
-	"var(--destructive)",
-];
+/** How many tints styles.css gives the generated avatar. */
+const tones = 5;
 
-/** Coloured dots of random shapes and places, always the same for the same seed. */
-export function dots(seed: string) {
-	// FNV-1a feeds a small linear congruential generator.
-	let state = 2166136261;
+/** One or two letters: the first of an address, else of the first and last word. */
+export function initials(name = "") {
+	const text = name.normalize("NFC").split("@")[0];
+	const letters = text
+		.split(/[\s._]+/)
+		.map((word) => word.match(/[\p{L}\p{N}]\p{M}*/u)?.[0])
+		.filter((letter) => letter !== undefined);
+	const last = letters.length > 1 && !name.includes("@") ? letters.at(-1) : "";
+	return `${letters[0] ?? ""}${last}`.toLocaleUpperCase();
+}
+
+/** The same tint for the same seed, by FNV-1a. */
+export function tone(seed: string) {
+	let hash = 2166136261;
 	for (const char of seed)
-		state = Math.imul(state ^ (char.codePointAt(0) ?? 0), 16777619) >>> 0;
-	const random = () => {
-		state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-		return state / 2 ** 32;
-	};
-	const first = Math.floor(random() * colors.length);
-	// One dot per cell of a 3 by 3 grid, so the circle is always filled.
-	return Array.from({ length: 9 }, (_, index) => ({
-		x: 4 + (index % 3) * 8 + (random() - 0.5) * 3,
-		y: 4 + Math.floor(index / 3) * 8 + (random() - 0.5) * 3,
-		width: 4 + random() * 5,
-		height: 4 + random() * 5,
-		round: random(),
-		turn: Math.floor(random() * 180),
-		color: colors[(first + Math.floor(random() * 3)) % colors.length],
-	}));
+		hash = Math.imul(hash ^ (char.codePointAt(0) ?? 0), 16777619) >>> 0;
+	return hash % tones;
 }
 
 /** The Gravatar of an address, which answers 404 when there is none. */
@@ -48,17 +39,24 @@ async function gravatar(email: string): Promise<string> {
 }
 
 /**
- * A person's Gravatar, or generated dots when there is none. Incus passes on no
- * picture from single sign-on, only a name, which is often an email address.
+ * A person's Gravatar, or their initials on a tint when there is none. Incus
+ * passes on no picture from single sign-on, only a name, which is often an email
+ * address. A certificate is named by its fingerprint, so it gets an icon.
  */
-export function Avatar({ seed, email }: { seed: string; email?: string }) {
+export function Avatar({
+	name,
+	certificate,
+}: {
+	name?: string;
+	certificate?: boolean;
+}) {
 	const [picture, setPicture] = useState<{ email: string; url: string }>();
 	const [loaded, setLoaded] = useState<string>();
-	const address = email?.includes("@") ? email : undefined;
+	const address = !certificate && name?.includes("@") ? name : undefined;
 	useEffect(() => {
 		if (!address) return;
 		let current = true;
-		// Without a secure context there is no digest, and the dots stay.
+		// Without a secure context there is no digest, and the initials stay.
 		gravatar(address).then(
 			(url) => current && setPicture({ email: address, url }),
 			() => {},
@@ -69,24 +67,15 @@ export function Avatar({ seed, email }: { seed: string; email?: string }) {
 	}, [address]);
 	const url = picture && picture.email === address ? picture.url : undefined;
 	const shown = !!url && loaded === url;
+	const letters = certificate ? "" : initials(name);
+	const Icon = certificate ? CertificateIcon : UserIcon;
 	return (
-		<span aria-hidden="true" className="account-avatar">
-			{!shown && (
-				<svg viewBox="0 0 24 24" aria-hidden="true">
-					{dots(seed).map((dot) => (
-						<rect
-							key={`${dot.x}-${dot.y}`}
-							x={dot.x - dot.width / 2}
-							y={dot.y - dot.height / 2}
-							width={dot.width}
-							height={dot.height}
-							rx={dot.round < 0.5 ? 6 : dot.round * 2}
-							fill={dot.color}
-							transform={`rotate(${dot.turn} ${dot.x} ${dot.y})`}
-						/>
-					))}
-				</svg>
-			)}
+		<span
+			aria-hidden="true"
+			className="account-avatar"
+			data-tone={!shown && name ? tone(name) : undefined}
+		>
+			{!shown && (letters || <Icon className="size-4" />)}
 			{url && (
 				<img
 					src={url}

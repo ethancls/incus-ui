@@ -130,9 +130,8 @@ test.each([
 	["Windows-1252", Uint8Array.from([0x63, 0x61, 0x66, 0xe9, 0x80])],
 ])("a text in %s goes back as it came", (_, source) => {
 	const read = decodeText(source);
-	expect([...encodeText(read?.text as string, read?.format as never)]).toEqual([
-		...source,
-	]);
+	const back = read && encodeText(read.text, read.format);
+	expect([...(back ?? [])]).toEqual([...source]);
 });
 
 test("bytes that are no text are not read as one", () => {

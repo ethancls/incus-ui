@@ -139,6 +139,8 @@ function Card({
 	return (
 		<Toast.Root
 			toast={item}
+			// Not a window: as a dialog it would hold back the shortcuts of the page.
+			role="group"
 			className="toast"
 			data-tone={tone}
 			data-waiting={waiting || undefined}

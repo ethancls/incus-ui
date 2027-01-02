@@ -107,7 +107,7 @@ function serialize(root: HTMLElement): string {
 			`box:${box.getAttribute("aria-label") ?? box.textContent}:${box.getAttribute("aria-checked")}`,
 		);
 	}
-	for (const select of root.querySelectorAll("button.control")) {
+	for (const select of root.querySelectorAll("button.control[aria-label]")) {
 		parts.push(
 			`choose:${select.getAttribute("aria-label")}=${select.textContent}`,
 		);

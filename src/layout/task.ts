@@ -94,6 +94,10 @@ export async function track<T>(
 	let cancelled = false;
 	let shown = false;
 
+	const publish = (next: typeof progress) => {
+		progress = next;
+		for (const listener of listeners) listener();
+	};
 	const source: ToastData["progress"] = {
 		subscribe(listener) {
 			listeners.add(listener);
@@ -121,11 +125,10 @@ export async function track<T>(
 		toasts.add({ id, title, type: "loading", timeout: 0, data: data() });
 	}, SHOWN_AFTER);
 	const report: Report = (next) => {
-		progress = {
+		publish({
 			percent: next.percent,
 			detail: withoutPercent(translate(next.label)),
-		};
-		for (const listener of listeners) listener();
+		});
 		if (!!cancel !== !!next.cancel) {
 			cancel = next.cancel;
 			if (shown) toasts.update(id, { data: data() });
@@ -136,6 +139,7 @@ export async function track<T>(
 		const result = await work(report, controller.signal);
 		clearTimeout(timer);
 		const action = open?.(result);
+		publish({});
 		if (shown || action || confirm)
 			toasts.add({
 				id,

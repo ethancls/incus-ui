@@ -62,7 +62,7 @@ export async function upload(
 							percent: Math.floor((sent / total) * 100),
 							cancel: true,
 						}
-					: { label: translate("The server is finishing"), cancel: true },
+					: { label: translate("The server is finishing") },
 			),
 	});
 	if (!operation) throw new Error(translate("The operation did not finish."));

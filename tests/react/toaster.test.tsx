@@ -88,6 +88,7 @@ test("good news leaves by itself, a failure waits to be closed", async () => {
 	const [card] = live();
 	expect(card?.dataset.tone).toBe("error");
 	expect(card?.textContent).toContain("still busy");
+	expect(document.querySelector("[role=dialog], [aria-modal=true]")).toBeNull();
 	fireEvent.click(within(card as HTMLElement).getByLabelText("Close"));
 	await wait(500);
 	expect(inSight()).toEqual([]);

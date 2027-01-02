@@ -147,9 +147,11 @@ test("an upload shows what really left, then that the server works", async () =>
 	act(() => last().progress(2048, 2048));
 	expect(card.textContent).toContain("The server is finishing");
 	expect(card.querySelector(".toast-percent")).toBeNull();
+	expect(within(card).queryByText("Cancel")).toBeNull();
 	await act(async () => last().answer(200, { type: "sync" }));
 	expect(only()).toBe(card);
 	expect(title(card)).toBe("disk.img sent");
+	expect(card.textContent).not.toContain("The server is finishing");
 	expect(closing()).toBe(false);
 	expect(onDone).toHaveBeenCalledTimes(1);
 });

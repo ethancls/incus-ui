@@ -45,7 +45,8 @@ export function UploadArea({
 				broken = [];
 				let before = 0;
 				for (const [index, file] of files.entries()) {
-					const show = (sent: number) =>
+					const show = (sent: number) => {
+						const sentAll = sent === file.size && index === files.length - 1;
 						report({
 							label: [
 								!one &&
@@ -53,7 +54,7 @@ export function UploadArea({
 										value: index + 1,
 										total: files.length,
 									}),
-								sent === file.size && index === files.length - 1
+								sentAll
 									? t("The server is finishing")
 									: sentOf(before + sent, total),
 							]
@@ -63,8 +64,10 @@ export function UploadArea({
 								before + sent < total
 									? Math.floor(((before + sent) / total) * 100)
 									: undefined,
-							cancel: true,
+							// Once everything left, giving up the request would not undo it.
+							cancel: !sentAll || undefined,
 						});
+					};
 					show(0);
 					try {
 						// The request weighs a little more than its file.

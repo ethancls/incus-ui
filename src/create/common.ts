@@ -4,7 +4,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { path, useList } from "./api.ts";
 import { useShowProject } from "./form.tsx";
-import { announceCreated } from "./store.ts";
 
 export const NAME = "[a-zA-Z](?:[a-zA-Z0-9\\-]{0,61}[a-zA-Z0-9])?";
 export const NAME_HINT = "Letters, digits and hyphens, starting with a letter";
@@ -51,7 +50,6 @@ export function useLead() {
 		page: string,
 		search: Record<string, string> = {},
 	) => {
-		announceCreated();
 		if (project) showProject(project);
 		void navigate({
 			to: `/${page}` as never,

@@ -203,6 +203,8 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 
 	return (
 		<Form
+			name={name}
+			work={source === "backup" ? "import" : "create"}
 			aside={
 				<dl className="space-y-2">
 					{summary.map(([label, value]) => (

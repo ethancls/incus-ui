@@ -7,7 +7,7 @@ import { translate, useT } from "@/i18n";
 import { Copy } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { formatBytes } from "@/monitoring/format";
-import { deleteImage, type Image, readImages } from "./api.ts";
+import { deleteImage, type Image, imageName, readImages } from "./api.ts";
 import { dateColumn, projectColumn } from "./columns.tsx";
 import { ImageAliasesPage } from "./image-aliases.tsx";
 import { ImageEditor } from "./image-editor.tsx";
@@ -40,11 +40,6 @@ function ImagesTabs({
 		</nav>
 	);
 }
-
-const title = (image: Image) =>
-	image.properties?.description ||
-	image.aliases?.[0]?.name ||
-	image.fingerprint.slice(0, 12);
 
 /** Its aliases here, or the name it has where it comes from. */
 const name = (image: Image) =>
@@ -150,7 +145,7 @@ export function ImagesPage() {
 			read={readImages}
 			columns={columns}
 			rowKey={(image) => `${image.project}/${image.fingerprint}`}
-			rowLabel={title}
+			rowLabel={imageName}
 			param="image"
 			missing="This image is no longer on the server"
 			itemId={(image) => image.fingerprint}

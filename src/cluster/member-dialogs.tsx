@@ -13,6 +13,7 @@ import {
 	Info,
 	Select,
 } from "@/layout/controls";
+import { handOver } from "@/layout/task";
 import { useKeys } from "@/resources/editing/keys.ts";
 import { ConfigEditor } from "@/resources/editing/parts.tsx";
 import {
@@ -272,11 +273,17 @@ export function EvacuateMember({
 			danger
 			onClose={onClose}
 			onConfirm={async (data) => {
-				await changeMemberState(
-					member.server_name,
-					"evacuate",
-					String(data.get("mode")),
-				).finally(onDone);
+				const name = member.server_name;
+				const mode = String(data.get("mode"));
+				await handOver(
+					{
+						title: t("Evacuating {name}", { name }),
+						done: t("{name} evacuated", { name }),
+						failed: t("Could not evacuate {name}", { name }),
+					},
+					(report) => changeMemberState(name, "evacuate", mode, report),
+					onDone,
+				);
 			}}
 		>
 			<Labelled label={t("Instances")}>
@@ -320,7 +327,16 @@ export function RestoreMember({
 			submit={t("Restore")}
 			onClose={onClose}
 			onConfirm={async () => {
-				await changeMemberState(member.server_name, "restore").finally(onDone);
+				const name = member.server_name;
+				await handOver(
+					{
+						title: t("Restoring {name}", { name }),
+						done: t("{name} restored", { name }),
+						failed: t("Could not restore {name}", { name }),
+					},
+					(report) => changeMemberState(name, "restore", undefined, report),
+					onDone,
+				);
 			}}
 		>
 			<p className="text-muted-foreground">

@@ -43,6 +43,7 @@ export function ProfileForm() {
 
 	return (
 		<Form
+			name={name}
 			submit={async (report) => {
 				const devices: Record<string, Record<string, string>> = {};
 				if (pool && pool !== "none")

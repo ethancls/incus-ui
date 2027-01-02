@@ -28,7 +28,7 @@ import {
 	type CreatePresets,
 	createAction,
 	kindSlug,
-	MarkCleanProvider,
+	SendingProvider,
 	setCreateCancel,
 } from "./store.ts";
 import { VolumeForm } from "./volume.tsx";
@@ -339,13 +339,20 @@ export function CreatePage({
 		}
 	}, [kind, markDirty]);
 
-	const markClean = useCallback(() => {
-		const element = frame.current?.querySelector<HTMLElement>(
-			`[data-kind-form="${kind}"]`,
-		);
-		if (element) baselines.current[kind] = serialize(element);
-		markDirty(false);
-	}, [kind, markDirty]);
+	const before = useRef<string>(undefined);
+	const markSending = useCallback(
+		(sending: boolean) => {
+			const element = frame.current?.querySelector<HTMLElement>(
+				`[data-kind-form="${kind}"]`,
+			);
+			if (!element) return;
+			const now = serialize(element);
+			if (sending) before.current = baselines.current[kind];
+			baselines.current[kind] = sending ? now : before.current;
+			markDirty(!sending && now !== before.current);
+		},
+		[kind, markDirty],
+	);
 
 	const from = origin() ?? {
 		title: PAGES.find(({ to }) => to === home[kind])?.name ?? "Overview",
@@ -391,7 +398,7 @@ export function CreatePage({
 				</nav>
 				<div ref={frame} className="min-w-0">
 					<CreatePresetProvider presets={presets}>
-						<MarkCleanProvider onClean={markClean}>
+						<SendingProvider value={markSending}>
 							{kinds.map(({ kind: item }) =>
 								discarded.has(item) && item !== kind ? null : (
 									<div key={item} data-kind-form={item} hidden={item !== kind}>
@@ -401,7 +408,7 @@ export function CreatePage({
 									</div>
 								),
 							)}
-						</MarkCleanProvider>
+						</SendingProvider>
 					</CreatePresetProvider>
 				</div>
 			</div>

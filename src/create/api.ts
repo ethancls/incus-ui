@@ -3,15 +3,10 @@
 
 import { useEffect, useState } from "react";
 import { translate } from "@/i18n";
-import { answerError, follow, request } from "../monitoring/api.ts";
+import { sentOf } from "../layout/task.ts";
+import { followWith, type Report, request, send } from "../monitoring/api.ts";
 
-export interface Progress {
-	label: string;
-	/** From 0 to 100, when Incus or the browser can tell. */
-	percent?: number;
-}
-
-export type Report = (progress: Progress) => void;
+export type { Report } from "../monitoring/api.ts";
 
 export function path(
 	parts: string[],
@@ -31,24 +26,6 @@ export async function list<T>(url: string, signal?: AbortSignal): Promise<T[]> {
 	return metadata ?? [];
 }
 
-/** Waits for a background operation and reports what Incus says about it. */
-async function finish(
-	operation: string,
-	report: Report,
-): Promise<Record<string, unknown>> {
-	const { metadata } = await follow(operation, (current) => {
-		const detail = Object.entries(current.metadata ?? {}).find(
-			([key, value]) => key.endsWith("progress") && typeof value === "string",
-		)?.[1] as string | undefined;
-		const percent = detail?.match(/(\d+)%/)?.[1];
-		report({
-			label: detail ?? current.description ?? "",
-			percent: percent === undefined ? undefined : Number(percent),
-		});
-	});
-	return metadata ?? {};
-}
-
 /** Posts and, when Incus answers with an operation, follows it to the end. */
 export async function create<T = Record<string, unknown>>(
 	url: string,
@@ -61,7 +38,9 @@ export async function create<T = Record<string, unknown>>(
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(body),
 	});
-	return operation ? ((await finish(operation, report)) as T) : metadata;
+	return operation
+		? (((await followWith(operation, report)).metadata ?? {}) as T)
+		: metadata;
 }
 
 /** Sends a file with upload progress, then follows the operation Incus starts. */
@@ -72,40 +51,28 @@ export async function upload(
 	report: Report,
 	signal: AbortSignal,
 ): Promise<Record<string, unknown>> {
-	const operation = await new Promise<string>((resolve, reject) => {
-		const xhr = new XMLHttpRequest();
-		const abort = () => xhr.abort();
-		xhr.open("POST", url);
-		xhr.withCredentials = true;
-		for (const [name, value] of Object.entries(headers))
-			xhr.setRequestHeader(name, value);
-		xhr.upload.onprogress = (event) => {
-			if (!event.lengthComputable) return;
-			const percent = Math.floor((event.loaded / event.total) * 100);
-			report({
-				label: translate("Uploading {percent}%", { percent: percent }),
-				percent,
-			});
-		};
-		xhr.onload = () => {
-			let answer: { type?: string; error?: string; operation?: string } = {};
-			try {
-				answer = JSON.parse(xhr.responseText);
-			} catch {
-				// A proxy may answer with something else than JSON.
-			}
-			if (xhr.status >= 400 || answer.type === "error" || !answer.operation)
-				reject(answerError(xhr.status, answer.error));
-			else resolve(answer.operation);
-		};
-		xhr.onerror = () =>
-			reject(new Error(translate("The upload was interrupted.")));
-		xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
-		signal.addEventListener("abort", abort, { once: true });
-		report({ label: translate("Uploading"), percent: 0 });
-		xhr.send(body);
+	report({ label: "", percent: 0, cancel: true });
+	const { operation } = await send(url, body, headers, {
+		signal,
+		onProgress: (sent, total) =>
+			report(
+				sent < total
+					? {
+							label: sentOf(sent, total),
+							percent: Math.floor((sent / total) * 100),
+							cancel: true,
+						}
+					: { label: translate("The server is finishing"), cancel: true },
+			),
 	});
-	return finish(operation, report);
+	if (!operation) throw new Error(translate("The operation did not finish."));
+	const { metadata } = await followWith(operation, (current) =>
+		report({
+			...current,
+			label: current.label || translate("The server is finishing"),
+		}),
+	);
+	return metadata ?? {};
 }
 
 /** One request per URL, shared by every form asking for the same list. */

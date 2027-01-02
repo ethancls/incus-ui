@@ -183,7 +183,10 @@ function Card({
 								<Action
 									key={action.label}
 									action={action}
-									onDone={() => !lasting && toasts.close(item.id)}
+									onDone={() => {
+										// Its task turns this toast into the result.
+										if (!lasting && tone !== "loading") toasts.close(item.id);
+									}}
 								/>
 							))}
 						</div>

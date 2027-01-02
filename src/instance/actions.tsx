@@ -24,7 +24,6 @@ import {
 	StopIcon,
 	TransmissionIcon,
 } from "@/layout/icons";
-import { notifyFailure } from "@/layout/toast";
 import {
 	changeState,
 	type InstanceDetail,
@@ -35,7 +34,7 @@ import {
 } from "./api.ts";
 import { PortForwardDrawer } from "./connections.tsx";
 import { ManageDialog, type ManageKind } from "./manage.tsx";
-import { powerFailures } from "./power.ts";
+import { changePower } from "./power.ts";
 import { StopEphemeral } from "./stop-ephemeral.tsx";
 
 const progress: Record<StateAction, string> = {
@@ -72,17 +71,13 @@ export function Actions({
 	const [forward, setForward] = useState(false);
 	const [forcing, setForcing] = useState(false);
 	const [stopping, setStopping] = useState(false);
-	const act = async (action: StateAction, force = false) => {
+	const act = async (action: StateAction) => {
 		onFailure(undefined);
 		setPending(progress[action]);
 		try {
-			await changeState(instance, action, force);
+			await changePower([instance], action, { retry: () => void act(action) });
 			if (action === "stop" && instance.ephemeral) return onDeleted();
 		} catch (cause) {
-			notifyFailure(
-				t(powerFailures[action][0], { name: instance.name }),
-				cause,
-			);
 			onFailure(message(cause));
 		}
 		setPending(undefined);

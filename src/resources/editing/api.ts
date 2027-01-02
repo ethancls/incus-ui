@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { json, run } from "@/instance/api";
-import { answerError } from "@/monitoring/api";
+import { answerError, type Report } from "@/monitoring/api";
 
 export type Config = Record<string, string>;
 export type Devices = Record<string, Config>;
@@ -23,14 +23,23 @@ export async function readTagged<T>(
 	return { data: body.metadata, etag: response.headers.get("etag") ?? "" };
 }
 
-export const put = (url: string, body: unknown, etag: string) =>
-	run(url, {
-		...json("PUT", body),
-		headers: {
-			"Content-Type": "application/json",
-			...(etag && { "If-Match": etag }),
+export const put = (
+	url: string,
+	body: unknown,
+	etag: string,
+	report?: Report,
+) =>
+	run(
+		url,
+		{
+			...json("PUT", body),
+			headers: {
+				"Content-Type": "application/json",
+				...(etag && { "If-Match": etag }),
+			},
 		},
-	});
+		report,
+	);
 
 export const patch = (url: string, body: unknown, etag = "") =>
 	run(url, {
@@ -41,8 +50,8 @@ export const patch = (url: string, body: unknown, etag = "") =>
 		},
 	});
 
-export const post = (url: string, body: unknown = {}) =>
-	run(url, json("POST", body));
+export const post = (url: string, body: unknown = {}, report?: Report) =>
+	run(url, json("POST", body), report);
 
 export const destroy = (url: string) => run(url, { method: "DELETE" });
 

@@ -24,7 +24,8 @@ import { Row as Fact } from "@/layout/pairs";
 import { useReadOnly } from "@/layout/read-only";
 import { isSecret, Secret } from "@/layout/secret";
 import { BusyLabel, Spinner } from "@/layout/spinner";
-import { notify, notifyFailure } from "@/layout/toast";
+import { type TaskWords, track } from "@/layout/task";
+import type { Report } from "@/monitoring/api";
 import type { Config } from "./api.ts";
 import type { KeyInfo } from "./keys.ts";
 import { Label, options } from "./ui.tsx";
@@ -99,21 +100,18 @@ export function Tabs({
 
 export { AddButton } from "@/layout/controls";
 
-/** A button for work without a form; a toast says what came of it when the page cannot. */
+/** A button for work without a form, followed in a toast. */
 export function ActionButton({
 	children,
 	icon: Icon,
-	failed,
-	done,
 	run,
-}: {
+	...words
+}: Omit<TaskWords, "icon"> & {
 	children: ReactNode;
 	icon?: typeof AddIcon;
-	/** What to say when Incus refuses. */
-	failed: string;
-	/** What to say when it worked and nothing on the page shows it. */
-	done?: string;
-	run(): Promise<unknown>;
+	/** Says that it worked even when it was quick, because nothing on the page shows it. */
+	confirm?: boolean;
+	run(report: Report): Promise<unknown>;
 }) {
 	const [busy, setBusy] = useState(false);
 	return (
@@ -124,12 +122,11 @@ export function ActionButton({
 			aria-busy={busy}
 			onClick={async () => {
 				setBusy(true);
-				try {
-					await run();
-					if (done) notify("success", { title: done });
-				} catch (cause) {
-					notifyFailure(failed, cause);
-				}
+				const start = (): Promise<unknown> =>
+					track({ ...words, icon: Icon, retry: () => void start() }, run).catch(
+						() => {},
+					);
+				await start();
 				setBusy(false);
 			}}
 		>

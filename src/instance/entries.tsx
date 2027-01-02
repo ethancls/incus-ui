@@ -7,9 +7,16 @@ import { nameAfter } from "@/create/random-name";
 import { useT } from "@/i18n";
 import { AddButton, Checkbox, ConfirmDialog, Glyph } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
-import { DownloadIcon, RenameIcon, RestoreIcon } from "@/layout/icons";
+import {
+	DownloadIcon,
+	RenameIcon,
+	RestoreIcon,
+	SnapshotsIcon,
+} from "@/layout/icons";
 import { useReadOnly } from "@/layout/read-only";
 import { type Removal, useRemoval } from "@/layout/removal";
+import { handOver, type TaskWords } from "@/layout/task";
+import type { Report } from "@/monitoring/api";
 import { post } from "@/resources/editing/api";
 import {
 	Download,
@@ -71,6 +78,7 @@ export function SectionHeading({
 function EntryList<T>({
 	label,
 	noun,
+	creation,
 	rows,
 	error,
 	refresh,
@@ -86,6 +94,8 @@ function EntryList<T>({
 }: {
 	label: string;
 	noun: string;
+	/** What is said while Incus makes a new one. */
+	creation: TaskWords;
 	rows: T[] | undefined;
 	error?: string;
 	refresh(): void;
@@ -129,8 +139,12 @@ function EntryList<T>({
 						submit={t("Create")}
 						onClose={() => setCreating(false)}
 						onSubmit={async (form) => {
-							await post(createUrl, createBody(form));
-							changed();
+							const body = createBody(form);
+							await handOver(
+								creation,
+								(report) => post(createUrl, body, report),
+								changed,
+							);
 						}}
 					>
 						{createFields}
@@ -238,7 +252,7 @@ export function SnapshotList<T extends SnapshotRow>({
 	extraCreateBody?(form: FormData): Record<string, unknown>;
 	extra?(row: T): ReactNode;
 	save(row: T, next: { name: string; expires_at: string }): Promise<unknown>;
-	restore(row: T, form: FormData): Promise<unknown>;
+	restore(row: T, form: FormData, report: Report): Promise<unknown>;
 	remove(row: T): Promise<unknown>;
 	restoreNote?(row: T): ReactNode;
 	/** What to choose before a restore. */
@@ -302,6 +316,12 @@ export function SnapshotList<T extends SnapshotRow>({
 			<EntryList<T>
 				label={t(label)}
 				noun={noun}
+				creation={{
+					icon: SnapshotsIcon,
+					title: t("Creating the snapshot"),
+					done: t("Snapshot created"),
+					failed: t("Could not create the snapshot"),
+				}}
 				empty={{
 					title: t("No snapshot yet"),
 					help: t("Take one to keep this state."),
@@ -368,8 +388,18 @@ export function SnapshotList<T extends SnapshotRow>({
 					submit={t("Restore")}
 					onClose={() => setRestoring(undefined)}
 					onConfirm={async (form) => {
-						await restore(restoring, form);
-						changed();
+						const name = rowName(restoring);
+						await handOver(
+							{
+								icon: RestoreIcon,
+								title: t("Restoring {name}", { name }),
+								done: t("{name} restored", { name }),
+								failed: t("Could not restore {name}", { name }),
+								confirm: true,
+							},
+							(report) => restore(restoring, form, report),
+							changed,
+						);
 					}}
 				>
 					{restoreNote?.(restoring) ?? (
@@ -544,6 +574,12 @@ export function BackupList<T extends BackupRow>({
 			<EntryList<T>
 				label={t(label)}
 				noun={noun}
+				creation={{
+					icon: SnapshotsIcon,
+					title: t("Creating the backup"),
+					done: t("Backup created"),
+					failed: t("Could not create the backup"),
+				}}
 				empty={{
 					title: t("No backup yet"),
 					help: t("Keep one to restore or move it later."),

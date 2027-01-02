@@ -88,6 +88,7 @@ export function NetworkForm() {
 
 	return (
 		<Form
+			name={name}
 			submit={async (report) => {
 				if (attached && !parent)
 					throw new Error(t("Choose a parent interface."));

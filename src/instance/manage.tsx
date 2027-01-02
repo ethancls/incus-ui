@@ -10,6 +10,8 @@ import {
 	Select,
 	type SelectOption,
 } from "@/layout/controls";
+import { CopyIcon, MoveIcon, RebuildIcon } from "@/layout/icons";
+import { handOver } from "@/layout/task";
 import {
 	type InstanceDetail,
 	type InstanceId,
@@ -24,6 +26,10 @@ import { useLoad } from "./use-load.ts";
 export type ManageKind = "rename" | "copy" | "move" | "rebuild" | "delete";
 
 const emptyDisk = "none";
+
+/** The page of an instance. */
+const pagePath = ({ project, name }: InstanceId) =>
+	`/instances/${encodeURIComponent(project)}/${encodeURIComponent(name)}`;
 
 type Named = { name: string };
 type Image = {
@@ -77,7 +83,8 @@ export function ManageDialog({
 	instance: InstanceDetail;
 	onClose(): void;
 	onChanged(): void;
-	onMoved(target: InstanceId): void;
+	/** Follows the instance to its new address. */
+	onMoved?(target: InstanceId): void;
 	onDeleted(): void;
 }) {
 	const t = useT();
@@ -156,7 +163,7 @@ export function ManageDialog({
 				onSubmit={async () => {
 					const next = nextName.trim();
 					await run(instancePath(instance), json("POST", { name: next }));
-					onMoved({ project, name: next });
+					onMoved?.({ project, name: next });
 				}}
 			>
 				<Field label={t("Name")}>
@@ -184,37 +191,51 @@ export function ManageDialog({
 				onClose={onClose}
 				onSubmit={async () => {
 					const next = nextName.trim();
-					await run(
-						`/1.0/instances?project=${encodeURIComponent(targetProject)}`,
-						json("POST", {
-							name: next,
-							architecture: instance.architecture,
-							config: Object.fromEntries(
-								Object.entries(instance.config).filter(
-									([key]) =>
-										!key.startsWith("volatile.") ||
-										key === "volatile.base_image",
-								),
+					const body = json("POST", {
+						name: next,
+						architecture: instance.architecture,
+						config: Object.fromEntries(
+							Object.entries(instance.config).filter(
+								([key]) =>
+									!key.startsWith("volatile.") || key === "volatile.base_image",
 							),
-							devices:
-								targetPool && root
-									? {
-											...instance.devices,
-											[root[0]]: { ...root[1], pool: targetPool },
-										}
-									: instance.devices,
-							profiles: instance.profiles,
-							description: instance.description,
-							ephemeral: instance.ephemeral,
-							source: {
-								type: "copy",
-								source: name,
-								project,
-								instance_only: !snapshots,
-							},
-						}),
+						),
+						devices:
+							targetPool && root
+								? {
+										...instance.devices,
+										[root[0]]: { ...root[1], pool: targetPool },
+									}
+								: instance.devices,
+						profiles: instance.profiles,
+						description: instance.description,
+						ephemeral: instance.ephemeral,
+						source: {
+							type: "copy",
+							source: name,
+							project,
+							instance_only: !snapshots,
+						},
+					});
+					await handOver(
+						{
+							icon: CopyIcon,
+							title: t("Copying {name}", { name }),
+							done: t("{name} copied", { name }),
+							failed: t("Could not copy {name}", { name }),
+							open: () => ({
+								label: t("Open"),
+								to: pagePath({ project: targetProject, name: next }),
+							}),
+						},
+						(report) =>
+							run(
+								`/1.0/instances?project=${encodeURIComponent(targetProject)}`,
+								body,
+								report,
+							),
+						onChanged,
 					);
-					onMoved({ project: targetProject, name: next });
 				}}
 			>
 				<Field label={t("Name")}>
@@ -256,21 +277,37 @@ export function ManageDialog({
 				onSubmit={async () => {
 					if (targetProject === project && !targetPool && !member)
 						throw new Error(t("Choose another destination."));
-					await run(
-						instancePath(
-							instance,
-							member ? `?target=${encodeURIComponent(member)}` : "",
-						),
-						json("POST", {
-							name,
-							migration: true,
-							...(member && { live: instance.status === "Running" }),
-							...(targetProject !== project && { project: targetProject }),
-							...(targetPool && { pool: targetPool }),
-						}),
+					const target = { project: targetProject, name };
+					const here = () => location.pathname.includes(pagePath(instance));
+					await handOver(
+						{
+							icon: MoveIcon,
+							title: t("Moving {name}", { name }),
+							done: t("{name} moved", { name }),
+							failed: t("Could not move {name}", { name }),
+							open: () =>
+								here() ? undefined : { label: t("Open"), to: pagePath(target) },
+						},
+						(report) =>
+							run(
+								instancePath(
+									instance,
+									member ? `?target=${encodeURIComponent(member)}` : "",
+								),
+								json("POST", {
+									name,
+									migration: true,
+									...(member && { live: instance.status === "Running" }),
+									...(targetProject !== project && { project: targetProject }),
+									...(targetPool && { pool: targetPool }),
+								}),
+								report,
+							),
+						(worked) => {
+							if (worked && here()) onMoved?.(target);
+							onChanged();
+						},
 					);
-					onMoved({ project: targetProject, name });
-					onChanged();
 				}}
 			>
 				<SelectField
@@ -300,16 +337,26 @@ export function ManageDialog({
 				changed={selectedImage !== ownImage}
 				onClose={onClose}
 				onSubmit={async () => {
-					await run(
-						instancePath(instance, "/rebuild"),
-						json("POST", {
-							source:
-								selectedImage === emptyDisk
-									? { type: "none" }
-									: { type: "image", fingerprint: selectedImage },
-						}),
+					await handOver(
+						{
+							icon: RebuildIcon,
+							title: t("Rebuilding {name}", { name }),
+							done: t("{name} rebuilt", { name }),
+							failed: t("Could not rebuild {name}", { name }),
+						},
+						(report) =>
+							run(
+								instancePath(instance, "/rebuild"),
+								json("POST", {
+									source:
+										selectedImage === emptyDisk
+											? { type: "none" }
+											: { type: "image", fingerprint: selectedImage },
+								}),
+								report,
+							),
+						onChanged,
 					);
-					onChanged();
 				}}
 			>
 				<SelectField

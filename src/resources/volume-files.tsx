@@ -14,7 +14,7 @@ import {
 import { PathTrail } from "@/layout/path-trail";
 import { useRemoval } from "@/layout/removal";
 import { UploadArea } from "@/layout/upload-area";
-import { answerError } from "@/monitoring/api";
+import { answerError, fileHeaders, send as sendFile } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import { readText } from "./editing/api.ts";
 import { Download, Failure, Field, InlineForm, Lines } from "./editing/ui.tsx";
@@ -147,16 +147,8 @@ export function VolumeFiles({ base }: { base: string }) {
 			)}
 			<UploadArea
 				names={data?.map(({ name }) => name)}
-				send={(file) =>
-					send(url(join(path, file.name)), {
-						method: "POST",
-						headers: {
-							"Content-Type": "application/octet-stream",
-							"X-Incus-type": "file",
-							"X-Incus-write": "overwrite",
-						},
-						body: file,
-					})
+				send={(file, transfer) =>
+					sendFile(url(join(path, file.name)), file, fileHeaders, transfer)
 				}
 				onDone={refresh}
 			/>

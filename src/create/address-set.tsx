@@ -24,6 +24,7 @@ export function AddressSetForm() {
 
 	return (
 		<Form
+			name={name}
 			submit={async (report) => {
 				const addresses = chosen
 					.split("\n")

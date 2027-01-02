@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { json, list, run } from "@/instance/api";
-import { request } from "@/monitoring/api";
+import { type Report, request } from "@/monitoring/api";
 import { put, readTagged } from "@/resources/editing/api";
 
 export interface Member {
@@ -113,10 +113,12 @@ export const changeMemberState = (
 	name: string,
 	action: "evacuate" | "restore",
 	mode?: string,
+	report?: Report,
 ) =>
 	run(
 		`${memberPath(name)}/state`,
 		json("POST", { action, ...(mode && { mode }) }),
+		report,
 	);
 
 export const removeMember = (name: string, force: boolean) =>

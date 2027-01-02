@@ -29,6 +29,7 @@ export function ProjectForm() {
 
 	return (
 		<Form
+			name={name}
 			submit={async (report) => {
 				await create(
 					path(["projects"]),

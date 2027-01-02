@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { TargetSelect } from "@/cluster/location";
 import { VolumeBitmaps } from "@/cluster/low-level/bitmaps";
 import { path, useList } from "@/create/api";
+import { useLead } from "@/create/common";
 import { useT } from "@/i18n";
 import { lastSegment } from "@/instance/api";
 import { rowPathFor, SnapshotList, type SnapshotRow } from "@/instance/entries";
@@ -15,6 +16,7 @@ import { Checkbox, Glyph } from "@/layout/controls";
 import { CopyIcon, MoveIcon } from "@/layout/icons";
 import { Group, Groups, Row } from "@/layout/pairs";
 import { useReadOnly } from "@/layout/read-only";
+import { handOver } from "@/layout/task";
 import { request } from "@/monitoring/api";
 import { formatBytes, formatSize, fromGib, toGib } from "@/monitoring/format";
 import type { Volume } from "./api.ts";
@@ -95,9 +97,9 @@ function VolumeSnapshots({
 					await patch(target, { expires_at: next.expires_at }, etag);
 				}
 			}}
-			restore={async (row) => {
+			restore={async (row, _, report) => {
 				const { etag } = await readTagged(volumeUrl);
-				await put(volumeUrl, { restore: short(row) }, etag);
+				await put(volumeUrl, { restore: short(row) }, etag, report);
 			}}
 			remove={(row) => destroy(rowPath(row))}
 		/>
@@ -112,15 +114,19 @@ function TransferDrawer({
 	url,
 	copy,
 	onClose,
+	here,
 	done,
 }: {
 	volume: Located;
 	url: string;
 	copy: boolean;
 	onClose(): void;
+	/** Whether this volume is still the one being looked at. */
+	here(): boolean;
 	done(next: Destination): void;
 }) {
 	const t = useT();
+	const lead = useLead();
 	const first = copy ? `${volume.name}-copy` : volume.name;
 	const [name, setName] = useState(first);
 	const [pool, setPool] = useState(volume.pool);
@@ -151,47 +157,73 @@ function TransferDrawer({
 			submitDisabled={!next.name}
 			onClose={onClose}
 			onSubmit={async () => {
-				if (copy)
-					await post(
-						path(["storage-pools", pool, "volumes", "custom"], { project }),
-						{
-							name: next.name,
-							type: "custom",
-							content_type: volume.content_type,
-							source: {
-								type: "copy",
-								name: volume.name,
-								pool: volume.pool,
-								project: volume.project,
-								volume_only: !snapshots,
-							},
-						},
+				const { name } = volume;
+				const show = () =>
+					lead(
+						project,
+						volume.content_type === "iso" ? "storage/isos" : "storage/volumes",
+						{ item: scopedKey({ ...next, type: volume.type }) },
 					);
-				else
-					await post(
-						migration
-							? path(
-									[
-										"storage-pools",
-										volume.pool,
-										"volumes",
-										volume.type,
-										volume.name,
-									],
-									{ project: volume.project, target: member },
+				await handOver(
+					{
+						icon: copy ? CopyIcon : MoveIcon,
+						title: t(copy ? "Copying {name}" : "Moving {name}", { name }),
+						done: t(copy ? "{name} copied" : "{name} moved", { name }),
+						failed: t(
+							copy ? "Could not copy {name}" : "Could not move {name}",
+							{ name },
+						),
+						open: () =>
+							copy || !here() ? { label: t("Open"), run: show } : undefined,
+					},
+					(report) =>
+						copy
+							? post(
+									path(["storage-pools", pool, "volumes", "custom"], {
+										project,
+									}),
+									{
+										name: next.name,
+										type: "custom",
+										content_type: volume.content_type,
+										source: {
+											type: "copy",
+											name,
+											pool: volume.pool,
+											project: volume.project,
+											volume_only: !snapshots,
+										},
+									},
+									report,
 								)
-							: url,
-						{
-							name: next.name,
-							pool,
-							...(project !== volume.project && { project }),
-							...(migration && {
-								migration: true,
-								source: { location: source },
-							}),
-						},
-					);
-				done(next);
+							: post(
+									migration
+										? path(
+												[
+													"storage-pools",
+													volume.pool,
+													"volumes",
+													volume.type,
+													name,
+												],
+												{ project: volume.project, target: member },
+											)
+										: url,
+									{
+										name: next.name,
+										pool,
+										...(project !== volume.project && { project }),
+										...(migration && {
+											migration: true,
+											source: { location: source },
+										}),
+									},
+									report,
+								),
+					(worked) => {
+						if (worked && !copy && here()) done(next);
+					},
+				);
 			}}
 		>
 			<Field label={t("Name")}>
@@ -285,13 +317,14 @@ export function VolumeEditor({
 	const readOnly = useReadOnly();
 	const custom = type === "custom" && !name.includes("/");
 	const iso = content === "iso";
+	const page = useRef<HTMLDivElement>(null);
 	const [transfer, setTransfer] = useState<"move" | "copy">();
 	const moved = (next: Destination) => {
 		refresh();
 		open(scopedKey({ ...next, type }));
 	};
 	return (
-		<div className="space-y-6">
+		<div ref={page} className="space-y-6">
 			<Groups>
 				<Group title={t("Details")}>
 					<Row label={t("Type")}>{wordFor(type)}</Row>
@@ -426,6 +459,7 @@ export function VolumeEditor({
 					url={url}
 					copy={transfer === "copy"}
 					onClose={() => setTransfer(undefined)}
+					here={() => !!page.current}
 					done={moved}
 				/>
 			)}

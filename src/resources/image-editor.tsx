@@ -189,13 +189,17 @@ export function ImageEditor({
 					<>
 						<ActionButton
 							icon={RefreshIcon}
-							failed={t("Could not refresh this image")}
+							title={t("Refreshing this image")}
 							done={t("Image refreshed")}
-							run={async () => {
+							failed={t("Could not refresh this image")}
+							confirm
+							run={async (report) => {
 								await post(
 									path(["images", image.fingerprint, "refresh"], {
 										project: image.project,
 									}),
+									{},
+									report,
 								);
 								setTurn(turn + 1);
 								refresh();
@@ -220,6 +224,8 @@ export function ImageEditor({
 							{t("Share secret")}
 						</button>
 						<ActionButton
+							title={t("Changing this image")}
+							done={t("Image changed")}
 							failed={t("Could not change this image")}
 							run={async () => {
 								await patch(url, { public: !image.public });

@@ -8,10 +8,12 @@ import { path } from "@/create/api";
 import { translate, useT } from "@/i18n";
 import { formatDate, json, message, run } from "@/instance/api";
 import { Drawer, DrawerCancel } from "@/layout/controls";
+import { UploadIcon } from "@/layout/icons";
 import { Secret } from "@/layout/secret";
 import { BusyLabel } from "@/layout/spinner";
+import { handOver } from "@/layout/task";
 import { request } from "@/monitoring/api";
-import type { Image } from "./api.ts";
+import { type Image, imageName } from "./api.ts";
 import { Failure } from "./editing/ui.tsx";
 
 interface SecretInfo {
@@ -53,7 +55,6 @@ export function PushImageDrawer({
 	const formElement = useRef<HTMLFormElement>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string>();
-	const [pushed, setPushed] = useState<string>();
 	const [dirty, setDirty] = useState(false);
 	const check = (form: HTMLFormElement) => {
 		const data = new FormData(form);
@@ -78,31 +79,41 @@ export function PushImageDrawer({
 		setBusy(true);
 		setError(undefined);
 		try {
-			await run(
-				path(["images", image.fingerprint, "export"], {
-					project: image.project === "default" ? undefined : image.project,
-				}),
-				json("POST", {
-					target,
-					secret,
-					...(certificate && { certificate: `${certificate}\n` }),
-					...(project && { project }),
-				}),
+			const name = imageName(image);
+			await handOver(
+				{
+					icon: UploadIcon,
+					title: t("Sending {name}", { name }),
+					done: t("{name} sent", { name }),
+					failed: t("Could not send {name}", { name }),
+					confirm: true,
+				},
+				(report) =>
+					run(
+						path(["images", image.fingerprint, "export"], {
+							project: image.project === "default" ? undefined : image.project,
+						}),
+						json("POST", {
+							target,
+							secret,
+							...(certificate && { certificate: `${certificate}\n` }),
+							...(project && { project }),
+						}),
+						report,
+					),
 			);
-			setPushed(target);
-			setDirty(false);
 		} catch (cause) {
 			const reason = message(cause);
 			setError(reason);
 			setBusy(false);
 			throw new Error(reason);
 		}
-		setBusy(false);
 	};
 	const submit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		try {
 			await push();
+			onClose();
 		} catch {
 			// The message stays beside the form and in the leave prompt.
 		}
@@ -112,78 +123,67 @@ export function PushImageDrawer({
 			title={t("Push image")}
 			open
 			onClose={onClose}
-			dirty={!pushed && dirty}
-			onSave={!pushed && dirty ? push : undefined}
+			dirty={dirty}
+			onSave={dirty ? push : undefined}
 		>
-			{pushed ? (
-				<div className="space-y-4 text-sm">
-					<p>
-						{t("Pushed to")} {pushed}.
-					</p>
-					<div className="flex justify-end">
-						<DrawerCancel>{t("Done")}</DrawerCancel>
-					</div>
+			<form
+				ref={formElement}
+				onInput={(event) => check(event.currentTarget)}
+				onChange={(event) => check(event.currentTarget)}
+				className="flex min-h-full flex-col gap-4 text-sm"
+				onSubmit={submit}
+			>
+				<div className="space-y-3">
+					<Field label={t("Target server")}>
+						<Input
+							aria-label={t("Target server")}
+							name="target"
+							required
+							placeholder="https://192.168.1.230:8443"
+						/>
+					</Field>
+					<Field label={t("Secret")}>
+						<Input aria-label={t("Secret")} name="secret" required />
+					</Field>
+					<Field label={t("Project")}>
+						<Input
+							aria-label={t("Project")}
+							name="project"
+							placeholder="default"
+						/>
+					</Field>
+					<Field label={t("Server certificate")}>
+						<TextArea
+							aria-label={t("Server certificate")}
+							name="certificate"
+							rows={4}
+							className="min-h-28"
+							placeholder="-----BEGIN CERTIFICATE-----"
+						/>
+					</Field>
 				</div>
-			) : (
-				<form
-					ref={formElement}
-					onInput={(event) => check(event.currentTarget)}
-					onChange={(event) => check(event.currentTarget)}
-					className="flex min-h-full flex-col gap-4 text-sm"
-					onSubmit={submit}
-				>
-					<div className="space-y-3">
-						<Field label={t("Target server")}>
-							<Input
-								aria-label={t("Target server")}
-								name="target"
-								required
-								placeholder="https://192.168.1.230:8443"
-							/>
-						</Field>
-						<Field label={t("Secret")}>
-							<Input aria-label={t("Secret")} name="secret" required />
-						</Field>
-						<Field label={t("Project")}>
-							<Input
-								aria-label={t("Project")}
-								name="project"
-								placeholder="default"
-							/>
-						</Field>
-						<Field label={t("Server certificate")}>
-							<TextArea
-								aria-label={t("Server certificate")}
-								name="certificate"
-								rows={4}
-								className="min-h-28"
-								placeholder="-----BEGIN CERTIFICATE-----"
-							/>
-						</Field>
-					</div>
-					<p className="text-muted-foreground">
-						{t(
-							"Create an image receive token on the target server and paste its secret here. The certificate is only needed when the target is self-signed.",
-						)}
-					</p>
-					{error && (
-						<p role="alert" className="break-words text-destructive">
-							{error}
-						</p>
+				<p className="text-muted-foreground">
+					{t(
+						"Create an image receive token on the target server and paste its secret here. The certificate is only needed when the target is self-signed.",
 					)}
-					<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
-						<DrawerCancel />
-						<button
-							type="submit"
-							disabled={busy}
-							aria-busy={busy}
-							className="primary disabled:opacity-50"
-						>
-							<BusyLabel busy={busy}>{t("Push")}</BusyLabel>
-						</button>
-					</div>
-				</form>
-			)}
+				</p>
+				{error && (
+					<p role="alert" className="break-words text-destructive">
+						{error}
+					</p>
+				)}
+				<div className="sticky bottom-0 mt-auto flex justify-end gap-2 bg-popover pt-2">
+					<DrawerCancel />
+					<button
+						type="submit"
+						disabled={busy}
+						aria-busy={busy}
+						className="primary disabled:opacity-50"
+					>
+						<BusyLabel busy={busy}>{t("Push")}</BusyLabel>
+					</button>
+				</div>
+			</form>
 		</Drawer>
 	);
 }

@@ -16,6 +16,7 @@ export function AclForm() {
 
 	return (
 		<Form
+			name={name}
 			submit={async (report) => {
 				await create(
 					path(["network-acls"], { project }),

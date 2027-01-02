@@ -7,11 +7,11 @@ import { useCan } from "@/auth/rights";
 import { useClustered } from "@/cluster/api";
 import { locationColumn } from "@/cluster/location";
 import { CreateLink } from "@/create/link";
-import { useOnCreated } from "@/create/store";
 import { statusLabel, useT } from "@/i18n";
 import { instancePath, run } from "@/instance/api";
 import { Blocked } from "@/layout/blocked";
 import { ConfirmDialog, Copy, Glyph, Hint } from "@/layout/controls";
+import { useOnCreated } from "@/layout/created";
 import { type Column, DataTable, Ring, SearchField } from "@/layout/data-table";
 import {
 	ContainersIcon,

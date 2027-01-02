@@ -6,8 +6,6 @@ import {
 	createElement,
 	type ReactNode,
 	useContext,
-	useEffect,
-	useRef,
 } from "react";
 import type { Action } from "@/auth/rights";
 import { getRouter } from "@/router";
@@ -114,38 +112,9 @@ export function CreatePresetProvider({
 /** What the form around a field creates. */
 export const CreateKindContext = createContext<CreateKind>("instance");
 
-const MarkCleanContext = createContext<() => void>(() => {});
+const SendingContext = createContext<(sending: boolean) => void>(() => {});
 
-/** Clears the unsaved state once a form has been sent. */
-export const useMarkClean = () => useContext(MarkCleanContext);
+/** Tells the page that its form is sent, so that it can be left without a question; or that it came back. */
+export const useMarkSending = () => useContext(SendingContext);
 
-export function MarkCleanProvider({
-	onClean,
-	children,
-}: {
-	onClean(): void;
-	children: ReactNode;
-}) {
-	return createElement(MarkCleanContext, { value: onClean }, children);
-}
-
-const created = new Set<() => void>();
-
-/** Tells mounted lists that Incus has something new. */
-export function announceCreated() {
-	for (const listener of created) listener();
-}
-
-export function useOnCreated(action: (() => void) | undefined) {
-	const latest = useRef(action);
-	useEffect(() => {
-		latest.current = action;
-	});
-	useEffect(() => {
-		const listener = () => latest.current?.();
-		created.add(listener);
-		return () => {
-			created.delete(listener);
-		};
-	}, []);
-}
+export const SendingProvider = SendingContext.Provider;

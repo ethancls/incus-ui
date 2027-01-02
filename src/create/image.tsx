@@ -39,6 +39,14 @@ export function ImageForm() {
 
 	return (
 		<Form
+			name={
+				name ||
+				(source === "copy"
+					? options?.find((item) => item.id === image)?.name
+					: file?.name) ||
+				t("Image")
+			}
+			work={source === "copy" ? "download" : "import"}
 			action={source === "copy" ? t("Copy image") : t("Upload image")}
 			submit={async (report, signal) => {
 				let result: Record<string, unknown>;

@@ -16,6 +16,7 @@ export function IntegrationForm() {
 
 	return (
 		<Form
+			name={name}
 			submit={async (report) => {
 				await create(
 					path(["network-integrations"]),

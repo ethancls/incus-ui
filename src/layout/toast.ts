@@ -21,13 +21,6 @@ export interface ToastAction {
 	href?: string;
 }
 
-/** How far a task is. Kept out of the toast, or every step would be read aloud. */
-export interface Progress {
-	/** From 0 to 100; absent while nothing can measure it. */
-	percent?: number;
-	detail?: string;
-}
-
 export interface ToastData {
 	icon?: ComponentType<{ className?: string }>;
 	actions?: ToastAction[];
@@ -37,9 +30,10 @@ export interface ToastData {
 	lasting?: boolean;
 	/** The raw words of the failure, folded. */
 	raw?: string;
+	/** How far a task is. Kept out of the message, or every step would be read aloud. */
 	progress?: {
 		subscribe(listener: () => void): () => void;
-		get(): Progress;
+		get(): { percent?: number; detail?: string };
 	};
 }
 
@@ -98,49 +92,70 @@ export function reasonOf(cause: unknown): string {
 		: reason;
 }
 
-/** Tells that an action failed: what could not be done, then why. A refusal of Incus is a warning. */
-export function notifyFailure(
-	title: string,
-	cause: unknown,
-	actions?: ToastAction[],
-): string {
-	return notify(cause instanceof Refused ? "warning" : "error", {
-		title,
-		detail: reasonOf(cause),
-		icon: cause instanceof Refused ? ForbiddenIcon : undefined,
-		actions,
-	});
+export interface Failed {
+	name: string;
+	cause: unknown;
 }
 
-/** One toast for a whole batch: it names what failed, and why. */
-export function notifyFailures(
-	/** Said for a single failure, about `{name}`. */
+type Description = Message & { tone: "error" | "warning" };
+
+/** What could not be done, then why. A refusal of Incus is a warning. */
+export const describeFailure = (title: string, cause: unknown): Description => {
+	const refused = cause instanceof Refused;
+	return {
+		tone: refused ? "warning" : "error",
+		title,
+		detail: reasonOf(cause),
+		icon: refused ? ForbiddenIcon : undefined,
+	};
+};
+
+/** A whole batch in one message: it names what failed, and why. */
+export function describeFailures(
 	one: string,
-	/** Said for several, about `{length}` of them. */
 	many: string,
-	failures: { name: string; cause: unknown }[],
-): void {
+	failures: Failed[],
+): Description {
 	const [first] = failures;
-	if (!first) return;
-	if (failures.length === 1) {
-		notifyFailure(translate(one, { name: first.name }), first.cause);
-		return;
-	}
+	if (failures.length === 1 && first)
+		return describeFailure(translate(one, { name: first.name }), first.cause);
 	const byReason = new Map<string, string[]>();
 	for (const { name, cause } of failures) {
 		const reason = reasonOf(cause);
 		byReason.set(reason, [...(byReason.get(reason) ?? []), name]);
 	}
-	const refused = failures.every(({ cause }) => cause instanceof Refused);
-	notify(refused ? "warning" : "error", {
-		title: translate(many, { length: failures.length }),
+	return {
+		...describeFailure(
+			translate(many, { length: failures.length }),
+			failures.find(({ cause }) => !(cause instanceof Refused))?.cause ??
+				first?.cause,
+		),
 		detail: [...byReason]
 			.map(([reason, names]) =>
 				translate("{name}: {value}", { name: names.join(", "), value: reason }),
 			)
 			.join("\n"),
-		icon: refused ? ForbiddenIcon : undefined,
-	});
+	};
+}
+
+export function notifyFailure(
+	title: string,
+	cause: unknown,
+	actions?: ToastAction[],
+): string {
+	const { tone, ...message } = describeFailure(title, cause);
+	return notify(tone, { ...message, actions });
+}
+
+/** "one" is said for a single failure, about "{name}"; "many" for several, about "{length}" of them. */
+export function notifyFailures(
+	one: string,
+	many: string,
+	failures: Failed[],
+): void {
+	if (!failures.length) return;
+	const { tone, ...message } = describeFailures(one, many, failures);
+	notify(tone, message);
 }
 
 export const dismiss = (id: string) => toasts.close(id);

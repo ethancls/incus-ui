@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { VolumeFiles } from "../../src/resources/volume-files.tsx";
+import { FakeUpload } from "./support/xhr.ts";
 
 afterEach(() => {
 	cleanup();
@@ -17,11 +18,11 @@ afterEach(() => {
 });
 
 async function drop(name: string) {
-	const writes: RequestInit[] = [];
+	FakeUpload.sent = [];
+	vi.stubGlobal("XMLHttpRequest", FakeUpload);
 	vi.stubGlobal(
 		"fetch",
 		vi.fn(async (_url: string, init: RequestInit = {}) => {
-			if (init.method === "POST") writes.push(init);
 			if (init.method === "HEAD")
 				return new Response(null, { headers: { "x-incus-type": "file" } });
 			return Response.json({
@@ -38,7 +39,7 @@ async function drop(name: string) {
 			target: { files: [new File(["new"], name)] },
 		});
 	});
-	return writes;
+	return FakeUpload.sent;
 }
 
 test("a volume asks before a file replaces one of the same name", async () => {

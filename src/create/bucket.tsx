@@ -18,7 +18,7 @@ import {
 	NumberInput,
 	useProject,
 } from "./form.tsx";
-import { announceCreated, useCreatePresets } from "./store.ts";
+import { useCreatePresets } from "./store.ts";
 
 interface Key {
 	"access-key": string;
@@ -63,6 +63,7 @@ export function BucketForm() {
 
 	return (
 		<Form
+			name={name}
 			submit={async (report) => {
 				const result = await create<Partial<Key>>(
 					path(["storage-pools", pool, "buckets"], { project }),
@@ -78,10 +79,9 @@ export function BucketForm() {
 						}),
 					)
 				)[0];
-				return () => {
-					if (!key) return show();
-					announceCreated();
-					setMade(key);
+				return (away) => {
+					if (away || !key) show();
+					else setMade(key);
 				};
 			}}
 		>

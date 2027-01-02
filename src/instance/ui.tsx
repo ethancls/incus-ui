@@ -24,10 +24,9 @@ import {
 import { StartIcon } from "@/layout/icons";
 import { useReadOnly } from "@/layout/read-only";
 import { BusyLabel, Spinner } from "@/layout/spinner";
-import { notifyFailure } from "@/layout/toast";
-import { changeState, message } from "./api.ts";
+import { message } from "./api.ts";
 import { InstanceContext } from "./context.ts";
-import { powerFailures } from "./power.ts";
+import { changePower } from "./power.ts";
 
 /** A form in a window that stays open with Incus's own message when Incus refuses. */
 export function Dialog({
@@ -209,15 +208,11 @@ export function StartButton({
 					return;
 				}
 				setBusy(true);
-				const action = frozen ? "unfreeze" : "start";
-				try {
-					await changeState(instance, action);
-				} catch (cause) {
-					notifyFailure(
-						t(powerFailures[action][0], { name: instance.name }),
-						cause,
-					);
-				}
+				const start = (): Promise<void> =>
+					changePower([instance], frozen ? "unfreeze" : "start", {
+						retry: () => void start(),
+					}).catch(() => {});
+				await start();
 				setBusy(false);
 				refresh?.();
 			}}

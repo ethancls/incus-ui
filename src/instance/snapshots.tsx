@@ -224,13 +224,14 @@ export function InstanceSnapshots() {
 							/>
 						)
 					}
-					restore={(row, form) =>
+					restore={(row, form, report) =>
 						run(
 							instancePath(instance),
 							json("PUT", {
 								restore: row.name,
 								...(form.get("stateful") && { stateful: true }),
 							}),
+							report,
 						)
 					}
 					remove={(row) => run(rowPath(row), { method: "DELETE" })}

@@ -50,6 +50,7 @@ export function PoolForm() {
 
 	return (
 		<Form
+			name={name}
 			submit={async (report) => {
 				await createOnMembers(
 					"storage-pools",

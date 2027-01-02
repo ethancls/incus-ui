@@ -107,6 +107,8 @@ export async function request<T>(
 }
 
 export interface Operation {
+	id?: string;
+	may_cancel?: boolean;
 	status_code: number;
 	description?: string;
 	err?: string;
@@ -148,6 +150,96 @@ export async function follow(
 			);
 		return current;
 	}
+}
+
+export interface Progress {
+	label: string;
+	/** From 0 to 100, when Incus or the browser can tell. */
+	percent?: number;
+	/** How to stop it, while it can be: true gives up the request itself. */
+	cancel?: true | (() => unknown);
+}
+
+export type Report = (progress: Progress) => void;
+
+/** Follows an operation and reports what Incus says about it, and that it can be cancelled. */
+export function followWith(
+	operation: string,
+	report: Report,
+): Promise<Operation> {
+	return follow(operation, (current) => {
+		const detail = Object.entries(current.metadata ?? {}).find(
+			([key, value]) => key.endsWith("progress") && typeof value === "string",
+		)?.[1] as string | undefined;
+		const percent = detail?.match(/(\d+)%/)?.[1];
+		report({
+			label: detail ?? "",
+			percent: percent === undefined ? undefined : Number(percent),
+			...(current.may_cancel && {
+				cancel: () =>
+					request(operation.split("/wait")[0] ?? operation, {
+						method: "DELETE",
+					}),
+			}),
+		});
+	});
+}
+
+let sending = 0;
+const keepOpen = (event: BeforeUnloadEvent) => event.preventDefault();
+
+/** What Incus wants to know to write a file in an instance or a volume. */
+export const fileHeaders = {
+	"Content-Type": "application/octet-stream",
+	"X-Incus-type": "file",
+	"X-Incus-write": "overwrite",
+};
+
+export interface Transfer {
+	onProgress?(sent: number, total: number): void;
+	signal?: AbortSignal;
+}
+
+/** Sends a body and tells how much of it has left; closing the tab meanwhile asks first. */
+export function send(
+	url: string,
+	body: Blob | FormData | string,
+	headers: Record<string, string>,
+	{ onProgress, signal }: Transfer = {},
+): Promise<{ operation?: string }> {
+	return new Promise((resolve, reject) => {
+		if (signal?.aborted) return reject(signal.reason);
+		const xhr = new XMLHttpRequest();
+		const abort = () => xhr.abort();
+		xhr.open("POST", url);
+		xhr.withCredentials = true;
+		for (const [name, value] of Object.entries(headers))
+			xhr.setRequestHeader(name, value);
+		xhr.upload.onprogress = ({ lengthComputable, loaded, total }) => {
+			if (lengthComputable) onProgress?.(loaded, total);
+		};
+		xhr.onload = () => {
+			let answer: { type?: string; error?: string; operation?: string } = {};
+			try {
+				answer = JSON.parse(xhr.responseText);
+			} catch {
+				// A proxy may answer with something else than JSON.
+			}
+			if (xhr.status >= 400 || answer.type === "error")
+				reject(answerError(xhr.status, answer.error));
+			else resolve(answer);
+		};
+		xhr.onerror = () =>
+			reject(new Error(translate("The upload was interrupted.")));
+		xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
+		xhr.onloadend = () => {
+			signal?.removeEventListener("abort", abort);
+			if (--sending === 0) window.removeEventListener("beforeunload", keepOpen);
+		};
+		signal?.addEventListener("abort", abort, { once: true });
+		if (sending++ === 0) window.addEventListener("beforeunload", keepOpen);
+		xhr.send(body);
+	});
 }
 
 export async function readInstances(

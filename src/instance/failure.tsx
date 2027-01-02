@@ -11,7 +11,6 @@ import { useT } from "@/i18n";
 import { ConfirmDialog } from "@/layout/controls";
 import { ErrorIcon, LogsIcon, RestartIcon, StartIcon } from "@/layout/icons";
 import { usePreference } from "@/layout/preferences";
-import { notifyFailure } from "@/layout/toast";
 import {
 	changeState,
 	formatDate,
@@ -19,7 +18,7 @@ import {
 	type InstanceId,
 	message,
 } from "./api.ts";
-import { powerFailures } from "./power.ts";
+import { changePower } from "./power.ts";
 import { useLoad } from "./use-load.ts";
 
 const CANCELLED = 401;
@@ -139,9 +138,8 @@ export function FailureBanner({
 		onTold(undefined);
 		onPending("Starting");
 		try {
-			await changeState(instance, "start");
+			await changePower([instance], "start", { retry: () => void start() });
 		} catch (cause) {
-			notifyFailure(t(powerFailures.start[0], { name }), cause);
 			onTold(message(cause));
 		}
 		onPending(undefined);

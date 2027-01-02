@@ -20,7 +20,12 @@ import { useRemoval } from "@/layout/removal";
 import { notifyFailure } from "@/layout/toast";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { UploadArea } from "@/layout/upload-area";
-import { answerError } from "@/monitoring/api";
+import {
+	answerError,
+	fileHeaders,
+	send,
+	type Transfer,
+} from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
 import { Empty } from "@/monitoring/panels";
 import { instancePath, readText } from "./api.ts";
@@ -185,23 +190,12 @@ function decodeText(buffer: ArrayBuffer): string | undefined {
 	}
 }
 
-async function writeFile(
+const writeFile = (
 	instance: { project: string; name: string },
 	target: string,
 	content: string | File,
-) {
-	await check(
-		await fetch(fileUrl(instance, target), {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/octet-stream",
-				"X-Incus-type": "file",
-				"X-Incus-write": "overwrite",
-			},
-			body: content,
-		}),
-	);
-}
+	transfer?: Transfer,
+) => send(fileUrl(instance, target), content, fileHeaders, transfer);
 
 type Loaded =
 	| { kind: "text"; text: string }
@@ -634,7 +628,9 @@ export function InstanceFiles() {
 	const dropArea = (
 		<UploadArea
 			names={names}
-			send={(file) => writeFile(instance, join(path, file.name), file)}
+			send={(file, transfer) =>
+				writeFile(instance, join(path, file.name), file, transfer)
+			}
 			onDone={node.refresh}
 		/>
 	);

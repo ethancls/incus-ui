@@ -8,7 +8,6 @@ import {
 	type FormEvent,
 	type ReactNode,
 	useContext,
-	useEffect,
 	useId,
 	useRef,
 	useState,
@@ -17,18 +16,21 @@ import { flushSync } from "react-dom";
 import { useCan } from "@/auth/rights";
 import { useT } from "@/i18n";
 import { Glyph, Hint, Select } from "@/layout/controls";
+import { announceCreated } from "@/layout/created";
 import { DiceIcon, UploadIcon } from "@/layout/icons";
-import { Spinner } from "@/layout/spinner";
+import { BusyLabel } from "@/layout/spinner";
+import { Cancelled, track } from "@/layout/task";
 import { formatBytes } from "@/monitoring/format";
 import { useProjectScope } from "../../shared/state/src/index.ts";
-import { type Progress, path, type Report, useList } from "./api.ts";
+import { path, type Report, useList } from "./api.ts";
+import { kinds } from "./kinds.ts";
 import { randomName } from "./random-name.ts";
 import {
 	CreateKindContext,
 	cancelCreate,
 	createAction,
 	useCreatePresets,
-	useMarkClean,
+	useMarkSending,
 } from "./store.ts";
 
 /** Ties a control to the label shown above it. */
@@ -306,44 +308,90 @@ export function useShowProject() {
 	};
 }
 
+const words = {
+	create: {
+		title: "Creating {name}",
+		done: "{name} created",
+		failed: "Could not create {name}",
+	},
+	import: {
+		title: "Importing {name}",
+		done: "{name} imported",
+		failed: "Could not import {name}",
+	},
+	download: {
+		title: "Downloading {name}",
+		done: "{name} downloaded",
+		failed: "Could not download {name}",
+	},
+} as const;
+
 export function Form({
+	name,
+	work = "create",
 	action = "Create",
 	aside,
 	children,
 	submit,
 }: {
+	/** What the new item is called in the messages about it. */
+	name: string;
+	work?: keyof typeof words;
 	action?: string;
 	/** A summary shown beside the fields on a wide screen, above the actions. */
 	aside?: ReactNode;
 	children: ReactNode;
-	/** Returns what to do next, which runs only if the window is still open. */
-	submit(report: Report, signal: AbortSignal): Promise<() => void>;
+	/** Returns how to show the result, from this form or once the person is elsewhere. */
+	submit(report: Report, signal: AbortSignal): Promise<(away: boolean) => void>;
 }) {
 	const t = useT();
-	const [progress, setProgress] = useState<Progress>();
+	const kind = useContext(CreateKindContext);
+	const [sending, setSending] = useState(false);
 	const [error, setError] = useState<string>();
-	const abort = useRef<AbortController>(null);
-	const markClean = useMarkClean();
-	useEffect(() => () => abort.current?.abort(), []);
+	const form = useRef<HTMLFormElement>(null);
+	const markSending = useMarkSending();
+
+	/** Leaving the page does not stop it: the toast goes on and leads to the result. */
+	const run = (here: () => boolean) =>
+		track(
+			{
+				icon: kinds.find((item) => item.kind === kind)?.icon,
+				title: t(words[work].title, { name }),
+				done: t(words[work].done, { name }),
+				failed: t(words[work].failed, { name }),
+				open: (show) =>
+					here() ? undefined : { label: t("Open"), run: () => show(true) },
+				retry: () => void run(() => false).catch(() => {}),
+				inline: here,
+			},
+			submit,
+		).then((show) => {
+			announceCreated();
+			return show;
+		});
 
 	const send = async (event: FormEvent) => {
 		event.preventDefault();
-		if (progress) return;
-		const controller = new AbortController();
-		abort.current = controller;
+		if (sending) return;
+		// Another kind may be shown in its place, over the same page.
+		const here = () => !!form.current && !form.current.closest("[hidden]");
 		setError(undefined);
-		setProgress({ label: t("Sending") });
+		// The blocker must know before the navigation to the new item starts.
+		flushSync(() => {
+			setSending(true);
+			markSending(true);
+		});
 		try {
-			const done = await submit(setProgress, controller.signal);
-			if (controller.signal.aborted) return;
-			// The blocker must know before the navigation to the new item starts.
-			flushSync(markClean);
-			done();
+			const show = await run(here);
+			if (here()) show(false);
 		} catch (cause) {
-			if (controller.signal.aborted) return;
-			setError(cause instanceof Error ? cause.message : String(cause));
+			if (here()) {
+				markSending(false);
+				if (!(cause instanceof Cancelled))
+					setError(cause instanceof Error ? cause.message : String(cause));
+			}
 		}
-		setProgress(undefined);
+		setSending(false);
 	};
 
 	const actions = (
@@ -353,47 +401,30 @@ export function Form({
 					{error}
 				</p>
 			)}
-			{progress && (
-				<div aria-live="polite" className="space-y-2">
-					<p className="flex items-center gap-2 text-[13px] text-muted-foreground">
-						{progress.percent === undefined && <Spinner size="sm" decorative />}
-						<span className="truncate tabular-nums">{t(progress.label)}</span>
-					</p>
-					{progress.percent !== undefined && (
-						<div
-							role="progressbar"
-							aria-label={t("Progress")}
-							aria-valuemin={0}
-							aria-valuemax={100}
-							aria-valuenow={progress.percent}
-							className="h-1.5 overflow-hidden rounded-full bg-(--track)"
-						>
-							<div
-								className="h-full rounded-full bg-(--primary) transition-[width] duration-300 ease-(--ease)"
-								style={{ width: `${progress.percent}%` }}
-							/>
-						</div>
-					)}
-				</div>
-			)}
 			<div className="flex justify-end gap-2">
 				<button type="button" onClick={cancelCreate} className="control">
-					{progress ? t("Close") : t("Cancel")}
+					{sending ? t("Close") : t("Cancel")}
 				</button>
-				<button type="submit" disabled={!!progress} className="primary">
-					{t(action)}
+				<button
+					type="submit"
+					disabled={sending}
+					aria-busy={sending}
+					className="primary"
+				>
+					<BusyLabel busy={sending}>{t(action)}</BusyLabel>
 				</button>
 			</div>
 		</div>
 	);
 	const fields = (
-		<fieldset disabled={!!progress} className="min-w-0 space-y-4">
+		<fieldset disabled={sending} className="min-w-0 space-y-4">
 			{children}
 		</fieldset>
 	);
 
 	return (
 		<form
+			ref={form}
 			className={`form-page${aside ? " form-aside" : ""}`}
 			onSubmit={send}
 			// The message is shown in the page instead of a browser bubble.

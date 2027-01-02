@@ -1,19 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { type Action, useCan } from "@/auth/rights";
 import { translate, useT } from "@/i18n";
-import {
-	changeState,
-	type InstanceDetail,
-	isUp,
-	readInstance,
-} from "@/instance/api";
+import { type InstanceDetail, isUp, readInstance } from "@/instance/api";
 import { LogsView, type LogView } from "@/instance/logs";
 import { ManageDialog, type ManageKind } from "@/instance/manage";
-import { powerFailures } from "@/instance/power";
+import { changePower } from "@/instance/power";
 import { StopEphemeral } from "@/instance/stop-ephemeral";
 import { TerminalView } from "@/instance/terminal";
 import { ActionMenu, Drawer } from "@/layout/controls";
@@ -27,7 +22,7 @@ import {
 	StopIcon,
 	TerminalIcon,
 } from "@/layout/icons";
-import { notifyFailure, notifyFailures } from "@/layout/toast";
+import { notifyFailure } from "@/layout/toast";
 import type { Instance, InstanceAction } from "./api.ts";
 import { instanceKey, isFrozen, isRunning, useMonitor } from "./monitor.ts";
 
@@ -60,20 +55,17 @@ export function useInstanceActions(refresh: () => void) {
 	>({});
 	const [stopping, setStopping] = useState<Instance[]>();
 	const send = async (targets: Instance[], action: InstanceAction) => {
-		const failures: { name: string; cause: unknown }[] = [];
-		await Promise.all(
-			targets.map(async (instance) => {
-				const key = instanceKey(instance);
-				setPending((current) => ({ ...current, [key]: action }));
-				try {
-					await changeState(instance, action);
-				} catch (cause) {
-					failures.push({ name: instance.name, cause });
-				}
-				setPending(({ [key]: _, ...rest }) => rest);
-			}),
-		);
-		notifyFailures(...powerFailures[action], failures);
+		setPending((current) => ({
+			...current,
+			...Object.fromEntries(
+				targets.map((instance) => [instanceKey(instance), action]),
+			),
+		}));
+		await changePower(targets, action, {
+			retry: (again) => void send(again, action),
+			onEnd: (instance) =>
+				setPending(({ [instanceKey(instance)]: _, ...rest }) => rest),
+		}).catch(() => {});
 		refresh();
 	};
 	const act = (targets: Instance[], action: InstanceAction) => {
@@ -116,7 +108,6 @@ export function QuickActions({
 	const [dialog, setDialog] = useState<ManageKind>();
 	const [detail, setDetail] = useState<InstanceDetail>();
 	const { refresh } = useMonitor();
-	const navigate = useNavigate();
 	useEffect(() => {
 		if (!dialog) return;
 		let stale = false;
@@ -204,14 +195,6 @@ export function QuickActions({
 					instance={detail}
 					onClose={() => setDialog(undefined)}
 					onChanged={refresh}
-					onMoved={(target) => {
-						setDialog(undefined);
-						refresh();
-						void navigate({
-							to: "/instances/$project/$name",
-							params: target,
-						});
-					}}
 					onDeleted={() => {
 						setDialog(undefined);
 						refresh();

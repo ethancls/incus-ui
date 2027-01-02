@@ -20,6 +20,7 @@ export function ZoneForm() {
 
 	return (
 		<Form
+			name={name}
 			submit={async (report) => {
 				await create(
 					path(["network-zones"], { project }),

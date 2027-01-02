@@ -6,14 +6,10 @@ import { useState } from "react";
 import { useCan } from "@/auth/rights";
 import { kinds as createKinds } from "@/create/kinds";
 import { CreateLink } from "@/create/link";
-import {
-	type CreateKind,
-	createAction,
-	kindSlug,
-	useOnCreated,
-} from "@/create/store";
+import { type CreateKind, createAction, kindSlug } from "@/create/store";
 import { translate, useT } from "@/i18n";
 import { ActionMenu, Glyph } from "@/layout/controls";
+import { useOnCreated } from "@/layout/created";
 import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import {
 	BucketsIcon,

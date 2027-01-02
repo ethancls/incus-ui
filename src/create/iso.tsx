@@ -27,6 +27,8 @@ export function IsoForm() {
 
 	return (
 		<Form
+			name={name}
+			work="import"
 			action={t("Upload ISO")}
 			submit={async (report, signal) => {
 				if (!file) throw new Error(t("Choose a file."));
@@ -41,8 +43,8 @@ export function IsoForm() {
 					report,
 					signal,
 				);
-				return () => {
-					if (presets?.from === "instance") {
+				return (away) => {
+					if (!away && presets?.from === "instance") {
 						void navigate({
 							to: "/new/$kind",
 							params: { kind: "instance" },

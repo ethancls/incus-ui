@@ -5,8 +5,10 @@ import { formatDateTime, translate } from "@/i18n";
 import {
 	answerError,
 	follow,
+	followWith,
 	type Instance,
 	type InstanceState,
+	type Report,
 	request,
 } from "@/monitoring/api";
 
@@ -51,9 +53,20 @@ export const json = (method: string, body: unknown): RequestInit => ({
 });
 
 /** Sends a request and follows its operation to the end, so Incus's refusal is thrown. */
-export async function run(path: string, init: RequestInit): Promise<void> {
+export async function run(
+	path: string,
+	init: RequestInit,
+	/** Told at once that Incus accepted, then how far it is. */
+	report?: Report,
+): Promise<void> {
 	const { operation } = await request<unknown>(path, init);
-	if (operation) await follow(operation);
+	if (!operation) return;
+	if (!report) {
+		await follow(operation);
+		return;
+	}
+	report({ label: "" });
+	await followWith(operation, report);
 }
 
 export const list = async <T>(path: string, signal?: AbortSignal) =>
@@ -107,10 +120,12 @@ export const changeState = (
 	id: InstanceId,
 	action: StateAction,
 	force = false,
+	report?: Report,
 ) =>
 	run(
 		instancePath(id, "/state"),
 		json("PUT", { action, force, timeout: force ? -1 : 30 }),
+		report,
 	);
 
 export const message = (cause: unknown) =>

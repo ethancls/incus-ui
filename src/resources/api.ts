@@ -22,6 +22,12 @@ export interface Image {
 	update_source?: { alias?: string } | null;
 }
 
+/** What an image is called on screen. */
+export const imageName = (image: Image) =>
+	image.properties?.description ||
+	image.aliases?.[0]?.name ||
+	image.fingerprint.slice(0, 12);
+
 export interface Profile {
 	name: string;
 	project: string;

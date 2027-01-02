@@ -3,41 +3,48 @@
 
 import { useSyncExternalStore } from "react";
 import { translate } from "@/i18n";
-import { notifyFailure } from "@/layout/toast";
+import { type TaskWords, track } from "@/layout/task";
 
 export const message = (cause: unknown) =>
 	cause instanceof Error ? cause.message : String(cause);
 
-interface Progress {
-	working?: string;
-}
-
-/** A change followed outside the tab: it takes a minute and outlives it. `failed` is said if it breaks. */
-export function createJob(failed: string) {
-	let progress: Progress = {};
+/** A change followed outside the tab: it takes a minute and outlives it. */
+export function createJob(words: TaskWords) {
+	let working: string | undefined;
 	const listeners = new Set<() => void>();
 	const subscribe = (listener: () => void) => {
 		listeners.add(listener);
 		return () => listeners.delete(listener);
 	};
-	const publish = (next: Progress) => {
-		progress = next;
+	const publish = (next?: string) => {
+		working = next;
 		for (const listener of listeners) listener();
+	};
+	const act = async (
+		label: string,
+		action: (step: (label: string) => void) => Promise<void>,
+	): Promise<void> => {
+		await track(
+			{
+				title: translate(words.title),
+				done: translate(words.done),
+				failed: translate(words.failed),
+				retry: () => void act(label, action),
+			},
+			(report) => {
+				const step = (next: string) => {
+					publish(next);
+					report({ label: next });
+				};
+				step(label);
+				return action(step);
+			},
+		).catch(() => {});
+		publish();
 	};
 	return {
 		// Named as a hook, or the compiler keeps its first answer and skips the call.
-		useProgress: () => useSyncExternalStore(subscribe, () => progress),
-		async act(
-			label: string,
-			action: (step: (label: string) => void) => Promise<void>,
-		) {
-			publish({ working: label });
-			try {
-				await action((working) => publish({ working }));
-			} catch (cause) {
-				notifyFailure(translate(failed), cause);
-			}
-			publish({});
-		},
+		useWorking: () => useSyncExternalStore(subscribe, () => working),
+		act,
 	};
 }

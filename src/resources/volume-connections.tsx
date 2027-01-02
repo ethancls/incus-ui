@@ -6,6 +6,7 @@ import { useT } from "@/i18n";
 import { CheckedConnection } from "@/instance/connection-details";
 import { Checkbox, ConfirmDialog, Drawer } from "@/layout/controls";
 import { RebuildIcon } from "@/layout/icons";
+import { handOver } from "@/layout/task";
 import { post } from "./editing/api.ts";
 
 interface ConnectionAction {
@@ -74,8 +75,17 @@ export function RebuildAction({
 					submit={t("Rebuild")}
 					onClose={() => setOpen(false)}
 					onConfirm={async () => {
-						await post(url, {});
-						onDone();
+						await handOver(
+							{
+								icon: RebuildIcon,
+								title: t("Rebuilding {name}", { name }),
+								done: t("{name} rebuilt", { name }),
+								failed: t("Could not rebuild {name}", { name }),
+								confirm: true,
+							},
+							(report) => post(url, {}, report),
+							onDone,
+						);
 					}}
 				>
 					<p className="text-muted-foreground">

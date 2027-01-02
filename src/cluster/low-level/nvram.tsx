@@ -267,7 +267,6 @@ function NamespaceView({
 	return (
 		<div className="space-y-3">
 			{error && <Failure>{error}</Failure>}
-			{removal.problems}
 			<div className="list-toolbar flex flex-wrap items-center gap-2">
 				{removal.bar}
 				<div className="gives-way contents">

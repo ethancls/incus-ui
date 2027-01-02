@@ -25,6 +25,7 @@ import {
 import { PageHeader } from "@/layout/page-header";
 import { usePreference } from "@/layout/preferences";
 import { SelectionAction, SelectionBar } from "@/layout/selection-bar";
+import { notifyFailures } from "@/layout/toast";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import {
 	type Instance,
@@ -194,8 +195,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 	]);
 	const [search, setSearch] = useState("");
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-	const { pending, failures, act, confirmation, fail, clearFailures } =
-		useInstanceActions(refresh);
+	const { pending, act, confirmation } = useInstanceActions(refresh);
 	const [removing, setRemoving] = useState<Instance[]>();
 	const instances = loaded?.filter((item) => !type || item.type === type);
 	const usage = history.at(-1)?.usage ?? {};
@@ -232,7 +232,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 	const showProject = new Set(instances?.map((item) => item.project)).size > 1;
 
 	const destroy = async (targets: Instance[]) => {
-		clearFailures();
+		const failures: { name: string; cause: unknown }[] = [];
 		// One at a time: Incus may refuse one, and the others still go.
 		for (const instance of targets) {
 			const key = instanceKey(instance);
@@ -244,9 +244,14 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 					return next;
 				});
 			} catch (cause) {
-				fail(instance, cause);
+				failures.push({ name: instance.name, cause });
 			}
 		}
+		notifyFailures(
+			"Could not delete {name}",
+			"Could not delete {length} instances",
+			failures,
+		);
 		refresh();
 	};
 	const eligible = (action: InstanceAction) =>
@@ -412,13 +417,6 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 			<div className="space-y-4">
 				{error && (
 					<LoadError message={error} stale={!!instances} onRetry={refresh} />
-				)}
-				{failures.length > 0 && (
-					<div role="alert" className="rounded-xl border px-4 py-3 text-sm">
-						{failures.map((failure) => (
-							<p key={failure}>{failure}</p>
-						))}
-					</div>
 				)}
 				<div className="list-toolbar flex min-h-9 flex-wrap items-center justify-between gap-3">
 					{chosen.length > 0 && (

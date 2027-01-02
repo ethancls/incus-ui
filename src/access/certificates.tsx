@@ -636,7 +636,6 @@ export function AccessPage() {
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
-				{removal.problems}
 				<div className="list-toolbar flex flex-wrap items-center gap-2 sm:justify-end">
 					{removal.bar}
 					<button

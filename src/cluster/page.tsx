@@ -13,12 +13,7 @@ import { CertificateIcon, EvacuateIcon, RestoreIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { useRemoval } from "@/layout/removal";
 import { formatBytes } from "@/monitoring/format";
-import {
-	LoadError,
-	RefreshButton,
-	Status,
-	Unreadable,
-} from "@/monitoring/panels";
+import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import { AddMember } from "./add-member.tsx";
 import {
 	type ClusterConfiguration,
@@ -80,10 +75,9 @@ export function ClusterPage() {
 					message={clustering.error}
 					stale={false}
 					onRetry={clustering.refresh}
-				/>
-				<Unreadable onRetry={clustering.refresh}>
+				>
 					{t("The cluster could not be read.")}
-				</Unreadable>
+				</LoadError>
 			</>
 		);
 	if (!clustering.data)
@@ -328,9 +322,6 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 						</dl>
 					</section>
 				)}
-				{memberRemoval.problems}
-				{groupRemoval.problems}
-				{invitationRemoval.problems}
 				<div className="list-toolbar">
 					{memberRemoval.bar || groupRemoval.bar}
 					<nav aria-label={t("Cluster")} className="tabs gives-way">

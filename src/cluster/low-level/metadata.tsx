@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { translate, useT } from "@/i18n";
+import { useT } from "@/i18n";
 import {
 	type InstanceDetail,
 	instancePath,
@@ -18,7 +18,8 @@ import { JsonInput } from "@/layout/json";
 import { useRemoval } from "@/layout/removal";
 import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
-import { request } from "@/monitoring/api";
+import { notifyFailure } from "@/layout/toast";
+import { answerError, request } from "@/monitoring/api";
 import { ListTab } from "@/resources/editing/ui";
 import { segment } from "../api.ts";
 import { Labelled } from "../form.tsx";
@@ -38,11 +39,7 @@ async function readTemplate(
 		cache: "no-store",
 	});
 	const text = await response.text();
-	if (!response.ok)
-		throw new Error(
-			JSON.parse(text).error ||
-				translate("Incus answered {status}.", { status: response.status }),
-		);
+	if (!response.ok) throw answerError(response.status, JSON.parse(text).error);
 	return text;
 }
 
@@ -214,10 +211,13 @@ export function Metadata({ instance }: { instance: InstanceDetail }) {
 										type="button"
 										className="item-link text-left break-all"
 										onClick={() => {
-											setFailure(undefined);
 											readTemplate(instance, name).then(
 												(content) => setTemplate({ name, content }),
-												(cause: Error) => setFailure(cause.message),
+												(cause) =>
+													notifyFailure(
+														t("Could not open {name}", { name }),
+														cause,
+													),
 											);
 										}}
 									>

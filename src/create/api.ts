@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { translate } from "@/i18n";
-import { follow, request } from "../monitoring/api.ts";
+import { answerError, follow, request } from "../monitoring/api.ts";
 
 export interface Progress {
 	label: string;
@@ -95,12 +95,7 @@ export async function upload(
 				// A proxy may answer with something else than JSON.
 			}
 			if (xhr.status >= 400 || answer.type === "error" || !answer.operation)
-				reject(
-					new Error(
-						answer.error ||
-							translate("Incus answered {status}.", { status: xhr.status }),
-					),
-				);
+				reject(answerError(xhr.status, answer.error));
 			else resolve(answer.operation);
 		};
 		xhr.onerror = () =>

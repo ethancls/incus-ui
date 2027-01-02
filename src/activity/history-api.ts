@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { translate } from "@/i18n";
-import { follow, request } from "@/monitoring/api";
+import { answerError, follow, request } from "@/monitoring/api";
 import { createCertificate, pem } from "./certificate.ts";
 import {
 	changePlacement,
@@ -349,10 +349,7 @@ export async function readMetrics(): Promise<string> {
 		throw new Error(translate("This session cannot read the metrics."));
 	if (!response.ok) {
 		const body = await response.json().catch(() => undefined);
-		throw new Error(
-			body?.error ||
-				translate("Incus answered {status}.", { status: response.status }),
-		);
+		throw answerError(response.status, body?.error);
 	}
 	return response.text();
 }

@@ -123,8 +123,8 @@ export function Empty({
 	);
 }
 
-/** Stands where a page would be when its first read failed; the announcement says why. */
-export function Unreadable({
+/** Stands where a page would be when its first read failed; the toast says why. */
+function Unreadable({
 	onRetry,
 	children,
 }: {
@@ -146,15 +146,24 @@ export function Unreadable({
 	);
 }
 
+/** Tells a failed read to the connection toast, and stands in for a page that has nothing to show. */
 export function LoadError({
 	message,
 	stale,
+	quiet = stale,
 	onRetry,
+	children,
 }: {
 	message: string;
+	/** Something read earlier is still on the page. */
 	stale: boolean;
+	/** The page already says it has nothing to show. */
+	quiet?: boolean;
 	onRetry(): void;
+	/** What could not be read, when the page holds more than that. */
+	children?: ReactNode;
 }) {
+	const t = useT();
 	const id = useId();
 	const retry = useRef(onRetry);
 	useEffect(() => {
@@ -169,5 +178,11 @@ export function LoadError({
 		});
 		return () => clearReadError(id);
 	}, [id, message, stale]);
-	return null;
+	return quiet ? null : (
+		<div className="unreadable">
+			<Unreadable onRetry={onRetry}>
+				{children ?? t("This page could not be read.")}
+			</Unreadable>
+		</div>
+	);
 }

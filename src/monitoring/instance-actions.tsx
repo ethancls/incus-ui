@@ -3,7 +3,7 @@
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useT } from "@/i18n";
+import { translate, useT } from "@/i18n";
 import {
 	changeState,
 	type InstanceDetail,
@@ -12,6 +12,7 @@ import {
 } from "@/instance/api";
 import { LogsView, type LogView } from "@/instance/logs";
 import { ManageDialog, type ManageKind } from "@/instance/manage";
+import { powerFailures } from "@/instance/power";
 import { StopEphemeral } from "@/instance/stop-ephemeral";
 import { TerminalView } from "@/instance/terminal";
 import { ActionMenu, Drawer } from "@/layout/controls";
@@ -25,6 +26,7 @@ import {
 	StopIcon,
 	TerminalIcon,
 } from "@/layout/icons";
+import { notifyFailure, notifyFailures } from "@/layout/toast";
 import type { Instance, InstanceAction } from "./api.ts";
 import { instanceKey, isFrozen, isRunning, useMonitor } from "./monitor.ts";
 
@@ -52,22 +54,12 @@ export const powerActionsFor = (instance: Instance) =>
 
 /** Starts, stops, restarts and resumes instances, and remembers what is under way. */
 export function useInstanceActions(refresh: () => void) {
-	const t = useT();
 	const [pending, setPending] = useState<
 		Record<string, InstanceAction | undefined>
 	>({});
-	const [failures, setFailures] = useState<string[]>([]);
 	const [stopping, setStopping] = useState<Instance[]>();
-	const fail = (instance: Instance, cause: unknown) =>
-		setFailures((current) => [
-			...current,
-			t("{name}: {value}", {
-				name: instance.name,
-				value: cause instanceof Error ? cause.message : String(cause),
-			}),
-		]);
 	const send = async (targets: Instance[], action: InstanceAction) => {
-		setFailures([]);
+		const failures: { name: string; cause: unknown }[] = [];
 		await Promise.all(
 			targets.map(async (instance) => {
 				const key = instanceKey(instance);
@@ -75,11 +67,12 @@ export function useInstanceActions(refresh: () => void) {
 				try {
 					await changeState(instance, action);
 				} catch (cause) {
-					fail(instance, cause);
+					failures.push({ name: instance.name, cause });
 				}
 				setPending(({ [key]: _, ...rest }) => rest);
 			}),
 		);
+		notifyFailures(...powerFailures[action], failures);
 		refresh();
 	};
 	const act = (targets: Instance[], action: InstanceAction) => {
@@ -97,11 +90,8 @@ export function useInstanceActions(refresh: () => void) {
 	);
 	return {
 		pending,
-		failures,
 		act,
 		confirmation,
-		fail,
-		clearFailures: () => setFailures([]),
 	};
 }
 
@@ -122,17 +112,19 @@ export function QuickActions({
 	const [open, setOpen] = useState<"terminal" | "logs">();
 	const [dialog, setDialog] = useState<ManageKind>();
 	const [detail, setDetail] = useState<InstanceDetail>();
-	const [detailError, setDetailError] = useState<string>();
 	const { refresh } = useMonitor();
 	const navigate = useNavigate();
 	useEffect(() => {
 		if (!dialog) return;
 		let stale = false;
 		setDetail(undefined);
-		setDetailError(undefined);
 		readInstance({ project, name }).then(
 			(data) => !stale && setDetail(data),
-			(cause: Error) => !stale && setDetailError(cause.message),
+			(cause) => {
+				if (stale) return;
+				setDialog(undefined);
+				notifyFailure(translate("Could not read {name}", { name }), cause);
+			},
 		);
 		return () => {
 			stale = true;
@@ -193,11 +185,6 @@ export function QuickActions({
 					},
 				]}
 			/>
-			{detailError && (
-				<p role="alert" className="text-sm text-destructive">
-					{detailError}
-				</p>
-			)}
 			{dialog && detail && (
 				<ManageDialog
 					kind={dialog}

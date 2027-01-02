@@ -11,7 +11,6 @@ import {
 	useState,
 } from "react";
 import { useT } from "@/i18n";
-import { message } from "@/instance/api";
 import {
 	AddButton,
 	Checkbox,
@@ -22,6 +21,7 @@ import {
 import { SearchField } from "@/layout/data-table";
 import { type AddIcon, CheckIcon, CopyIcon } from "@/layout/icons";
 import { BusyLabel, Spinner } from "@/layout/spinner";
+import { notify, notifyFailure } from "@/layout/toast";
 import type { Config } from "./api.ts";
 import type { KeyInfo } from "./keys.ts";
 import { Label, options } from "./ui.tsx";
@@ -96,55 +96,53 @@ export function Tabs({
 
 export { AddButton } from "@/layout/controls";
 
-/** A button for work without a form; Incus's refusal stays next to it. */
+/** A button for work without a form; a toast says what came of it when the page cannot. */
 export function ActionButton({
 	children,
 	icon: Icon,
+	failed,
+	done,
 	run,
 }: {
 	children: ReactNode;
 	icon?: typeof AddIcon;
+	/** What to say when Incus refuses. */
+	failed: string;
+	/** What to say when it worked and nothing on the page shows it. */
+	done?: string;
 	run(): Promise<unknown>;
 }) {
 	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string>();
 	return (
-		<>
-			<button
-				type="button"
-				className="control disabled:opacity-50"
-				disabled={busy}
-				aria-busy={busy}
-				onClick={async () => {
-					setBusy(true);
-					setError(undefined);
-					try {
-						await run();
-					} catch (cause) {
-						setError(message(cause));
-					}
-					setBusy(false);
-				}}
-			>
-				{Icon ? (
-					<>
-						{busy ? (
-							<Spinner size="sm" decorative />
-						) : (
-							<Icon className="size-4 text-muted-foreground" />
-						)}
-						<span>{children}</span>
-					</>
-				) : (
-					<BusyLabel busy={busy}>{children}</BusyLabel>
-				)}
-			</button>
-			{error && (
-				<p role="alert" className="w-full break-words text-destructive">
-					{error}
-				</p>
+		<button
+			type="button"
+			className="control disabled:opacity-50"
+			disabled={busy}
+			aria-busy={busy}
+			onClick={async () => {
+				setBusy(true);
+				try {
+					await run();
+					if (done) notify("success", { title: done });
+				} catch (cause) {
+					notifyFailure(failed, cause);
+				}
+				setBusy(false);
+			}}
+		>
+			{Icon ? (
+				<>
+					{busy ? (
+						<Spinner size="sm" decorative />
+					) : (
+						<Icon className="size-4 text-muted-foreground" />
+					)}
+					<span>{children}</span>
+				</>
+			) : (
+				<BusyLabel busy={busy}>{children}</BusyLabel>
 			)}
-		</>
+		</button>
 	);
 }
 
@@ -452,7 +450,7 @@ export function ConfigEditor({
 			<fieldset className="config-editor min-w-0 space-y-3">
 				<legend className="sr-only">{t(label)}</legend>
 				{filterable && (
-					<div className="sticky top-[calc(var(--announcement-h,0px)+var(--header-height,3.25rem))] z-10 bg-background py-2 md:top-0">
+					<div className="sticky top-[calc(var(--safe-top)+var(--header-height,3.25rem))] z-10 bg-background py-2 md:top-0">
 						<SearchField
 							label={t("Filter keys")}
 							placeholder={t("Filter keys")}

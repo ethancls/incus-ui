@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { translate, useT } from "@/i18n";
+import { useT } from "@/i18n";
 import { useLoad } from "@/instance/use-load";
 import { type Column, DataTable } from "@/layout/data-table";
 import {
@@ -14,6 +14,7 @@ import {
 import { PathTrail } from "@/layout/path-trail";
 import { useRemoval } from "@/layout/removal";
 import { UploadArea } from "@/layout/upload-area";
+import { answerError } from "@/monitoring/api";
 import { Empty } from "@/monitoring/panels";
 import { readText } from "./editing/api.ts";
 import { Download, Failure, Field, InlineForm, Lines } from "./editing/ui.tsx";
@@ -30,10 +31,7 @@ async function send(url: string, init: RequestInit) {
 	const response = await fetch(url, { credentials: "include", ...init });
 	if (response.ok) return response;
 	const body = await response.json().catch(() => undefined);
-	throw new Error(
-		body?.error ||
-			translate("Incus answered {status}.", { status: response.status }),
-	);
+	throw answerError(response.status, body?.error);
 }
 
 /** The files of a custom filesystem volume; `base` is its files address with a query. */
@@ -60,7 +58,6 @@ export function VolumeFiles({ base }: { base: string }) {
 		);
 	});
 	const [creating, setCreating] = useState(false);
-	const [failure, setFailure] = useState<string>();
 	const removal = useRemoval<Entry>({
 		rows: data,
 		// The same name in another folder is another file.
@@ -113,7 +110,6 @@ export function VolumeFiles({ base }: { base: string }) {
 
 	return (
 		<div className="space-y-3">
-			{removal.problems}
 			<div className="list-toolbar flex min-h-9 flex-wrap items-center justify-between gap-2">
 				{removal.bar}
 				<PathTrail
@@ -162,10 +158,9 @@ export function VolumeFiles({ base }: { base: string }) {
 						body: file,
 					})
 				}
-				onFailure={setFailure}
 				onDone={refresh}
 			/>
-			{(failure || error) && <Failure>{failure || error}</Failure>}
+			{error && <Failure>{error}</Failure>}
 			{!data && !error && <Lines />}
 			{data?.length === 0 && !creating && (
 				<Empty>{t("This folder is empty")}</Empty>

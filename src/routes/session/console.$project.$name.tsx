@@ -4,6 +4,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { I18nProvider } from "@/i18n";
 import { SessionWindow } from "@/instance/session-window";
+import { Toaster } from "@/layout/toaster";
 
 export const Route = createFileRoute("/session/console/$project/$name")({
 	component: RouteComponent,
@@ -13,7 +14,9 @@ function RouteComponent() {
 	const { project, name } = Route.useParams();
 	return (
 		<I18nProvider>
-			<SessionWindow kind="console" project={project} name={name} />
+			<Toaster>
+				<SessionWindow kind="console" project={project} name={name} />
+			</Toaster>
 		</I18nProvider>
 	);
 }

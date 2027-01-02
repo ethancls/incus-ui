@@ -6,8 +6,8 @@ import { formatDateTime, useT } from "@/i18n";
 import { Drawer } from "@/layout/controls";
 import { tones } from "@/layout/json";
 import { BusyLabel } from "@/layout/spinner";
+import { notifyFailure } from "@/layout/toast";
 import { readMetrics } from "./history-api.ts";
-import { message } from "./job.ts";
 
 const sample = /^([a-zA-Z_:][\w:]*)(?:(\{)(.*)(\}))?(\s+)(\S.*)$/;
 const pair = /([a-zA-Z_]\w*)(=)("(?:\\.|[^"\\])*")|([^a-zA-Z_]+)/g;
@@ -67,28 +67,19 @@ export function CurrentMetrics() {
 	const [read, setRead] = useState<{ text: string; at: number }>();
 	const [open, setOpen] = useState(false);
 	const [busy, setBusy] = useState(false);
-	const [failure, setFailure] = useState<string>();
 	const load = async () => {
 		setBusy(true);
-		setFailure(undefined);
 		try {
 			setRead({ text: await readMetrics(), at: Date.now() });
 			setOpen(true);
 		} catch (cause) {
-			setFailure(message(cause));
+			notifyFailure(t("Could not read the metrics"), cause);
 		}
 		setBusy(false);
 	};
 	return (
 		<section className="card flex items-center gap-4 p-4">
-			<div className="min-w-0 flex-1">
-				<h2 className="leading-5 font-medium">{t("Metrics")}</h2>
-				{failure && (
-					<p role="alert" className="mt-1 break-words text-destructive">
-						{failure}
-					</p>
-				)}
-			</div>
+			<h2 className="min-w-0 flex-1 leading-5 font-medium">{t("Metrics")}</h2>
 			<button
 				type="button"
 				className="control tinted"

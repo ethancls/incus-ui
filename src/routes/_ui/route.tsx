@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 Joseph Maldjian <joseph.maldjian@hyecompany.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { SidebarInset, SidebarProvider, Toaster } from "@hyecompany/vem-ui";
+import { SidebarInset, SidebarProvider } from "@hyecompany/vem-ui";
 import {
 	ActivityToasts,
 	type ActivityToastsProps,
@@ -10,9 +10,10 @@ import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { SessionWatch } from "@/auth/watch";
 import { I18nProvider, useT } from "@/i18n";
+import { ConnectionStatus } from "@/layout/connection-status";
 import { usePreference } from "@/layout/preferences";
 import { UiSidebar } from "@/layout/sidebar";
-import { TopAnnouncements } from "@/layout/top-announcements";
+import { Toaster } from "@/layout/toaster";
 import { View } from "@/layout/view";
 import { ProjectScope } from "@/projects/scope";
 
@@ -61,8 +62,8 @@ function AppFrame() {
 			<Toaster>
 				<ActivityToasts label={activityLabel} />
 				<SessionWatch />
-				<div className="flex min-h-svh w-full flex-col pt-(--announcement-h,0px)">
-					<TopAnnouncements />
+				<ConnectionStatus />
+				<div className="flex min-h-svh w-full flex-col pt-(--safe-top)">
 					<SidebarProvider
 						open={open}
 						onOpenChange={setOpen}
@@ -70,7 +71,7 @@ function AppFrame() {
 							{
 								"--header-height": "calc(var(--spacing) * 13)",
 								"--sidebar-width": "15rem",
-								minHeight: "calc(100svh - var(--announcement-h, 0px))",
+								minHeight: "calc(100svh - var(--safe-top))",
 							} as React.CSSProperties
 						}
 					>

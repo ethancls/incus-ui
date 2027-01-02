@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { Hint } from "@/layout/controls";
 import { CheckIcon, CopyIcon, EyeIcon, HideIcon } from "@/layout/icons";
+import { notifyFailure } from "@/layout/toast";
 
 const DOTS = "••••••••••••";
 
@@ -13,16 +14,14 @@ export function SecretValue({ value }: { value: string }) {
 	const t = useT();
 	const [shown, setShown] = useState(false);
 	const [copied, setCopied] = useState(false);
-	const [failed, setFailed] = useState(false);
 	const label = shown ? t("Hide secret key") : t("Show secret key");
 	const copy = () => {
-		setFailed(false);
 		void navigator.clipboard.writeText(value).then(
 			() => {
 				setCopied(true);
 				setTimeout(() => setCopied(false), 1400);
 			},
-			() => setFailed(true),
+			(cause) => notifyFailure(t("Could not copy the secret key"), cause),
 		);
 	};
 	return (
@@ -66,11 +65,6 @@ export function SecretValue({ value }: { value: string }) {
 					</button>
 				</Hint>
 			</div>
-			{failed && (
-				<p role="alert" className="mt-1 text-[13px] text-destructive">
-					{t("The secret could not be copied.")}
-				</p>
-			)}
 		</div>
 	);
 }

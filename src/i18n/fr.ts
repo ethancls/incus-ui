@@ -32,7 +32,6 @@ export const fr: Record<MessageKey, string> = {
 	"Other device": "Autre périphérique",
 	"Other options": "Autres options",
 	"Server port": "Port sur le serveur",
-	"The secret could not be copied.": "Le secret n’a pas pu être copié.",
 	Copied: "Copié",
 	"Hide secret key": "Masquer la clé secrète",
 	"Show secret key": "Afficher la clé secrète",
@@ -180,8 +179,6 @@ export const fr: Record<MessageKey, string> = {
 		"Un nom de fichier ne peut pas contenir de barre oblique.",
 	"A network Incus runs itself, with its own IP range and DHCP.":
 		"Un réseau géré par Incus, avec sa propre plage IP et son DHCP.",
-	"A newer application version is available. The shared session is still using the previous version.":
-		"Une version plus récente de l'application est disponible. La session partagée utilise encore la version précédente.",
 	"A number": "Un nombre",
 	"A profile is a set of options and devices applied to instances, in order.":
 		"Un profil est un ensemble d'options et de périphériques appliqués aux instances, dans l'ordre.",
@@ -348,7 +345,6 @@ export const fr: Record<MessageKey, string> = {
 	Connecting: "Connexion",
 	Connection: "Connexion",
 	"Connection details": "Détails de la connexion",
-	"Connection interrupted": "Connexion interrompue",
 	Console: "Console",
 	Directory: "Dossier",
 	Endpoints: "Points d'accès",
@@ -363,7 +359,6 @@ export const fr: Record<MessageKey, string> = {
 	"Failed: {operation}": "Échec : {operation}",
 	"Storage drivers": "Pilotes de stockage",
 	"This instance is in error": "Cette instance est en erreur",
-	"Incus refused": "Incus a refusé",
 	"Incus gave no reason. The logs may say more.":
 		"Incus n'a pas donné de motif. Les journaux en disent peut-être plus.",
 	"View logs": "Voir les journaux",
@@ -830,8 +825,6 @@ export const fr: Record<MessageKey, string> = {
 	Port: "Port",
 	Ports: "Ports",
 	Preparing: "Préparation",
-	"Preparing the update and waiting for the shared session to close.":
-		"Préparation de la mise à jour et attente de la fermeture de la session partagée.",
 	"Private key (PEM)": "Clé privée (PEM)",
 	Privileged: "Privilégié",
 	Processes: "Processus",
@@ -1072,8 +1065,6 @@ export const fr: Record<MessageKey, string> = {
 		"Le volume de configuration est formaté et rempli à nouveau.",
 	"The configuration was not saved.":
 		"La configuration n'a pas été enregistrée.",
-	"The connection was interrupted. Accepted server work may still be running.":
-		"La connexion a été interrompue. Le travail accepté par le serveur est peut-être toujours en cours.",
 	"The description changed since this form was opened. Reload to see it.":
 		"La description a changé depuis l'ouverture de ce formulaire. Rechargez pour la voir.",
 	"The instance is": "L'instance est",
@@ -1116,8 +1107,6 @@ export const fr: Record<MessageKey, string> = {
 	"This log file is removed from the instance.":
 		"Ce fichier de journal est supprimé de l'instance.",
 	"This log is empty": "Ce journal est vide",
-	"This page and the active application session use incompatible versions. Close the other Incus UI tabs, then reconnect.":
-		"Cette page et la session applicative active utilisent des versions incompatibles. Fermez les autres onglets d'Incus UI, puis reconnectez-vous.",
 	"This server is not part of a cluster":
 		"Ce serveur ne fait pas partie d'un cluster",
 	"This session": "Cette session",
@@ -1220,7 +1209,6 @@ export const fr: Record<MessageKey, string> = {
 	"Sign-in failed": "Échec de la connexion",
 	"Sign-in method": "Moyen de connexion",
 	"Sign-in methods": "Moyens de connexion",
-	"Sign-out failed, try again": "Échec de la déconnexion, réessayez",
 	"Signing in did not give access to this server.":
 		"La connexion n'a pas donné accès à ce serveur.",
 	"The browser did not keep the sign-in cookie.":
@@ -1679,4 +1667,56 @@ export const fr: Record<MessageKey, string> = {
 		"Un projet sans restrictions laisse ses opérateurs attacher des disques de l’hôte ou créer des conteneurs privilégiés.",
 	"Set restricted to true on the project, or give the operator role only to people you trust with the server.":
 		"Mettez restricted à true sur le projet, ou ne donnez le rôle opérateur qu’aux personnes à qui vous confieriez le serveur.",
+	Notifications: "Notifications",
+	"{count} times": "{count} fois",
+	"Your account does not have this right.": "Votre compte n’a pas ce droit.",
+	"Incus UI could not be updated": "Impossible de mettre à jour Incus UI",
+	"Close the other Incus UI tabs, then reconnect.":
+		"Fermez les autres onglets d’Incus UI, puis reconnectez-vous.",
+	"Work already accepted by the server goes on.":
+		"Ce que le serveur a déjà accepté continue.",
+	"Could not start {name}": "Impossible de démarrer {name}",
+	"Could not start {length} instances":
+		"Impossible de démarrer {length} instances",
+	"Could not stop {name}": "Impossible d’arrêter {name}",
+	"Could not stop {length} instances":
+		"Impossible d’arrêter {length} instances",
+	"Could not restart {name}": "Impossible de redémarrer {name}",
+	"Could not restart {length} instances":
+		"Impossible de redémarrer {length} instances",
+	"Could not freeze {name}": "Impossible de figer {name}",
+	"Could not freeze {length} instances":
+		"Impossible de figer {length} instances",
+	"Could not resume {name}": "Impossible de reprendre {name}",
+	"Could not resume {length} instances":
+		"Impossible de reprendre {length} instances",
+	"Could not delete {name}": "Impossible de supprimer {name}",
+	"Could not delete {length} items":
+		"Impossible de supprimer {length} éléments",
+	"Could not delete {length} instances":
+		"Impossible de supprimer {length} instances",
+	"Could not delete {length} warnings":
+		"Impossible de supprimer {length} avertissements",
+	"Could not remove {name}": "Impossible de retirer {name}",
+	"Could not remove {length} items": "Impossible de retirer {length} éléments",
+	"Could not revoke {name}": "Impossible de révoquer {name}",
+	"Could not revoke {length} items": "Impossible de révoquer {length} éléments",
+	"Could not acknowledge {name}": "Impossible d’acquitter {name}",
+	"Could not acknowledge {length} warnings":
+		"Impossible d’acquitter {length} avertissements",
+	"Could not change {name}": "Impossible de modifier {name}",
+	"Could not cancel: {operation}": "Impossible d’annuler : {operation}",
+	"Could not read {name}": "Impossible de lire {name}",
+	"Could not read the metrics": "Impossible de lire les métriques",
+	"Could not open {name}": "Impossible d’ouvrir {name}",
+	"Could not send {name}": "Impossible d’envoyer {name}",
+	"Could not send {length} files": "Impossible d’envoyer {length} fichiers",
+	"Could not refresh this image": "Impossible d’actualiser cette image",
+	"Image refreshed": "Image actualisée",
+	"Could not change this image": "Impossible de modifier cette image",
+	"Could not copy the secret key": "Impossible de copier la clé secrète",
+	"Could not change the history": "Impossible de modifier l’historique",
+	"Could not change the logs": "Impossible de modifier les journaux",
+	"Could not sign out": "Impossible de se déconnecter",
+	"This page could not be read.": "Cette page n’a pas pu être lue.",
 };

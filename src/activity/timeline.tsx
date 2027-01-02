@@ -63,7 +63,6 @@ interface RowActions {
 	chosen?: ReadonlySet<string>;
 	onChoose(uuid: string, on: boolean): void;
 	onChanged(): void;
-	onError(message: string | undefined): void;
 }
 
 function Row({
@@ -78,7 +77,6 @@ function Row({
 	chosen,
 	onChoose,
 	onChanged,
-	onError,
 }: RowActions & {
 	entry: Entry;
 	selected: boolean;
@@ -145,11 +143,7 @@ function Row({
 			</div>
 			{running && operation?.may_cancel && (
 				<div className="relative z-10 shrink-0 self-center">
-					<CancelButton
-						operation={operation}
-						onChanged={onChanged}
-						onError={onError}
-					/>
+					<CancelButton operation={operation} onChanged={onChanged} />
 				</div>
 			)}
 			<Time

@@ -6,18 +6,17 @@ import { useT } from "@/i18n";
 import { ConfirmDialog } from "./controls";
 import { UploadIcon } from "./icons";
 import { Spinner } from "./spinner";
+import { notifyFailures } from "./toast";
 
 /** Takes files into a folder, and asks before one replaces a file already there. */
 export function UploadArea({
 	names,
 	send,
-	onFailure,
 	onDone,
 }: {
 	/** What the folder holds; nothing is taken until it is known. */
 	names: string[] | undefined;
 	send(file: File): Promise<unknown>;
-	onFailure(message: string | undefined): void;
 	onDone(): void;
 }) {
 	const t = useT();
@@ -27,15 +26,20 @@ export function UploadArea({
 	const [replacing, setReplacing] = useState<File[]>();
 	const ready = !!names && !uploading;
 	const upload = async (files: File[]) => {
-		onFailure(undefined);
-		try {
-			for (const file of files) {
-				setUploading(file.name);
+		const failures: { name: string; cause: unknown }[] = [];
+		for (const file of files) {
+			setUploading(file.name);
+			try {
 				await send(file);
+			} catch (cause) {
+				failures.push({ name: file.name, cause });
 			}
-		} catch (cause) {
-			onFailure(cause instanceof Error ? cause.message : String(cause));
 		}
+		notifyFailures(
+			"Could not send {name}",
+			"Could not send {length} files",
+			failures,
+		);
 		setUploading(undefined);
 		onDone();
 	};

@@ -6,11 +6,27 @@ import { useT } from "@/i18n";
 import { Blocked } from "./blocked";
 import { ConfirmDialog } from "./controls";
 import { SelectionAction, SelectionBar } from "./selection-bar";
+import { notifyFailures } from "./toast";
 
 const words = {
-	Delete: ["Delete {value}?", "Delete {length} items?"],
-	Remove: ["Remove {value}?", "Remove {length} items?"],
-	Revoke: ["Revoke {value}?", "Revoke {length} items?"],
+	Delete: [
+		"Delete {value}?",
+		"Delete {length} items?",
+		"Could not delete {name}",
+		"Could not delete {length} items",
+	],
+	Remove: [
+		"Remove {value}?",
+		"Remove {length} items?",
+		"Could not remove {name}",
+		"Could not remove {length} items",
+	],
+	Revoke: [
+		"Revoke {value}?",
+		"Revoke {length} items?",
+		"Could not revoke {name}",
+		"Could not revoke {length} items",
+	],
 } as const;
 
 /** What a shared list needs to show it. */
@@ -44,7 +60,6 @@ export function useRemoval<T>({
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [asked, setAsked] = useState<T[]>();
 	const [busy, setBusy] = useState(false);
-	const [failures, setFailures] = useState<string[]>([]);
 	const chosen = rows.filter((row) => selected.has(rowKey(row)));
 	const targets = chosen.filter((row) => !blocked(row));
 	const reasons = new Set(chosen.map(blocked));
@@ -54,11 +69,11 @@ export function useRemoval<T>({
 				? [...reasons][0]
 				: t("None of these can be deleted")
 			: undefined;
-	const [one, many] = words[word];
+	const [one, many, failedOne, failedMany] = words[word];
 	const names = asked?.map(rowLabel) ?? [];
 
 	const destroy = async (items: T[], form: FormData) => {
-		setFailures([]);
+		const failures: { name: string; cause: unknown }[] = [];
 		setBusy(true);
 		// One at a time: Incus may refuse an item that another still uses.
 		for (const item of items) {
@@ -70,13 +85,11 @@ export function useRemoval<T>({
 					return next;
 				});
 			} catch (cause) {
-				setFailures((current) => [
-					...current,
-					`${rowLabel(item)}: ${cause instanceof Error ? cause.message : String(cause)}`,
-				]);
+				failures.push({ name: rowLabel(item), cause });
 			}
 		}
 		setBusy(false);
+		notifyFailures(failedOne, failedMany, failures);
 		onDone();
 	};
 
@@ -104,13 +117,6 @@ export function useRemoval<T>({
 					/>
 				)}
 			</SelectionBar>
-		),
-		problems: failures.length > 0 && (
-			<ul role="alert" className="rounded-xl border px-4 py-3 text-sm">
-				{failures.map((failure) => (
-					<li key={failure}>{failure}</li>
-				))}
-			</ul>
 		),
 		dialog: asked && (
 			<ConfirmDialog

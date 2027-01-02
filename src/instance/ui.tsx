@@ -22,8 +22,10 @@ import {
 } from "@/layout/controls";
 import { StartIcon } from "@/layout/icons";
 import { BusyLabel, Spinner } from "@/layout/spinner";
+import { notifyFailure } from "@/layout/toast";
 import { changeState, message } from "./api.ts";
 import { InstanceContext } from "./context.ts";
+import { powerFailures } from "./power.ts";
 
 /** A form in a window that stays open with Incus's own message when Incus refuses. */
 export function Dialog({
@@ -189,41 +191,40 @@ export function StartButton({
 	const instance = given ?? context?.instance;
 	const refresh = context?.refresh;
 	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string>();
 	if (!instance) return null;
 	const frozen = instance.status === "Frozen";
 	return (
-		<>
-			<button
-				type="button"
-				className="control primary disabled:opacity-50"
-				disabled={busy}
-				aria-busy={busy}
-				onClick={async () => {
-					if (onStart) {
-						onStart();
-						return;
-					}
-					setBusy(true);
-					setError(undefined);
-					try {
-						await changeState(instance, frozen ? "unfreeze" : "start");
-					} catch (cause) {
-						setError(message(cause));
-					}
-					setBusy(false);
-					refresh?.();
-				}}
-			>
-				{busy ? (
-					<Spinner size="sm" decorative />
-				) : (
-					<StartIcon className="size-4" />
-				)}
-				{frozen ? t("Resume") : t("Start")}
-			</button>
-			{error && <p role="alert">{error}</p>}
-		</>
+		<button
+			type="button"
+			className="control primary disabled:opacity-50"
+			disabled={busy}
+			aria-busy={busy}
+			onClick={async () => {
+				if (onStart) {
+					onStart();
+					return;
+				}
+				setBusy(true);
+				const action = frozen ? "unfreeze" : "start";
+				try {
+					await changeState(instance, action);
+				} catch (cause) {
+					notifyFailure(
+						t(powerFailures[action][0], { name: instance.name }),
+						cause,
+					);
+				}
+				setBusy(false);
+				refresh?.();
+			}}
+		>
+			{busy ? (
+				<Spinner size="sm" decorative />
+			) : (
+				<StartIcon className="size-4" />
+			)}
+			{frozen ? t("Resume") : t("Start")}
+		</button>
 	);
 }
 

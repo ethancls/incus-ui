@@ -156,7 +156,7 @@ export function Overview() {
 		observer.observe(element);
 		return () => observer.disconnect();
 	}, []);
-	const { pending, failures, act, confirmation } = useInstanceActions(refresh);
+	const { pending, act, confirmation } = useInstanceActions(refresh);
 	const latest = history.at(-1);
 	const notes = {
 		cpu: host && t("{total} threads", { total: host.cpu.total }),
@@ -460,13 +460,6 @@ export function Overview() {
 					<LoadError message={error} stale={!!latest} onRetry={refresh} />
 				)}
 				{confirmation}
-				{failures.length > 0 && (
-					<div role="alert" className="rounded-xl border px-4 py-3 text-sm">
-						{failures.map((failure) => (
-							<p key={failure}>{failure}</p>
-						))}
-					</div>
-				)}
 				{wide ? (
 					<>
 						<div>

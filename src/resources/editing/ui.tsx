@@ -326,7 +326,6 @@ export function ListTab<T>({
 	const t = useT();
 	return (
 		<div className="space-y-4">
-			{removal?.problems}
 			{form}
 			{!!rows?.length && (removal || (create && !form)) && (
 				<div className="list-toolbar flex min-h-9 items-center justify-end pointer-coarse:min-h-11">

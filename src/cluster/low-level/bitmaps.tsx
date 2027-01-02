@@ -210,7 +210,6 @@ export function VolumeBitmaps({
 	];
 	return (
 		<div className="space-y-3 text-sm">
-			{removal.problems}
 			{(error || failure) && <Failure>{failure ?? error}</Failure>}
 			<div className="list-toolbar">
 				{removal.bar}

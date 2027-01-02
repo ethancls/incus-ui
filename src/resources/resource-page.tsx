@@ -173,7 +173,6 @@ export function ResourcePage<T>({
 	const facts = opened ? details(opened) : [];
 	const item = opened ? (
 		<div key={rowKey(opened)} className="enter space-y-6">
-			{removal.problems}
 			{facts.length > 0 && (
 				<Groups>
 					<Group title={t("Details")}>
@@ -247,7 +246,6 @@ export function ResourcePage<T>({
 				{error && (
 					<LoadError message={error} stale={!!data} onRetry={refresh} />
 				)}
-				{openId === undefined && removal.problems}
 				<div className="list-toolbar flex flex-wrap items-center justify-between gap-3">
 					{removal.bar}
 					<div className="gives-way contents">

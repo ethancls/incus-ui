@@ -2,17 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useSyncExternalStore } from "react";
+import { translate } from "@/i18n";
+import { notifyFailure } from "@/layout/toast";
 
 export const message = (cause: unknown) =>
 	cause instanceof Error ? cause.message : String(cause);
 
 interface Progress {
 	working?: string;
-	failure?: string;
 }
 
-/** A change followed outside the tab: it takes a minute and outlives it. */
-export function createJob() {
+/** A change followed outside the tab: it takes a minute and outlives it. `failed` is said if it breaks. */
+export function createJob(failed: string) {
 	let progress: Progress = {};
 	const listeners = new Set<() => void>();
 	const subscribe = (listener: () => void) => {
@@ -33,10 +34,10 @@ export function createJob() {
 			publish({ working: label });
 			try {
 				await action((working) => publish({ working }));
-				publish({});
 			} catch (cause) {
-				publish({ failure: message(cause) });
+				notifyFailure(translate(failed), cause);
 			}
+			publish({});
 		},
 	};
 }

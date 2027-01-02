@@ -3,6 +3,7 @@
 
 import { formatDateTime, translate } from "@/i18n";
 import {
+	answerError,
 	follow,
 	type Instance,
 	type InstanceState,
@@ -79,10 +80,7 @@ export async function readDefinition(
 	});
 	const body = await response.json().catch(() => undefined);
 	if (!response.ok || !body || body.type === "error")
-		throw new Error(
-			body?.error ||
-				translate("Incus answered {status}.", { status: response.status }),
-		);
+		throw answerError(response.status, body?.error);
 	return { instance: body.metadata, etag: response.headers.get("etag") ?? "" };
 }
 
@@ -100,9 +98,7 @@ export async function readText(path: string, signal: AbortSignal) {
 	} catch {
 		// Not an Incus error document.
 	}
-	throw new Error(
-		error || translate("Incus answered {status}.", { status: response.status }),
-	);
+	throw answerError(response.status, error);
 }
 
 export type StateAction = "start" | "stop" | "restart" | "freeze" | "unfreeze";

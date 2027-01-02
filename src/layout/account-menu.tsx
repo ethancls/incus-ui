@@ -38,7 +38,7 @@ export function AccountMenu({
 	const account = useAccount();
 	const { isMobile, setOpenMobile } = useSidebar();
 	const [open, setOpen] = useState(false);
-	const signOut = useSignOutEntry(() => setOpen(true));
+	const signOut = useSignOutEntry();
 	// Only single sign-on names a person; a certificate is named by its fingerprint.
 	const person = account?.method === "oidc" ? account.name : undefined;
 	const name =

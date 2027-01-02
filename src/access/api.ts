@@ -3,7 +3,7 @@
 
 import { translate } from "@/i18n";
 import { json, run } from "@/instance/api";
-import { request } from "@/monitoring/api";
+import { answerError, request } from "@/monitoring/api";
 
 export interface Certificate {
 	certificate: string;
@@ -50,10 +50,7 @@ export async function readTagged<T>(
 	});
 	const body = await response.json().catch(() => undefined);
 	if (!response.ok || !body || body.type === "error")
-		throw new Error(
-			body?.error ||
-				translate("Incus answered {status}.", { status: response.status }),
-		);
+		throw answerError(response.status, body?.error);
 	return { data: body.metadata, etag: response.headers.get("etag") ?? "" };
 }
 

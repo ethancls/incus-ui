@@ -35,7 +35,7 @@ export function InstancePage({ project, name }: InstanceId) {
 		(signal) => readInstance({ project, name }, signal),
 		5000,
 	);
-	const [failure, setFailure] = useState<string>();
+	const [told, setTold] = useState<string>();
 	const [pending, setPending] = useState<string>();
 	const [turn, setTurn] = useState(0);
 	const { pathname, search } = useLocation();
@@ -99,7 +99,7 @@ export function InstancePage({ project, name }: InstanceId) {
 				pending={pending}
 				onPending={setPending}
 				refresh={refresh}
-				onFailure={setFailure}
+				onFailure={setTold}
 				onMoved={(target) =>
 					void navigate({
 						to: "/instances/$project/$name",
@@ -158,8 +158,8 @@ export function InstancePage({ project, name }: InstanceId) {
 						pending={pending}
 						onPending={setPending}
 						refresh={refresh}
-						refusal={failure}
-						onRefusal={setFailure}
+						told={told}
+						onTold={setTold}
 					/>
 				)}
 				<div className="flex flex-wrap items-center gap-x-6 gap-y-3">

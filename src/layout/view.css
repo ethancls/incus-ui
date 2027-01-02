@@ -83,11 +83,7 @@
 
 @media (max-width: 47.99rem) {
 	.view-body:has(> .terminal-page) {
-		height: calc(
-			100dvh -
-			var(--announcement-h, 0px) -
-			var(--header-height, 3.25rem)
-		);
+		height: calc(100dvh - var(--safe-top) - var(--header-height, 3.25rem));
 		overflow-y: hidden;
 	}
 }
@@ -95,7 +91,7 @@
 /* Only the page scrolls: its header stays, as the sidebar does. */
 @media (min-width: 48rem) {
 	#main-content {
-		height: calc(100svh - 1rem - var(--announcement-h, 0px));
+		height: calc(100svh - 1rem - var(--safe-top));
 	}
 
 	.view-body {
@@ -122,7 +118,7 @@
 @media (max-width: 47.99rem) {
 	.view-header {
 		position: sticky;
-		top: var(--announcement-h, 0px);
+		top: var(--safe-top);
 		z-index: 20;
 		border-bottom: 1px solid var(--border);
 		background: var(--background);

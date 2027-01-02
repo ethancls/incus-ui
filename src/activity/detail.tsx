@@ -3,12 +3,12 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { formatDateTime, useT } from "@/i18n";
-import { message } from "@/instance/api";
 import { Failure } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { Copy, Glyph } from "@/layout/controls";
 import { Json } from "@/layout/json";
 import { BusyLabel } from "@/layout/spinner";
+import { notifyFailure } from "@/layout/toast";
 import {
 	acknowledgeWarning,
 	cancelOperation,
@@ -193,11 +193,9 @@ const links = (paths: string[]) =>
 export function CancelButton({
 	operation,
 	onChanged,
-	onError,
 }: {
 	operation: Operation;
 	onChanged(): void;
-	onError(message: string | undefined): void;
 }) {
 	const t = useT();
 	const [busy, setBusy] = useState(false);
@@ -212,12 +210,16 @@ export function CancelButton({
 			aria-busy={busy}
 			onClick={async () => {
 				setBusy(true);
-				onError(undefined);
 				try {
 					await cancelOperation(operation.id);
 					onChanged();
 				} catch (cause) {
-					onError(message(cause));
+					notifyFailure(
+						t("Could not cancel: {operation}", {
+							operation: t(operation.description ?? "Operation"),
+						}),
+						cause,
+					);
 				}
 				setBusy(false);
 			}}
@@ -240,7 +242,6 @@ function OperationBody({
 	const stateText = useStateText();
 	const running = entry.state === "running";
 	const [fresh, setFresh] = useState<Operation>();
-	const [failure, setFailure] = useState<string>();
 	const { id, updated_at } = entry.operation;
 	// Incus forgets a finished operation within seconds, so only a running one is asked for.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: Each update asks again.
@@ -258,13 +259,8 @@ function OperationBody({
 	return (
 		<>
 			{running && operation.may_cancel && (
-				<CancelButton
-					operation={operation}
-					onChanged={onChanged}
-					onError={setFailure}
-				/>
+				<CancelButton operation={operation} onChanged={onChanged} />
 			)}
-			{failure && <Failure>{failure}</Failure>}
 			{entry.state === "failed" && operation.err && (
 				<p role="alert" className="timeline-error">
 					{operation.err}
@@ -356,16 +352,17 @@ function WarningBody({
 	);
 	const warning = data ?? entry.warning;
 	const [busy, setBusy] = useState<string>();
-	const [failure, setFailure] = useState<string>();
 	const apply = async (status: string, action: () => Promise<void>) => {
 		setBusy(status);
-		setFailure(undefined);
 		try {
 			await action();
 			refresh();
 			onChanged();
 		} catch (cause) {
-			setFailure(message(cause));
+			notifyFailure(
+				t("Could not change {name}", { name: warning.type }),
+				cause,
+			);
 		}
 		setBusy(undefined);
 	};
@@ -399,7 +396,6 @@ function WarningBody({
 				</button>
 			</div>
 			{error && <Failure>{error}</Failure>}
-			{failure && <Failure>{failure}</Failure>}
 			{warning.last_message && (
 				<p className="timeline-message">{warning.last_message}</p>
 			)}

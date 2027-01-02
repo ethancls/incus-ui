@@ -18,6 +18,7 @@ import {
 	StopIcon,
 	TransmissionIcon,
 } from "@/layout/icons";
+import { notifyFailure } from "@/layout/toast";
 import {
 	changeState,
 	type InstanceDetail,
@@ -28,6 +29,7 @@ import {
 } from "./api.ts";
 import { PortForwardDrawer } from "./connections.tsx";
 import { ManageDialog, type ManageKind } from "./manage.tsx";
+import { powerFailures } from "./power.ts";
 import { StopEphemeral } from "./stop-ephemeral.tsx";
 
 const progress: Record<StateAction, string> = {
@@ -51,7 +53,8 @@ export function Actions({
 	pending?: string;
 	onPending(progress: string | undefined): void;
 	refresh(): void;
-	onFailure(message: string | undefined): void;
+	/** What Incus answered, once a toast has said it. */
+	onFailure(reason: string | undefined): void;
 	onMoved(target: InstanceId): void;
 	onDeleted(): void;
 }) {
@@ -67,6 +70,10 @@ export function Actions({
 			await changeState(instance, action, force);
 			if (action === "stop" && instance.ephemeral) return onDeleted();
 		} catch (cause) {
+			notifyFailure(
+				t(powerFailures[action][0], { name: instance.name }),
+				cause,
+			);
 			onFailure(message(cause));
 		}
 		setPending(undefined);
@@ -169,12 +176,10 @@ export function Actions({
 					submit={t("Force stop")}
 					onClose={() => setForcing(false)}
 					onConfirm={async () => {
-						onFailure(undefined);
 						setPending(progress.stop);
 						try {
 							await changeState(instance, "stop", true);
 						} catch (cause) {
-							onFailure(message(cause));
 							setPending(undefined);
 							refresh();
 							throw cause;

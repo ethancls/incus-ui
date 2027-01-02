@@ -10,6 +10,7 @@ import { useT } from "@/i18n";
 import { ConfirmDialog } from "@/layout/controls";
 import { ErrorIcon, LogsIcon, RestartIcon, StartIcon } from "@/layout/icons";
 import { usePreference } from "@/layout/preferences";
+import { notifyFailure } from "@/layout/toast";
 import {
 	changeState,
 	formatDate,
@@ -17,6 +18,7 @@ import {
 	type InstanceId,
 	message,
 } from "./api.ts";
+import { powerFailures } from "./power.ts";
 import { useLoad } from "./use-load.ts";
 
 const CANCELLED = 401;
@@ -99,16 +101,16 @@ export function FailureBanner({
 	pending,
 	onPending,
 	refresh,
-	refusal,
-	onRefusal,
+	told,
+	onTold,
 }: {
 	instance: InstanceDetail;
 	pending?: string;
 	onPending(progress: string | undefined): void;
 	refresh(): void;
-	/** What Incus answered to the last button pressed on this page. */
-	refusal?: string;
-	onRefusal(message: string | undefined): void;
+	/** The reason a toast just gave: it is not said twice. */
+	told?: string;
+	onTold(reason: string | undefined): void;
 }) {
 	const t = useT();
 	const { project, name } = instance;
@@ -120,27 +122,29 @@ export function FailureBanner({
 	);
 	const ids = dismissed.split(",").filter(Boolean);
 	const failed =
-		found && (inError || !ids.includes(found.id)) ? found : undefined;
+		found && (inError || (!ids.includes(found.id) && found.err !== told))
+			? found
+			: undefined;
 	const [confirming, setConfirming] = useState(false);
-	const reason = failed ? failed.err : refusal;
-	if (!inError && !failed && !refusal) return null;
+	const reason = failed?.err;
+	if (!inError && !failed) return null;
 
 	const startable =
 		instance.status === "Stopped" &&
 		/^(Starting|Restarting) instance$/.test(failed?.description ?? "");
 	const start = async () => {
-		onRefusal(undefined);
+		onTold(undefined);
 		onPending("Starting");
 		try {
 			await changeState(instance, "start");
 		} catch (cause) {
-			onRefusal(message(cause));
+			notifyFailure(t(powerFailures.start[0], { name }), cause);
+			onTold(message(cause));
 		}
 		onPending(undefined);
 		refresh();
 	};
 	const forceRestart = async () => {
-		onRefusal(undefined);
 		onPending("Restarting");
 		try {
 			await changeState(instance, "restart", true);
@@ -162,9 +166,7 @@ export function FailureBanner({
 							? t("Failed: {operation}", {
 									operation: t(failed.description ?? "Operation"),
 								})
-							: inError
-								? t("This instance is in error")
-								: t("Incus refused")}
+							: t("This instance is in error")}
 					</p>
 					{(reason || settled) && (
 						<p className="mt-0.5 break-words text-muted-foreground">
@@ -216,7 +218,6 @@ export function FailureBanner({
 						type="button"
 						className="control"
 						onClick={() => {
-							onRefusal(undefined);
 							if (failed)
 								setDismissed([failed.id, ...ids].slice(0, REMEMBERED).join());
 						}}

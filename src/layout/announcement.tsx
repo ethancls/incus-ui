@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { type ComponentType, type ReactNode, useId, useState } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { translate, useT } from "@/i18n";
 import { Glyph } from "./controls";
-import { DocsIcon, ErrorIcon, InfoIcon, WarningIcon } from "./icons";
+import { WarningIcon } from "./icons";
 
 interface AnnouncementProps {
 	title: string;
@@ -13,121 +13,19 @@ interface AnnouncementProps {
 	/** Warning is softer, for a connection that only stopped answering. */
 	tone?: "danger" | "warning" | "info";
 	icon?: ComponentType<{ className?: string }>;
-	/** A thin solid strip spanning the app, with everything but one line folded. */
-	flush?: boolean;
 	/** A short piece of advice shown under the message. */
 	hint?: string;
 	/** Raw connection details, folded behind a toggle. */
 	details?: ReactNode;
-	/** A failure from an action taken on the banner itself. */
+	/** A failure from an action taken on the notice itself. */
 	error?: ReactNode;
 	/** Where Documentation opens when the message points at the Incus API or certificates. */
 	docs?: string;
 	actions?: ReactNode;
 }
 
-/** A coloured banner with its details and actions beside it. */
-export function Announcement({ flush, ...props }: AnnouncementProps) {
-	return flush ? <Strip {...props} /> : <Card {...props} />;
-}
-
-const stripIcons = {
-	danger: ErrorIcon,
-	warning: WarningIcon,
-	info: InfoIcon,
-} as const;
-
-function Strip({
-	title,
-	message,
-	tone = "danger",
-	icon,
-	hint,
-	details,
-	error,
-	docs,
-	actions,
-}: Omit<AnnouncementProps, "flush">) {
-	const t = useT();
-	const Icon = icon ?? stripIcons[tone];
-	const panel = useId();
-	const [open, setOpen] = useState(false);
-	const foldable = !!(message || hint || details || error);
-	return (
-		<div
-			role="alert"
-			data-tone={tone}
-			data-foldable={foldable ? "" : undefined}
-			data-open={open ? "" : undefined}
-			className="announcement-strip"
-		>
-			<div className="announcement-line">
-				<div className="announcement-message">
-					<Icon className="size-4 shrink-0" />
-					<p className="min-w-0 break-words max-sm:line-clamp-2 sm:truncate">
-						<span className="font-semibold">{title}</span>
-						{error ? (
-							<span className="ml-2">{error}</span>
-						) : (
-							message && <span className="ml-2 max-sm:hidden">{message}</span>
-						)}
-					</p>
-					{foldable && (
-						<button
-							type="button"
-							aria-label={t("Details")}
-							aria-expanded={open}
-							aria-controls={panel}
-							onClick={() => setOpen(!open)}
-							className="announcement-toggle"
-						>
-							<Glyph
-								name="down"
-								className={`transition-transform duration-150 ${open ? "-rotate-90" : ""}`}
-							/>
-						</button>
-					)}
-				</div>
-				{(actions || docs) && (
-					<div className="announcement-actions">
-						{docs && (
-							<a
-								href={docs}
-								target="_blank"
-								rel="noreferrer"
-								className="control"
-							>
-								<DocsIcon className="size-4" />
-								{t("Documentation")}
-								<Glyph name="open" />
-							</a>
-						)}
-						{actions}
-					</div>
-				)}
-			</div>
-			{foldable && (
-				<div
-					id={panel}
-					hidden={!open}
-					className="max-h-[40svh] overflow-y-auto break-words px-3 pb-2 text-center"
-				>
-					{message && <p>{message}</p>}
-					{error && <p className="mt-1">{error}</p>}
-					{hint && <p className="mt-1">{hint}</p>}
-					{details && (
-						<div className="mt-1">
-							<p className="font-medium">{t("Connection details")}</p>
-							{details}
-						</div>
-					)}
-				</div>
-			)}
-		</div>
-	);
-}
-
-function Card({
+/** A coloured notice about the page it stands in, with its actions beside it. */
+export function Announcement({
 	title,
 	message,
 	tone = "danger",
@@ -137,7 +35,7 @@ function Card({
 	error,
 	docs,
 	actions,
-}: Omit<AnnouncementProps, "flush">) {
+}: AnnouncementProps) {
 	const t = useT();
 	const palette = tones[tone];
 	return (

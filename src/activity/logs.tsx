@@ -24,7 +24,7 @@ import { EntityLink } from "./parts.tsx";
 import { PlacementRows, usePlaces } from "./placement.tsx";
 import { DEFAULT_MEMORY, type Placement, roomiest } from "./placement-api.ts";
 
-const logs = createJob();
+const logs = createJob("Could not change the logs");
 
 /** Turns the storage of Incus logs on and off, once usage history is on. */
 export function KeptLogs({ ready }: { ready: boolean }) {
@@ -32,7 +32,7 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 	const [status, setStatus] = useState<LogsStatus>();
 	const [loadError, setLoadError] = useState<string>();
 	const [confirming, setConfirming] = useState(false);
-	const { working, failure } = logs.useProgress();
+	const { working } = logs.useProgress();
 	const places = usePlaces(!!working);
 	const [chosen, setChosen] = useState<Placement>();
 	const [retention, setRetention] = useState<Retention>("7d");
@@ -74,7 +74,7 @@ export function KeptLogs({ ready }: { ready: boolean }) {
 					state={status.state}
 					enabled={status.enabled}
 					working={working}
-					failure={failure ?? loadError}
+					failure={loadError}
 					actions={
 						!status.enabled ? (
 							<button

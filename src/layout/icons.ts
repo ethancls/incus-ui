@@ -44,7 +44,10 @@ export { EyeClosedIcon as HideIcon } from "@solar-icons/react/bold-duotone/eye-c
 export { FileIcon } from "@solar-icons/react/bold-duotone/file";
 export { FolderIcon } from "@solar-icons/react/bold-duotone/folder";
 export { FoldersIcon as ProjectIcon } from "@solar-icons/react/bold-duotone/folders";
-export { ForbiddenCircleIcon as ForceStopIcon } from "@solar-icons/react/bold-duotone/forbidden-circle";
+export {
+	ForbiddenCircleIcon as ForceStopIcon,
+	ForbiddenCircleIcon as ForbiddenIcon,
+} from "@solar-icons/react/bold-duotone/forbidden-circle";
 export { GlobalIcon as NetworksIcon } from "@solar-icons/react/bold-duotone/global";
 export { HistoryIcon as RestoreIcon } from "@solar-icons/react/bold-duotone/history";
 export { InboxIcon as EmptyIcon } from "@solar-icons/react/bold-duotone/inbox";

@@ -67,6 +67,15 @@ export interface ServerInfo {
 /** The request may have gone through: only its answer is missing. */
 export class Unreachable extends Error {}
 
+/** Incus understood and said no: the account or the project does not allow it. */
+export class Refused extends Error {}
+
+/** The failure an answer of Incus stands for. */
+export const answerError = (status: number, reason?: string) =>
+	new (status === 403 ? Refused : Error)(
+		reason || translate("Incus answered {status}.", { status }),
+	);
+
 const unreachable = () =>
 	new Unreachable(translate("The server could not be reached."));
 
@@ -90,10 +99,7 @@ export async function request<T>(
 	init.signal?.throwIfAborted();
 	if (response.ok && !body) throw unreachable();
 	if (!response.ok || !body || body.type === "error")
-		throw new Error(
-			body?.error ||
-				translate("Incus answered {status}.", { status: response.status }),
-		);
+		throw answerError(response.status, body?.error);
 	return body;
 }
 

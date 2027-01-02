@@ -28,7 +28,7 @@ import { EntityLink, formatTime } from "./parts.tsx";
 import { PlacementRows, usePlaces } from "./placement.tsx";
 import { DEFAULT_MEMORY, type Placement, roomiest } from "./placement-api.ts";
 
-const history = createJob();
+const history = createJob("Could not change the history");
 
 /** Logs are read through the history container, so they go with it. */
 const removeAll = async () => {
@@ -40,7 +40,7 @@ export function History() {
 	const t = useT();
 	const [status, setStatus] = useState<HistoryStatus>();
 	const [loadError, setLoadError] = useState<string>();
-	const { working, failure } = history.useProgress();
+	const { working } = history.useProgress();
 	const places = usePlaces(!!working);
 	const [chosen, setChosen] = useState<Placement>();
 	const [retention, setRetention] = useState<Retention>("7d");
@@ -82,7 +82,6 @@ export function History() {
 						state={status.state}
 						enabled={status.enabled}
 						working={working}
-						failure={failure}
 						actions={
 							!status.enabled ? (
 								<button

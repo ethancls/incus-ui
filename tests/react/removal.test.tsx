@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useRemoval } from "../../src/layout/removal.tsx";
+import { Toaster } from "../../src/layout/toaster.tsx";
 import { ListTab } from "../../src/resources/editing/ui.tsx";
 
 beforeEach(() => {
@@ -55,7 +56,11 @@ test("picked rows are named, deleted one by one, and a refusal is told", async (
 	const remove = vi.fn(async (name: string) => {
 		if (name === "b") throw new Error("still in use");
 	});
-	render(<List remove={remove} />);
+	render(
+		<Toaster>
+			<List remove={remove} />
+		</Toaster>,
+	);
 	pick("a");
 	pick("b");
 	pick("kept");
@@ -71,7 +76,9 @@ test("picked rows are named, deleted one by one, and a refusal is told", async (
 		fireEvent.click(within(window).getByRole("button", { name: "Delete" }));
 	});
 	expect(remove.mock.calls.map(([name]) => name)).toEqual(["a", "b"]);
-	expect(screen.getByRole("alert").textContent).toBe("b: still in use");
+	expect(screen.getByRole("alert").textContent).toBe(
+		"Could not delete bstill in use",
+	);
 });
 
 test("a row that must stay says why instead of asking", () => {

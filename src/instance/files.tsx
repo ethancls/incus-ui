@@ -17,11 +17,13 @@ import {
 } from "@/layout/icons";
 import { PathTrail } from "@/layout/path-trail";
 import { useRemoval } from "@/layout/removal";
+import { notifyFailure } from "@/layout/toast";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { UploadArea } from "@/layout/upload-area";
+import { answerError } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
 import { Empty } from "@/monitoring/panels";
-import { instancePath, message, readText } from "./api.ts";
+import { instancePath, readText } from "./api.ts";
 import { useInstance } from "./context.ts";
 import { ListTab } from "./table.tsx";
 import {
@@ -73,10 +75,7 @@ function resolve(folder: string, target: string) {
 async function check(response: Response) {
 	if (response.ok) return response;
 	const body = await response.json().catch(() => undefined);
-	throw new Error(
-		body?.error ||
-			translate("Incus answered {status}.", { status: response.status }),
-	);
+	throw answerError(response.status, body?.error);
 }
 
 const parseUsers = (text: string) =>
@@ -314,10 +313,7 @@ function ExistingFileEditor({
 			});
 			if (!response.ok) {
 				const body = await response.json().catch(() => undefined);
-				throw new Error(
-					body?.error ||
-						t("Incus answered {status}.", { status: response.status }),
-				);
+				throw answerError(response.status, body?.error);
 			}
 			const length = Number(response.headers.get("content-length"));
 			if (Number.isFinite(length) && length > EDIT_LIMIT)
@@ -513,8 +509,6 @@ export function InstanceFiles() {
 	const [editing, setEditing] = useState<
 		{ path: string; name: string } | "new" | undefined
 	>();
-	const [failure, setFailure] = useState<string>();
-
 	const entries = names?.map((name) => details[name] ?? { name });
 	const term = search.trim().toLowerCase();
 	const visible = entries?.filter((entry) =>
@@ -557,7 +551,7 @@ export function InstanceFiles() {
 					return open(resolved);
 				setEditing({ path: resolved, name: entry.name });
 			} catch (cause) {
-				setFailure(message(cause));
+				notifyFailure(t("Could not open {name}", { name: entry.name }), cause);
 			}
 			return;
 		}
@@ -641,7 +635,6 @@ export function InstanceFiles() {
 		<UploadArea
 			names={names}
 			send={(file) => writeFile(instance, join(path, file.name), file)}
-			onFailure={setFailure}
 			onDone={node.refresh}
 		/>
 	);
@@ -655,7 +648,6 @@ export function InstanceFiles() {
 
 	return (
 		<div className="space-y-4">
-			{removal.problems}
 			<div className="list-toolbar flex flex-wrap items-center justify-between gap-3">
 				{removal.bar}
 				<PathTrail
@@ -691,7 +683,6 @@ export function InstanceFiles() {
 				</div>
 			</div>
 			{!!names?.length && dropArea}
-			{failure && <Failure>{failure}</Failure>}
 			{node.error &&
 				(instance.status === "Stopped" ? (
 					<Empty icon={FolderIcon} action={<StartButton />}>

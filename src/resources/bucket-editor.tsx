@@ -2,14 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { path } from "@/create/api";
 import { useT } from "@/i18n";
-import { message } from "@/instance/api";
 import { Copy, Glyph } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { CopyIcon } from "@/layout/icons";
 import { Group, Groups, Row } from "@/layout/pairs";
+import { notifyFailure } from "@/layout/toast";
 import { request } from "@/monitoring/api";
 import { formatSize } from "@/monitoring/format";
 import type { Bucket } from "./api.ts";
@@ -19,7 +18,7 @@ import { Collection } from "./editing/collection.tsx";
 import { Definition } from "./editing/definition.tsx";
 import { useKeys } from "./editing/keys.ts";
 import { Tabs } from "./editing/parts.tsx";
-import { Choice, Failure, Field, IconAction } from "./editing/ui.tsx";
+import { Choice, Field, IconAction } from "./editing/ui.tsx";
 import { SecretValue } from "./secret-value.tsx";
 import { wordFor } from "./words.ts";
 
@@ -71,7 +70,6 @@ export function BucketEditor({
 		? new URL(bucket.s3_url).origin
 		: undefined;
 	const keys = useKeys("storage_bucket_*");
-	const [copyError, setCopyError] = useState<string>();
 	return (
 		<Tabs
 			tabs={[
@@ -123,7 +121,6 @@ export function BucketEditor({
 							</Groups>
 							<section aria-label={t("Access keys")} className="space-y-3">
 								<h2 className="text-sm font-medium">{t("Access keys")}</h2>
-								{copyError && <Failure>{copyError}</Failure>}
 								<Collection<Key>
 									label={t("Access keys")}
 									noun="Key"
@@ -154,7 +151,6 @@ export function BucketEditor({
 											label={t("Copy secret key of {name}", { name: key.name })}
 											icon={CopyIcon}
 											onClick={async () => {
-												setCopyError(undefined);
 												try {
 													const { metadata } = await request<Key>(
 														sub("keys", key.name),
@@ -163,7 +159,10 @@ export function BucketEditor({
 														metadata["secret-key"],
 													);
 												} catch (cause) {
-													setCopyError(message(cause));
+													notifyFailure(
+														t("Could not copy the secret key"),
+														cause,
+													);
 												}
 											}}
 										/>

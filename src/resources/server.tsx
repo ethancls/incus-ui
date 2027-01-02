@@ -9,7 +9,7 @@ import { PageHeader } from "@/layout/page-header";
 import { Group, Groups, Row } from "@/layout/pairs";
 import { type HostResources, readResources, request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
-import { LoadError, RefreshButton, Unreadable } from "@/monitoring/panels";
+import { LoadError, RefreshButton } from "@/monitoring/panels";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
 import type { ServerDetails } from "./api.ts";
 import { readTagged } from "./editing/api.ts";
@@ -204,12 +204,14 @@ export function ServerPage({ tab }: { tab?: ServerTab }) {
 					))}
 				</nav>
 				{error && (
-					<LoadError message={error} stale={!!data} onRetry={refresh} />
-				)}
-				{error && !data && current !== "history" && (
-					<Unreadable onRetry={refresh}>
+					<LoadError
+						message={error}
+						stale={!!data}
+						quiet={!!data || current === "history"}
+						onRetry={refresh}
+					>
 						{t("The server could not be read.")}
-					</Unreadable>
+					</LoadError>
 				)}
 				{current === "summary" && (data || loading) && <Summary data={data} />}
 				{current === "configuration" &&

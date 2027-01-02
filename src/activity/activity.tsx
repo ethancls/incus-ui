@@ -9,6 +9,7 @@ import { ActivityIcon, ErrorIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { SelectionAction, SelectionBar } from "@/layout/selection-bar";
 import { BusyLabel } from "@/layout/spinner";
+import { notifyFailures } from "@/layout/toast";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
 import { longRanges, timeRanges } from "@/monitoring/usage-bars";
 import { useResource } from "@/resources/use-resource";
@@ -195,7 +196,6 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 	const [drawer, setDrawer] = useState(false);
 	const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
 	const [doomed, setDoomed] = useState<Warning[]>();
-	const [failures, setFailures] = useState<string[]>([]);
 	const [names, setNames] = useState<Record<string, string>>({});
 	const beside = useWide();
 	const now = useNow(!!operations?.some(isRunning));
@@ -344,23 +344,19 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 	const apply = async (
 		list: Warning[],
 		action: (uuid: string) => Promise<void>,
+		[one, many]: [string, string],
 	) => {
-		setFailures([]);
+		const failures: { name: string; cause: unknown }[] = [];
 		await Promise.all(
 			list.map(async (warning) => {
 				try {
 					await action(warning.uuid);
 				} catch (cause) {
-					setFailures((previous) => [
-						...previous,
-						t("{type}: {value}", {
-							type: warning.type,
-							value: cause instanceof Error ? cause.message : String(cause),
-						}),
-					]);
+					failures.push({ name: warning.type, cause });
 				}
 			}),
 		);
+		notifyFailures(one, many, failures);
 		setChosen(new Set());
 		warnings.refresh();
 	};
@@ -420,7 +416,12 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 							<SelectionAction
 								label="Acknowledge"
 								disabled={!fresh.length}
-								onClick={() => void apply(fresh, acknowledgeWarning)}
+								onClick={() =>
+									void apply(fresh, acknowledgeWarning, [
+										"Could not acknowledge {name}",
+										"Could not acknowledge {length} warnings",
+									])
+								}
 							/>
 							<SelectionAction
 								label="Delete"
@@ -441,12 +442,18 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 					/>
 				</div>
 				{error && (
-					<LoadError message={error} stale={!!operations} onRetry={refresh} />
+					<LoadError
+						message={error}
+						stale={!!operations}
+						quiet
+						onRetry={refresh}
+					/>
 				)}
 				{warnings.error && (
 					<LoadError
 						message={warnings.error}
 						stale={!!warnings.data}
+						quiet
 						onRetry={warnings.refresh}
 					/>
 				)}
@@ -460,13 +467,6 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 								onRetry={past.load}
 							/>
 						),
-				)}
-				{failures.length > 0 && (
-					<div role="alert" className="rounded-xl border px-4 py-3 text-sm">
-						{failures.map((failure) => (
-							<p key={failure}>{failure}</p>
-						))}
-					</div>
 				)}
 				<div
 					className={
@@ -547,7 +547,6 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 									setChosen(next);
 								}}
 								onChanged={reload}
-								onError={(failure) => setFailures(failure ? [failure] : [])}
 								end={
 									older ||
 									(tab === "warnings" ? (
@@ -577,7 +576,7 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 					{beside && detail && (
 						<aside
 							aria-label={t("Details")}
-							className="timeline-detail sticky top-0 h-[calc(100svh-var(--announcement-h,0px)-11rem)] overflow-y-auto border-l pr-1 pl-6"
+							className="timeline-detail sticky top-0 h-[calc(100svh-var(--safe-top)-11rem)] overflow-y-auto border-l pr-1 pl-6"
 						>
 							{detail}
 						</aside>
@@ -606,7 +605,10 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 							setSelected(undefined);
 							setDrawer(false);
 						}
-						return apply(list, deleteWarning);
+						return apply(list, deleteWarning, [
+							"Could not delete {name}",
+							"Could not delete {length} warnings",
+						]);
 					}}
 				>
 					{doomed.length > 1 && (

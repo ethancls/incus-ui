@@ -2,7 +2,6 @@
 * SPDX-License-Identifier: Apache-2.0
 */
 
-@layer theme, base, vem, components, utilities;
 @import "tailwindcss";
 @import "@hyecompany/vem-ui/styles.css";
 @import "@fontsource-variable/geist";

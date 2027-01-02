@@ -9,13 +9,13 @@ import { SecretValue } from "../resources/secret-value.tsx";
 import { create, list, path } from "./api.ts";
 import { compact, gibibytes, useLead, usePools } from "./common.ts";
 import {
-	Advanced,
 	Choose,
 	Field,
 	Form,
-	Input,
+	Identity,
 	NameInput,
 	NumberInput,
+	Section,
 	useProject,
 } from "./form.tsx";
 import { useCreatePresets } from "./store.ts";
@@ -64,6 +64,11 @@ export function BucketForm() {
 	return (
 		<Form
 			name={name}
+			summary={[
+				["Storage pool", pool],
+				["Size limit", size ? t("{size} GiB", { size }) : t("Unlimited")],
+				["Project", project],
+			]}
 			submit={async (report) => {
 				const result = await create<Partial<Key>>(
 					path(["storage-pools", pool, "buckets"], { project }),
@@ -85,42 +90,42 @@ export function BucketForm() {
 				};
 			}}
 		>
-			<Field label={t("Name")}>
-				<NameInput
-					minLength={3}
-					maxLength={63}
-					pattern="[a-z0-9][a-z0-9.\-]{2,62}"
-					data-hint={t(
-						"3 to 63 lowercase letters, digits, dots or hyphens, starting with a letter or digit",
-					)}
-					autoCapitalize="none"
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-				/>
-			</Field>
-			<Choose
-				label={t("Storage pool")}
-				value={pool}
-				onChange={setPool}
-				options={pools?.map((item) => item.name)}
-			/>
-			<Field label={t("Size (GiB)")}>
-				<NumberInput
-					decimal
-					placeholder={t("Unlimited")}
-					value={size}
-					onValue={setSize}
-				/>
-			</Field>
-			{projectField}
-			<Advanced>
-				<Field label={t("Description")}>
-					<Input
-						value={description}
-						onChange={(event) => setDescription(event.target.value)}
+			<Identity
+				beside={projectField}
+				description={description}
+				onDescription={setDescription}
+			>
+				<Field label={t("Name")}>
+					<NameInput
+						minLength={3}
+						maxLength={63}
+						pattern="[a-z0-9][a-z0-9.\-]{2,62}"
+						data-hint={t(
+							"3 to 63 lowercase letters, digits, dots or hyphens, starting with a letter or digit",
+						)}
+						autoCapitalize="none"
+						value={name}
+						onChange={(event) => setName(event.target.value)}
 					/>
 				</Field>
-			</Advanced>
+			</Identity>
+			<Section title="Storage">
+				<Choose
+					label={t("Storage pool")}
+					span="half"
+					value={pool}
+					onChange={setPool}
+					options={pools?.map((item) => item.name)}
+				/>
+				<Field label={t("Size (GiB)")} span="half">
+					<NumberInput
+						decimal
+						placeholder={t("Unlimited")}
+						value={size}
+						onValue={setSize}
+					/>
+				</Field>
+			</Section>
 		</Form>
 	);
 }

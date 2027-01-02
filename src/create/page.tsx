@@ -367,49 +367,59 @@ export function CreatePage({
 				dirty={dirty}
 				description={t("What you typed has not been created yet.")}
 			/>
-			<div className="grid w-full grid-cols-[minmax(0,1fr)] gap-6 text-sm xl:grid-cols-[13rem_minmax(0,1fr)]">
-				<nav aria-label={t("New")} ref={menu} className="scroll-fade side-nav">
-					{groups
-						.map(({ label, kinds: members }) => ({
-							label,
-							members: kinds.filter((item) => members.includes(item.kind)),
-						}))
-						.filter(({ members }) => members.length)
-						.map(({ label: group, members }) => (
-							<Fragment key={group}>
-								<span className="side-nav-label">{t(group)}</span>
-								{members.map(({ kind: item, label, icon: Icon }) => (
-									<Link
-										key={item}
-										to="/new/$kind"
-										// One step back always leaves the form, whatever was looked at in it.
-										replace
-										params={{ kind: kindSlug[item] }}
-										aria-current={item === kind ? "page" : undefined}
-										data-kind={item}
-										className="side-nav-item"
-									>
-										<Icon />
-										{t(label)}
-									</Link>
-								))}
-							</Fragment>
-						))}
-				</nav>
-				<div ref={frame} className="min-w-0">
-					<CreatePresetProvider presets={presets}>
-						<SendingProvider value={markSending}>
-							{kinds.map(({ kind: item }) =>
-								discarded.has(item) && item !== kind ? null : (
-									<div key={item} data-kind-form={item} hidden={item !== kind}>
-										<CreateKindContext value={item}>
-											<CreateForm kind={item} initialType={presets.type} />
-										</CreateKindContext>
-									</div>
-								),
-							)}
-						</SendingProvider>
-					</CreatePresetProvider>
+			<div className="create-page">
+				<div className="create-zones">
+					<nav
+						aria-label={t("New")}
+						ref={menu}
+						className="scroll-fade side-nav"
+					>
+						{groups
+							.map(({ label, kinds: members }) => ({
+								label,
+								members: kinds.filter((item) => members.includes(item.kind)),
+							}))
+							.filter(({ members }) => members.length)
+							.map(({ label: group, members }) => (
+								<Fragment key={group}>
+									<span className="side-nav-label">{t(group)}</span>
+									{members.map(({ kind: item, label, icon: Icon }) => (
+										<Link
+											key={item}
+											to="/new/$kind"
+											// One step back always leaves the form, whatever was looked at in it.
+											replace
+											params={{ kind: kindSlug[item] }}
+											aria-current={item === kind ? "page" : undefined}
+											data-kind={item}
+											className="side-nav-item"
+										>
+											<Icon />
+											{t(label)}
+										</Link>
+									))}
+								</Fragment>
+							))}
+					</nav>
+					<div ref={frame} className="min-w-0">
+						<CreatePresetProvider presets={presets}>
+							<SendingProvider value={markSending}>
+								{kinds.map(({ kind: item }) =>
+									discarded.has(item) && item !== kind ? null : (
+										<div
+											key={item}
+											data-kind-form={item}
+											hidden={item !== kind}
+										>
+											<CreateKindContext value={item}>
+												<CreateForm kind={item} initialType={presets.type} />
+											</CreateKindContext>
+										</div>
+									),
+								)}
+							</SendingProvider>
+						</CreatePresetProvider>
+					</div>
 				</div>
 			</div>
 		</>

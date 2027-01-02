@@ -4,10 +4,19 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useT } from "@/i18n";
+import { formatBytes } from "@/monitoring/format";
 import { scopedKey } from "../resources/columns.tsx";
 import { path, upload } from "./api.ts";
 import { useLead, usePools } from "./common.ts";
-import { Choose, Field, FileDrop, Form, Input, useProject } from "./form.tsx";
+import {
+	Choose,
+	Field,
+	FileDrop,
+	Form,
+	Input,
+	Section,
+	useProject,
+} from "./form.tsx";
 import { useCreatePresets } from "./store.ts";
 
 const VOLUME_NAME = "[a-zA-Z0-9._+\\-]+";
@@ -28,8 +37,14 @@ export function IsoForm() {
 	return (
 		<Form
 			name={name}
+			summary={[
+				["File", file?.name],
+				["Size", file && formatBytes(file.size)],
+				["Storage pool", pool],
+				["Project", project],
+			]}
 			work="import"
-			action={t("Upload ISO")}
+			action="Upload"
 			submit={async (report, signal) => {
 				if (!file) throw new Error(t("Choose a file."));
 				await upload(
@@ -63,34 +78,39 @@ export function IsoForm() {
 				};
 			}}
 		>
-			<FileDrop
-				label={t("ISO file")}
-				accept=".iso"
-				file={file}
-				onFile={(next) => {
-					setFile(next);
-					if (!name)
-						setName(
-							next.name.replace(/\.iso$/i, "").replace(/[^\w.+-]+/g, "-"),
-						);
-				}}
-			/>
-			<Field label={t("Name")}>
-				<Input
-					required
-					pattern={VOLUME_NAME}
-					data-hint={t("Letters, digits, dots, hyphens and underscores")}
-					value={name}
-					onChange={(event) => setName(event.target.value)}
+			<Section title="File">
+				<FileDrop
+					label={t("ISO file")}
+					accept=".iso"
+					file={file}
+					onFile={(next) => {
+						setFile(next);
+						if (!name)
+							setName(
+								next.name.replace(/\.iso$/i, "").replace(/[^\w.+-]+/g, "-"),
+							);
+					}}
 				/>
-			</Field>
-			<Choose
-				label={t("Storage pool")}
-				value={pool}
-				onChange={setPool}
-				options={pools?.map((item) => item.name)}
-			/>
-			{projectField}
+			</Section>
+			<Section title="Identity">
+				<Field label={t("Name")} span={2}>
+					<Input
+						required
+						pattern={VOLUME_NAME}
+						data-hint={t("Letters, digits, dots, hyphens and underscores")}
+						value={name}
+						onChange={(event) => setName(event.target.value)}
+					/>
+				</Field>
+				<Choose
+					label={t("Storage pool")}
+					span={projectField ? undefined : 2}
+					value={pool}
+					onChange={setPool}
+					options={pools?.map((item) => item.name)}
+				/>
+				{projectField}
+			</Section>
 		</Form>
 	);
 }

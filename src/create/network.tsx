@@ -4,16 +4,18 @@
 import { useState } from "react";
 import { useT } from "@/i18n";
 import { Checkbox, Info } from "@/layout/controls";
+import { Choices } from "./choices.tsx";
 import { compact, useLead, useNetworks } from "./common.ts";
 import {
-	Advanced,
+	Checks,
 	Choose,
 	Field,
 	Form,
+	Identity,
 	Input,
 	NameInput,
 	NumberInput,
-	Row,
+	Section,
 	useProject,
 } from "./form.tsx";
 import { createOnMembers } from "./members.ts";
@@ -35,7 +37,7 @@ function Address({
 	const t = useT();
 	const custom = value !== "auto" && value !== "none";
 	return (
-		<div className="min-w-0 space-y-2">
+		<>
 			<Choose
 				label={label}
 				value={custom ? "custom" : value}
@@ -46,20 +48,20 @@ function Address({
 					{ value: "custom", label: "Custom" },
 				]}
 			/>
-			{custom && (
+			<Field label={t("{label} address", { label: label })}>
 				<Input
-					required
-					aria-label={t("{label} address", { label: label })}
-					placeholder={example}
+					required={custom}
+					disabled={!custom}
+					placeholder={custom ? example : ""}
 					pattern="[0-9a-fA-F.:]+/[0-9]{1,3}"
 					data-hint={t("An address with its prefix, such as {example}", {
 						example: example,
 					})}
-					value={value}
+					value={custom ? value : ""}
 					onChange={(event) => onChange(event.target.value)}
 				/>
-			)}
-		</div>
+			</Field>
+		</>
 	);
 }
 
@@ -84,11 +86,33 @@ export function NetworkForm() {
 		(item) => item.managed && ["bridge", "physical"].includes(item.type),
 	);
 	const bridged = type === "bridge";
+	const shown = (address: string) =>
+		address === "auto"
+			? t("Automatic")
+			: address === "none"
+				? t("None")
+				: address;
 	const attached = type !== "bridge" && type !== "ovn";
 
 	return (
 		<Form
 			name={name}
+			summary={[
+				["Type", type],
+				...(attached
+					? [
+							["Parent interface", parent] as [string, string],
+							["VLAN", vlan] as [string, string],
+						]
+					: type === "ovn"
+						? [["Uplink network", uplink] as [string, string]]
+						: [
+								["IPv4", shown(ipv4)] as [string, string],
+								["IPv6", shown(ipv6)] as [string, string],
+								["NAT", nat ? t("Yes") : t("No")] as [string, string],
+							]),
+				["Project", project],
+			]}
 			submit={async (report) => {
 				if (attached && !parent)
 					throw new Error(t("Choose a parent interface."));
@@ -117,41 +141,77 @@ export function NetworkForm() {
 				return () => lead(project, "networks", { network: name });
 			}}
 		>
-			<Field label={t("Name")}>
-				<NameInput
-					maxLength={bridged ? 15 : 63}
-					pattern="[a-zA-Z][a-zA-Z0-9_.\-]*"
-					data-hint={t(
-						"Letters, digits, dots, hyphens and underscores, starting with a letter",
-					)}
-					value={name}
-					onChange={(event) => setName(event.target.value)}
+			<Identity
+				beside={projectField}
+				description={description}
+				onDescription={setDescription}
+			>
+				<Field label={t("Name")}>
+					<NameInput
+						maxLength={bridged ? 15 : 63}
+						pattern="[a-zA-Z][a-zA-Z0-9_.\-]*"
+						data-hint={t(
+							"Letters, digits, dots, hyphens and underscores, starting with a letter",
+						)}
+						value={name}
+						onChange={(event) => setName(event.target.value)}
+					/>
+				</Field>
+			</Identity>
+			<Section title="Network">
+				<Choices
+					label={t("Type")}
+					span={2}
+					info={
+						<Info about="network types" page="explanation/networks/">
+							<p>
+								<strong>{t("Bridge")}</strong>
+								{t(
+									"A network Incus runs itself, with its own IP range and DHCP.",
+								)}
+							</p>
+							<p>
+								<strong>{t("Other types")}</strong>
+								{t(
+									"Attach instances to an existing interface (physical, macvlan, sriov) or to OVN.",
+								)}
+							</p>
+						</Info>
+					}
+					value={type}
+					onChange={setType}
+					options={types.map((key) => ({ key, label: key }))}
 				/>
-			</Field>
-			<Choose
-				label={t("Type")}
-				info={
-					<Info about="network types" page="explanation/networks/">
-						<p>
-							<strong>{t("Bridge")}</strong>
-							{t(
-								"A network Incus runs itself, with its own IP range and DHCP.",
-							)}
-						</p>
-						<p>
-							<strong>{t("Other types")}</strong>
-							{t(
-								"Attach instances to an existing interface (physical, macvlan, sriov) or to OVN.",
-							)}
-						</p>
-					</Info>
-				}
-				value={type}
-				onChange={(next) => setType(next as NetworkType)}
-				options={[...types]}
-			/>
+				{bridged && (
+					<Checks span={2}>
+						<Checkbox label="NAT" checked={nat} onChange={setNat} />
+					</Checks>
+				)}
+				{attached && (
+					<>
+						<Choose
+							label={t("Parent interface")}
+							value={parent}
+							onChange={setParent}
+							options={interfaces?.map((item) => item.name)}
+						/>
+						<Field label="VLAN">
+							<NumberInput value={vlan} onValue={setVlan} />
+						</Field>
+					</>
+				)}
+				{type === "ovn" && (
+					<Choose
+						label={t("Uplink network")}
+						span={2}
+						value={uplink}
+						onChange={setUplink}
+						options={uplinks?.map((item) => item.name)}
+					/>
+				)}
+			</Section>
 			{bridged && (
-				<Row>
+				<Section title="Addresses">
 					<Address
 						label="IPv4"
 						example="10.10.0.1/24"
@@ -164,39 +224,8 @@ export function NetworkForm() {
 						value={ipv6}
 						onChange={setIpv6}
 					/>
-				</Row>
+				</Section>
 			)}
-			{attached && (
-				<Choose
-					label={t("Parent interface")}
-					value={parent}
-					onChange={setParent}
-					options={interfaces?.map((item) => item.name)}
-				/>
-			)}
-			{type === "ovn" && (
-				<Choose
-					label={t("Uplink network")}
-					value={uplink}
-					onChange={setUplink}
-					options={uplinks?.map((item) => item.name)}
-				/>
-			)}
-			{projectField}
-			<Advanced>
-				<Field label={t("Description")}>
-					<Input
-						value={description}
-						onChange={(event) => setDescription(event.target.value)}
-					/>
-				</Field>
-				{bridged && <Checkbox label="NAT" checked={nat} onChange={setNat} />}
-				{attached && (
-					<Field label="VLAN">
-						<NumberInput value={vlan} onValue={setVlan} />
-					</Field>
-				)}
-			</Advanced>
 		</Form>
 	);
 }

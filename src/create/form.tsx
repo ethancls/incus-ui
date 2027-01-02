@@ -56,19 +56,28 @@ export function Label({
 	);
 }
 
+/**
+ * How much of a section's row a field takes. A wide form has four columns and a narrow one
+ * two: 2 fills half of four or all of two, 3 leaves one column beside it in both, and "half"
+ * is half of the row as soon as its choices fit there.
+ */
+export type Span = 2 | 3 | "half" | "full";
+
 export function Field({
 	label,
 	info,
+	span,
 	children,
 }: {
 	label: string;
 	info?: ReactNode;
+	span?: Span;
 	children: ReactNode;
 }) {
 	const t = useT();
 	const id = useId();
 	return (
-		<div className="field min-w-0">
+		<div className="field min-w-0" data-span={span}>
 			<Label id={`${id}-label`} htmlFor={id} info={info}>
 				{t(label)}
 			</Label>
@@ -81,15 +90,17 @@ export function Field({
 export function Choose({
 	label,
 	info,
+	span,
 	options,
 	...props
 }: Omit<ComponentProps<typeof Select>, "options"> & {
 	info?: ReactNode;
+	span?: Span;
 	options: ComponentProps<typeof Select>["options"] | string[] | undefined;
 }) {
 	const t = useT();
 	return (
-		<div className="field min-w-0">
+		<div className="field min-w-0" data-span={span}>
 			<Label info={info}>{t(label)}</Label>
 			<Select
 				{...props}
@@ -182,11 +193,13 @@ export const TextArea = (props: ComponentProps<"textarea">) => (
 
 export function FileDrop({
 	label,
+	span = "full",
 	accept,
 	file,
 	onFile,
 }: {
 	label: string;
+	span?: Span;
 	accept?: string;
 	file: File | undefined;
 	onFile(file: File): void;
@@ -207,7 +220,8 @@ export function FileDrop({
 			onDragLeave={() => setOver(false)}
 			onDrop={drop}
 			data-over={over ? "" : undefined}
-			className="field flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-center transition-colors duration-150 hover:border-primary hover:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring/60 data-over:border-primary data-over:bg-primary/5"
+			data-span={span}
+			className="field flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-(--faint) p-4 text-center transition-colors duration-150 hover:border-primary hover:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring/60 data-over:border-primary data-over:bg-primary/5"
 		>
 			<UploadIcon className="size-4 text-primary" />
 			<span className="max-w-full break-all">{file?.name ?? label}</span>
@@ -230,8 +244,72 @@ export function FileDrop({
 	);
 }
 
-export const Row = ({ children }: { children: ReactNode }) => (
-	<div className="form-row">{children}</div>
+/** One part of a form under its name; the fields of every part share the same columns. */
+export function Section({
+	title,
+	info,
+	note,
+	children,
+}: {
+	title: string;
+	info?: ReactNode;
+	/** A short fact about the whole part, across from its name. */
+	note?: ReactNode;
+	children: ReactNode;
+}) {
+	const t = useT();
+	const id = useId();
+	return (
+		<section aria-labelledby={id} className="form-section">
+			<div className="form-heading">
+				<h2 id={id}>{t(title)}</h2>
+				{info}
+				{note && <p>{note}</p>}
+			</div>
+			<div className="form-grid">{children}</div>
+		</section>
+	);
+}
+
+/** The first part of every form: the name, one more choice if there is one, the description. */
+export function Identity({
+	children,
+	beside,
+	description,
+	onDescription,
+}: {
+	/** The field that names the item. */
+	children: ReactNode;
+	beside?: ReactNode;
+	description: string;
+	onDescription(description: string): void;
+}) {
+	const t = useT();
+	return (
+		<Section title="Identity">
+			{children}
+			{beside}
+			<Field label={t("Description")} span={beside ? 2 : 3}>
+				<Input
+					value={description}
+					onChange={(event) => onDescription(event.target.value)}
+				/>
+			</Field>
+		</Section>
+	);
+}
+
+/** Check boxes on the line of the fields beside them. */
+export const Checks = ({
+	span,
+	children,
+}: {
+	span?: Span;
+	children: ReactNode;
+}) => (
+	<div className="form-checks" data-span={span}>
+		{children}
+	</div>
 );
 
 export function Advanced({
@@ -326,11 +404,15 @@ const words = {
 	},
 } as const;
 
+const reveal = (node: HTMLElement | null) =>
+	node?.scrollIntoView?.({ block: "nearest" });
+
 export function Form({
 	name,
 	work = "create",
 	action = "Create",
-	aside,
+	logo,
+	summary = [],
 	children,
 	submit,
 }: {
@@ -338,8 +420,10 @@ export function Form({
 	name: string;
 	work?: keyof typeof words;
 	action?: string;
-	/** A summary shown beside the fields on a wide screen, above the actions. */
-	aside?: ReactNode;
+	/** Stands for the new item in the summary, instead of the icon of its kind. */
+	logo?: ReactNode;
+	/** What was chosen, beside the fields on a wide screen and above the actions. */
+	summary?: [label: string, value: string | undefined][];
 	children: ReactNode;
 	/** Returns how to show the result, from this form or once the person is elsewhere. */
 	submit(report: Report, signal: AbortSignal): Promise<(away: boolean) => void>;
@@ -394,38 +478,13 @@ export function Form({
 		setSending(false);
 	};
 
-	const actions = (
-		<div className="space-y-3">
-			{error && (
-				<p role="alert" className="break-words text-destructive">
-					{error}
-				</p>
-			)}
-			<div className="flex justify-end gap-2">
-				<button type="button" onClick={cancelCreate} className="control">
-					{sending ? t("Close") : t("Cancel")}
-				</button>
-				<button
-					type="submit"
-					disabled={sending}
-					aria-busy={sending}
-					className="primary"
-				>
-					<BusyLabel busy={sending}>{t(action)}</BusyLabel>
-				</button>
-			</div>
-		</div>
-	);
-	const fields = (
-		<fieldset disabled={sending} className="min-w-0 space-y-4">
-			{children}
-		</fieldset>
-	);
+	const { icon: Icon, label: kindLabel } =
+		kinds.find((item) => item.kind === kind) ?? kinds[0];
 
 	return (
 		<form
 			ref={form}
-			className={`form-page${aside ? " form-aside" : ""}`}
+			className="create-form"
 			onSubmit={send}
 			// The message is shown in the page instead of a browser bubble.
 			onInvalid={(event) => {
@@ -451,20 +510,52 @@ export function Form({
 				requestAnimationFrame(() => field.focus());
 			}}
 		>
-			{aside ? (
-				<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
-					{fields}
-					<div className="space-y-4 lg:sticky lg:top-0 lg:self-start">
-						<div>{aside}</div>
-						{actions}
-					</div>
+			<fieldset disabled={sending} className="create-fields">
+				{children}
+			</fieldset>
+			<aside className="create-summary">
+				<div className="form-heading">
+					<h2>{t("Summary")}</h2>
 				</div>
-			) : (
-				<div className="space-y-4">
-					{fields}
-					{actions}
+				<div className="create-subject">
+					<span className="create-subject-mark">{logo ?? <Icon />}</span>
+					<span className="min-w-0">
+						<strong className="block truncate" title={name}>
+							{name || t("No name yet")}
+						</strong>
+						<span className="block truncate text-[13px] text-muted-foreground">
+							{t(kindLabel)}
+						</span>
+					</span>
 				</div>
-			)}
+				<dl>
+					{summary.map(([label, value]) => (
+						<div key={label}>
+							<dt>{t(label)}</dt>
+							<dd title={value}>{value || t("None")}</dd>
+						</div>
+					))}
+				</dl>
+				<div className="create-actions">
+					<button type="button" onClick={cancelCreate} className="control">
+						{sending ? t("Close") : t("Cancel")}
+					</button>
+					<button
+						type="submit"
+						disabled={sending}
+						aria-busy={sending}
+						className="primary"
+					>
+						<BusyLabel busy={sending}>{t(action)}</BusyLabel>
+					</button>
+				</div>
+				{/* Last, so that a message never moves the buttons. */}
+				{error && (
+					<p role="alert" ref={reveal} className="break-words text-destructive">
+						{error}
+					</p>
+				)}
+			</aside>
 		</form>
 	);
 }

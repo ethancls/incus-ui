@@ -14,14 +14,13 @@ import {
 	usePools,
 } from "./common.ts";
 import {
-	Advanced,
 	Choose,
 	Field,
 	Form,
-	Input,
+	Identity,
 	NameInput,
 	NumberInput,
-	Row,
+	Section,
 	TextArea,
 	useProject,
 } from "./form.tsx";
@@ -44,6 +43,20 @@ export function ProfileForm() {
 	return (
 		<Form
 			name={name}
+			summary={[
+				["Processor threads", cpu || t("Default")],
+				["Memory", memory ? t("{memory} GiB", { memory }) : t("Default")],
+				[
+					"Root disk",
+					pool && pool !== "none"
+						? [size && t("{size} GiB", { size }), pool]
+								.filter(Boolean)
+								.join(t(" on "))
+						: undefined,
+				],
+				["Network", network === "none" ? undefined : network],
+				["Project", project],
+			]}
 			submit={async (report) => {
 				const devices: Record<string, Record<string, string>> = {};
 				if (pool && pool !== "none")
@@ -73,21 +86,21 @@ export function ProfileForm() {
 					lead(project, "profiles", { item: scopedKey({ project, name }) });
 			}}
 		>
-			<Field label={t("Name")}>
-				<NameInput
-					pattern="[^\/\s]+"
-					data-hint={t("No spaces or slashes")}
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-				/>
-			</Field>
-			<Field label={t("Description")}>
-				<Input
-					value={description}
-					onChange={(event) => setDescription(event.target.value)}
-				/>
-			</Field>
-			<Row>
+			<Identity
+				beside={projectField}
+				description={description}
+				onDescription={setDescription}
+			>
+				<Field label={t("Name")}>
+					<NameInput
+						pattern="[^\/\s]+"
+						data-hint={t("No spaces or slashes")}
+						value={name}
+						onChange={(event) => setName(event.target.value)}
+					/>
+				</Field>
+			</Identity>
+			<Section title="Resources">
 				<Field label={t("Processor threads")}>
 					<NumberInput
 						placeholder={t("Default")}
@@ -121,20 +134,23 @@ export function ProfileForm() {
 						onValue={setSize}
 					/>
 				</Field>
-			</Row>
-			<Choose
-				label={t("Network")}
-				value={network}
-				onChange={setNetwork}
-				options={[
-					{ value: "none", label: "None" },
-					...(networks ?? []).map(({ name }) => ({ value: name, label: name })),
-				]}
-			/>
-			{projectField}
-			<Advanced>
+			</Section>
+			<Section title="Network and startup">
+				<Choose
+					label={t("Network")}
+					value={network}
+					onChange={setNetwork}
+					options={[
+						{ value: "none", label: "None" },
+						...(networks ?? []).map(({ name }) => ({
+							value: name,
+							label: name,
+						})),
+					]}
+				/>
 				<Field
 					label={t("Cloud-init user data")}
+					span={3}
 					info={
 						<Info about="cloud-init user data" page="cloud-init/">
 							{t(
@@ -144,12 +160,13 @@ export function ProfileForm() {
 					}
 				>
 					<TextArea
+						rows={4}
 						placeholder="#cloud-config"
 						value={userData}
 						onChange={(event) => setUserData(event.target.value)}
 					/>
 				</Field>
-			</Advanced>
+			</Section>
 		</Form>
 	);
 }

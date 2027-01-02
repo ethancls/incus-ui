@@ -47,6 +47,15 @@ const logos: Record<string, [logo: string, color?: string]> = {
 	voidlinux: [voidlinux, "#478061"],
 };
 
+function find(os: string | undefined) {
+	const key = (os ?? "").toLowerCase().replace(/[^a-z]/g, "");
+	return logos[key] ?? logos[key.replace(/linux$/, "")] ?? [linux];
+}
+
+/** The colour a system is known by, if its logo has one. */
+export const osColor = (os: string | undefined): string | undefined =>
+	find(os)[1];
+
 /** The logo of a distribution, or Tux for one that has no logo in Simple Icons. */
 export function OsLogo({
 	os,
@@ -55,9 +64,7 @@ export function OsLogo({
 	os: string | undefined;
 	className?: string;
 }) {
-	const key = (os ?? "").toLowerCase().replace(/[^a-z]/g, "");
-	const [logo, color] = logos[key] ??
-		logos[key.replace(/linux$/, "")] ?? [linux];
+	const [logo, color] = find(os);
 	return (
 		<span
 			aria-hidden

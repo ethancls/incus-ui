@@ -1024,8 +1024,6 @@ export const en = [
 	"Uplink network",
 	"Upload",
 	"Upload certificate file",
-	"Upload image",
-	"Upload ISO",
 	"Upload replacement certificate",
 	"Uploaded",
 	"URL of the OpenFGA server.",
@@ -1589,6 +1587,13 @@ export const en = [
 	"{from} to {to}",
 	"Beginning",
 	"Replace all",
+	"Identity",
+	"Startup",
+	"No name yet",
+	"Network and placement",
+	"Network and startup",
+	"DNS peer",
+	"The image server cannot be reached",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

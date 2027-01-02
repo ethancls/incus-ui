@@ -1,21 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Tabs } from "@base-ui/react/tabs";
 import { Skeleton } from "@hyecompany/vem-ui";
 import {
+	type CSSProperties,
+	type KeyboardEvent,
+	type PointerEvent,
 	type ReactNode,
-	useCallback,
 	useEffect,
-	useRef,
 	useState,
 } from "react";
 import { translate, useT } from "@/i18n";
-import { Glyph, Segmented } from "@/layout/controls";
-import { CheckMarkIcon, SearchIcon } from "@/layout/icons";
+import { Glyph } from "@/layout/controls";
+import { ErrorIcon, SearchIcon } from "@/layout/icons";
 import { SearchKey, useSearchKey } from "@/layout/shortcut";
-import { distribution, rank } from "./distributions.ts";
-import { OsLogo } from "./os-logo.tsx";
+import { Empty } from "@/monitoring/panels";
+import { distribution, previews, rank } from "./distributions.ts";
+import { Label } from "./form.tsx";
+import { useGallery } from "./gallery.ts";
+import { OsLogo, osColor } from "./os-logo.tsx";
 import {
 	IMAGE_SERVER,
 	type InstanceType,
@@ -48,6 +51,8 @@ export function useRemoteImages(architecture: string | undefined) {
 		data?: RemoteImage[];
 		error?: string;
 	}>({});
+	const [attempt, setAttempt] = useState(0);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: another attempt reads again.
 	useEffect(() => {
 		if (!architecture) return;
 		let stale = false;
@@ -58,8 +63,14 @@ export function useRemoteImages(architecture: string | undefined) {
 		return () => {
 			stale = true;
 		};
-	}, [architecture]);
-	return state;
+	}, [architecture, attempt]);
+	return {
+		...state,
+		retry: () => {
+			setState({});
+			setAttempt((count) => count + 1);
+		},
+	};
 }
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
@@ -134,195 +145,276 @@ const byRelease = (options: ImageOption[]) =>
 		newestFirst(a, b),
 	);
 
-function Pick({
+/** The build a card stands for: of its current release, as it comes. */
+function usual(os: string, images: ImageOption[]) {
+	const releases = byRelease(images);
+	const [, builds] = releases[previews(os)] ?? releases[0];
+	return plain(builds);
+}
+
+const plain = (builds: ImageOption[], variant?: string) =>
+	builds.find((build) => build.variant === variant) ??
+	builds.find((build) => build.variant?.startsWith("default")) ??
+	builds[0];
+
+const releaseName = ({ release, name }: ImageOption) =>
+	[release?.title, release?.code].filter(Boolean).join(" ") || name;
+
+/** What the chosen image is called, for a summary of the form. */
+export const describeImage = (image: ImageOption | undefined) => ({
+	name: image?.name,
+	variant: image?.variant && variantLabel(image.variant),
+});
+
+/** One choice inside an open card. */
+function Choice({
+	name,
 	checked,
 	onPick,
 	children,
 }: {
+	name: string;
 	checked: boolean;
 	onPick(): void;
 	children: ReactNode;
 }) {
 	return (
-		<label className="group/image row flex min-h-11 min-w-0 cursor-pointer items-center gap-3 px-2.5 py-1.5 has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-ring/60">
+		<label className="image-choice">
 			<input
 				type="radio"
-				name="image"
+				name={name}
 				className="sr-only"
 				checked={checked}
 				onChange={onPick}
 			/>
 			{children}
-			<CheckMarkIcon className="ml-auto size-4 shrink-0 text-primary opacity-0 transition-opacity duration-150 group-has-checked/image:opacity-100" />
 		</label>
 	);
 }
 
-/** One tab for each distribution; a mouse gets arrows, a finger swipes. */
-function DistributionTabs({ names }: { names: string[] }) {
-	const list = useRef<HTMLDivElement>(null);
-	const [more, setMore] = useState({ before: false, after: false });
-	const measure = useCallback(() => {
-		const node = list.current;
-		if (!node) return;
-		const left = Math.round(node.scrollLeft);
-		const before = left > 0;
-		const after = left + node.clientWidth < node.scrollWidth - 1;
-		setMore((known) =>
-			known.before === before && known.after === after
-				? known
-				: { before, after },
-		);
-	}, []);
-	const shown = names.join();
-	// biome-ignore lint/correctness/useExhaustiveDependencies: Other tabs take another width.
-	useEffect(() => {
-		measure();
-		window.addEventListener("resize", measure);
-		return () => window.removeEventListener("resize", measure);
-	}, [measure, shown]);
-	const arrow = (name: "back" | "next", enabled: boolean, way: number) =>
-		(more.before || more.after) && (
-			<button
-				type="button"
-				// The arrow keys already walk the tabs.
-				tabIndex={-1}
-				aria-hidden="true"
-				disabled={!enabled}
-				className="icon-button hidden disabled:opacity-30 pointer-fine:grid"
-				onClick={() =>
-					list.current?.scrollBy({
-						left: way * list.current.clientWidth * 0.8,
-						behavior: "smooth",
-					})
-				}
-			>
-				<Glyph
-					name="next"
-					className={name === "back" ? "rotate-180" : undefined}
-				/>
-			</button>
-		);
+/** The releases of the open distribution, then the variants of the chosen one. */
+function Builds({
+	images,
+	chosen,
+	onPick,
+}: {
+	images: ImageOption[];
+	chosen: ImageOption;
+	onPick(image: ImageOption): void;
+}) {
+	const t = useT();
+	const releases = byRelease(images);
+	const builds =
+		releases.find(([title]) => title === chosen.release?.title)?.[1] ?? [];
+	const variants = [...builds].sort(
+		(a, b) =>
+			Number(!!b.variant?.startsWith("default")) -
+			Number(!!a.variant?.startsWith("default")),
+	);
 	return (
-		<div className="flex items-center gap-1 border-b p-2">
-			{arrow("back", more.before, -1)}
-			<Tabs.List
-				ref={list}
-				activateOnFocus
-				className="tabs min-w-0"
-				onScroll={measure}
-			>
-				{names.map((os) => (
-					<Tabs.Tab
-						key={os}
-						value={os}
-						className={({ active }) => `tab gap-2 ${active ? "active" : ""}`}
-						onClick={(event) =>
-							event.currentTarget.scrollIntoView?.({
-								block: "nearest",
-								inline: "nearest",
-							})
-						}
-					>
-						<OsLogo os={os} className="size-4" />
-						{distribution(os)}
-					</Tabs.Tab>
-				))}
-			</Tabs.List>
-			{arrow("next", more.after, 1)}
+		<div className="image-detail" data-detail>
+			<div role="radiogroup" aria-label={t("Version")}>
+				<Label>{t("Version")}</Label>
+				<div className="image-releases">
+					{releases.map(([title, builds]) => (
+						<Choice
+							key={title}
+							name="image-release"
+							checked={title === chosen.release?.title}
+							onPick={() => onPick(plain(builds, chosen.variant))}
+						>
+							<span className="truncate text-base font-medium tabular-nums">
+								{title}
+							</span>
+							{builds[0].release?.code && (
+								<span className="truncate text-xs text-muted-foreground">
+									{builds[0].release.code}
+								</span>
+							)}
+						</Choice>
+					))}
+				</div>
+			</div>
+			{variants.length > 1 && (
+				<div role="radiogroup" aria-label={t("Variant")}>
+					<Label>{t("Variant")}</Label>
+					<div className="flex flex-wrap gap-2">
+						{variants.map((image) => (
+							<Choice
+								key={image.id}
+								name="image-variant"
+								checked={image.id === chosen.id}
+								onPick={() => onPick(image)}
+							>
+								{variantLabel(image.variant)}
+							</Choice>
+						))}
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }
 
-/** A tab for each distribution, its releases inside, then the variant of the chosen one. */
-function Distributions({
-	options,
-	shown,
-	value,
-	onChange,
+interface Card {
+	key: string;
+	os?: string;
+	title: string;
+	note: string;
+	/** What a click on the card chooses. */
+	pick: ImageOption;
+	/** Every build of a distribution; an image of the server stands alone. */
+	images?: ImageOption[];
+}
+
+function Gallery({
+	label,
+	cards,
+	chosen,
+	onPick,
+	small = false,
 }: {
-	options: ImageOption[];
-	/** The options the search leaves. */
-	shown: ImageOption[];
-	value: string;
-	onChange(id: string): void;
+	label: string;
+	cards: Card[];
+	chosen: ImageOption | undefined;
+	onPick(image: ImageOption): void;
+	small?: boolean;
 }) {
-	const t = useT();
-	const chosen = options.find(({ id }) => id === value);
-	const [tab, setTab] = useState(chosen?.os);
-	const groups = byDistribution(shown);
-	const [os, images] = groups.find(([name]) => name === tab) ?? groups[0] ?? [];
-	if (!os || !images) return null;
-	const variants =
-		chosen && chosen.os === os
-			? options.filter(
-					(option) =>
-						option.os === os && option.release?.title === chosen.release?.title,
-				)
-			: [];
+	const { grid, glow, columns, place, before } = useGallery(small ? 13 : 9);
+	const follow = (event: PointerEvent) => {
+		const card =
+			event.pointerType === "mouse" &&
+			(event.target as HTMLElement).closest<HTMLElement>(
+				".image-card:not([data-open])",
+			);
+		const mark = glow.current;
+		if (!mark) return;
+		if (!card) {
+			delete mark.dataset.shown;
+			return;
+		}
+		// The first card is lit where it is; from there on the light travels.
+		const fresh = mark.dataset.shown === undefined;
+		if (fresh) mark.style.transition = "none";
+		mark.style.setProperty("--brand", card.style.getPropertyValue("--brand"));
+		mark.style.translate = `${card.offsetLeft}px ${card.offsetTop}px`;
+		mark.style.width = `${card.offsetWidth}px`;
+		mark.style.height = `${card.offsetHeight}px`;
+		if (fresh) {
+			mark.getBoundingClientRect();
+			mark.style.transition = "";
+		}
+		mark.dataset.shown = "";
+	};
+	const hide = () => {
+		if (glow.current) delete glow.current.dataset.shown;
+	};
 	return (
-		<Tabs.Root value={os} onValueChange={setTab}>
-			<DistributionTabs names={groups.map(([name]) => name)} />
-			<Tabs.Panel value={os} className="flex h-60 flex-col outline-none">
-				<div className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-1 overflow-y-auto p-1 sm:grid-cols-3">
-					{byRelease(images).map(([title, builds]) => (
-						<Pick
-							key={title}
-							checked={chosen?.os === os && chosen.release?.title === title}
-							onPick={() => {
-								// Kept on this tab once the search is cleared.
-								setTab(os);
-								const build =
-									builds.find(({ variant }) => variant === chosen?.variant) ??
-									builds.find(({ variant }) =>
-										variant?.startsWith("default"),
-									) ??
-									builds[0];
-								if (build) onChange(build.id);
-							}}
-						>
-							<span className="flex min-w-0 flex-wrap gap-x-2">
-								<span className="tabular-nums">{title}</span>
-								<span className="truncate text-muted-foreground">
-									{builds[0]?.release?.code}
+		<div
+			ref={grid}
+			role="radiogroup"
+			aria-label={label}
+			className="image-grid"
+			data-small={small ? "" : undefined}
+			style={{ "--columns": columns } as CSSProperties}
+			onPointerOver={follow}
+			onPointerLeave={hide}
+		>
+			<div ref={glow} aria-hidden="true" className="image-glow" />
+			{cards.map(({ key, os, title, note, pick, images }, index) => {
+				const on = images
+					? !!chosen && images.some(({ id }) => id === chosen.id)
+					: chosen?.id === pick.id;
+				const open = on && !!images;
+				return (
+					<div
+						key={key}
+						data-card={key}
+						data-open={open ? "" : undefined}
+						className="image-card"
+						style={
+							{
+								"--brand": osColor(os),
+								...(open && place(index)),
+							} as CSSProperties
+						}
+					>
+						<span aria-hidden="true" className="image-surface" />
+						<label className="image-pick">
+							<input
+								type="radio"
+								name="image"
+								value={key}
+								className="sr-only"
+								aria-label={`${title} ${note}`.trim()}
+								checked={on}
+								onChange={() => {
+									before(key);
+									hide();
+									onPick(pick);
+								}}
+							/>
+							<OsLogo os={os} className={small ? "size-7" : "image-logo"} />
+							<span className="min-w-0" data-words>
+								<span
+									className={`block truncate font-medium ${open ? "text-xl leading-7" : small ? "text-sm" : "text-[15px]"}`}
+								>
+									{open && chosen ? chosen.name : title}
+								</span>
+								<span className="block truncate text-[13px] text-muted-foreground tabular-nums">
+									{open && chosen ? variantLabel(chosen.variant) : note}
 								</span>
 							</span>
-						</Pick>
-					))}
-				</div>
-				{variants.length > 1 && (
-					<div className="shrink-0 border-t p-2">
-						<Segmented
-							label={t("Variant")}
-							value={value}
-							onChange={onChange}
-							choices={variants
-								.map(({ id, variant }) => ({
-									value: id,
-									label: variantLabel(variant),
-									first: variant?.startsWith("default"),
-								}))
-								.sort((a, b) => Number(!!b.first) - Number(!!a.first))}
-							className="mt-0!"
-						/>
+						</label>
+						{open && chosen && (
+							<Builds images={images} chosen={chosen} onPick={onPick} />
+						)}
 					</div>
-				)}
-			</Tabs.Panel>
-		</Tabs.Root>
+				);
+			})}
+		</div>
 	);
 }
 
+const Waiting = () => {
+	const { grid, columns } = useGallery(9);
+	return (
+		<div
+			ref={grid}
+			aria-busy="true"
+			className="image-grid"
+			style={{ "--columns": columns } as CSSProperties}
+		>
+			{Array.from({ length: 12 }, (_, index) => (
+				// biome-ignore lint/suspicious/noArrayIndexKey: The places never change.
+				<Skeleton key={index} className="h-full rounded-xl" />
+			))}
+		</div>
+	);
+};
+
+const Failure = ({ children }: { children: ReactNode }) => (
+	<p role="alert" className="text-destructive">
+		{children}
+	</p>
+);
+
+/** Every system that can be installed, as cards in the page; those of this server come apart. */
 export function ImagePicker({
 	options,
 	error,
-	remote = false,
+	onRetry,
+	local = [],
+	localError,
 	value,
 	onChange,
 }: {
+	/** The builds of the public image server. */
 	options: ImageOption[] | undefined;
 	error?: string;
-	/** The options come from the public image server, which is then named. */
-	remote?: boolean;
+	onRetry?(): void;
+	local?: ImageOption[];
+	localError?: string;
 	value: string;
 	onChange(id: string): void;
 }) {
@@ -330,24 +422,45 @@ export function ImagePicker({
 	const [search, setSearch] = useState("");
 	const input = useSearchKey();
 	const terms = search.trim().toLowerCase().split(/\s+/);
-	const shown = options?.filter(
-		({ id, name, note, aliases = [] }) =>
-			(!remote && id === value) ||
-			terms.every((term) =>
-				t("{value} {name} {note}", {
-					value: [id, ...aliases].join(" "),
-					name: name,
-					note: note,
-				})
-					.toLowerCase()
-					.includes(term),
-			),
-	);
+	const matches = ({ id, name, note, aliases = [] }: ImageOption) => {
+		const words = [id, ...aliases, name, note].join(" ").toLowerCase();
+		return terms.every((term) => words.includes(term));
+	};
+	const own = local.filter(matches);
+	const systems = byDistribution(options ?? []).flatMap(([os, images]) => {
+		const found = images.filter(matches);
+		if (!found.length) return [];
+		const pick = usual(os, found.length < images.length ? found : images);
+		return {
+			key: os,
+			os,
+			title: distribution(os),
+			note: [
+				releaseName(pick),
+				search.trim() && pick.variant !== "default" && pick.note
+					? variantLabel(pick.variant)
+					: "",
+			]
+				.filter(Boolean)
+				.join(" · "),
+			pick,
+			images,
+		};
+	});
+	const chosen = [...local, ...(options ?? [])].find(({ id }) => id === value);
+	const pick = ({ id }: ImageOption) => onChange(id);
+	// Enter would submit the whole form; here it takes the first answer.
+	const onKeyDown = (event: KeyboardEvent) => {
+		if (event.key !== "Enter") return;
+		event.preventDefault();
+		const first = own[0] ?? systems[0]?.pick;
+		if (search.trim() && first) pick(first);
+	};
 	return (
-		<fieldset className="field min-w-0 overflow-hidden rounded-xl border focus-within:border-ring">
+		<fieldset className="min-w-0" data-span="full">
 			<legend className="sr-only">{t("Image")}</legend>
-			<label className="flex h-10 cursor-text items-center gap-2 border-b px-3 pointer-coarse:h-11">
-				<SearchIcon className="size-4 shrink-0 text-muted-foreground" />
+			<label className="image-search">
+				<SearchIcon className="size-5 shrink-0 text-muted-foreground" />
 				<input
 					ref={input}
 					type="search"
@@ -356,72 +469,72 @@ export function ImagePicker({
 					placeholder={t("Search images")}
 					value={search}
 					onChange={(event) => setSearch(event.target.value)}
-					// Enter would submit the whole form.
-					onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
-					className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground pointer-coarse:text-base"
+					onKeyDown={onKeyDown}
+					className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
 				/>
 				{!search && <SearchKey />}
 			</label>
-			{remote && !error && options && shown?.length ? (
-				<Distributions
-					options={options}
-					shown={shown}
-					value={value}
-					onChange={onChange}
-				/>
-			) : (
-				<div className="relative h-56 overflow-y-auto p-1">
-					{error ? (
-						<p role="alert" className="p-2 text-destructive">
-							{error}
-						</p>
-					) : !shown ? (
-						<div className="space-y-4 p-2">
-							{["w-40", "w-52", "w-32", "w-48"].map((width) => (
-								<Skeleton key={width} className={`h-3.5 ${width}`} />
-							))}
-						</div>
-					) : shown.length === 0 ? (
-						<p className="p-2 text-muted-foreground">
-							{options?.length ? t("No match") : t("No images")}
-						</p>
-					) : (
-						<div className="grid gap-1 sm:grid-cols-2">
-							{shown.map(({ id, name, note, os }) => (
-								<Pick
-									key={id}
-									checked={value === id}
-									onPick={() => onChange(id)}
-								>
-									<OsLogo os={os} />
-									<span className="min-w-0 leading-tight">
-										<span className="block truncate">{name}</span>
-										{note && (
-											<span className="block truncate text-xs text-muted-foreground">
-												{note}
-											</span>
-										)}
-									</span>
-								</Pick>
-							))}
-						</div>
-					)}
+			{localError && <Failure>{localError}</Failure>}
+			{own.length > 0 && (
+				<div className="mt-4">
+					<Label>{t("Local images")}</Label>
+					<Gallery
+						small
+						label={t("Local images")}
+						cards={own.map((image) => ({
+							key: image.id,
+							os: image.os,
+							title: image.name,
+							note: image.note,
+							pick: image,
+						}))}
+						chosen={chosen}
+						onPick={pick}
+					/>
 				</div>
 			)}
-			{remote && (
-				<p className="flex h-9 items-center gap-1.5 border-t px-3 text-[13px] text-muted-foreground">
-					{t("Source")}
+			<div className="mt-4">
+				<div className="flex items-center justify-between gap-3">
+					<Label>{t("Public images")}</Label>
 					<a
 						href={IMAGE_SERVER}
 						target="_blank"
 						rel="noreferrer"
-						className="flex min-w-0 items-center gap-1 rounded-sm text-foreground outline-none hover:text-(--primary-text) focus-visible:ring-2 focus-visible:ring-ring/60"
+						className="item-link -my-2 mb-[-0.25rem] min-w-0 text-[13px] text-muted-foreground"
 					>
 						<span className="truncate">{new URL(IMAGE_SERVER).host}</span>
 						<Glyph name="open" />
 					</a>
-				</p>
-			)}
+				</div>
+				{error ? (
+					<div role="alert">
+						<Empty
+							icon={ErrorIcon}
+							action={
+								<button type="button" className="control" onClick={onRetry}>
+									{t("Try again")}
+								</button>
+							}
+						>
+							{t("The image server cannot be reached")}
+							<span className="block text-[13px]">{error}</span>
+						</Empty>
+					</div>
+				) : !options ? (
+					<Waiting />
+				) : systems.length ? (
+					<Gallery
+						label={t("Public images")}
+						cards={systems}
+						chosen={chosen}
+						onPick={pick}
+					/>
+				) : (
+					<p className="py-6 text-center text-muted-foreground">
+						{options.length ? t("No match") : t("No images")}
+					</p>
+				)}
+			</div>
 		</fieldset>
 	);
 }

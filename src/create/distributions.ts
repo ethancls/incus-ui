@@ -39,3 +39,6 @@ export function rank(os: string) {
 	const index = order.indexOf(os.toLowerCase());
 	return index < 0 ? order.length : index;
 }
+
+/** Debian numbers its next release long before it is ready, so the one before is the current. */
+export const previews = (os: string) => (os.toLowerCase() === "debian" ? 1 : 0);

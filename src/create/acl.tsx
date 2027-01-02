@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { create, path } from "./api.ts";
 import { useLead } from "./common.ts";
-import { Field, Form, Input, NameInput, useProject } from "./form.tsx";
+import { Field, Form, Identity, NameInput, useProject } from "./form.tsx";
 
 export function AclForm() {
 	const t = useT();
@@ -17,6 +17,7 @@ export function AclForm() {
 	return (
 		<Form
 			name={name}
+			summary={[["Project", project]]}
 			submit={async (report) => {
 				await create(
 					path(["network-acls"], { project }),
@@ -27,24 +28,23 @@ export function AclForm() {
 					lead(project, "networks/acls", { item: `${project}/${name}` });
 			}}
 		>
-			<Field label={t("Name")}>
-				<NameInput
-					maxLength={63}
-					pattern="[a-zA-Z][a-zA-Z0-9_.\-]*"
-					data-hint={t(
-						"Letters, digits, dots, hyphens and underscores, starting with a letter",
-					)}
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-				/>
-			</Field>
-			<Field label={t("Description")}>
-				<Input
-					value={description}
-					onChange={(event) => setDescription(event.target.value)}
-				/>
-			</Field>
-			{projectField}
+			<Identity
+				beside={projectField}
+				description={description}
+				onDescription={setDescription}
+			>
+				<Field label={t("Name")}>
+					<NameInput
+						maxLength={63}
+						pattern="[a-zA-Z][a-zA-Z0-9_.\-]*"
+						data-hint={t(
+							"Letters, digits, dots, hyphens and underscores, starting with a letter",
+						)}
+						value={name}
+						onChange={(event) => setName(event.target.value)}
+					/>
+				</Field>
+			</Identity>
 		</Form>
 	);
 }

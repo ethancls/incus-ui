@@ -7,13 +7,14 @@ import { useT } from "@/i18n";
 import { Info } from "@/layout/controls";
 import { compact, gibibytes, useLead } from "./common.ts";
 import {
-	Advanced,
 	Choose,
 	Field,
 	Form,
+	Identity,
 	Input,
 	NameInput,
 	NumberInput,
+	Section,
 	TextArea,
 } from "./form.tsx";
 import { createOnMembers } from "./members.ts";
@@ -51,6 +52,14 @@ export function PoolForm() {
 	return (
 		<Form
 			name={name}
+			summary={[
+				["Driver", driver],
+				[
+					"Size",
+					sized ? (size ? t("{size} GiB", { size }) : t("Default")) : undefined,
+				],
+				["Source", source || t("Automatic")],
+			]}
 			submit={async (report) => {
 				await createOnMembers(
 					"storage-pools",
@@ -69,48 +78,43 @@ export function PoolForm() {
 				return () => lead(undefined, "storage-pools", { pool: name });
 			}}
 		>
-			<Field label={t("Name")}>
-				<NameInput
-					pattern="[a-zA-Z0-9._\-]+"
-					data-hint={t("Letters, digits, dots, hyphens and underscores")}
-					value={name}
-					onChange={(event) => setName(event.target.value)}
+			<Identity description={description} onDescription={setDescription}>
+				<Field label={t("Name")}>
+					<NameInput
+						pattern="[a-zA-Z0-9._\-]+"
+						data-hint={t("Letters, digits, dots, hyphens and underscores")}
+						value={name}
+						onChange={(event) => setName(event.target.value)}
+					/>
+				</Field>
+			</Identity>
+			<Section title="Storage">
+				<Choose
+					label={t("Driver")}
+					info={
+						<Info about="storage drivers" page="reference/storage_drivers/">
+							{t(
+								"How the pool stores data. This lists the drivers your server supports.",
+							)}
+						</Info>
+					}
+					value={driver}
+					onChange={setDriver}
+					options={drivers?.map((item) => item.name)}
 				/>
-			</Field>
-			<Choose
-				label={t("Driver")}
-				info={
-					<Info about="storage drivers" page="reference/storage_drivers/">
-						{t(
-							"How the pool stores data. This lists the drivers your server supports.",
-						)}
-					</Info>
-				}
-				value={driver}
-				onChange={setDriver}
-				options={drivers?.map((item) => item.name)}
-			/>
-			{sized && (
 				<Field label={clustered ? t("Size per member (GiB)") : t("Size (GiB)")}>
 					<NumberInput
 						decimal
-						placeholder={t("Default")}
-						value={size}
+						disabled={!sized}
+						placeholder={sized ? t("Default") : t("None")}
+						value={sized ? size : ""}
 						onValue={setSize}
 					/>
 				</Field>
-			)}
-			<Advanced>
-				<Field label={t("Source")}>
+				<Field label={t("Source")} span={2}>
 					<Input value={source} onChange={(e) => setSource(e.target.value)} />
 				</Field>
-				<Field label={t("Description")}>
-					<Input
-						value={description}
-						onChange={(event) => setDescription(event.target.value)}
-					/>
-				</Field>
-				<Field label={t("Configuration")}>
+				<Field label={t("Configuration")} span="full">
 					<TextArea
 						rows={4}
 						placeholder="key=value"
@@ -118,7 +122,7 @@ export function PoolForm() {
 						onChange={(event) => setExtra(event.target.value)}
 					/>
 				</Field>
-			</Advanced>
+			</Section>
 		</Form>
 	);
 }

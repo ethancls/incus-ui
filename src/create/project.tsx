@@ -7,7 +7,7 @@ import { Checkbox, Info } from "@/layout/controls";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { create, path } from "./api.ts";
 import { useLead } from "./common.ts";
-import { Advanced, Field, Form, Input, NameInput } from "./form.tsx";
+import { Checks, Field, Form, Identity, NameInput, Section } from "./form.tsx";
 
 const features = [
 	["features.images", "Own images", true],
@@ -30,6 +30,10 @@ export function ProjectForm() {
 	return (
 		<Form
 			name={name}
+			summary={features.map(([key, label]) => [
+				label,
+				config[key] ? t("Yes") : t("No"),
+			])}
 			submit={async (report) => {
 				await create(
 					path(["projects"]),
@@ -48,33 +52,30 @@ export function ProjectForm() {
 				};
 			}}
 		>
-			<Field label={t("Name")}>
-				<NameInput
-					pattern="[a-zA-Z0-9\-]+"
-					data-hint={t("Letters, digits and hyphens")}
-					maxLength={63}
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-				/>
-			</Field>
-			<Field label={t("Description")}>
-				<Input
-					value={description}
-					onChange={(event) => setDescription(event.target.value)}
-				/>
-			</Field>
-			<Advanced>
-				<div className="space-y-3">
-					<div className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-						{t("Separate from the default project")}
-						<Info about="project features" page="reference/projects/">
-							{t(
-								"Each option gives the project its own set of that kind of object, instead of sharing the default project's.",
-							)}
-						</Info>
-					</div>
+			<Identity description={description} onDescription={setDescription}>
+				<Field label={t("Name")}>
+					<NameInput
+						pattern="[a-zA-Z0-9\-]+"
+						data-hint={t("Letters, digits and hyphens")}
+						maxLength={63}
+						value={name}
+						onChange={(event) => setName(event.target.value)}
+					/>
+				</Field>
+			</Identity>
+			<Section
+				title="Separate from the default project"
+				info={
+					<Info about="project features" page="reference/projects/">
+						{t(
+							"Each option gives the project its own set of that kind of object, instead of sharing the default project's.",
+						)}
+					</Info>
+				}
+			>
+				<div className="form-grid gap-y-0!" data-span="full">
 					{features.map(([key, label]) => (
-						<div key={key}>
+						<Checks key={key}>
 							<Checkbox
 								label={label}
 								checked={config[key]}
@@ -82,10 +83,10 @@ export function ProjectForm() {
 									setConfig((current) => ({ ...current, [key]: checked }))
 								}
 							/>
-						</div>
+						</Checks>
 					))}
 				</div>
-			</Advanced>
+			</Section>
 		</Form>
 	);
 }

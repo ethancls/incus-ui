@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { create, path } from "./api.ts";
 import { compact, useLead } from "./common.ts";
-import { Advanced, Field, Form, Input, useProject } from "./form.tsx";
+import { Field, Form, Identity, Input, Section, useProject } from "./form.tsx";
 
 export function ZoneForm() {
 	const t = useT();
@@ -21,6 +21,10 @@ export function ZoneForm() {
 	return (
 		<Form
 			name={name}
+			summary={[
+				["Peer name", peer],
+				["Project", project],
+			]}
 			submit={async (report) => {
 				await create(
 					path(["network-zones"], { project }),
@@ -40,24 +44,23 @@ export function ZoneForm() {
 					lead(project, "networks/zones", { item: `${project}/${name}` });
 			}}
 		>
-			<Field label={t("Name")}>
-				<Input
-					required
-					maxLength={253}
-					pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]*"
-					data-hint={t("DNS domain name, such as example.net")}
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-				/>
-			</Field>
-			<Field label={t("Description")}>
-				<Input
-					value={description}
-					onChange={(event) => setDescription(event.target.value)}
-				/>
-			</Field>
-			{projectField}
-			<Advanced>
+			<Identity
+				beside={projectField}
+				description={description}
+				onDescription={setDescription}
+			>
+				<Field label={t("Name")}>
+					<Input
+						required
+						maxLength={253}
+						pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]*"
+						data-hint={t("DNS domain name, such as example.net")}
+						value={name}
+						onChange={(event) => setName(event.target.value)}
+					/>
+				</Field>
+			</Identity>
+			<Section title="DNS peer">
 				<Field label={t("Peer name")}>
 					<Input
 						value={peerName}
@@ -71,13 +74,13 @@ export function ZoneForm() {
 						onChange={(event) => setPeerAddress(event.target.value)}
 					/>
 				</Field>
-				<Field label={t("Peer TSIG key")}>
+				<Field label={t("Peer TSIG key")} span={2}>
 					<Input
 						value={peerKey}
 						onChange={(event) => setPeerKey(event.target.value)}
 					/>
 				</Field>
-			</Advanced>
+			</Section>
 		</Form>
 	);
 }

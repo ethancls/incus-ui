@@ -4,16 +4,27 @@
 import { useState } from "react";
 import { useT } from "@/i18n";
 import { Checkbox } from "@/layout/controls";
+import { formatBytes } from "@/monitoring/format";
 import { ALIAS_LENGTH, finishAlias, typeAlias } from "@/resources/alias-name";
 import { create, path, upload } from "./api.ts";
 import { Choices } from "./choices.tsx";
 import { useLead } from "./common.ts";
-import { Advanced, Field, FileDrop, Form, Input, useProject } from "./form.tsx";
 import {
+	Checks,
+	Field,
+	FileDrop,
+	Form,
+	Input,
+	Section,
+	useProject,
+} from "./form.tsx";
+import {
+	describeImage,
 	ImagePicker,
 	remoteOptions,
 	useRemoteImages,
 } from "./image-picker.tsx";
+import { OsLogo } from "./os-logo.tsx";
 import { IMAGE_SERVER, type InstanceType } from "./remote-images.ts";
 import { useEnvironment } from "./server.ts";
 
@@ -35,19 +46,38 @@ export function ImageForm() {
 	const environment = useEnvironment();
 	const remote = useRemoteImages(environment?.architectures?.[0]);
 	const options = remoteOptions(remote.data, type);
+	const picked = options?.find((item) => item.id === image);
+	const about = describeImage(picked);
 	const url = path(["images"], { project });
 
 	return (
 		<Form
 			name={
-				name ||
-				(source === "copy"
-					? options?.find((item) => item.id === image)?.name
-					: file?.name) ||
-				t("Image")
+				name || (source === "copy" ? picked?.name : file?.name) || t("Image")
+			}
+			logo={
+				source === "copy" &&
+				picked && <OsLogo os={picked.os} className="size-6" />
+			}
+			summary={
+				source === "copy"
+					? [
+							[
+								"Type",
+								type === "container" ? t("Container") : t("Virtual machine"),
+							],
+							["Image", about.name],
+							["Variant", about.variant],
+							["Project", project],
+						]
+					: [
+							["File", file?.name],
+							["Size", file && formatBytes(file.size)],
+							["Project", project],
+						]
 			}
 			work={source === "copy" ? "download" : "import"}
-			action={source === "copy" ? t("Copy image") : t("Upload image")}
+			action={source === "copy" ? t("Copy image") : t("Upload")}
 			submit={async (report, signal) => {
 				let result: Record<string, unknown>;
 				if (source === "copy") {
@@ -102,71 +132,72 @@ export function ImageForm() {
 					});
 			}}
 		>
-			<Choices
-				label={t("Source")}
-				value={source}
-				onChange={setSource}
-				options={[
-					{ key: "copy", label: t("Public images") },
-					{ key: "file", label: "Upload" },
-				]}
-			/>
-			{source === "copy" ? (
-				<>
-					<Choices
-						label={t("Type")}
-						value={type}
-						onChange={(next) => {
-							setType(next);
-							setImage("");
-						}}
-						options={[
-							{ key: "container", label: "Container" },
-							{ key: "virtual-machine", label: t("Virtual machine") },
-						]}
+			<Section title="Identity">
+				<Field label={t("Alias")}>
+					<Input
+						value={alias}
+						maxLength={ALIAS_LENGTH}
+						onChange={(e) => setAlias(typeAlias(e.target))}
 					/>
-					<ImagePicker
-						options={options}
-						remote
-						error={remote.error}
-						value={image}
-						onChange={setImage}
-					/>
-				</>
-			) : (
-				<>
-					<FileDrop
-						label={t("Image or metadata tarball")}
-						file={file}
-						onFile={setFile}
-					/>
-					<FileDrop
-						label={t("Root filesystem, for split images")}
-						file={rootfs}
-						onFile={setRootfs}
-					/>
-				</>
-			)}
-			<Field label={t("Alias")}>
-				<Input
-					value={alias}
-					maxLength={ALIAS_LENGTH}
-					onChange={(e) => setAlias(typeAlias(e.target))}
-				/>
-			</Field>
-			{projectField}
-			<Advanced>
-				{source === "copy" && (
-					<div>
+				</Field>
+				{projectField}
+				<Checks span={projectField ? 2 : 3}>
+					{source === "copy" && (
 						<Checkbox
 							label={t("Update automatically")}
 							checked={autoUpdate}
 							onChange={setAutoUpdate}
 						/>
-					</div>
+					)}
+					<Checkbox label={t("Public")} checked={open} onChange={setOpen} />
+				</Checks>
+			</Section>
+			<Section title="Image">
+				<Choices
+					label={t("Source")}
+					span="half"
+					value={source}
+					onChange={setSource}
+					options={[
+						{ key: "copy", label: t("Public images") },
+						{ key: "file", label: "Upload" },
+					]}
+				/>
+				{source === "copy" ? (
+					<>
+						<Choices
+							label={t("Type")}
+							span="half"
+							value={type}
+							onChange={setType}
+							options={[
+								{ key: "container", label: "Container" },
+								{ key: "virtual-machine", label: t("Virtual machine") },
+							]}
+						/>
+						<ImagePicker
+							options={options}
+							error={remote.error}
+							onRetry={remote.retry}
+							value={image}
+							onChange={setImage}
+						/>
+					</>
+				) : (
+					<>
+						<FileDrop
+							label={t("Image or metadata tarball")}
+							file={file}
+							onFile={setFile}
+						/>
+						<FileDrop
+							label={t("Root filesystem, for split images")}
+							file={rootfs}
+							onFile={setRootfs}
+						/>
+					</>
 				)}
-				<Checkbox label={t("Public")} checked={open} onChange={setOpen} />
-			</Advanced>
+			</Section>
 		</Form>
 	);
 }

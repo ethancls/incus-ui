@@ -22,29 +22,32 @@ import {
 	usePools,
 } from "./common.ts";
 import {
-	Advanced,
+	Checks,
 	Choose,
 	Field,
 	FileDrop,
 	Form,
-	Input,
+	Identity,
 	Label,
 	NameInput,
 	NumberInput,
-	Row,
+	Section,
 	TextArea,
 	useProject,
 } from "./form.tsx";
 import {
+	describeImage,
 	ImagePicker,
 	remoteOptions,
 	useRemoteImages,
 } from "./image-picker.tsx";
+import { OsLogo } from "./os-logo.tsx";
 import { IMAGE_SERVER, type InstanceType } from "./remote-images.ts";
 import { useEnvironment } from "./server.ts";
 import { useCreatePresets } from "./store.ts";
 
-type Source = "remote" | "local" | "iso" | "backup";
+/** An image of this server or of the public one is chosen from the same gallery. */
+type Source = "image" | "iso" | "backup";
 
 function useIsos(project: string, refresh = "") {
 	const [isos, setIsos] = useState<Volume[]>();
@@ -71,7 +74,11 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 	const presets = useCreatePresets();
 	const presetSource = presets?.source;
 	const presetIso = presets?.iso;
-	const [source, setSource] = useState<Source>(presetSource ?? "remote");
+	const [source, setSource] = useState<Source>(
+		presetSource === "iso" || presetSource === "backup"
+			? presetSource
+			: "image",
+	);
 	const [image, setImage] = useState("");
 	const [iso, setIso] = useState("");
 	const [file, setFile] = useState<File>();
@@ -110,20 +117,20 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 	const pools = usePools().data;
 	const networks = useNetworks(project).data?.filter((item) => item.managed);
 
-	const options =
-		source === "remote"
-			? remoteOptions(remote.data, type)
-			: local.data
-					?.filter((item) => item.type === type)
-					.map((item) => ({
-						id: item.fingerprint,
-						os: item.properties?.os,
-						name:
-							item.aliases?.[0]?.name ||
-							item.properties?.description ||
-							item.fingerprint.slice(0, 12),
-						note: formatBytes(item.size),
-					}));
+	const remoteImages = remoteOptions(remote.data, type);
+	const localImages = local.data
+		?.filter((item) => item.type === type)
+		.map((item) => ({
+			id: item.fingerprint,
+			os: item.properties?.os,
+			name:
+				item.aliases?.[0]?.name ||
+				item.properties?.description ||
+				item.fingerprint.slice(0, 12),
+			note: formatBytes(item.size),
+		}));
+	const ownImage = localImages?.find((item) => item.id === image);
+	const picked = ownImage ?? remoteImages?.find((item) => item.id === image);
 
 	const selected = profiles?.filter((item) => chosen.includes(item.name)) ?? [];
 	const inherited: Record<string, Record<string, string>> = Object.assign(
@@ -142,8 +149,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 
 	const changeType = (next: InstanceType) => {
 		setType(next);
-		setImage("");
-		if (next === "container" && source === "iso") setSource("remote");
+		if (next === "container" && source === "iso") setSource("image");
 	};
 	useEffect(() => {
 		if (!presetIso) return;
@@ -157,30 +163,28 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 		setType(initialType);
 		setImage("");
 		if (initialType === "container")
-			setSource((current) => (current === "iso" ? "remote" : current));
+			setSource((current) => (current === "iso" ? "image" : current));
 	}, [initialType]);
 
-	const picked = options?.find((item) => item.id === image);
+	const about = describeImage(picked);
 	const summary: [string, string | undefined][] =
 		source === "backup"
 			? [
-					["Name", name],
 					["Backup file", file?.name],
 					["Storage pool", backupPool],
 					["Project", project],
 				]
 			: [
-					["Name", name],
 					[
 						"Type",
 						type === "container" ? t("Container") : t("Virtual machine"),
 					],
-					[
-						"Image",
-						source === "iso"
-							? iso.split("/")[1]
-							: picked && [picked.name, picked.note].filter(Boolean).join(" "),
-					],
+					...(source === "iso"
+						? [["ISO", iso.split("/")[1]] as [string, string | undefined]]
+						: [
+								["Image", about.name] as [string, string | undefined],
+								["Variant", about.variant] as [string, string | undefined],
+							]),
 					["Processor threads", cpu || t("Default")],
 					[
 						"Memory",
@@ -205,18 +209,11 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 		<Form
 			name={name}
 			work={source === "backup" ? "import" : "create"}
-			aside={
-				<dl className="space-y-2">
-					{summary.map(([label, value]) => (
-						<div key={label} className="flex justify-between gap-3">
-							<dt className="text-muted-foreground">{t(label)}</dt>
-							<dd className="min-w-0 truncate text-right tabular-nums">
-								{value || t("None")}
-							</dd>
-						</div>
-					))}
-				</dl>
+			logo={
+				source === "image" &&
+				picked && <OsLogo os={picked.os} className="size-6" />
 			}
+			summary={summary}
 			submit={async (report, signal) => {
 				if (source === "backup") {
 					if (!file) throw new Error(t("Choose a backup file."));
@@ -233,7 +230,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 					);
 					return () => lead(project, `instances/${project}/${name}`);
 				}
-				if (source !== "iso" && !options?.some((item) => item.id === image))
+				if (source === "image" && !picked)
 					throw new Error(t("Choose an image."));
 				const volume = isos?.find(
 					(item) => `${item.pool}/${item.name}` === iso,
@@ -278,7 +275,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 						source:
 							source === "iso"
 								? { type: "none" }
-								: source === "local"
+								: ownImage
 									? { type: "image", fingerprint: image }
 									: {
 											type: "image",
@@ -293,63 +290,57 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 				return () => lead(project, `instances/${project}/${name}`);
 			}}
 		>
-			<Field label={t("Name")}>
-				<NameInput
-					pattern={NAME}
-					data-hint={t(NAME_HINT)}
-					maxLength={63}
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-				/>
-			</Field>
-			{source !== "backup" && (
-				<div>
-					<Label
-						info={
-							<Info about="instance types" page="explanation/instances/">
-								<p>
-									<strong>{t("Container")}</strong>
-									{t(
-										"Shares the host kernel. Light, starts in a second, and runs programs directly.",
-									)}
-								</p>
-								<p>
-									<strong>{t("Virtual machine")}</strong>
-									{t(
-										"Runs its own kernel inside an emulated computer. Heavier, and boots like a real machine.",
-									)}
-								</p>
-							</Info>
-						}
-					>
-						{t("Type")}
-					</Label>
-					<Choices
-						label={t("Type")}
-						value={type}
-						onChange={changeType}
-						options={[
-							{ key: "container", label: "Container" },
-							{ key: "virtual-machine", label: t("Virtual machine") },
-						]}
+			<Identity
+				beside={projectField}
+				description={description}
+				onDescription={setDescription}
+			>
+				<Field label={t("Name")}>
+					<NameInput
+						pattern={NAME}
+						data-hint={t(NAME_HINT)}
+						maxLength={63}
+						value={name}
+						onChange={(event) => setName(event.target.value)}
 					/>
-				</div>
-			)}
-			<div className="space-y-2">
+				</Field>
+			</Identity>
+			<Section title="Image">
+				<Choices
+					label={t("Type")}
+					span="half"
+					info={
+						<Info about="instance types" page="explanation/instances/">
+							<p>
+								<strong>{t("Container")}</strong>
+								{t(
+									"Shares the host kernel. Light, starts in a second, and runs programs directly.",
+								)}
+							</p>
+							<p>
+								<strong>{t("Virtual machine")}</strong>
+								{t(
+									"Runs its own kernel inside an emulated computer. Heavier, and boots like a real machine.",
+								)}
+							</p>
+						</Info>
+					}
+					value={type}
+					onChange={changeType}
+					options={[
+						{ key: "container", label: "Container" },
+						{ key: "virtual-machine", label: t("Virtual machine") },
+					]}
+				/>
 				<Choices
 					label={t("Source")}
+					span="half"
 					value={source}
-					onChange={(next) => {
-						setSource(next);
-						setImage("");
-					}}
+					onChange={setSource}
 					options={[
-						{ key: "remote", label: t("Public images") },
-						{ key: "local", label: t("Local images") },
-						...(type === "virtual-machine"
-							? [{ key: "iso" as const, label: "ISO" }]
-							: []),
-						{ key: "backup" as const, label: t("Backup") },
+						{ key: "image", label: t("Image") },
+						{ key: "iso", label: "ISO", disabled: type === "container" },
+						{ key: "backup", label: t("Backup") },
 					]}
 				/>
 				{source === "backup" ? (
@@ -360,7 +351,7 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 						onFile={setFile}
 					/>
 				) : source === "iso" ? (
-					<div className="space-y-2">
+					<div className="space-y-2" data-span="full">
 						<Choose
 							label={t("Installation disc")}
 							placeholder={
@@ -395,63 +386,40 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 					</div>
 				) : (
 					<ImagePicker
-						options={options}
-						remote={source === "remote"}
-						error={source === "remote" ? remote.error : local.error}
+						options={remoteImages}
+						error={remote.error}
+						onRetry={remote.retry}
+						local={localImages}
+						localError={local.error}
 						value={image}
 						onChange={setImage}
 					/>
 				)}
-			</div>
-			{projectField}
+			</Section>
 			{source === "backup" ? (
-				<Choose
-					label={t("Storage pool")}
-					value={backupPool}
-					onChange={setPool}
-					options={(pools ?? []).map(({ name }) => ({
-						value: name,
-						label: name,
-					}))}
-				/>
+				<Section title="Storage">
+					<Choose
+						label={t("Storage pool")}
+						span={2}
+						value={backupPool}
+						onChange={setPool}
+						options={(pools ?? []).map(({ name }) => ({
+							value: name,
+							label: name,
+						}))}
+					/>
+				</Section>
 			) : (
-				<TargetSelect value={target} onChange={setTarget} />
-			)}
-			{source !== "backup" && (
-				<fieldset>
-					<legend className="sr-only">{t("Profiles")}</legend>
-					<Label
-						info={
-							<Info about="profiles" page="profiles/">
-								{t(
-									"A profile is a set of options and devices applied to instances, in order.",
-								)}
-							</Info>
+				<>
+					<Section
+						title="Resources"
+						note={
+							host &&
+							t("Server total: {value}", {
+								value: `${t("{total} threads", { total: host.cpu })} · ${formatBytes(host.memory)}`,
+							})
 						}
 					>
-						{t("Profiles")}
-					</Label>
-					<div className="flex flex-wrap gap-x-4 gap-y-2 py-1">
-						{profiles?.map((item) => (
-							<Checkbox
-								key={item.name}
-								label={item.name}
-								checked={chosen.includes(item.name)}
-								onChange={(checked) =>
-									setChosen((current) =>
-										checked
-											? [...current, item.name]
-											: current.filter((other) => other !== item.name),
-									)
-								}
-							/>
-						))}
-					</div>
-				</fieldset>
-			)}
-			{source !== "backup" && (
-				<>
-					<Row>
 						<Field label={t("Processor threads")}>
 							<NumberInput
 								placeholder={t("Default")}
@@ -489,76 +457,96 @@ export function InstanceForm({ initialType }: { initialType?: InstanceType }) {
 								})),
 							]}
 						/>
-						{host && (
-							<p className="col-span-full text-xs text-muted-foreground tabular-nums">
-								{t("Server total: {value}", {
-									value: `${t("{total} threads", { total: host.cpu })} · ${formatBytes(host.memory)}`,
-								})}
-							</p>
-						)}
-					</Row>
-					<Choose
-						label={t("Network")}
-						value={network}
-						onChange={setNetwork}
-						options={[
-							{ value: "profile", label: t("From profile") },
-							...(networks ?? []).map(({ name }) => ({
-								value: name,
-								label: name,
-							})),
-						]}
-					/>
-				</>
-			)}
-			{source !== "backup" && (
-				<Checkbox
-					label={t("Start after creation")}
-					checked={start}
-					onChange={setStart}
-				/>
-			)}
-			{source !== "backup" && (
-				<Advanced>
-					<Field label={t("Description")}>
-						<Input
-							value={description}
-							onChange={(event) => setDescription(event.target.value)}
+					</Section>
+					<Section title="Network and placement">
+						<Choose
+							label={t("Network")}
+							value={network}
+							onChange={setNetwork}
+							options={[
+								{ value: "profile", label: t("From profile") },
+								...(networks ?? []).map(({ name }) => ({
+									value: name,
+									label: name,
+								})),
+							]}
 						/>
-					</Field>
-					{source !== "iso" && (
-						<Field
-							label={t("Cloud-init user data")}
-							info={
-								<Info about="cloud-init user data" page="cloud-init/">
-									{t(
-										"User data for cloud-init, applied on first start by images of the cloud variant.",
-									)}
-								</Info>
-							}
-						>
-							<TextArea
-								placeholder="#cloud-config"
-								value={userData}
-								onChange={(event) => setUserData(event.target.value)}
-							/>
-						</Field>
-					)}
-					{type === "virtual-machine" && (
-						<div className="flex items-center gap-1.5">
+						<TargetSelect value={target} onChange={setTarget} />
+						<fieldset className="min-w-0" data-span={2}>
+							<legend className="sr-only">{t("Profiles")}</legend>
+							<Label
+								info={
+									<Info about="profiles" page="profiles/">
+										{t(
+											"A profile is a set of options and devices applied to instances, in order.",
+										)}
+									</Info>
+								}
+							>
+								{t("Profiles")}
+							</Label>
+							<div className="form-checks">
+								{profiles?.map((item) => (
+									<Checkbox
+										key={item.name}
+										label={item.name}
+										checked={chosen.includes(item.name)}
+										onChange={(checked) =>
+											setChosen((current) =>
+												checked
+													? [...current, item.name]
+													: current.filter((other) => other !== item.name),
+											)
+										}
+									/>
+								))}
+							</div>
+						</fieldset>
+					</Section>
+					<Section title="Startup">
+						<Checks span="full">
 							<Checkbox
-								label={t("Secure boot")}
-								checked={secureBoot}
-								onChange={setSecureBoot}
+								label={t("Start after creation")}
+								checked={start}
+								onChange={setStart}
 							/>
-							<Info about="secure boot" page="reference/instance_options/">
-								{t(
-									"Whether UEFI secure boot is enforced with the default Microsoft keys.",
-								)}
-							</Info>
-						</div>
-					)}
-				</Advanced>
+							{type === "virtual-machine" && (
+								<div className="flex items-center gap-1.5">
+									<Checkbox
+										label={t("Secure boot")}
+										checked={secureBoot}
+										onChange={setSecureBoot}
+									/>
+									<Info about="secure boot" page="reference/instance_options/">
+										{t(
+											"Whether UEFI secure boot is enforced with the default Microsoft keys.",
+										)}
+									</Info>
+								</div>
+							)}
+						</Checks>
+						{source !== "iso" && (
+							<Field
+								label={t("Cloud-init user data")}
+								span="full"
+								info={
+									<Info about="cloud-init user data" page="cloud-init/">
+										{t(
+											"User data for cloud-init, applied on first start by images of the cloud variant.",
+										)}
+									</Info>
+								}
+							>
+								<TextArea
+									rows={4}
+									placeholder="#cloud-config"
+									value={userData}
+									onChange={(event) => setUserData(event.target.value)}
+								/>
+							</Field>
+						)}
+					</Section>
+				</>
 			)}
 		</Form>
 	);

@@ -8,13 +8,13 @@ import { create, path } from "./api.ts";
 import { Choices } from "./choices.tsx";
 import { compact, gibibytes, useLead, usePools } from "./common.ts";
 import {
-	Advanced,
 	Choose,
 	Field,
 	Form,
-	Input,
+	Identity,
 	NameInput,
 	NumberInput,
+	Section,
 	useProject,
 } from "./form.tsx";
 import { useCreatePresets } from "./store.ts";
@@ -35,6 +35,12 @@ export function VolumeForm() {
 	return (
 		<Form
 			name={name}
+			summary={[
+				["Content", content === "block" ? t("Block") : t("Filesystem")],
+				["Storage pool", pool],
+				["Size", size ? t("{size} GiB", { size }) : t("Default")],
+				["Project", project],
+			]}
 			submit={async (report) => {
 				await create(
 					path(["storage-pools", pool, "volumes"], { project }),
@@ -53,46 +59,46 @@ export function VolumeForm() {
 					});
 			}}
 		>
-			<Field label={t("Name")}>
-				<NameInput
-					pattern="[^\/\s]+"
-					data-hint={t("No spaces or slashes")}
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-				/>
-			</Field>
-			<Choose
-				label={t("Storage pool")}
-				value={pool}
-				onChange={setPool}
-				options={pools?.map((item) => item.name)}
-			/>
-			<Choices
-				label={t("Content")}
-				value={content}
-				onChange={setContent}
-				options={[
-					{ key: "filesystem", label: "Filesystem" },
-					{ key: "block", label: "Block" },
-				]}
-			/>
-			<Field label={t("Size (GiB)")}>
-				<NumberInput
-					decimal
-					placeholder={t("Default")}
-					value={size}
-					onValue={setSize}
-				/>
-			</Field>
-			{projectField}
-			<Advanced>
-				<Field label={t("Description")}>
-					<Input
-						value={description}
-						onChange={(event) => setDescription(event.target.value)}
+			<Identity
+				beside={projectField}
+				description={description}
+				onDescription={setDescription}
+			>
+				<Field label={t("Name")}>
+					<NameInput
+						pattern="[^\/\s]+"
+						data-hint={t("No spaces or slashes")}
+						value={name}
+						onChange={(event) => setName(event.target.value)}
 					/>
 				</Field>
-			</Advanced>
+			</Identity>
+			<Section title="Storage">
+				<Choices
+					label={t("Content")}
+					span={2}
+					value={content}
+					onChange={setContent}
+					options={[
+						{ key: "filesystem", label: "Filesystem" },
+						{ key: "block", label: "Block" },
+					]}
+				/>
+				<Choose
+					label={t("Storage pool")}
+					value={pool}
+					onChange={setPool}
+					options={pools?.map((item) => item.name)}
+				/>
+				<Field label={t("Size (GiB)")}>
+					<NumberInput
+						decimal
+						placeholder={t("Default")}
+						value={size}
+						onValue={setSize}
+					/>
+				</Field>
+			</Section>
 		</Form>
 	);
 }

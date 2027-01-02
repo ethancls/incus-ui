@@ -5,9 +5,16 @@ import { redirect } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
 import { translate } from "@/i18n";
 import { getPreference, setPreference } from "@/layout/preferences";
+import { learnRights } from "./rights";
 
 export type Session =
-	| { state: "trusted"; method: string; name?: string }
+	| {
+			state: "trusted";
+			method: string;
+			name?: string;
+			/** Incus gave the server configuration, which it does to whoever reads the whole server. */
+			everywhere: boolean;
+	  }
 	| { state: "untrusted"; methods: string[]; title?: string }
 	| { state: "refused" }
 	| { state: "unreachable"; message: string };
@@ -62,6 +69,7 @@ export async function readSession(): Promise<Session> {
 			state: "trusted",
 			method: metadata.auth_user_method ?? "",
 			name: metadata.auth_user_name,
+			everywhere: !!metadata.config,
 		};
 	}
 	if (incus && response.ok && metadata?.auth === "untrusted")
@@ -257,6 +265,9 @@ export async function guard({
 	return { session };
 }
 
+/** A slow server does not hold the page back for longer. */
+const RIGHTS_WAIT_MS = 3000;
+
 /** Other failures than a refusal stay in the app, under its announcement. */
 async function requireSession(wanted: string): Promise<Session> {
 	if (current?.state === "trusted") return current;
@@ -267,6 +278,11 @@ async function requireSession(wanted: string): Promise<Session> {
 	if (session.state === "trusted") {
 		if (to !== wanted && wanted === "/")
 			throw redirect({ href: `/ui${to}`, reloadDocument: true });
+		// Known before the first page, so nothing shows that then goes away.
+		await Promise.race([
+			learnRights(session.everywhere),
+			new Promise((done) => setTimeout(done, RIGHTS_WAIT_MS)),
+		]);
 		return session;
 	}
 	throw redirect({

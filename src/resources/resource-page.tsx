@@ -3,6 +3,7 @@
 
 import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { useCan } from "@/auth/rights";
 import { CreateLink } from "@/create/link";
 import { type CreateKind, useOnCreated } from "@/create/store";
 import { useT } from "@/i18n";
@@ -12,6 +13,7 @@ import { type Column, DataTable, SearchField } from "@/layout/data-table";
 import { DeleteIcon, SearchIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { Group, Groups, Row } from "@/layout/pairs";
+import { ReadOnly } from "@/layout/read-only";
 import { useRemoval } from "@/layout/removal";
 import { BusyLabel } from "@/layout/spinner";
 import { Empty, LoadError, RefreshButton } from "@/monitoring/panels";
@@ -23,6 +25,8 @@ import { useResource } from "./use-resource.ts";
 
 export function ResourcePage<T>({
 	title,
+	kind,
+	projectOf = (row) => (row as { project?: string }).project,
 	read,
 	columns,
 	rowKey,
@@ -33,7 +37,7 @@ export function ResourcePage<T>({
 	details,
 	usedBy,
 	remove,
-	blocked = () => undefined,
+	blocked: keptBack = () => undefined,
 	missing,
 	editor,
 	action,
@@ -45,6 +49,21 @@ export function ResourcePage<T>({
 	noun: name,
 }: {
 	title: string;
+	/** What the rows are, for the right to change them. */
+	kind:
+		| "image"
+		| "alias"
+		| "profile"
+		| "network"
+		| "acl"
+		| "address-set"
+		| "zone"
+		| "integration"
+		| "pool"
+		| "volume"
+		| "bucket"
+		| "project";
+	projectOf?(row: T): string | undefined;
 	/** Sub-page tabs under the header. */
 	tabs?: ReactNode;
 	/** A kind filter above the list, with its count. The first option is the opening one. */
@@ -90,6 +109,10 @@ export function ResourcePage<T>({
 	full?: boolean;
 }) {
 	const t = useT();
+	const can = useCan();
+	const editable = (row: T) => can(`${kind}.edit`, projectOf(row));
+	const blocked = (row: T) =>
+		editable(row) ? keptBack(row) : t("Your role only lets you view it");
 	const { data, error, refresh } = useResource(read);
 	const { scope } = useProjectScope();
 	const [search, setSearch] = useState("");
@@ -154,8 +177,9 @@ export function ResourcePage<T>({
 	useOnCreated(refresh);
 
 	const kept = opened && blocked(opened);
+	const removable = opened && editable(opened);
 	const remover =
-		opened &&
+		removable &&
 		(kept ? (
 			<Blocked reason={kept}>{t("Delete")}</Blocked>
 		) : (
@@ -184,7 +208,9 @@ export function ResourcePage<T>({
 					</Group>
 				</Groups>
 			)}
-			{editor?.(opened, { refresh, open })}
+			<ReadOnly when={!removable}>
+				{editor?.(opened, { refresh, open })}
+			</ReadOnly>
 			<UsedBy paths={usedBy?.(opened)} />
 		</div>
 	) : error ? null : !data ? (
@@ -208,7 +234,7 @@ export function ResourcePage<T>({
 					<RefreshButton onRefresh={refresh} />
 					<div className="max-sm:hidden">{remover}</div>
 					{/* On a phone the name needs the room. */}
-					{opened && (
+					{removable && (
 						<div className="sm:hidden">
 							<ActionMenu
 								label={t("More actions")}
@@ -318,7 +344,7 @@ export function ResourcePage<T>({
 						rowKey={rowKey}
 						rowLabel={rowLabel}
 						selected={removal.selected}
-						onSelect={removal.onSelect}
+						onSelect={data?.some(editable) ? removal.onSelect : undefined}
 						load={load}
 					/>
 				)}

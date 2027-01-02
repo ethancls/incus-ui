@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useCan } from "@/auth/rights";
 import { useClustered } from "@/cluster/api";
 import { locationColumn } from "@/cluster/location";
 import { translate, useT } from "@/i18n";
@@ -84,6 +85,7 @@ const usedBy = (volume: Volume) => volume.used_by;
 
 export function VolumesPage() {
 	const t = useT();
+	const creates = useCan()("volume.create");
 	const columns = useClustered()
 		? [
 				...volumeColumns.slice(0, 4),
@@ -94,6 +96,7 @@ export function VolumesPage() {
 	return (
 		<ResourcePage<Volume>
 			title={t("Volumes")}
+			kind="volume"
 			read={readVolumes}
 			filters={{
 				label: "Filter by type",
@@ -104,7 +107,9 @@ export function VolumesPage() {
 						match: (volume) => volume.type === "custom",
 						empty: {
 							title: t("No personal volume yet"),
-							help: t("Create one to store data on its own."),
+							help: creates
+								? t("Create one to store data on its own.")
+								: undefined,
 						},
 					},
 					{
@@ -150,6 +155,7 @@ export function IsosPage() {
 	return (
 		<ResourcePage<Volume>
 			title={t("ISOs")}
+			kind="volume"
 			empty={{
 				title: t("No ISO image yet"),
 				help: t("An ISO image installs a virtual machine."),

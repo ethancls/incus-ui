@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useSyncExternalStore } from "react";
+import { useCan } from "@/auth/rights";
 import {
 	longRanges,
 	type TimeRange,
@@ -9,6 +10,7 @@ import {
 } from "@/monitoring/usage-bars";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import {
+	HISTORY_NAME,
 	type HistoryFile,
 	type HistoryRange,
 	type HistorySeries,
@@ -111,7 +113,10 @@ function useStored(
 	const name = names.get(range.label) ?? "24h";
 	const key = `${subject}/${name}`;
 	const file = useSyncExternalStore(subscribe, () => files.get(key));
+	// The history is a file, which not every role opens.
+	const reads = useCan()("instance.files", "default", HISTORY_NAME);
 	useEffect(() => {
+		if (!reads) return;
 		const abort = new AbortController();
 		const read = async () => {
 			let next: HistoryFile | undefined;
@@ -138,7 +143,7 @@ function useStored(
 			clearInterval(timer);
 			document.removeEventListener("visibilitychange", read);
 		};
-	}, [subject, name, key]);
+	}, [subject, name, key, reads]);
 	if (!file) return;
 	const newest = Math.max(
 		0,

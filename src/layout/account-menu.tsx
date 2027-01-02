@@ -5,6 +5,8 @@ import { Menu } from "@base-ui/react/menu";
 import { useSidebar } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { roleNames } from "@/access/roles";
+import { type Roles, useRoles } from "@/auth/rights";
 import { useAccount } from "@/auth/session";
 import { useSignOutEntry } from "@/auth/sign-out";
 import { useT } from "@/i18n";
@@ -27,6 +29,27 @@ const links = [
 	},
 ];
 
+/** Each role once, with the projects it is held on. */
+function RoleLines({ roles }: { roles: Roles }) {
+	const t = useT();
+	const lines = (["operator", "user", "viewer"] as const).flatMap((role) => {
+		const names = roles.projects
+			.filter((project) => project.role === role)
+			.map(({ name }) => name);
+		return names.length ? [{ role, names }] : [];
+	});
+	return (
+		<div className="px-2.5 py-1.5 text-xs text-muted-foreground">
+			{roles.server && <p>{t(roleNames[roles.server])}</p>}
+			{lines.map(({ role, names }) => (
+				<p key={role} className="truncate" title={names.join(", ")}>
+					{t(roleNames[role])} · {names.join(", ")}
+				</p>
+			))}
+		</div>
+	);
+}
+
 /** Who is signed in, with the links and the way out behind it. */
 export function AccountMenu({
 	collapsed,
@@ -36,6 +59,7 @@ export function AccountMenu({
 }) {
 	const t = useT();
 	const account = useAccount();
+	const roles = useRoles();
 	const { isMobile, setOpenMobile } = useSidebar();
 	const [open, setOpen] = useState(false);
 	const signOut = useSignOutEntry();
@@ -61,6 +85,9 @@ export function AccountMenu({
 							<p className="truncate px-2.5 py-1.5 text-xs text-muted-foreground">
 								{name}
 							</p>
+						)}
+						{roles && (roles.server || roles.projects.length > 0) && (
+							<RoleLines roles={roles} />
 						)}
 						{links.map((link) => (
 							<Menu.Item

@@ -2,8 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { type Action, useCan } from "@/auth/rights";
 import { useT } from "@/i18n";
-import { ActionMenu, ConfirmDialog, Hint } from "@/layout/controls";
+import {
+	ActionMenu,
+	ConfirmDialog,
+	Hint,
+	type MenuEntry,
+} from "@/layout/controls";
 import {
 	CopyIcon,
 	DeleteIcon,
@@ -59,6 +65,9 @@ export function Actions({
 	onDeleted(): void;
 }) {
 	const t = useT();
+	const can = useCan();
+	const may = (action: Action) => can(action, instance.project, instance.name);
+	const powers = may("instance.state");
 	const [dialog, setDialog] = useState<ManageKind>();
 	const [forward, setForward] = useState(false);
 	const [forcing, setForcing] = useState(false);
@@ -92,7 +101,11 @@ export function Actions({
 				StopIcon,
 				() => (instance.ephemeral ? setStopping(true) : act("stop")),
 			] as const),
-	].filter((button) => !!button);
+	].filter((button) => !!button && powers) as [
+		string,
+		typeof StartIcon,
+		() => unknown,
+	][];
 	const power = [
 		running && {
 			label: "Freeze",
@@ -106,7 +119,7 @@ export function Actions({
 			disabled: !!pending,
 			onSelect: () => setForcing(true),
 		},
-	].filter((entry) => !!entry);
+	].filter((entry) => !!entry && powers) as MenuEntry[];
 	const manage = (
 		[
 			["rename", "Rename", RenameIcon],
@@ -115,21 +128,26 @@ export function Actions({
 			["rebuild", "Rebuild", RebuildIcon],
 			["delete", "Delete", DeleteIcon],
 		] as const
-	).map(([kind, label, icon]) => {
-		const kept = kind !== "copy" && kind !== "move" && isUp(instance);
-		return {
-			label,
-			icon,
-			danger: !kept && (kind === "delete" || kind === "rebuild"),
-			separated:
-				kind === "delete" ||
-				kind === "rebuild" ||
-				(kind === "rename" && power.length > 0),
-			disabled: kept,
-			reason: kept ? t("Stop the instance first.") : undefined,
-			onSelect: () => setDialog(kind),
-		};
-	});
+	)
+		// A copy changes nothing here, and may go to another project.
+		.filter(([kind]) =>
+			kind === "copy" ? can("instance.create") : may("instance.edit"),
+		)
+		.map(([kind, label, icon]) => {
+			const kept = kind !== "copy" && kind !== "move" && isUp(instance);
+			return {
+				label,
+				icon,
+				danger: !kept && (kind === "delete" || kind === "rebuild"),
+				separated:
+					kind === "delete" ||
+					kind === "rebuild" ||
+					(kind === "rename" && power.length > 0),
+				disabled: kept,
+				reason: kept ? t("Stop the instance first.") : undefined,
+				onSelect: () => setDialog(kind),
+			};
+		});
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			{buttons.map(([label, Icon, press]) => (
@@ -155,12 +173,16 @@ export function Actions({
 				}
 				entries={[
 					...power,
-					{
-						label: t("Tunnel to my computer"),
-						icon: TransmissionIcon,
-						disabled: instance.status !== "Running",
-						onSelect: () => setForward(true),
-					},
+					...(may("instance.connect")
+						? [
+								{
+									label: t("Tunnel to my computer"),
+									icon: TransmissionIcon,
+									disabled: instance.status !== "Running",
+									onSelect: () => setForward(true),
+								},
+							]
+						: []),
 					...manage,
 				]}
 			/>

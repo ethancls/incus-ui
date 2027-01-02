@@ -7,6 +7,8 @@ import { message } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import { useDrawerGuard } from "@/layout/controls";
 import { CheckMarkIcon } from "@/layout/icons";
+import { Row } from "@/layout/pairs";
+import { Fields, useReadOnly } from "@/layout/read-only";
 import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
@@ -86,6 +88,7 @@ function Form<T extends object>({
 	useDrawerGuard(dirty, attempt);
 	const form = useRef<HTMLFormElement>(null);
 	useSaveShortcut(form, dirty && !saving);
+	const readOnly = useReadOnly();
 	return (
 		<form
 			ref={form}
@@ -95,7 +98,12 @@ function Form<T extends object>({
 				void save();
 			}}
 		>
-			{props.description !== false && (
+			{props.description !== false && readOnly && fields.description && (
+				<dl className="striped -mx-1.5 text-sm sm:-mx-3">
+					<Row label={t("Description")}>{fields.description}</Row>
+				</dl>
+			)}
+			{props.description !== false && !readOnly && (
 				<label className="field block">
 					<Label>{t("Description")}</Label>
 					<input
@@ -107,7 +115,7 @@ function Form<T extends object>({
 					/>
 				</label>
 			)}
-			{props.children?.(draft, change)}
+			{props.children && <Fields>{props.children(draft, change)}</Fields>}
 			{props.config !== false && (
 				<ConfigEditor
 					value={(data as { config?: Config }).config}

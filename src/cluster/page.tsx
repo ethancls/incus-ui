@@ -3,6 +3,7 @@
 
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { useCan } from "@/auth/rights";
 import { formatNumber, translate, useT } from "@/i18n";
 import { formatDate } from "@/instance/api";
 import { IconAction, Lines } from "@/instance/ui";
@@ -11,7 +12,9 @@ import { AddButton, Checkbox, Glyph, Hint } from "@/layout/controls";
 import { type Column, DataTable, Ring } from "@/layout/data-table";
 import { CertificateIcon, EvacuateIcon, RestoreIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { ReadOnly } from "@/layout/read-only";
 import { useRemoval } from "@/layout/removal";
+import { Reserved } from "@/layout/reserved";
 import { formatBytes } from "@/monitoring/format";
 import { LoadError, RefreshButton, Status } from "@/monitoring/panels";
 import { AddMember } from "./add-member.tsx";
@@ -64,6 +67,7 @@ const memory = ({ memory }: MemberUsage) =>
 
 export function ClusterPage() {
 	const t = useT();
+	const can = useCan();
 	const clustering = useLoad("clustering", readClustering);
 	if (clustering.error)
 		return (
@@ -87,6 +91,7 @@ export function ClusterPage() {
 				<Lines />
 			</>
 		);
+	if (!clustering.data.clustered && !can("server.edit")) return <Reserved />;
 	if (!clustering.data.clustered)
 		return (
 			<>
@@ -106,6 +111,7 @@ export function ClusterPage() {
 
 function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 	const t = useT();
+	const edits = useCan()("server.edit");
 	const members = useLoad("members", readUsage, 10000);
 	const groups = useLoad("groups", readGroups, 30000);
 	const invitations = useLoad("invitations", readInvitations, 10000);
@@ -170,14 +176,18 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 			value: (member) => member.server_name,
 			cell: (member) => (
 				<Hint text={member.url}>
-					<button
-						type="button"
-						className="item-link"
-						onClick={() => setOpen({ kind: "edit", member })}
-					>
-						{member.server_name}
-						<Glyph name="open" />
-					</button>
+					{edits ? (
+						<button
+							type="button"
+							className="item-link"
+							onClick={() => setOpen({ kind: "edit", member })}
+						>
+							{member.server_name}
+							<Glyph name="open" />
+						</button>
+					) : (
+						<span>{member.server_name}</span>
+					)}
 				</Hint>
 			),
 		},
@@ -263,18 +273,20 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 	return (
 		<>
 			<PageHeader title={t("Cluster")}>
-				<IconAction
-					label={t("Replace certificate")}
-					icon={CertificateIcon}
-					onClick={() => setCertificate(true)}
-				/>
+				{edits && (
+					<IconAction
+						label={t("Replace certificate")}
+						icon={CertificateIcon}
+						onClick={() => setCertificate(true)}
+					/>
+				)}
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
 			<div className="space-y-4">
 				{error && (
 					<LoadError message={error} stale={!!members.data} onRetry={refresh} />
 				)}
-				{config && (
+				{config && edits && (
 					<section>
 						<h2 className="mb-1 text-sm font-medium">{t("Configuration")}</h2>
 						<dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
@@ -350,36 +362,46 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 							load={(member) => Math.max(cpu(member) ?? 0, memory(member) ?? 0)}
 							reveal
 							selected={memberRemoval.selected}
-							onSelect={(next) => {
-								invitationRemoval.onSelect(new Set());
-								memberRemoval.onSelect(next);
-							}}
-							actions={(member) => {
-								const name = member.server_name;
-								const evacuated = member.status === "Evacuated";
-								return (
-									<div className="flex justify-end">
-										<IconAction
-											label={t("{value} {name}", {
-												value: t(evacuated ? "Restore" : "Evacuate"),
-												name: name,
-											})}
-											icon={evacuated ? RestoreIcon : EvacuateIcon}
-											onClick={() =>
-												setOpen({
-													kind: evacuated ? "restore" : "evacuate",
-													member,
-												})
-											}
-										/>
-									</div>
-								);
-							}}
+							onSelect={
+								edits
+									? (next) => {
+											invitationRemoval.onSelect(new Set());
+											memberRemoval.onSelect(next);
+										}
+									: undefined
+							}
+							actions={
+								!edits
+									? undefined
+									: (member) => {
+											const name = member.server_name;
+											const evacuated = member.status === "Evacuated";
+											return (
+												<div className="flex justify-end">
+													<IconAction
+														label={t("{value} {name}", {
+															value: t(evacuated ? "Restore" : "Evacuate"),
+															name: name,
+														})}
+														icon={evacuated ? RestoreIcon : EvacuateIcon}
+														onClick={() =>
+															setOpen({
+																kind: evacuated ? "restore" : "evacuate",
+																member,
+															})
+														}
+													/>
+												</div>
+											);
+										}
+							}
 						/>
-						<AddButton onClick={() => setAdding(true)}>
-							{t("Add member")}
-						</AddButton>
-						{!!invitations.data?.length && (
+						{edits && (
+							<AddButton onClick={() => setAdding(true)}>
+								{t("Add member")}
+							</AddButton>
+						)}
+						{edits && !!invitations.data?.length && (
 							<section className="space-y-2">
 								<div className="list-toolbar flex min-h-9 items-center pointer-coarse:min-h-11">
 									{invitationRemoval.bar}
@@ -404,13 +426,19 @@ function ClusteredPage({ config }: { config?: ClusterConfiguration }) {
 					</>
 				) : (
 					<>
-						<Groups
-							groups={groups.data ?? []}
-							loading={!groups.data && !groups.error}
-							removal={groupRemoval}
-							onOpen={setGroup}
-						/>
-						<AddButton onClick={() => setGroup({})}>{t("Add group")}</AddButton>
+						<ReadOnly when={!edits}>
+							<Groups
+								groups={groups.data ?? []}
+								loading={!groups.data && !groups.error}
+								removal={groupRemoval}
+								onOpen={setGroup}
+							/>
+						</ReadOnly>
+						{edits && (
+							<AddButton onClick={() => setGroup({})}>
+								{t("Add group")}
+							</AddButton>
+						)}
 					</>
 				)}
 			</div>

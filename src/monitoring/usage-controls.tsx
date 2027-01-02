@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { HISTORY_NAME } from "@/activity/history-api";
 import { useLongRanges } from "@/activity/past";
+import { useCan } from "@/auth/rights";
 import { useT } from "@/i18n";
 import { Hint, Segmented, Select } from "@/layout/controls";
 import { ChartIcon, ClockChartIcon, PeriodIcon } from "@/layout/icons";
@@ -17,7 +19,10 @@ export function useUsageView(page: "overview" | "instance") {
 		timeRanges[0].label,
 		ranges.map((option) => option.label) as (typeof ranges)[number]["label"][],
 	);
-	const long = useLongRanges();
+	const kept = useLongRanges();
+	// What is kept is read from files that not every role opens.
+	const reads = useCan()("instance.files", "default", HISTORY_NAME);
+	const long = kept && (reads ? kept : []);
 	const range = ranges.find((option) => option.label === label);
 	const forgotten =
 		long && !timeRanges.some((option) => option === range)

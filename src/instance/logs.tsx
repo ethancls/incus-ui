@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useCan } from "@/auth/rights";
 import { useT } from "@/i18n";
 import { ConfirmDialog, Segmented, Select } from "@/layout/controls";
 import { DeleteIcon, DownloadIcon, LogsIcon } from "@/layout/icons";
@@ -37,6 +38,7 @@ function LogFiles({
 	commands: boolean;
 }) {
 	const t = useT();
+	const can = useCan();
 	const folder = commands ? "/logs/exec-output" : "/logs";
 	const index = instancePath(instance, folder);
 	const logs = useLoad(index, async (signal) => {
@@ -81,7 +83,9 @@ function LogFiles({
 					<DownloadIcon className="size-4 text-primary" />
 					{t("Download")}
 				</a>
-				{(commands || isDeletable(selected)) && (
+				{(commands ||
+					(isDeletable(selected) &&
+						can("instance.edit", instance.project, instance.name))) && (
 					<IconAction
 						label={t("Delete {selected}", { selected })}
 						icon={DeleteIcon}
@@ -126,6 +130,9 @@ export function LogsView({
 	onView(view: LogView): void;
 }) {
 	const t = useT();
+	// Incus keeps what commands wrote for those who may run them.
+	const commands = useCan()("instance.exec", instance.project, instance.name);
+	if (!commands) return <LogFiles instance={instance} commands={false} />;
 	return (
 		<div className="space-y-3">
 			<Segmented

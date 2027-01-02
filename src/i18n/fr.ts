@@ -33,8 +33,6 @@ export const fr: Record<MessageKey, string> = {
 	"Other options": "Autres options",
 	"Server port": "Port sur le serveur",
 	Copied: "Copié",
-	"Hide secret key": "Masquer la clé secrète",
-	"Show secret key": "Afficher la clé secrète",
 	"Loki did not start.": "Loki n’a pas démarré.",
 	"Operations history for the web interface":
 		"Historique des opérations pour l’interface web",
@@ -405,7 +403,6 @@ export const fr: Record<MessageKey, string> = {
 	"Copy {name}": "Copier {name}",
 	"Copy {value}": "Copier {value}",
 	"Copy image": "Copier l'image",
-	"Copy secret key": "Copier la clé secrète",
 	"Copy secret key of {name}": "Copier la clé secrète de {name}",
 	Copying: "Copie",
 	"core.https_address ({address}) must name one reachable address, not a wildcard.":
@@ -1719,4 +1716,14 @@ export const fr: Record<MessageKey, string> = {
 	"Could not change the logs": "Impossible de modifier les journaux",
 	"Could not sign out": "Impossible de se déconnecter",
 	"This page could not be read.": "Cette page n’a pas pu être lue.",
+	"An administrator of the server can change it.":
+		"Un administrateur du serveur peut le changer.",
+	"Show {value}": "Afficher {value}",
+	"Hide {value}": "Masquer {value}",
+	"Restricted access": "Accès réservé",
+	"Your role does not open this page.":
+		"Votre rôle ne donne pas accès à cette page.",
+	"Your role only lets you view it":
+		"Votre rôle permet seulement de le consulter",
+	"Could not copy {value}": "Impossible de copier {value}",
 };

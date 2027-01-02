@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useCan } from "@/auth/rights";
 import { useT } from "@/i18n";
 import { Checkbox } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
+import { ReadOnly } from "@/layout/read-only";
 import { request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
 import { instancePath, json, readDefinition, run } from "./api.ts";
@@ -125,6 +127,7 @@ function SnapshotSchedule() {
 	const { instance, refresh } = useInstance();
 	const schedule = instance.config["snapshots.schedule"] ?? "";
 	const expiry = instance.config["snapshots.expiry"] ?? "";
+	const edits = useCan()("instance.edit", instance.project, instance.name);
 	const [open, setOpen] = useState(false);
 	return (
 		<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -136,13 +139,15 @@ function SnapshotSchedule() {
 					· {t("Lifetime: {value}", { value: expiry })}
 				</span>
 			)}
-			<button
-				type="button"
-				className="row h-9 px-2 text-primary"
-				onClick={() => setOpen(true)}
-			>
-				{t("Edit")}
-			</button>
+			{edits && (
+				<button
+					type="button"
+					className="row h-9 px-2 text-primary"
+					onClick={() => setOpen(true)}
+				>
+					{t("Edit")}
+				</button>
+			)}
 			{open && (
 				<SnapshotScheduleDrawer
 					schedule={schedule}
@@ -161,6 +166,7 @@ function SnapshotSchedule() {
 export function InstanceSnapshots() {
 	const t = useT();
 	const { instance, refresh: refreshInstance } = useInstance();
+	const keeps = useCan()("instance.snapshot", instance.project, instance.name);
 	const base = instancePath(instance, "/snapshots");
 	const rowPath = (row: Snapshot, name?: string) =>
 		instancePath(
@@ -175,58 +181,62 @@ export function InstanceSnapshots() {
 	};
 	return (
 		<section aria-label={t("Snapshots")}>
-			<SnapshotList<Snapshot>
-				heading={
-					<SectionHeading
-						title={t("Snapshots")}
-						help={t("Kept beside the instance, to go back in place.")}
-					>
-						<SnapshotSchedule />
-					</SectionHeading>
-				}
-				url={base}
-				interval={10_000}
-				rowName={(row) => row.name}
-				extraColumns={[memoryColumn]}
-				extraCreateFields={
-					instance.status === "Running" &&
-					instance.type === "virtual-machine" ? (
-						<Checkbox name="stateful" label={t("Include memory state")} />
-					) : undefined
-				}
-				extraCreateBody={(form) => ({ stateful: !!form.get("stateful") })}
-				extra={(row) => <SnapshotDetails url={rowPath(row)} />}
-				save={async (row, next) => {
-					const renamed = next.name !== row.name;
-					if (renamed)
-						await run(rowPath(row), json("POST", { name: next.name }));
-					if (next.expires_at !== row.expires_at)
-						await run(
-							rowPath(row, next.name),
-							json(renamed ? "PUT" : "PATCH", { expires_at: next.expires_at }),
-						);
-				}}
-				restoreFields={(row) =>
-					row.stateful && (
-						<Checkbox
-							name="stateful"
-							label={t("Restore the memory too")}
-							defaultChecked
-						/>
-					)
-				}
-				restore={(row, form) =>
-					run(
-						instancePath(instance),
-						json("PUT", {
-							restore: row.name,
-							...(form.get("stateful") && { stateful: true }),
-						}),
-					)
-				}
-				remove={(row) => run(rowPath(row), { method: "DELETE" })}
-				onChanged={refreshInstance}
-			/>
+			<ReadOnly when={!keeps}>
+				<SnapshotList<Snapshot>
+					heading={
+						<SectionHeading
+							title={t("Snapshots")}
+							help={t("Kept beside the instance, to go back in place.")}
+						>
+							<SnapshotSchedule />
+						</SectionHeading>
+					}
+					url={base}
+					interval={10_000}
+					rowName={(row) => row.name}
+					extraColumns={[memoryColumn]}
+					extraCreateFields={
+						instance.status === "Running" &&
+						instance.type === "virtual-machine" ? (
+							<Checkbox name="stateful" label={t("Include memory state")} />
+						) : undefined
+					}
+					extraCreateBody={(form) => ({ stateful: !!form.get("stateful") })}
+					extra={(row) => <SnapshotDetails url={rowPath(row)} />}
+					save={async (row, next) => {
+						const renamed = next.name !== row.name;
+						if (renamed)
+							await run(rowPath(row), json("POST", { name: next.name }));
+						if (next.expires_at !== row.expires_at)
+							await run(
+								rowPath(row, next.name),
+								json(renamed ? "PUT" : "PATCH", {
+									expires_at: next.expires_at,
+								}),
+							);
+					}}
+					restoreFields={(row) =>
+						row.stateful && (
+							<Checkbox
+								name="stateful"
+								label={t("Restore the memory too")}
+								defaultChecked
+							/>
+						)
+					}
+					restore={(row, form) =>
+						run(
+							instancePath(instance),
+							json("PUT", {
+								restore: row.name,
+								...(form.get("stateful") && { stateful: true }),
+							}),
+						)
+					}
+					remove={(row) => run(rowPath(row), { method: "DELETE" })}
+					onChanged={refreshInstance}
+				/>
+			</ReadOnly>
 		</section>
 	);
 }

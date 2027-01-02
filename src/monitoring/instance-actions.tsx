@@ -3,6 +3,7 @@
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { type Action, useCan } from "@/auth/rights";
 import { translate, useT } from "@/i18n";
 import {
 	changeState,
@@ -108,6 +109,8 @@ export function QuickActions({
 	const { project, name } = instance;
 	const params = { project, name };
 	const running = isRunning(instance);
+	const can = useCan();
+	const may = (action: Action) => can(action, project, name);
 	const [logView, setLogView] = useState<LogView>();
 	const [open, setOpen] = useState<"terminal" | "logs">();
 	const [dialog, setDialog] = useState<ManageKind>();
@@ -139,7 +142,7 @@ export function QuickActions({
 			<ActionMenu
 				label={t("Actions for {name}", { name: name })}
 				entries={[
-					...(running
+					...(running && may("instance.exec")
 						? [
 								{
 									label: "Terminal",
@@ -160,12 +163,16 @@ export function QuickActions({
 							<Link to="/instances/$project/$name/backups" params={params} />
 						),
 					},
-					{
-						label: "Copy",
-						icon: CopyIcon,
-						onSelect: () => setDialog("copy"),
-					},
-					...powerActionsFor(instance).map(
+					...(can("instance.create")
+						? [
+								{
+									label: "Copy",
+									icon: CopyIcon,
+									onSelect: () => setDialog("copy"),
+								},
+							]
+						: []),
+					...(may("instance.state") ? powerActionsFor(instance) : []).map(
 						({ action, label, icon }, index) => ({
 							label,
 							icon,
@@ -174,15 +181,21 @@ export function QuickActions({
 							onSelect: () => onAction(action),
 						}),
 					),
-					{
-						label: "Delete",
-						icon: DeleteIcon,
-						danger: !isUp(instance),
-						separated: true,
-						disabled: isUp(instance),
-						reason: isUp(instance) ? t("Stop the instance first.") : undefined,
-						onSelect: () => setDialog("delete"),
-					},
+					...(may("instance.edit")
+						? [
+								{
+									label: "Delete",
+									icon: DeleteIcon,
+									danger: !isUp(instance),
+									separated: true,
+									disabled: isUp(instance),
+									reason: isUp(instance)
+										? t("Stop the instance first.")
+										: undefined,
+									onSelect: () => setDialog("delete"),
+								},
+							]
+						: []),
 				]}
 			/>
 			{dialog && detail && (

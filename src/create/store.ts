@@ -9,6 +9,7 @@ import {
 	useEffect,
 	useRef,
 } from "react";
+import type { Action } from "@/auth/rights";
 import { getRouter } from "@/router";
 
 export type CreateKind =
@@ -68,6 +69,10 @@ export const kindOf = (slug: string): CreateKind | undefined =>
 		| CreateKind
 		| undefined;
 
+/** What creating one kind asks of Incus; an ISO is a volume. */
+export const createAction = (kind: CreateKind): Action =>
+	`${kind === "iso" ? "volume" : kind}.create`;
+
 /** Takes the person to the creation page for one kind. */
 export function openCreate(request: CreateRequest): void {
 	void getRouter().navigate({
@@ -105,6 +110,9 @@ export function CreatePresetProvider({
 }) {
 	return createElement(PresetContext, { value: presets }, children);
 }
+
+/** What the form around a field creates. */
+export const CreateKindContext = createContext<CreateKind>("instance");
 
 const MarkCleanContext = createContext<() => void>(() => {});
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { RenameNote } from "@/access/rename-note";
+import { useCan } from "@/auth/rights";
 import { formatNumber, translate, useT } from "@/i18n";
 import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
@@ -196,10 +197,13 @@ function Access({ url }: { url: string }) {
 
 export function ProjectsPage() {
 	const t = useT();
+	const can = useCan();
 	const keys = useKeys("project");
 	return (
 		<ResourcePage<Project>
 			title={t("Projects")}
+			kind="project"
+			projectOf={(project) => project.name}
 			empty={{
 				title: t("No project yet"),
 				help: t("A project keeps instances and their resources apart."),
@@ -255,7 +259,7 @@ export function ProjectsPage() {
 									label: "State",
 									content: <State url={`${url}/state`} />,
 								},
-								{
+								can("project.edit", name) && {
 									label: "Access",
 									content: <Access url={`${url}/access`} />,
 								},

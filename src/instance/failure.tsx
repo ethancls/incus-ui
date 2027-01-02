@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { Operation } from "@/activity/api";
 import { logsEnabled, readKeptFailures } from "@/activity/logs-api";
 import { hasFailed, isRunning, useActivity } from "@/activity/stream";
+import { useCan } from "@/auth/rights";
 import { useT } from "@/i18n";
 import { ConfirmDialog } from "@/layout/controls";
 import { ErrorIcon, LogsIcon, RestartIcon, StartIcon } from "@/layout/icons";
@@ -127,9 +128,11 @@ export function FailureBanner({
 			: undefined;
 	const [confirming, setConfirming] = useState(false);
 	const reason = failed?.err;
+	const powers = useCan()("instance.state", project, name);
 	if (!inError && !failed) return null;
 
 	const startable =
+		powers &&
 		instance.status === "Stopped" &&
 		/^(Starting|Restarting) instance$/.test(failed?.description ?? "");
 	const start = async () => {
@@ -191,7 +194,7 @@ export function FailureBanner({
 						{t("View logs")}
 					</Link>
 				)}
-				{inError && (
+				{inError && powers && (
 					<button
 						type="button"
 						className="primary"

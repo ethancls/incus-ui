@@ -60,6 +60,7 @@ export function NetworksPage() {
 	return (
 		<ResourcePage
 			title={t("Networks")}
+			kind="network"
 			empty={{
 				title: t("No network yet"),
 				help: t("A managed network gives instances their addresses."),

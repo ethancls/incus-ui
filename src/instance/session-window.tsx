@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useAnswer } from "@/auth/rights";
 import { useT } from "@/i18n";
 import { TerminalIcon } from "@/layout/icons";
 import { Status } from "@/monitoring/panels";
@@ -24,6 +25,11 @@ export function SessionWindow({
 		`${project}/${name}`,
 		(signal) => readInstance({ project, name }, signal),
 		5000,
+	);
+	const opens = useAnswer()(
+		kind === "terminal" ? "instance.exec" : "instance.console",
+		project,
+		name,
 	);
 	const close = () => {
 		window.close();
@@ -53,7 +59,10 @@ export function SessionWindow({
 			<div className="flex min-h-0 flex-1 flex-col p-3">
 				{error && !data && <Failure>{error}</Failure>}
 				{!data && !error && <Lines />}
-				{data && (
+				{opens === false && (
+					<Failure>{t("Your role does not open this page.")}</Failure>
+				)}
+				{data && opens && (
 					<TerminalView
 						kind={kind === "terminal" ? "exec" : "console"}
 						instance={data}

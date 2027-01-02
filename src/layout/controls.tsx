@@ -23,6 +23,7 @@ import {
 	useState,
 } from "react";
 import { useT } from "@/i18n";
+import { useReadOnly } from "@/layout/read-only";
 import { BusyLabel } from "@/layout/spinner";
 import {
 	ArrowDownIcon,
@@ -193,12 +194,14 @@ export function Checkbox({
 	onChange?(checked: boolean): void;
 }) {
 	const t = useT();
+	const readOnly = useReadOnly();
 	const text = t(label);
 	return (
 		// biome-ignore lint/a11y/noLabelWithoutControl: The checkbox is the child.
 		<label className="inline-flex cursor-pointer items-center gap-2.5 text-sm has-data-disabled:cursor-default has-data-disabled:opacity-50">
 			<BaseCheckbox.Root
 				{...props}
+				disabled={props.disabled || readOnly}
 				indeterminate={mixed}
 				aria-label={hideLabel ? text : undefined}
 				onCheckedChange={(checked) => onChange?.(checked)}
@@ -452,6 +455,7 @@ export function ActionMenu({
 	onOpenChange?(open: boolean): void;
 }) {
 	const t = useT();
+	if (!entries.length) return null;
 	return (
 		<BaseMenu.Root modal={false} open={open} onOpenChange={onOpenChange}>
 			<BaseMenu.Trigger

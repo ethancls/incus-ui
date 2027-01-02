@@ -8,6 +8,7 @@ import { Copy, Glyph } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { CopyIcon } from "@/layout/icons";
 import { Group, Groups, Row } from "@/layout/pairs";
+import { useReadOnly } from "@/layout/read-only";
 import { notifyFailure } from "@/layout/toast";
 import { request } from "@/monitoring/api";
 import { formatSize } from "@/monitoring/format";
@@ -70,6 +71,8 @@ export function BucketEditor({
 		? new URL(bucket.s3_url).origin
 		: undefined;
 	const keys = useKeys("storage_bucket_*");
+	// Incus gives the keys of a bucket only to those who can change it.
+	const readOnly = useReadOnly();
 	return (
 		<Tabs
 			tabs={[
@@ -119,91 +122,95 @@ export function BucketEditor({
 									</Row>
 								</Group>
 							</Groups>
-							<section aria-label={t("Access keys")} className="space-y-3">
-								<h2 className="text-sm font-medium">{t("Access keys")}</h2>
-								<Collection<Key>
-									label={t("Access keys")}
-									noun="Key"
-									url={sub("keys")}
-									columns={keyColumns}
-									id={(key) => key.name}
-									create={{
-										fields: (
-											<>
-												<Field label={t("Name")}>
-													<input name="name" required className="input" />
-												</Field>
-												<Choice
-													label={t("Role")}
-													name="role"
-													defaultValue={roles[0]}
-													values={roleOptions()}
-												/>
-												<Field label={t("Description")}>
-													<input name="description" className="input" />
-												</Field>
-											</>
-										),
-										body: (form) => Object.fromEntries(form.entries()),
-									}}
-									actions={(key) => (
-										<IconAction
-											label={t("Copy secret key of {name}", { name: key.name })}
-											icon={CopyIcon}
-											onClick={async () => {
-												try {
-													const { metadata } = await request<Key>(
-														sub("keys", key.name),
-													);
-													await navigator.clipboard.writeText(
-														metadata["secret-key"],
-													);
-												} catch (cause) {
-													notifyFailure(
-														t("Could not copy the secret key"),
-														cause,
-													);
-												}
-											}}
-										/>
-									)}
-									editor={(key, changed) => (
-										<div className="space-y-4">
-											<div className="flex flex-wrap gap-x-8 gap-y-3">
-												<div className="min-w-0">
-													<p className="mb-1 text-[13px] text-muted-foreground">
-														{t("Access key")}
-													</p>
-													<div className="flex min-h-9 items-center">
-														<Copy mono value={key["access-key"]} />
-													</div>
-												</div>
-												<SecretValue value={key["secret-key"]} />
-											</div>
-											<Definition<Key>
-												url={sub("keys", key.name)}
-												writable={[
-													"description",
-													"role",
-													"access-key",
-													"secret-key",
-												]}
-												config={false}
-												onSaved={changed}
-											>
-												{(draft, change) => (
+							{!readOnly && (
+								<section aria-label={t("Access keys")} className="space-y-3">
+									<h2 className="text-sm font-medium">{t("Access keys")}</h2>
+									<Collection<Key>
+										label={t("Access keys")}
+										noun="Key"
+										url={sub("keys")}
+										columns={keyColumns}
+										id={(key) => key.name}
+										create={{
+											fields: (
+												<>
+													<Field label={t("Name")}>
+														<input name="name" required className="input" />
+													</Field>
 													<Choice
 														label={t("Role")}
-														value={draft.role}
+														name="role"
+														defaultValue={roles[0]}
 														values={roleOptions()}
-														onChange={(role) => change({ role })}
 													/>
-												)}
-											</Definition>
-										</div>
-									)}
-								/>
-							</section>
+													<Field label={t("Description")}>
+														<input name="description" className="input" />
+													</Field>
+												</>
+											),
+											body: (form) => Object.fromEntries(form.entries()),
+										}}
+										actions={(key) => (
+											<IconAction
+												label={t("Copy secret key of {name}", {
+													name: key.name,
+												})}
+												icon={CopyIcon}
+												onClick={async () => {
+													try {
+														const { metadata } = await request<Key>(
+															sub("keys", key.name),
+														);
+														await navigator.clipboard.writeText(
+															metadata["secret-key"],
+														);
+													} catch (cause) {
+														notifyFailure(
+															t("Could not copy the secret key"),
+															cause,
+														);
+													}
+												}}
+											/>
+										)}
+										editor={(key, changed) => (
+											<div className="space-y-4">
+												<div className="flex flex-wrap gap-x-8 gap-y-3">
+													<div className="min-w-0">
+														<p className="mb-1 text-[13px] text-muted-foreground">
+															{t("Access key")}
+														</p>
+														<div className="flex min-h-9 items-center">
+															<Copy mono value={key["access-key"]} />
+														</div>
+													</div>
+													<SecretValue value={key["secret-key"]} />
+												</div>
+												<Definition<Key>
+													url={sub("keys", key.name)}
+													writable={[
+														"description",
+														"role",
+														"access-key",
+														"secret-key",
+													]}
+													config={false}
+													onSaved={changed}
+												>
+													{(draft, change) => (
+														<Choice
+															label={t("Role")}
+															value={draft.role}
+															values={roleOptions()}
+															onChange={(role) => change({ role })}
+														/>
+													)}
+												</Definition>
+											</div>
+										)}
+									/>
+								</section>
+							)}
 						</div>
 					),
 				},

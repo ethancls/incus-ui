@@ -3,6 +3,7 @@
 
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { useCan } from "@/auth/rights";
 import { useClustered } from "@/cluster/api";
 import { locationColumn } from "@/cluster/location";
 import { CreateLink } from "@/create/link";
@@ -145,24 +146,27 @@ function Actions({
 	onAction(action: InstanceAction): void;
 }) {
 	const t = useT();
+	const powers = useCan()("instance.state", instance.project, instance.name);
 	return (
 		<div className="flex items-center justify-end">
-			{powerActionsFor(instance).map(({ action, label, icon: Icon }) => (
-				<Hint key={action} text={label}>
-					<button
-						type="button"
-						className="icon-button pointer-coarse:size-11"
-						disabled={!!pending}
-						aria-label={t("{label} {name}", {
-							label: t(label),
-							name: instance.name,
-						})}
-						onClick={() => onAction(action)}
-					>
-						<Icon className="size-4" />
-					</button>
-				</Hint>
-			))}
+			{(powers ? powerActionsFor(instance) : []).map(
+				({ action, label, icon: Icon }) => (
+					<Hint key={action} text={label}>
+						<button
+							type="button"
+							className="icon-button pointer-coarse:size-11"
+							disabled={!!pending}
+							aria-label={t("{label} {name}", {
+								label: t(label),
+								name: instance.name,
+							})}
+							onClick={() => onAction(action)}
+						>
+							<Icon className="size-4" />
+						</button>
+					</Hint>
+				),
+			)}
 			<QuickActions instance={instance} pending={pending} onAction={onAction} />
 		</div>
 	);
@@ -185,6 +189,8 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 	const { instances: loaded, history, error, refresh } = useMonitor();
 	const { scope } = useProjectScope();
 	const clustered = useClustered();
+	const can = useCan();
+	const powers = ({ project }: Instance) => can("instance.state", project);
 	useOnCreated(refresh);
 	const [filter, setFilter] = usePreference<Filter>("instances.state", "all", [
 		"all",
@@ -258,6 +264,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 		chosen.filter(
 			(row) =>
 				!pending[instanceKey(row)] &&
+				powers(row) &&
 				powerActionsFor(row).some((item) => item.action === action),
 		);
 
@@ -437,7 +444,12 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 										onClick={() => act(eligible(action), action)}
 									/>
 								))}
-							{chosen.some((row) => isRunning(row) || isFrozen(row)) ? (
+							{chosen.some(({ project }) => !can("instance.edit", project)) ? (
+								<Blocked reason={t("Your role only lets you view it")}>
+									<DeleteIcon className="size-4" />
+									<span>{t("Delete")}</span>
+								</Blocked>
+							) : chosen.some((row) => isRunning(row) || isFrozen(row)) ? (
 								<Blocked reason={t("Stop the running instances first.")}>
 									<DeleteIcon className="size-4" />
 									<span>{t("Delete")}</span>
@@ -481,18 +493,21 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 					</div>
 					<div className="flex w-full items-center gap-2 sm:w-auto">
 						<div className="gives-way contents">
-							{!type && !scope.allProjects && scope.project && (
-								<ProjectActions
-									project={scope.project}
-									ephemeral={
-										!!loaded?.some(
-											(item) =>
-												item.ephemeral && (isRunning(item) || isFrozen(item)),
-										)
-									}
-									onDone={refresh}
-								/>
-							)}
+							{!type &&
+								!scope.allProjects &&
+								scope.project &&
+								can("instance.state", scope.project) && (
+									<ProjectActions
+										project={scope.project}
+										ephemeral={
+											!!loaded?.some(
+												(item) =>
+													item.ephemeral && (isRunning(item) || isFrozen(item)),
+											)
+										}
+										onDone={refresh}
+									/>
+								)}
 							<CreateLink kind="instance" type={type} />
 						</div>
 						<SearchField
@@ -545,7 +560,8 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 							<Empty
 								icon={instances?.length ? SearchIcon : InstancesIcon}
 								action={
-									!instances?.length && (
+									!instances?.length &&
+									can("instance.create", scope.project) && (
 										<Link
 											to="/new/$kind"
 											params={{ kind: "instance" }}
@@ -566,7 +582,7 @@ export function InstanceList({ type }: { type?: Instance["type"] }) {
 						rowKey={(instance) => instanceKey(instance)}
 						rowLabel={({ name }) => name}
 						selected={selected}
-						onSelect={setSelected}
+						onSelect={instances?.some(powers) ? setSelected : undefined}
 						load={(instance) => {
 							const current = usageOf(instance);
 							return Math.max(current?.cpuLoad ?? 0, current?.memoryLoad ?? 0);

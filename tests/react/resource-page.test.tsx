@@ -43,6 +43,7 @@ const show = (read: () => Promise<Item[]>, remove = async () => {}) =>
 	render(
 		<ResourcePage<Item>
 			title="Things"
+			kind="network"
 			full
 			read={read}
 			columns={[{ key: "name", label: "Name", value: (row) => row.name }]}

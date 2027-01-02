@@ -4,10 +4,12 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useAnswer } from "@/auth/rights";
 import { translate, useT } from "@/i18n";
 import { Hint, Segmented } from "@/layout/controls";
 import { NewWindowIcon } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
+import { reach } from "@/layout/reach";
 import { LoadError, RefreshButton, Status, Tag } from "@/monitoring/panels";
 import { UsageControls } from "@/monitoring/usage-controls";
 import { Actions } from "./actions.tsx";
@@ -45,6 +47,14 @@ export function InstancePage({ project, name }: InstanceId) {
 	// The other tabs add a segment after the project and the name.
 	const overview = pathname.split("/").filter(Boolean).length === 3;
 	const navigate = useNavigate();
+	const ask = useAnswer();
+	const open = (path: string, view?: string) =>
+		reach(
+			ask,
+			`/instances/${encodeURIComponent(project)}/${encodeURIComponent(name)}${path}`,
+			{ view },
+		) === true;
+	const shells = open("/terminal") && open("/terminal", "console");
 	const tabList = useRef<HTMLElement>(null);
 	// The open tab stays in view where the row scrolls.
 	useEffect(() => {
@@ -168,19 +178,21 @@ export function InstancePage({ project, name }: InstanceId) {
 						aria-label={t("Instance")}
 						className="tabs shrink-0"
 					>
-						{tabs.map(([path, label]) => (
-							<Link
-								key={label}
-								to={`/instances/$project/$name${path}`}
-								params={{ project, name }}
-								activeOptions={{ exact: true, includeSearch: false }}
-								className="tab"
-							>
-								{t(label)}
-							</Link>
-						))}
+						{tabs
+							.filter(([path]) => open(path))
+							.map(([path, label]) => (
+								<Link
+									key={label}
+									to={`/instances/$project/$name${path}`}
+									params={{ project, name }}
+									activeOptions={{ exact: true, includeSearch: false }}
+									className="tab"
+								>
+									{t(label)}
+								</Link>
+							))}
 					</nav>
-					{inTerminal && (
+					{inTerminal && shells && (
 						<Segmented
 							label={t("Session")}
 							value={session}

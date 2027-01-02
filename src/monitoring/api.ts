@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Contributors to Incus UI <https://github.com/lxc/incus-ui>
 // SPDX-License-Identifier: Apache-2.0
 
+import { rightsRefused } from "@/auth/rights";
 import { translate } from "@/i18n";
 import type { ResourceScope } from "../../shared/data/src/index.ts";
 
@@ -97,6 +98,8 @@ export async function request<T>(
 	}
 	const body = await response.json().catch(() => undefined);
 	init.signal?.throwIfAborted();
+	if (response.status === 403 && init.method && init.method !== "GET")
+		rightsRefused();
 	if (response.ok && !body) throw unreachable();
 	if (!response.ok || !body || body.type === "error")
 		throw answerError(response.status, body?.error);

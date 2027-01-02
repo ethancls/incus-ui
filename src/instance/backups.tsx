@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from "@tanstack/react-router";
+import { useCan } from "@/auth/rights";
 import { archiveName } from "@/create/random-name";
 import { useT } from "@/i18n";
 import { UploadIcon } from "@/layout/icons";
+import { ReadOnly } from "@/layout/read-only";
 import { request } from "@/monitoring/api";
 import { formatDate, instancePath, json, run } from "./api.ts";
 import { useInstance } from "./context.ts";
@@ -55,42 +57,50 @@ function BackupFacts({ url }: { url: string }) {
 function InstanceBackups() {
 	const t = useT();
 	const { instance, refresh: refreshInstance } = useInstance();
+	const can = useCan();
+	const keeps = can("instance.backup", instance.project, instance.name);
 	const base = instancePath(instance, "/backups");
 	const rowPath = (row: Backup) =>
 		instancePath(instance, `/backups/${encodeURIComponent(row.name)}`);
 	return (
 		<section aria-label={t("Backups")}>
-			<BackupList<Backup>
-				heading={
-					<SectionHeading
-						title={t("Backups")}
-						help={t("Archives to download, or to restore elsewhere.")}
-					>
-						<Link
-							to="/new/$kind"
-							params={{ kind: "instance" }}
-							search={{ project: instance.project, source: "backup" }}
-							className="control tinted gap-1.5"
+			<ReadOnly when={!keeps}>
+				<BackupList<Backup>
+					heading={
+						<SectionHeading
+							title={t("Backups")}
+							help={t("Archives to download, or to restore elsewhere.")}
 						>
-							<UploadIcon className="size-4" />
-							{t("Restore a backup")}
-						</Link>
-					</SectionHeading>
-				}
-				url={base}
-				interval={10_000}
-				owner={instance.name}
-				rowName={(row) => row.name}
-				exportUrl={(row) => `${rowPath(row)}/export`}
-				downloadName={(row) => `${archiveName(instance.name, row.name)}.tar.gz`}
-				contentField="instance_only"
-				facts={(row) => <BackupFacts url={rowPath(row)} />}
-				save={async (row, next) => {
-					await run(rowPath(row), json("POST", { name: next.name }));
-				}}
-				remove={(row) => run(rowPath(row), { method: "DELETE" })}
-				onChanged={refreshInstance}
-			/>
+							{can("instance.create", instance.project) && (
+								<Link
+									to="/new/$kind"
+									params={{ kind: "instance" }}
+									search={{ project: instance.project, source: "backup" }}
+									className="control tinted gap-1.5"
+								>
+									<UploadIcon className="size-4" />
+									{t("Restore a backup")}
+								</Link>
+							)}
+						</SectionHeading>
+					}
+					url={base}
+					interval={10_000}
+					owner={instance.name}
+					rowName={(row) => row.name}
+					exportUrl={(row) => `${rowPath(row)}/export`}
+					downloadName={(row) =>
+						`${archiveName(instance.name, row.name)}.tar.gz`
+					}
+					contentField="instance_only"
+					facts={(row) => <BackupFacts url={rowPath(row)} />}
+					save={async (row, next) => {
+						await run(rowPath(row), json("POST", { name: next.name }));
+					}}
+					remove={(row) => run(rowPath(row), { method: "DELETE" })}
+					onChanged={refreshInstance}
+				/>
+			</ReadOnly>
 		</section>
 	);
 }

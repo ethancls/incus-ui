@@ -160,6 +160,7 @@ export function AclsPage() {
 	return (
 		<ResourcePage<Acl>
 			title={t("ACLs")}
+			kind="acl"
 			empty={{
 				title: t("No ACL yet"),
 				help: t("An ACL filters traffic entering and leaving a network."),
@@ -283,6 +284,7 @@ export function AddressSetsPage() {
 	return (
 		<ResourcePage<AddressSet>
 			title={t("Address sets")}
+			kind="address-set"
 			empty={{
 				title: t("No address set yet"),
 				help: t("An address set groups addresses for ACL rules and networks."),
@@ -498,6 +500,7 @@ export function ZonesPage() {
 	return (
 		<ResourcePage<Zone>
 			title={t("Zones")}
+			kind="zone"
 			empty={{
 				title: t("No zone yet"),
 				help: t("A zone holds the DNS records of a network."),
@@ -577,6 +580,7 @@ export function IntegrationsPage() {
 	return (
 		<ResourcePage<Integration>
 			title={t("Integrations")}
+			kind="integration"
 			empty={{
 				title: t("No integration yet"),
 				help: t("An integration connects a network to an external service."),

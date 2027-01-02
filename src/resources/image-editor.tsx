@@ -14,6 +14,7 @@ import {
 	RenameIcon,
 	UploadIcon,
 } from "@/layout/icons";
+import { useReadOnly } from "@/layout/read-only";
 import { useRemoval } from "@/layout/removal";
 import { request } from "@/monitoring/api";
 import { ALIAS_LENGTH, finishAlias, typeAlias } from "./alias-name.ts";
@@ -70,6 +71,7 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 		});
 		return metadata.aliases ?? [];
 	});
+	const readOnly = useReadOnly();
 	const [open, setOpen] = useState<{ alias?: Alias }>();
 	const changed = () => {
 		refresh();
@@ -136,16 +138,24 @@ function Aliases({ image, onChange }: { image: Image; onChange(): void }) {
 			columns={aliasColumns}
 			rowKey={(alias) => alias.name}
 			form={form}
-			removal={removal}
+			removal={readOnly ? undefined : removal}
 			empty={{ title: t("No aliases yet") }}
-			create={<AddButton onClick={() => setOpen({})}>{t("Alias")}</AddButton>}
-			actions={(alias) => (
-				<IconAction
-					label={t("Edit {name}", { name: alias.name })}
-					icon={RenameIcon}
-					onClick={() => setOpen({ alias })}
-				/>
-			)}
+			create={
+				readOnly ? undefined : (
+					<AddButton onClick={() => setOpen({})}>{t("Alias")}</AddButton>
+				)
+			}
+			actions={
+				readOnly
+					? undefined
+					: (alias) => (
+							<IconAction
+								label={t("Edit {name}", { name: alias.name })}
+								icon={RenameIcon}
+								onClick={() => setOpen({ alias })}
+							/>
+						)
+			}
 		/>
 	);
 }
@@ -158,6 +168,7 @@ export function ImageEditor({
 	refresh(): void;
 }) {
 	const t = useT();
+	const readOnly = useReadOnly();
 	const [turn, setTurn] = useState(0);
 	const [drawer, setDrawer] = useState<"push" | "secret">();
 	const url = path(["images", image.fingerprint], { project: image.project });
@@ -174,48 +185,52 @@ export function ImageEditor({
 					<DownloadIcon className="size-4 text-muted-foreground" />
 					{t("Export")}
 				</a>
-				<ActionButton
-					icon={RefreshIcon}
-					failed={t("Could not refresh this image")}
-					done={t("Image refreshed")}
-					run={async () => {
-						await post(
-							path(["images", image.fingerprint, "refresh"], {
-								project: image.project,
-							}),
-						);
-						setTurn(turn + 1);
-						refresh();
-					}}
-				>
-					{t("Refresh from source")}
-				</ActionButton>
-				<button
-					type="button"
-					className="control"
-					onClick={() => setDrawer("push")}
-				>
-					<UploadIcon className="size-4 text-muted-foreground" />
-					{t("Push to server")}
-				</button>
-				<button
-					type="button"
-					className="control"
-					onClick={() => setDrawer("secret")}
-				>
-					<CopyIcon className="size-4 text-muted-foreground" />
-					{t("Share secret")}
-				</button>
-				<ActionButton
-					failed={t("Could not change this image")}
-					run={async () => {
-						await patch(url, { public: !image.public });
-						setTurn(turn + 1);
-						refresh();
-					}}
-				>
-					{image.public ? t("Make private") : t("Make public")}
-				</ActionButton>
+				{!readOnly && (
+					<>
+						<ActionButton
+							icon={RefreshIcon}
+							failed={t("Could not refresh this image")}
+							done={t("Image refreshed")}
+							run={async () => {
+								await post(
+									path(["images", image.fingerprint, "refresh"], {
+										project: image.project,
+									}),
+								);
+								setTurn(turn + 1);
+								refresh();
+							}}
+						>
+							{t("Refresh from source")}
+						</ActionButton>
+						<button
+							type="button"
+							className="control"
+							onClick={() => setDrawer("push")}
+						>
+							<UploadIcon className="size-4 text-muted-foreground" />
+							{t("Push to server")}
+						</button>
+						<button
+							type="button"
+							className="control"
+							onClick={() => setDrawer("secret")}
+						>
+							<CopyIcon className="size-4 text-muted-foreground" />
+							{t("Share secret")}
+						</button>
+						<ActionButton
+							failed={t("Could not change this image")}
+							run={async () => {
+								await patch(url, { public: !image.public });
+								setTurn(turn + 1);
+								refresh();
+							}}
+						>
+							{image.public ? t("Make private") : t("Make public")}
+						</ActionButton>
+					</>
+				)}
 			</div>
 			<Tabs
 				tabs={[

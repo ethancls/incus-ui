@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { useCan } from "@/auth/rights";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { DrawerForm, Field } from "@/instance/ui.tsx";
@@ -28,6 +29,7 @@ export function BucketAddress({
 	const { data, refresh } = useLoad(`listeners:${bucket.pool}`, (signal) =>
 		readListeners(bucket.pool, signal),
 	);
+	const can = useCan();
 	const [open, setOpen] = useState(false);
 	const own = data?.find(({ member }) => !member || member === bucket.location);
 	if (bucket.s3_url || !data || !own?.online) return null;
@@ -52,13 +54,15 @@ export function BucketAddress({
 							)
 				}
 				actions={
-					<button
-						type="button"
-						className="primary"
-						onClick={() => setOpen(true)}
-					>
-						{t("Configure")}
-					</button>
+					can("server.edit") && (
+						<button
+							type="button"
+							className="primary"
+							onClick={() => setOpen(true)}
+						>
+							{t("Configure")}
+						</button>
+					)
 				}
 			/>
 			{open && (

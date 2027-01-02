@@ -12,6 +12,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useAnswer } from "@/auth/rights";
 import { statusLabel, useT } from "@/i18n";
 import { Spinner } from "@/layout/spinner";
 import { Empty } from "@/monitoring/panels";
@@ -42,6 +43,7 @@ import {
 	VolumesIcon,
 	ZonesIcon,
 } from "./icons";
+import { reach } from "./reach";
 import {
 	filterGroups,
 	type IconName,
@@ -131,10 +133,16 @@ function SearchPanel({
 	}, [scopeAll, scopeProject]);
 
 	const term = query.trim();
+	const ask = useAnswer();
+	const open = ({ to, search }: SearchEntry) => reach(ask, to, search) === true;
+	const pages = PAGES.filter(open);
+	const visited = recent.filter(open);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the names stand for lists made again on each render.
 	const groups = useMemo<SearchGroup[]>(() => {
-		if (!term) return recent.length ? [{ label: "Recent", items: recent }] : [];
-		return filterGroups([...PAGES, ...(resources ?? [])], term);
-	}, [term, recent, resources]);
+		if (!term)
+			return visited.length ? [{ label: "Recent", items: visited }] : [];
+		return filterGroups([...pages, ...(resources ?? [])], term);
+	}, [term, visited.length, pages.length, resources]);
 	const flat = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 	const offsets = useMemo(() => {
 		let count = 0;

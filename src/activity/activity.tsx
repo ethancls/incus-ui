@@ -3,6 +3,7 @@
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCan } from "@/auth/rights";
 import { formatDateTime, useT } from "@/i18n";
 import { ConfirmDialog, Drawer } from "@/layout/controls";
 import { ActivityIcon, ErrorIcon } from "@/layout/icons";
@@ -169,7 +170,7 @@ const joined = (
 		? [...events.filter(({ id }) => id >= (opened?.id ?? 0)), ...past]
 		: events;
 
-export function Activity({ tab }: { tab?: ActivityTab }) {
+export function Activity({ tab: wanted }: { tab?: ActivityTab }) {
 	const t = useT();
 	const {
 		operations,
@@ -183,11 +184,19 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 	} = useActivity();
 	const navigate = useNavigate();
 	const kept = useLogsKept();
+	// Warnings and server logs are for those who administer the server.
+	const admin = useCan()("server.edit");
+	const tab =
+		!admin && (wanted === "warnings" || wanted === "logs") ? undefined : wanted;
 	const warnings = useResource(
-		useCallback((_: unknown, signal: AbortSignal) => readWarnings(signal), []),
+		useCallback(
+			async (_: unknown, signal: AbortSignal) =>
+				admin ? readWarnings(signal) : [],
+			[admin],
+		),
 	);
 	const { scope } = useProjectScope();
-	const logs = useLogs(tab === "logs");
+	const logs = useLogs(admin && tab === "logs");
 	const [search, setSearch] = useState("");
 	const [state, setState] = useState(ANY);
 	const [period, setPeriod] = useState(ANY);
@@ -314,15 +323,19 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 			label: "Show",
 			value: tab ?? "all",
 			neutral: "all",
-			options: views.map((view) => ({
-				...view,
-				detail:
-					view.value === "warnings" && unread
-						? String(unread)
-						: view.value === "operations" && running
-							? String(running)
-							: undefined,
-			})),
+			options: views
+				.filter(
+					({ value }) => admin || (value !== "warnings" && value !== "logs"),
+				)
+				.map((view) => ({
+					...view,
+					detail:
+						view.value === "warnings" && unread
+							? String(unread)
+							: view.value === "operations" && running
+								? String(running)
+								: undefined,
+				})),
 			onChange: show,
 		},
 		...(sorted
@@ -392,7 +405,7 @@ export function Activity({ tab }: { tab?: ActivityTab }) {
 			<BusyLabel busy={pastBusy}>{t("Show older")}</BusyLabel>
 		</button>
 	);
-	const enable = kept === false && tab !== "warnings" && (
+	const enable = admin && kept === false && tab !== "warnings" && (
 		<Link
 			to="/settings"
 			search={{ tab: "history" }}

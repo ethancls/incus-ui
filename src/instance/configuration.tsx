@@ -3,10 +3,12 @@
 
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useCan } from "@/auth/rights";
 import { LowLevel } from "@/cluster/low-level/low-level";
 import { Advanced } from "@/create/form";
 import { translate, useT } from "@/i18n";
 import { Info, RemoveButton, Select } from "@/layout/controls";
+import { Fields, ReadOnly, useReadOnly } from "@/layout/read-only";
 import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
@@ -294,6 +296,7 @@ function Form({
 	const [initial] = useState(() => JSON.stringify(content(draft)));
 	const dirty = JSON.stringify(content(draft)) !== initial;
 	useSaveShortcut(form, dirty && !saving);
+	const readOnly = useReadOnly();
 	const host = useLoad<HostResources>("resources", readResources).data;
 	const rootPool = rootOf(instance.expanded_devices)?.[1].pool;
 	const poolTotal = useLoad("pool-total", async (signal) => {
@@ -459,80 +462,88 @@ function Form({
 					void save();
 				}}
 			>
-				<Field label={t("Description")}>
-					<input
-						className="input"
-						value={draft.description}
-						onChange={(event) => change({ description: event.target.value })}
-					/>
-				</Field>
-
-				<fieldset className="form-row">
-					<legend className="mb-2 text-sm font-medium">{t("Limits")}</legend>
-					{fields.filter((item) => item.section === "Limits").map(field)}
-					<div className="field min-w-0">
-						<div className="mb-1 flex h-5 items-center text-[13px] text-muted-foreground">
-							{t("Root disk (GiB)")}
-						</div>
+				<Fields className="space-y-8">
+					<Field label={t("Description")}>
 						<input
-							aria-label={t("Root disk (GiB)")}
 							className="input"
-							inputMode="decimal"
-							value={draft.disk}
-							placeholder={
-								toGib(rootOf(instance.expanded_devices)?.[1].size ?? "") ||
-								t("Not set")
-							}
-							onChange={(event) => change({ disk: event.target.value })}
+							value={draft.description}
+							placeholder={readOnly ? t("None") : undefined}
+							onChange={(event) => change({ description: event.target.value })}
 						/>
-						{poolTotal !== undefined && (
-							<p className="mt-1 text-xs text-muted-foreground tabular-nums">
-								{t("Server total: {value}", {
-									value: formatBytes(poolTotal),
-								})}
-							</p>
-						)}
-					</div>
-				</fieldset>
+					</Field>
 
-				<fieldset className="form-row">
-					<legend className="mb-2 text-sm font-medium">{t("Options")}</legend>
-					{fields.filter((item) => item.section === "Options").map(field)}
-				</fieldset>
+					<fieldset className="form-row">
+						<legend className="mb-2 text-sm font-medium">{t("Limits")}</legend>
+						{fields.filter((item) => item.section === "Limits").map(field)}
+						<div className="field min-w-0">
+							<div className="mb-1 flex h-5 items-center text-[13px] text-muted-foreground">
+								{t("Root disk (GiB)")}
+							</div>
+							<input
+								aria-label={t("Root disk (GiB)")}
+								className="input"
+								inputMode="decimal"
+								value={draft.disk}
+								placeholder={
+									toGib(rootOf(instance.expanded_devices)?.[1].size ?? "") ||
+									t("Not set")
+								}
+								onChange={(event) => change({ disk: event.target.value })}
+							/>
+							{poolTotal !== undefined && (
+								<p className="mt-1 text-xs text-muted-foreground tabular-nums">
+									{t("Server total: {value}", {
+										value: formatBytes(poolTotal),
+									})}
+								</p>
+							)}
+						</div>
+					</fieldset>
 
-				<fieldset className="field space-y-2">
-					<legend className="mb-2 text-sm font-medium">{t("Profiles")}</legend>
-					{draft.profiles.map((name) => (
-						<div
-							key={name}
-							className="flex items-center justify-between gap-3 text-sm"
-						>
-							<span className="truncate">{name}</span>
-							<RemoveButton
-								label={t("Remove profile {name}", { name: name })}
-								onClick={() =>
-									change({
-										profiles: draft.profiles.filter((item) => item !== name),
-									})
+					<fieldset className="form-row">
+						<legend className="mb-2 text-sm font-medium">{t("Options")}</legend>
+						{fields.filter((item) => item.section === "Options").map(field)}
+					</fieldset>
+
+					<fieldset className="field space-y-2">
+						<legend className="mb-2 text-sm font-medium">
+							{t("Profiles")}
+						</legend>
+						{draft.profiles.map((name) => (
+							<div
+								key={name}
+								className="flex items-center justify-between gap-3 text-sm"
+							>
+								<span className="truncate">{name}</span>
+								<RemoveButton
+									label={t("Remove profile {name}", { name: name })}
+									onClick={() =>
+										change({
+											profiles: draft.profiles.filter((item) => item !== name),
+										})
+									}
+								/>
+							</div>
+						))}
+						{unused.length > 0 && !readOnly && (
+							<Select
+								// A new key clears the choice once it has been added.
+								key={draft.profiles.join()}
+								label={t("Add profile")}
+								placeholder={t("Add profile")}
+								className="max-w-56"
+								options={unused.map(({ name }) => ({
+									value: name,
+									label: name,
+								}))}
+								onChange={(name) =>
+									change({ profiles: [...draft.profiles, name] })
 								}
 							/>
-						</div>
-					))}
-					{unused.length > 0 && (
-						<Select
-							// A new key clears the choice once it has been added.
-							key={draft.profiles.join()}
-							label={t("Add profile")}
-							placeholder={t("Add profile")}
-							className="max-w-56"
-							options={unused.map(({ name }) => ({ value: name, label: name }))}
-							onChange={(name) =>
-								change({ profiles: [...draft.profiles, name] })
-							}
-						/>
-					)}
-					{profiles.error && <Failure>{profiles.error}</Failure>}
-				</fieldset>
+						)}
+						{profiles.error && <Failure>{profiles.error}</Failure>}
+					</fieldset>
+				</Fields>
 
 				<ConfigEditor
 					label={t("Configuration keys")}
@@ -600,6 +611,7 @@ function Definition() {
 
 export function InstanceConfiguration() {
 	const { instance } = useInstance();
+	const edits = useCan()("instance.edit", instance.project, instance.name);
 	// The address the former Advanced tab leads to.
 	const { hash } = useLocation();
 	const wanted = hash === "advanced";
@@ -609,12 +621,16 @@ export function InstanceConfiguration() {
 	}, [wanted]);
 	return (
 		<div className="space-y-8">
-			<Definition />
-			<div ref={advanced} className="text-sm">
-				<Advanced defaultOpen={wanted}>
-					<LowLevel instance={instance} />
-				</Advanced>
-			</div>
+			<ReadOnly when={!edits}>
+				<Definition />
+			</ReadOnly>
+			{edits && (
+				<div ref={advanced} className="text-sm">
+					<Advanced defaultOpen={wanted}>
+						<LowLevel instance={instance} />
+					</Advanced>
+				</div>
+			)}
 		</div>
 	);
 }

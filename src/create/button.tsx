@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useLocation } from "@tanstack/react-router";
+import { useCan } from "@/auth/rights";
 import { useShortcut } from "@/layout/shortcut";
-import { type CreateRequest, openCreate } from "./store.ts";
+import { kinds } from "./kinds.ts";
+import { type CreateRequest, createAction, openCreate } from "./store.ts";
 
 /** What each page lists, so its button leads to the right form. */
 const pages: [path: string, request: CreateRequest][] = [
@@ -27,14 +29,23 @@ const pages: [path: string, request: CreateRequest][] = [
 	["/projects", { kind: "project" }],
 ];
 
-/** Opens the creation page for the page being looked at, or for an instance. */
+/**
+ * Opens the creation page for the page being looked at, or for an instance.
+ * Nothing is returned to someone who may create nothing.
+ */
 export function useNewCreate(onOpen?: () => void) {
+	const can = useCan();
 	const { pathname } = useLocation();
 	const here = pages.find(([path]) => pathname.startsWith(path))?.[1];
+	const request = [
+		...(here ? [here] : []),
+		...kinds.map(({ kind }): CreateRequest => ({ kind })),
+	].find(({ kind }) => can(createAction(kind)));
 	const open = () => {
+		if (!request) return;
 		onOpen?.();
-		openCreate(here ?? { kind: "instance" });
+		openCreate(request);
 	};
 	useShortcut("n", open);
-	return open;
+	return request && open;
 }

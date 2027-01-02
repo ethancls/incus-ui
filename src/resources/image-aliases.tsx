@@ -7,6 +7,7 @@ import { translate, useT } from "@/i18n";
 import { message } from "@/instance/api";
 import { Copy, useDrawerGuard } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
+import { useReadOnly } from "@/layout/read-only";
 import { SaveKey, useSaveShortcut } from "@/layout/shortcut";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
@@ -147,6 +148,8 @@ function AliasEditor({
 	useDrawerGuard(dirty, attempt);
 	const form = useRef<HTMLFormElement>(null);
 	useSaveShortcut(form, dirty && !busy);
+	// The details above already say everything.
+	if (useReadOnly()) return null;
 	return (
 		<form
 			ref={form}
@@ -213,6 +216,7 @@ export function ImageAliasesPage({ tabs }: { tabs: ReactNode }) {
 	return (
 		<ResourcePage
 			title={t("Images")}
+			kind="alias"
 			noun="aliases"
 			empty={{
 				title: t("No alias yet"),

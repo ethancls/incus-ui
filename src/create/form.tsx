@@ -14,6 +14,7 @@ import {
 	useState,
 } from "react";
 import { flushSync } from "react-dom";
+import { useCan } from "@/auth/rights";
 import { useT } from "@/i18n";
 import { Glyph, Hint, Select } from "@/layout/controls";
 import { DiceIcon, UploadIcon } from "@/layout/icons";
@@ -22,7 +23,13 @@ import { formatBytes } from "@/monitoring/format";
 import { useProjectScope } from "../../shared/state/src/index.ts";
 import { type Progress, path, type Report, useList } from "./api.ts";
 import { randomName } from "./random-name.ts";
-import { cancelCreate, useCreatePresets, useMarkClean } from "./store.ts";
+import {
+	CreateKindContext,
+	cancelCreate,
+	createAction,
+	useCreatePresets,
+	useMarkClean,
+} from "./store.ts";
 
 /** Ties a control to the label shown above it. */
 const FieldId = createContext<string | undefined>(undefined);
@@ -260,17 +267,24 @@ export function Advanced({
 	);
 }
 
-/** Project of the new item, starting from the one being looked at. */
+/** Project of the new item, starting from the one being looked at, among those it can go to. */
 export function useProject() {
 	const t = useT();
 	const { scope } = useProjectScope();
 	const presets = useCreatePresets();
-	const [project, setProject] = useState(
+	const can = useCan();
+	const action = createAction(useContext(CreateKindContext));
+	const [chosen, setProject] = useState(
 		presets?.project ?? scope.project ?? "default",
 	);
-	const { data } = useList<{ name: string }>(
+	const { data: every } = useList<{ name: string }>(
 		path(["projects"], { recursion: "1" }),
 	);
+	const data = every?.filter(({ name }) => can(action, name));
+	const project =
+		!data?.length || data.some(({ name }) => name === chosen)
+			? chosen
+			: data[0].name;
 	const field =
 		data && data.length > 1 ? (
 			<Choose

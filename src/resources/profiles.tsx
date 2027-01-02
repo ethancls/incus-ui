@@ -44,6 +44,7 @@ export function ProfilesPage() {
 	return (
 		<ResourcePage
 			title={t("Profiles")}
+			kind="profile"
 			empty={{
 				title: t("No profile yet"),
 				help: t("A profile applies options and devices to instances."),

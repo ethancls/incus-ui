@@ -141,6 +141,7 @@ export function ImagesPage() {
 	return (
 		<ResourcePage
 			title={t("Images")}
+			kind="image"
 			empty={{
 				title: t("No image yet"),
 				help: t("Images are the systems instances are created from."),

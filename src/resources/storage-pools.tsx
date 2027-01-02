@@ -72,6 +72,7 @@ export function StoragePoolsPage() {
 	return (
 		<ResourcePage
 			title={t("Storage Pools")}
+			kind="pool"
 			empty={{
 				title: t("No storage pool yet"),
 				help: t("A pool stores instance disks, volumes and images."),

@@ -4,9 +4,12 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { History } from "@/activity/history.tsx";
+import { useAnswer } from "@/auth/rights";
 import { useT } from "@/i18n";
 import { PageHeader } from "@/layout/page-header";
 import { Group, Groups, Row } from "@/layout/pairs";
+import { reach } from "@/layout/reach";
+import { ReadOnly } from "@/layout/read-only";
 import { type HostResources, readResources, request } from "@/monitoring/api";
 import { formatBytes } from "@/monitoring/format";
 import { LoadError, RefreshButton } from "@/monitoring/panels";
@@ -182,27 +185,31 @@ export function ServerPage({ tab }: { tab?: ServerTab }) {
 	const { data, error, refresh } = useResource(read);
 	const loading = !data && !error;
 	const current = tab ?? "summary";
+	const ask = useAnswer();
+	const shown = views.filter(({ tab }) => reach(ask, "/settings", { tab }));
 	return (
 		<>
 			<PageHeader title={t("Server")}>
 				<RefreshButton onRefresh={refresh} />
 			</PageHeader>
 			<div className="space-y-4">
-				<nav aria-label={t("Server")} className="tabs">
-					{views.map((view) => (
-						<Link
-							key={view.tab}
-							to="/settings"
-							search={view.tab === "summary" ? {} : { tab: view.tab }}
-							replace
-							activeProps={{}}
-							aria-current={current === view.tab ? "page" : undefined}
-							className={`tab ${current === view.tab ? "active" : ""}`}
-						>
-							{t(view.label)}
-						</Link>
-					))}
-				</nav>
+				{shown.length > 1 && (
+					<nav aria-label={t("Server")} className="tabs">
+						{shown.map((view) => (
+							<Link
+								key={view.tab}
+								to="/settings"
+								search={view.tab === "summary" ? {} : { tab: view.tab }}
+								replace
+								activeProps={{}}
+								aria-current={current === view.tab ? "page" : undefined}
+								className={`tab ${current === view.tab ? "active" : ""}`}
+							>
+								{t(view.label)}
+							</Link>
+						))}
+					</nav>
+				)}
 				{error && (
 					<LoadError
 						message={error}
@@ -216,12 +223,14 @@ export function ServerPage({ tab }: { tab?: ServerTab }) {
 				{current === "summary" && (data || loading) && <Summary data={data} />}
 				{current === "configuration" &&
 					(data ? (
-						<ServerConfig
-							key={data.etag ?? ""}
-							config={data.config ?? {}}
-							etag={data.etag ?? ""}
-							onReload={refresh}
-						/>
+						<ReadOnly when={!ask("server.edit")}>
+							<ServerConfig
+								key={data.etag ?? ""}
+								config={data.config ?? {}}
+								etag={data.etag ?? ""}
+								onReload={refresh}
+							/>
+						</ReadOnly>
 					) : (
 						loading && (
 							<div className="space-y-3">

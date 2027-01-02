@@ -5,6 +5,7 @@ import { Skeleton } from "@hyecompany/vem-ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useState } from "react";
 import { useProjectPast } from "@/activity/past";
+import { useCan } from "@/auth/rights";
 import { statusLabel, useT } from "@/i18n";
 import { Glyph, Hint, MetricTabs } from "@/layout/controls";
 import { Ring } from "@/layout/data-table";
@@ -17,6 +18,7 @@ import {
 } from "@/layout/icons";
 import { PageHeader } from "@/layout/page-header";
 import { usePreference } from "@/layout/preferences";
+import { useProjectScope } from "../../shared/state/src/index.ts";
 import { isInternalInstance } from "./api.ts";
 import { formatBytes, formatPercent, formatRate } from "./format.ts";
 import {
@@ -156,6 +158,7 @@ export function Overview() {
 		observer.observe(element);
 		return () => observer.disconnect();
 	}, []);
+	const creates = useCan()("instance.create", useProjectScope().scope.project);
 	const { pending, act, confirmation } = useInstanceActions(refresh);
 	const latest = history.at(-1);
 	const notes = {
@@ -288,13 +291,15 @@ export function Overview() {
 				<Empty
 					icon={InstancesIcon}
 					action={
-						<Link
-							to="/new/$kind"
-							params={{ kind: "instance" }}
-							className="primary"
-						>
-							{t("New instance")}
-						</Link>
+						creates && (
+							<Link
+								to="/new/$kind"
+								params={{ kind: "instance" }}
+								className="primary"
+							>
+								{t("New instance")}
+							</Link>
+						)
 					}
 				>
 					{t("No instances yet")}

@@ -4,6 +4,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { message } from "@/instance/api";
+import { useReadOnly } from "@/layout/read-only";
 import { BusyLabel } from "@/layout/spinner";
 import { UnsavedGuard } from "@/layout/unsaved";
 import { post } from "./editing/api.ts";
@@ -50,6 +51,7 @@ export function Rename({
 		moved.current = true;
 		done(renamed);
 	}, [renamed, done]);
+	if (useReadOnly()) return null;
 	return (
 		<form
 			className="form-page space-y-3"

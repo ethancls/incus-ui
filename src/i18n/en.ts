@@ -36,8 +36,6 @@ export const en = [
 	"Other options",
 	"Server port",
 	"Copied",
-	"Hide secret key",
-	"Show secret key",
 	"Loki did not start.",
 	"Operations history for the web interface",
 	"Keeps what happens on Incus and who did it.",
@@ -348,7 +346,6 @@ export const en = [
 	"Copy {name}",
 	"Copy {value}",
 	"Copy image",
-	"Copy secret key",
 	"Copy secret key of {name}",
 	"Copying",
 	"core.https_address ({address}) must name one reachable address, not a wildcard.",
@@ -1480,6 +1477,13 @@ export const en = [
 	"Could not change the logs",
 	"Could not sign out",
 	"This page could not be read.",
+	"An administrator of the server can change it.",
+	"Show {value}",
+	"Hide {value}",
+	"Restricted access",
+	"Your role does not open this page.",
+	"Your role only lets you view it",
+	"Could not copy {value}",
 ] as const;
 
 export type MessageKey = (typeof en)[number];

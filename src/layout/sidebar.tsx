@@ -21,6 +21,7 @@ import { Link, useLocation, useMatchRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { FailureBell } from "@/activity/parts";
 import logo from "@/assets/logo.svg";
+import { useAnswer, useCan } from "@/auth/rights";
 import { useClustered } from "@/cluster/api";
 import { useNewCreate } from "@/create/button";
 import { useT } from "@/i18n";
@@ -55,6 +56,7 @@ import {
 	VolumesIcon,
 	ZonesIcon,
 } from "./icons";
+import { reach } from "./reach";
 import { SidebarSearch } from "./search";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -256,6 +258,7 @@ function NewEntry() {
 	const openNew = useNewCreate(() => {
 		if (isMobile) setOpenMobile(false);
 	});
+	if (!openNew) return null;
 	return (
 		<Hint
 			text={<ShortcutHint label={t("New")} shortcut="n" />}
@@ -289,6 +292,12 @@ export function UiSidebar() {
 	const t = useT();
 	const { server } = useMonitor();
 	const clustered = useClustered();
+	const ask = useAnswer();
+	const can = useCan();
+	// Turning a server into a cluster is for its administrators.
+	const shown = ({ route }: NavigationItem) =>
+		reach(ask, route) === true &&
+		(route !== "/cluster" || clustered || can("server.edit"));
 	const { isMobile, setOpenMobile, state } = useSidebar();
 	const collapsed = !isMobile && state === "collapsed";
 	const closeMobile = () => {
@@ -338,10 +347,10 @@ export function UiSidebar() {
 						)}
 						<nav aria-label={label ? t(label) : t("Main navigation")}>
 							<SidebarMenu>
-								{items.map((item) => (
+								{items.filter(shown).map((item) => (
 									<NavigationEntry
 										key={item.route}
-										item={item}
+										item={{ ...item, subItems: item.subItems?.filter(shown) }}
 										quiet={item.route === "/cluster" && !clustered}
 									/>
 								))}

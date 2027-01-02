@@ -3,6 +3,7 @@
 
 import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef, useState } from "react";
+import { useCan } from "@/auth/rights";
 import { useT } from "@/i18n";
 import { ConfirmDialog } from "@/layout/controls";
 import { DeleteIcon } from "@/layout/icons";
@@ -31,6 +32,7 @@ export function Session({
 	onStart?(): void;
 }) {
 	const t = useT();
+	const can = useCan();
 	// On a phone and in a window of its own, nothing else follows the theme.
 	useTheme();
 	const place = useRef<HTMLDivElement>(null);
@@ -82,6 +84,7 @@ export function Session({
 							{/* Incus only clears the console log of a container. */}
 							{kind === "console" &&
 								instance.type === "container" &&
+								can("instance.edit", instance.project, instance.name) &&
 								!phase.blank && (
 									<button
 										type="button"

@@ -7,6 +7,7 @@ import { DrawerForm, Failure, Field, Lines } from "@/instance/ui";
 import { useLoad } from "@/instance/use-load";
 import { Checkbox, Drawer, Glyph } from "@/layout/controls";
 import { type Column, DataTable } from "@/layout/data-table";
+import { useReadOnly } from "@/layout/read-only";
 import type { Removal } from "@/layout/removal";
 import { Empty } from "@/monitoring/panels";
 import { useKeys } from "@/resources/editing/keys.ts";
@@ -21,21 +22,26 @@ import {
 	renameGroup,
 } from "./api.ts";
 
-const columns = (onOpen: (target: GroupTarget) => void): Column<Group>[] => [
+const columns = (
+	onOpen: ((target: GroupTarget) => void) | undefined,
+): Column<Group>[] => [
 	{
 		key: "name",
 		label: "Name",
 		value: (group) => group.name,
-		cell: (group) => (
-			<button
-				type="button"
-				className="item-link"
-				onClick={() => onOpen({ group })}
-			>
-				{group.name}
-				<Glyph name="open" />
-			</button>
-		),
+		cell: (group) =>
+			onOpen ? (
+				<button
+					type="button"
+					className="item-link"
+					onClick={() => onOpen({ group })}
+				>
+					{group.name}
+					<Glyph name="open" />
+				</button>
+			) : (
+				group.name
+			),
 	},
 	{
 		key: "members",
@@ -74,17 +80,18 @@ export function Groups({
 	onOpen(target: GroupTarget): void;
 }) {
 	const t = useT();
+	const readOnly = useReadOnly();
 	return (
 		<DataTable
 			label={t("Cluster groups")}
 			empty={<Empty>{t("No group yet")}</Empty>}
 			loading={loading}
 			rows={groups}
-			columns={columns(onOpen)}
+			columns={columns(readOnly ? undefined : onOpen)}
 			rowKey={(group) => group.name}
 			rowLabel={(group) => group.name}
 			selected={removal.selected}
-			onSelect={removal.onSelect}
+			onSelect={readOnly ? undefined : removal.onSelect}
 		/>
 	);
 }

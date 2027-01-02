@@ -41,6 +41,7 @@ export function BucketsPage() {
 	return (
 		<ResourcePage<Bucket>
 			title={t("Buckets")}
+			kind="bucket"
 			empty={{
 				title: t("No bucket yet"),
 				help: t("A bucket stores objects over S3 on a pool."),

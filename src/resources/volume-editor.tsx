@@ -14,6 +14,7 @@ import { useLoad } from "@/instance/use-load";
 import { Checkbox, Glyph } from "@/layout/controls";
 import { CopyIcon, MoveIcon } from "@/layout/icons";
 import { Group, Groups, Row } from "@/layout/pairs";
+import { useReadOnly } from "@/layout/read-only";
 import { request } from "@/monitoring/api";
 import { formatBytes, formatSize, fromGib, toGib } from "@/monitoring/format";
 import type { Volume } from "./api.ts";
@@ -281,6 +282,7 @@ export function VolumeEditor({
 		}>(sub("state"), { signal });
 		return metadata.usage ?? null;
 	});
+	const readOnly = useReadOnly();
 	const custom = type === "custom" && !name.includes("/");
 	const iso = content === "iso";
 	const [transfer, setTransfer] = useState<"move" | "copy">();
@@ -318,7 +320,7 @@ export function VolumeEditor({
 					</Row>
 				</Group>
 			</Groups>
-			{custom && (
+			{custom && !readOnly && (
 				<div className="flex flex-wrap items-end gap-2">
 					<div className="max-sm:w-full">
 						<Rename
@@ -367,7 +369,8 @@ export function VolumeEditor({
 								onSaved={refresh}
 							>
 								{(draft, change) =>
-									!iso && (
+									!iso &&
+									!readOnly && (
 										<SizeField
 											size={draft.config?.size}
 											onChange={(size) => {
@@ -397,22 +400,24 @@ export function VolumeEditor({
 							content: <Backups url={sub("backups")} owner={name} volume />,
 						},
 					custom &&
+						!readOnly &&
 						content === "filesystem" && {
 							label: "Files",
 							content: <VolumeFiles base={sub("files")} />,
 						},
-					content === "block" && {
-						label: "Bitmaps",
-						content: (
-							<VolumeBitmaps
-								pool={pool}
-								type={type}
-								name={name}
-								project={project}
-								location={location}
-							/>
-						),
-					},
+					!readOnly &&
+						content === "block" && {
+							label: "Bitmaps",
+							content: (
+								<VolumeBitmaps
+									pool={pool}
+									type={type}
+									name={name}
+									project={project}
+									location={location}
+								/>
+							),
+						},
 				]}
 			/>
 			{transfer && (

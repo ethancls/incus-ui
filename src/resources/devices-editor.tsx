@@ -7,6 +7,8 @@ import { useNetworks, usePools } from "@/create/common";
 import { Advanced } from "@/create/form";
 import { useT } from "@/i18n";
 import { AddButton, RemoveButton, Select } from "@/layout/controls";
+import { Group, Row } from "@/layout/pairs";
+import { useReadOnly } from "@/layout/read-only";
 import type { Devices } from "./editing/api.ts";
 import { useKeys } from "./editing/keys.ts";
 import { ConfigEditor } from "./editing/parts.tsx";
@@ -354,12 +356,32 @@ export function DeviceList({
 	inherited?: [string, Record<string, string>][];
 }) {
 	const t = useT();
+	const readOnly = useReadOnly();
 	const taken = [
 		...rows.map(({ name }) => name),
 		...inherited.map(([name]) => name),
 	];
 	const add = (name: string, options: Record<string, string>) =>
 		onChange([...rows, deviceRow(name, options)]);
+	if (readOnly) {
+		const all = [
+			...rows.map(({ name, options }) => [name, options] as const),
+			...inherited,
+		];
+		return (
+			<Group title={t("Devices")}>
+				{all.length ? (
+					all.map(([name, { type, ...options }]) => (
+						<Row key={name} label={name}>
+							{[type, ...Object.values(options)].filter(Boolean).join(" · ")}
+						</Row>
+					))
+				) : (
+					<Row label={t("Devices")}>{t("None")}</Row>
+				)}
+			</Group>
+		);
+	}
 	return (
 		<fieldset className="space-y-3">
 			<legend className="mb-2 text-sm font-medium">{t("Devices")}</legend>

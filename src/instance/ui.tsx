@@ -11,6 +11,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useCan } from "@/auth/rights";
 import { useT } from "@/i18n";
 import {
 	Checkbox,
@@ -21,6 +22,7 @@ import {
 	Dialog as Window,
 } from "@/layout/controls";
 import { StartIcon } from "@/layout/icons";
+import { useReadOnly } from "@/layout/read-only";
 import { BusyLabel, Spinner } from "@/layout/spinner";
 import { notifyFailure } from "@/layout/toast";
 import { changeState, message } from "./api.ts";
@@ -191,7 +193,9 @@ export function StartButton({
 	const instance = given ?? context?.instance;
 	const refresh = context?.refresh;
 	const [busy, setBusy] = useState(false);
-	if (!instance) return null;
+	const can = useCan();
+	if (!instance || !can("instance.state", instance.project, instance.name))
+		return null;
 	const frozen = instance.status === "Frozen";
 	return (
 		<button
@@ -303,7 +307,9 @@ export function DrawerForm({
 	const [asked, setAsked] = useState<Prompt & { data: FormData }>();
 	const tracker = useFormChanged();
 	const changedState = changed ?? tracker.changed;
-	const showSubmit = dirty ?? (whenChanged ? tracker.changed : true);
+	const readOnly = useReadOnly();
+	const showSubmit =
+		!readOnly && (dirty ?? (whenChanged ? tracker.changed : true));
 	const persist = async (data: FormData) => {
 		if (!onSubmit) return;
 		setBusy(true);

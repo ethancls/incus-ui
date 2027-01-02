@@ -6,6 +6,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { readCertificateNames } from "@/activity/api";
 import { useInstancePast } from "@/activity/past";
+import { useCan } from "@/auth/rights";
 import { useT } from "@/i18n";
 import { Copy, Glyph, MetricTabs } from "@/layout/controls";
 import {
@@ -408,6 +409,7 @@ function WhoHasAccess() {
 
 export function InstanceOverview() {
 	const t = useT();
+	const can = useCan();
 	const { instance } = useInstance();
 	const { range: chosen, clock } = useUsageView("instance");
 	const past = useInstancePast(chosen, instance);
@@ -561,7 +563,7 @@ export function InstanceOverview() {
 							devices.filter(([, device]) => !isExposed(device)),
 						)}
 					/>
-					<WhoHasAccess />
+					{can("server.edit") && <WhoHasAccess />}
 				</div>
 			</div>
 		</div>

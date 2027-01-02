@@ -8,6 +8,7 @@ import { useT } from "@/i18n";
 import { AddButton, Checkbox, ConfirmDialog, Glyph } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
 import { DownloadIcon, RenameIcon, RestoreIcon } from "@/layout/icons";
+import { useReadOnly } from "@/layout/read-only";
 import { type Removal, useRemoval } from "@/layout/removal";
 import { post } from "@/resources/editing/api";
 import {
@@ -105,6 +106,7 @@ function EntryList<T>({
 		onChanged?.();
 	};
 	const nounLabel = t(noun);
+	const readOnly = useReadOnly();
 	return (
 		<ListTab<T>
 			label={label}
@@ -112,11 +114,13 @@ function EntryList<T>({
 			error={error}
 			columns={columns}
 			rowKey={rowKey}
-			actions={actions}
-			removal={removal}
-			empty={empty}
+			actions={readOnly ? undefined : actions}
+			removal={readOnly ? undefined : removal}
+			empty={readOnly && empty ? { title: empty.title } : empty}
 			create={
-				<AddButton onClick={() => setCreating(true)}>{nounLabel}</AddButton>
+				readOnly ? undefined : (
+					<AddButton onClick={() => setCreating(true)}>{nounLabel}</AddButton>
+				)
 			}
 			form={
 				creating ? (
@@ -160,6 +164,7 @@ function SnapshotDrawer<T extends SnapshotRow>({
 	const trimmed = name.trim();
 	const renamed = trimmed !== "" && trimmed !== current;
 	const expired = expires !== initialExpires;
+	const readOnly = useReadOnly();
 	const changed = name !== current || expires !== initialExpires;
 	return (
 		<DrawerForm
@@ -176,17 +181,28 @@ function SnapshotDrawer<T extends SnapshotRow>({
 				});
 			}}
 		>
-			<Facts fields={[["Created", formatDate(row.created_at)]]} />
+			<Facts
+				fields={[
+					["Created", formatDate(row.created_at)],
+					...(readOnly
+						? ([["Expires", formatDate(row.expires_at)]] as const)
+						: []),
+				]}
+			/>
 			{extra?.(row)}
-			<Field label={t("Name")}>
-				<input
-					className="input"
-					aria-label={t("Name")}
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-				/>
-			</Field>
-			<Expiry value={initialExpires} onChange={setExpires} />
+			{!readOnly && (
+				<>
+					<Field label={t("Name")}>
+						<input
+							className="input"
+							aria-label={t("Name")}
+							value={name}
+							onChange={(event) => setName(event.target.value)}
+						/>
+					</Field>
+					<Expiry value={initialExpires} onChange={setExpires} />
+				</>
+			)}
 		</DrawerForm>
 	);
 }
@@ -385,6 +401,7 @@ function BackupDrawer<T extends BackupRow>({
 	const current = rowName(row);
 	const [name, setName] = useState(current);
 	const trimmed = name.trim();
+	const readOnly = useReadOnly();
 	return (
 		<DrawerForm
 			title={current}
@@ -399,14 +416,16 @@ function BackupDrawer<T extends BackupRow>({
 			}}
 		>
 			{facts(row)}
-			<Field label={t("Name")}>
-				<input
-					className="input"
-					aria-label={t("Name")}
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-				/>
-			</Field>
+			{!readOnly && (
+				<Field label={t("Name")}>
+					<input
+						className="input"
+						aria-label={t("Name")}
+						value={name}
+						onChange={(event) => setName(event.target.value)}
+					/>
+				</Field>
+			)}
 		</DrawerForm>
 	);
 }

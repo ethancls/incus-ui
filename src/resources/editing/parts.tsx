@@ -20,6 +20,9 @@ import {
 } from "@/layout/controls";
 import { SearchField } from "@/layout/data-table";
 import { type AddIcon, CheckIcon, CopyIcon } from "@/layout/icons";
+import { Row as Fact } from "@/layout/pairs";
+import { useReadOnly } from "@/layout/read-only";
+import { isSecret, Secret } from "@/layout/secret";
 import { BusyLabel, Spinner } from "@/layout/spinner";
 import { notify, notifyFailure } from "@/layout/toast";
 import type { Config } from "./api.ts";
@@ -271,6 +274,8 @@ interface Pair {
 	value: string;
 	/** Set on another page. */
 	locked?: boolean;
+	/** A secret nobody asked to see yet. */
+	masked?: boolean;
 }
 
 /** Keys Incus writes itself, kept as they are and not shown. */
@@ -391,8 +396,41 @@ function ConfigValue({
 	);
 }
 
-/** Values that open something, never written on the page of another setting. */
-const secret = /password|token|secret|target\.address$/;
+/** Where logs are sent: reading that address is enough to read them. */
+const address = /^logging\..+\.target\.address$/;
+const hides = (key: string, value: string) =>
+	isSecret(key, value) || (value !== "" && address.test(key));
+
+/** What is set, for someone who cannot change it. */
+function ConfigFacts({
+	label,
+	entries,
+}: {
+	label: string;
+	entries: [key: string, value: string][];
+}) {
+	const t = useT();
+	return (
+		<section aria-label={label}>
+			<h3 className="mb-2 text-sm font-medium">{label}</h3>
+			{entries.length ? (
+				<dl className="striped -mx-1.5 text-sm sm:-mx-3">
+					{entries.map(([key, value]) => (
+						<Fact key={key} label={key}>
+							{hides(key, value) ? (
+								<Secret name={key} value={value} />
+							) : (
+								<span className="whitespace-pre-wrap">{value}</span>
+							)}
+						</Fact>
+					))}
+				</dl>
+			) : (
+				<p className="text-muted-foreground">{t("None")}</p>
+			)}
+		</section>
+	);
+}
 
 /** Free-form key and value rows. Mount it again to take a new value. */
 export function ConfigEditor({
@@ -426,8 +464,14 @@ export function ConfigEditor({
 				value: text,
 				// Only the keys already set: one being typed never locks itself.
 				locked: !!elsewhere?.(key),
+				masked: hides(key, text),
 			})),
 	);
+	const readOnly = useReadOnly();
+	const reveal = (id: number) =>
+		setRows((current) =>
+			current.map((row) => (row.id === id ? { ...row, masked: false } : row)),
+		);
 	const [filter, setFilter] = useState("");
 	const term = filter.trim().toLowerCase();
 	const visible =
@@ -445,6 +489,13 @@ export function ConfigEditor({
 			]),
 		);
 	};
+	if (readOnly)
+		return (
+			<ConfigFacts
+				label={t(label)}
+				entries={Object.entries(value ?? {}).filter(([key]) => !hidden(key))}
+			/>
+		);
 	if (variant === "cards")
 		return (
 			<fieldset className="config-editor min-w-0 space-y-3">
@@ -475,7 +526,7 @@ export function ConfigEditor({
 								<span className="ident min-w-0 px-2 break-all">{row.key}</span>
 								<div className="flex min-h-9 min-w-0 items-center gap-4 px-2 lg:col-span-2 lg:pl-3">
 									<span className="ident min-w-0 flex-1 truncate text-muted-foreground">
-										{secret.test(row.key) ? "••••••••" : row.value}
+										{row.masked ? "••••••••" : row.value}
 									</span>
 									{elsewhere?.(row.key)}
 								</div>
@@ -525,11 +576,19 @@ export function ConfigEditor({
 									{row.key && <KeyCopy value={row.key} />}
 								</div>
 								<div className="col-span-2 col-start-1 row-start-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
-									<ConfigValue
-										label={label}
-										value={row.value}
-										onChange={(next) => edit({ value: next })}
-									/>
+									{row.masked ? (
+										<Secret
+											name={row.key}
+											value={row.value}
+											onShow={() => reveal(row.id)}
+										/>
+									) : (
+										<ConfigValue
+											label={label}
+											value={row.value}
+											onChange={(next) => edit({ value: next })}
+										/>
+									)}
 									{twice && row.key && (
 										<p role="alert" className="mt-1 text-destructive">
 											{t("This key is set twice")}
@@ -603,17 +662,25 @@ export function ConfigEditor({
 									</span>
 								)}
 							</div>
-							<textarea
-								aria-label={t("Value of {value}", {
-									value: row.key || t("new key"),
-								})}
-								placeholder={t("Value")}
-								spellCheck={false}
-								rows={Math.min(8, row.value.split("\n").length)}
-								className="input font-mono"
-								value={row.value}
-								onChange={(event) => edit({ value: event.target.value })}
-							/>
+							{row.masked ? (
+								<Secret
+									name={row.key}
+									value={row.value}
+									onShow={() => reveal(row.id)}
+								/>
+							) : (
+								<textarea
+									aria-label={t("Value of {value}", {
+										value: row.key || t("new key"),
+									})}
+									placeholder={t("Value")}
+									spellCheck={false}
+									rows={Math.min(8, row.value.split("\n").length)}
+									className="input font-mono"
+									value={row.value}
+									onChange={(event) => edit({ value: event.target.value })}
+								/>
+							)}
 							{twice && row.key && (
 								<p role="alert" className="text-destructive lg:col-span-2">
 									{t("This key is set twice")}
@@ -667,6 +734,7 @@ export function RowsEditor<T extends object>({
 }) {
 	const t = useT();
 	const nounLabel = t(noun);
+	const readOnly = useReadOnly();
 	const [rows, setRows] = useState<{ id: number; row: Row }[]>(() =>
 		(value ?? []).map((row) => ({ id: newId(), row: row as Row })),
 	);
@@ -677,6 +745,9 @@ export function RowsEditor<T extends object>({
 	return (
 		<fieldset className="rows-editor space-y-3">
 			<legend className="mb-2 text-sm font-medium">{t(label)}</legend>
+			{readOnly && !rows.length && (
+				<p className="text-muted-foreground">{t("None")}</p>
+			)}
 			{rows.map(({ id, row }, index) => {
 				const set = (key: string, next: unknown) =>
 					change(

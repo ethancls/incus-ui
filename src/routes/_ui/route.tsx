@@ -8,10 +8,13 @@ import {
 } from "@hyecompany/vem-ui/data";
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useAnswer } from "@/auth/rights";
 import { SessionWatch } from "@/auth/watch";
 import { I18nProvider, useT } from "@/i18n";
 import { ConnectionStatus } from "@/layout/connection-status";
 import { usePreference } from "@/layout/preferences";
+import { reach } from "@/layout/reach";
+import { Reserved } from "@/layout/reserved";
 import { UiSidebar } from "@/layout/sidebar";
 import { Toaster } from "@/layout/toaster";
 import { View } from "@/layout/view";
@@ -50,7 +53,8 @@ function useSidebarOpen(): [boolean, (open: boolean) => void] {
 
 function AppFrame() {
 	const t = useT();
-	const { pathname } = useLocation();
+	const { pathname, search } = useLocation();
+	const opens = reach(useAnswer(), pathname, search);
 	// The box that scrolls outlives the page in it, so each page starts at its top.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the path is the trigger.
 	useEffect(() => {
@@ -89,7 +93,7 @@ function AppFrame() {
 							className="min-w-0 bg-transparent p-0 outline-none md:shadow-none!"
 						>
 							<View pathname={pathname}>
-								<Outlet />
+								{opens === false ? <Reserved /> : opens && <Outlet />}
 							</View>
 						</SidebarInset>
 					</SidebarProvider>

@@ -7,6 +7,7 @@ import { list } from "@/instance/api";
 import { useLoad } from "@/instance/use-load";
 import { Glyph } from "@/layout/controls";
 import type { Column } from "@/layout/data-table";
+import { useReadOnly } from "@/layout/read-only";
 import { useRemoval } from "@/layout/removal";
 import { destroy, post } from "./api.ts";
 import { AddButton } from "./parts.tsx";
@@ -61,6 +62,7 @@ export function Collection<T>({
 		list<T>(listed, signal),
 	);
 	const nounLabel = t(noun);
+	const readOnly = useReadOnly();
 	const [creating, setCreating] = useState(false);
 	const [openId, setOpenId] = useState<string>();
 	const opened = data?.find((row) => id(row) === openId);
@@ -147,12 +149,15 @@ export function Collection<T>({
 			}
 			rowKey={id}
 			create={
-				create && (
+				create &&
+				!readOnly && (
 					<AddButton onClick={() => setCreating(true)}>{nounLabel}</AddButton>
 				)
 			}
-			removal={removal}
-			actions={actions && ((row) => actions(row, changed))}
+			removal={readOnly ? undefined : removal}
+			actions={
+				actions && !readOnly ? (row) => actions(row, changed) : undefined
+			}
 		/>
 	);
 }

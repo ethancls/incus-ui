@@ -3,6 +3,7 @@
 
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useCan } from "@/auth/rights";
 import { useT } from "@/i18n";
 import { origin } from "@/layout/origin";
 import { PageHeader } from "@/layout/page-header";
@@ -15,15 +16,17 @@ import { ImageForm } from "./image.tsx";
 import { InstanceForm } from "./instance.tsx";
 import { IntegrationForm } from "./integration.tsx";
 import { IsoForm } from "./iso.tsx";
-import { kinds } from "./kinds.ts";
+import { kinds as everyKind } from "./kinds.ts";
 import { NetworkForm } from "./network.tsx";
 import { PoolForm } from "./pool.tsx";
 import { ProfileForm } from "./profile.tsx";
 import { ProjectForm } from "./project.tsx";
 import {
 	type CreateKind,
+	CreateKindContext,
 	CreatePresetProvider,
 	type CreatePresets,
+	createAction,
 	kindSlug,
 	MarkCleanProvider,
 	setCreateCancel,
@@ -157,6 +160,8 @@ export function CreatePage({
 	presets: CreatePresets;
 }) {
 	const t = useT();
+	const can = useCan();
+	const kinds = everyKind.filter((item) => can(createAction(item.kind)));
 	const frame = useRef<HTMLDivElement>(null);
 	const menu = useRef<HTMLElement>(null);
 	// On a phone the menu is one row, which must show the current kind.
@@ -346,7 +351,8 @@ export function CreatePage({
 		title: PAGES.find(({ to }) => to === home[kind])?.name ?? "Overview",
 		to: home[kind],
 	};
-	const active = kinds.find(({ kind: item }) => item === kind) ?? kinds[0];
+	const active =
+		everyKind.find(({ kind: item }) => item === kind) ?? everyKind[0];
 	return (
 		<>
 			<PageHeader title={active.label} parent={from} />
@@ -356,12 +362,16 @@ export function CreatePage({
 			/>
 			<div className="grid w-full grid-cols-[minmax(0,1fr)] gap-6 text-sm xl:grid-cols-[13rem_minmax(0,1fr)]">
 				<nav aria-label={t("New")} ref={menu} className="scroll-fade side-nav">
-					{groups.map(({ label: group, kinds: members }) => (
-						<Fragment key={group}>
-							<span className="side-nav-label">{t(group)}</span>
-							{kinds
-								.filter((item) => members.includes(item.kind))
-								.map(({ kind: item, label, icon: Icon }) => (
+					{groups
+						.map(({ label, kinds: members }) => ({
+							label,
+							members: kinds.filter((item) => members.includes(item.kind)),
+						}))
+						.filter(({ members }) => members.length)
+						.map(({ label: group, members }) => (
+							<Fragment key={group}>
+								<span className="side-nav-label">{t(group)}</span>
+								{members.map(({ kind: item, label, icon: Icon }) => (
 									<Link
 										key={item}
 										to="/new/$kind"
@@ -376,8 +386,8 @@ export function CreatePage({
 										{t(label)}
 									</Link>
 								))}
-						</Fragment>
-					))}
+							</Fragment>
+						))}
 				</nav>
 				<div ref={frame} className="min-w-0">
 					<CreatePresetProvider presets={presets}>
@@ -385,7 +395,9 @@ export function CreatePage({
 							{kinds.map(({ kind: item }) =>
 								discarded.has(item) && item !== kind ? null : (
 									<div key={item} data-kind-form={item} hidden={item !== kind}>
-										<CreateForm kind={item} initialType={presets.type} />
+										<CreateKindContext value={item}>
+											<CreateForm kind={item} initialType={presets.type} />
+										</CreateKindContext>
 									</div>
 								),
 							)}

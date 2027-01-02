@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { RenameNote } from "@/access/rename-note";
+import { type AccessEntry, sortAccess } from "@/access/roles";
 import { useCan } from "@/auth/rights";
 import { formatNumber, translate, useT } from "@/i18n";
 import { list } from "@/instance/api";
@@ -32,12 +33,6 @@ interface Project {
 interface Resource {
 	limit: number;
 	usage: number;
-}
-
-interface AccessEntry {
-	identifier: string;
-	provider: string;
-	role: string;
 }
 
 const readProjects = (_scope: ResourceScope, signal: AbortSignal) =>
@@ -181,8 +176,8 @@ const accessColumns: Column<AccessEntry>[] = [
 
 function Access({ url }: { url: string }) {
 	const t = useT();
-	const { data, error } = useLoad(url, (signal) =>
-		list<AccessEntry>(url, signal),
+	const { data, error } = useLoad(url, async (signal) =>
+		sortAccess(await list<AccessEntry>(url, signal)),
 	);
 	return (
 		<ListTab

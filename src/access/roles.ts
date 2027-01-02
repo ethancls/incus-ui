@@ -27,3 +27,33 @@ export const roleDoesNot: Partial<Record<Role, MessageKey>> = {
 	user: "Does not change, start or stop them.",
 	viewer: "No change, terminal, files or activity.",
 };
+
+/** One line of who has access, as Incus answers it. */
+export interface AccessEntry {
+	identifier: string;
+	provider: string;
+	role: string;
+}
+
+// Incus writes the viewer role "view".
+const accessOrder = ["admin", "operator", "user", "view", "viewer"];
+
+const rank = (role: string) => {
+	const at = accessOrder.indexOf(role);
+	return at < 0 ? accessOrder.length : at;
+};
+
+/** Incus answers in no fixed order: by role, then by the name shown. */
+export function sortAccess<T extends AccessEntry>(
+	entries: T[],
+	name: (entry: T) => string = (entry) => entry.identifier,
+): T[] {
+	return [...entries].sort(
+		(a, b) =>
+			rank(a.role) - rank(b.role) ||
+			a.role.localeCompare(b.role) ||
+			name(a).localeCompare(name(b)) ||
+			a.identifier.localeCompare(b.identifier) ||
+			a.provider.localeCompare(b.provider),
+	);
+}

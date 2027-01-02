@@ -4,6 +4,7 @@
 import { Skeleton } from "@hyecompany/vem-ui";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { type AccessEntry, sortAccess } from "@/access/roles";
 import { readCertificateNames } from "@/activity/api";
 import { useInstancePast } from "@/activity/past";
 import { useCan } from "@/auth/rights";
@@ -351,14 +352,8 @@ const roles: Record<string, string> = {
 	view: "Viewer",
 };
 
-interface AccessEntry {
-	identifier: string;
-	provider: string;
-	role: string;
-}
-
 /** Who may reach the instance, as Incus works it out; it is changed on the Access page. */
-function WhoHasAccess() {
+export function WhoHasAccess() {
 	const t = useT();
 	const { instance } = useInstance();
 	const url = instancePath(instance, "/access");
@@ -368,14 +363,17 @@ function WhoHasAccess() {
 			// Restricted callers cannot list certificates; the fingerprint then stays.
 			readCertificateNames().catch((): Record<string, string> => ({})),
 		]);
-		return entries.map((entry) => ({
-			...entry,
-			name:
-				names[entry.identifier] ??
-				(/^[0-9a-f]{64}$/.test(entry.identifier)
-					? entry.identifier.slice(0, 12)
-					: entry.identifier),
-		}));
+		return sortAccess(
+			entries.map((entry) => ({
+				...entry,
+				name:
+					names[entry.identifier] ??
+					(/^[0-9a-f]{64}$/.test(entry.identifier)
+						? entry.identifier.slice(0, 12)
+						: entry.identifier),
+			})),
+			(entry) => entry.name,
+		);
 	});
 	const { hash } = useLocation();
 	const section = useRef<HTMLDivElement>(null);

@@ -272,6 +272,11 @@
   .name-input .field-input {
     @apply pr-11 pointer-coarse:pr-12;
     }
+  /* Inside a field only the icon answers: a background would spill over its edge. */
+  .name-input .icon-button:hover:not(:disabled) {
+    background-color: transparent;
+    color: var(--primary-text);
+    }
   .control {
     @apply inline-flex h-9 items-center gap-2 rounded-md border bg-card px-3 text-sm whitespace-nowrap outline-none transition-[background-color,border-color,transform] duration-150 pointer-coarse:h-11;
     border-color: var(--border-control);

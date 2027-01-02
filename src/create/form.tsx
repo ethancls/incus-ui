@@ -140,7 +140,7 @@ export function NameInput({
 					type="button"
 					aria-label={t("Random name")}
 					onClick={generate}
-					className="icon-button absolute! top-0.5 right-0.5 size-9! pointer-coarse:size-11!"
+					className="icon-button absolute! top-0 right-0 pointer-coarse:size-11!"
 				>
 					<DiceIcon className="size-[18px]" />
 				</button>
